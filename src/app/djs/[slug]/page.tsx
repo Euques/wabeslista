@@ -133,9 +133,16 @@ function EventSection({ djProfile }: { djProfile: DjProfile }) {
         if (!allEvents) return [];
         const now = new Date();
         return allEvents
-            .map(event => ({ ...event, safeDate: getSafeDate(event.date) }))
-            .filter(event => event.safeDate && event.safeDate >= now)
-            .sort((a, b) => a.safeDate!.getTime() - b.safeDate!.getTime());
+            .filter(event => {
+                const eventDate = getSafeDate(event.date);
+                return eventDate && eventDate >= now;
+            })
+            .sort((a, b) => {
+                const dateA = getSafeDate(a.date);
+                const dateB = getSafeDate(b.date);
+                if (!dateA || !dateB) return 0;
+                return dateA.getTime() - dateB.getTime();
+            });
     }, [allEvents]);
 
 
