@@ -1,15 +1,14 @@
 'use client';
 
 import { useParams } from 'next/navigation';
-import { collection, query, where, orderBy, limit, getDocs } from 'firebase/firestore';
-import { useCollection, useFirebase, useMemoFirebase, errorEmitter, FirestorePermissionError } from '@/firebase';
+import { collection, query, where, orderBy, limit } from 'firebase/firestore';
+import { useCollection, useFirebase, useMemoFirebase } from '@/firebase';
 import type { DjProfile, Event } from '@/types';
 import { Header } from '@/components/header';
 import Image from 'next/image';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Instagram, Facebook, Music, Globe, Calendar, MapPin, Loader2, Link as LinkIcon, Twitter, Share2, CheckCircle, Ticket, ExternalLink, User as UserIcon, MessageCircle } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -41,7 +40,7 @@ const formatDayOfWeek = (date: Date) => {
 };
 
 
-function EventItem({ event, djProfile }: { event: Event, djProfile: DjProfile }) {
+function EventItem({ event }: { event: Event }) {
     const eventDate = event.date && typeof event.date.toDate === 'function' ? event.date.toDate() : (event.date ? new Date(event.date) : null);
     const isValidDate = eventDate instanceof Date && !isNaN(eventDate.getTime());
     
@@ -122,59 +121,39 @@ function EventItem({ event, djProfile }: { event: Event, djProfile: DjProfile })
 
 function EventSection({ djProfile }: { djProfile: DjProfile }) {
     const { firestore } = useFirebase();
-    const [events, setEvents] = useState<Event[]>([]);
-    const [isLoading, setIsLoading] = useState(true);
-
-    useEffect(() => {
-        if (!firestore || !djProfile.id) {
-            setIsLoading(false);
-            return;
-        }
+    
+    const now = new Date();
+    
+    const eventsQuery = useMemoFirebase(() => {
+        if (!firestore || !djProfile.id) return null;
         
-        setIsLoading(true);
-        const agendaCollectionPath = `djProfiles/${djProfile.id}/agenda`;
-        const eventsQuery = query(
-            collection(firestore, agendaCollectionPath),
-            where('date', '>=', new Date()),
+        return query(
+            collection(firestore, `djProfiles/${djProfile.id}/agenda`),
+            where('date', '>=', now),
             orderBy('date', 'asc')
         );
-        
-        getDocs(eventsQuery)
-          .then(querySnapshot => {
-            const eventsData = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Event));
-            setEvents(eventsData);
-            setIsLoading(false);
-          })
-          .catch(error => {
-            console.error("Erro ao buscar agenda:", error);
-            const contextualError = new FirestorePermissionError({
-              path: agendaCollectionPath,
-              operation: 'list',
-            });
-            errorEmitter.emit('permission-error', contextualError);
-            setIsLoading(false);
-        });
+    }, [firestore, djProfile.id, now]);
 
-    }, [firestore, djProfile.id]);
+    const { data: events, isLoading } = useCollection<Event>(eventsQuery);
 
-    const eventCount = events.length;
+    const eventCount = events?.length || 0;
 
     return (
         <div className="space-y-4">
             <div className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
                 <Calendar className="w-4 h-4" />
-                <span>{eventCount} PRÓXIMO{eventCount !== 1 && 'S'} EVENTO{eventCount !== 1 && 'S'}</span>
+                <span>{eventCount} PRÓXIMO{eventCount !== 1 ? 'S' : ''} EVENTO{eventCount !== 1 ? 'S' : ''}</span>
             </div>
             {isLoading && (
                 <div className="flex justify-center items-center h-40">
                     <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
                 </div>
             )}
-            {!isLoading && events.length === 0 && (
+            {!isLoading && (!events || events.length === 0) && (
                 <p className="text-muted-foreground text-center py-10">Nenhum evento futuro agendado.</p>
             )}
             <div className="space-y-3">
-                {events.map((event) => <EventItem key={event.id} event={event} djProfile={djProfile} />)}
+                {events?.map((event) => <EventItem key={event.id} event={event} />)}
             </div>
         </div>
     );
@@ -260,8 +239,6 @@ function AboutSection({ djProfile }: { djProfile: DjProfile }) {
 export default function DjProfilePage() {
   const { slug } = useParams();
   const { firestore } = useFirebase();
-  const [isBioExpanded, setIsBioExpanded] = useState(false);
-
 
   const djProfileQuery = useMemoFirebase(() => {
     if (!firestore || !slug) return null;
