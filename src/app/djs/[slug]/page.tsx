@@ -25,6 +25,19 @@ import {
 } from "@/components/ui/sheet"
 import { Button } from '@/components/ui/button';
 
+const getSafeDate = (date: any): Date | null => {
+    if (!date) return null;
+    try {
+        const d = date && typeof date.toDate === 'function' ? date.toDate() : new Date(date);
+        if (d instanceof Date && !isNaN(d.getTime())) {
+            return d;
+        }
+        return null;
+    } catch (e) {
+        return null;
+    }
+};
+
 const formatDayOfWeek = (date: Date) => {
     const day = format(date, 'EEEE', { locale: ptBR });
     const abbreviations: { [key: string]: string } = {
@@ -41,10 +54,9 @@ const formatDayOfWeek = (date: Date) => {
 
 
 function EventItem({ event }: { event: Event }) {
-    const eventDate = event.date && typeof event.date.toDate === 'function' ? event.date.toDate() : (event.date ? new Date(event.date) : null);
-    const isValidDate = eventDate instanceof Date && !isNaN(eventDate.getTime());
+    const eventDate = getSafeDate(event.date);
     
-    const dateParts = isValidDate ? {
+    const dateParts = eventDate ? {
         dayOfWeek: formatDayOfWeek(eventDate),
         day: format(eventDate, 'dd'),
         month: format(eventDate, 'MMM', { locale: ptBR }).toUpperCase(),
@@ -97,7 +109,7 @@ function EventItem({ event }: { event: Event }) {
           <div className="py-6 space-y-4 max-w-sm mx-auto">
             <div className="flex items-center justify-center gap-3">
               <Calendar className="w-5 h-5 text-primary"/>
-                {isValidDate ? (
+                {eventDate ? (
                   <p className="text-muted-foreground">{format(eventDate, "dd/MM/yyyy 'às' HH:mm'h'", { locale: ptBR })}</p>
                 ) : (
                   <p className="text-muted-foreground">Data não especificada</p>
@@ -124,7 +136,6 @@ function EventSection({ djProfile }: { djProfile: DjProfile }) {
     
     const eventsQuery = useMemoFirebase(() => {
         if (!firestore || !djProfile.id) return null;
-        
         return query(collection(firestore, `djProfiles/${djProfile.id}/agenda`));
     }, [firestore, djProfile.id]);
 
@@ -134,18 +145,9 @@ function EventSection({ djProfile }: { djProfile: DjProfile }) {
         if (!allEvents) return [];
         const now = new Date();
         return allEvents
-            .filter(event => {
-                if (!event.date) return false;
-                const eventDate = event.date && typeof event.date.toDate === 'function' 
-                    ? event.date.toDate() 
-                    : new Date(event.date);
-                return eventDate instanceof Date && !isNaN(eventDate.getTime()) && eventDate >= now;
-            })
-            .sort((a, b) => {
-                const dateA = a.date && typeof a.date.toDate === 'function' ? a.date.toDate() : new Date(a.date);
-                const dateB = b.date && typeof b.date.toDate === 'function' ? b.date.toDate() : new Date(b.date);
-                return dateA.getTime() - dateB.getTime();
-            });
+            .map(event => ({ ...event, safeDate: getSafeDate(event.date) }))
+            .filter(event => event.safeDate && event.safeDate >= now)
+            .sort((a, b) => a.safeDate!.getTime() - b.safeDate!.getTime());
     }, [allEvents]);
 
 

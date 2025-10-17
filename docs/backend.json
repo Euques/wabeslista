@@ -109,17 +109,17 @@
   },
   "firestore": {
     "collections": {
+      "djProfiles/{djId}/agenda": {
+        "schema": {
+          "$ref": "#/entities/Event"
+        },
+        "description": "Stores the upcoming events for a specific DJ."
+      },
       "djProfiles": {
         "schema": {
           "$ref": "#/entities/DjProfile"
         },
         "description": "Stores the public profiles for DJs."
-      },
-      "events": {
-        "schema": {
-          "$ref": "#/entities/Event"
-        },
-        "description": "Stores upcoming events for all DJs."
       }
     }
   }

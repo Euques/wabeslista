@@ -15,18 +15,19 @@ import {
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { useFirebase, setDocumentNonBlocking } from '@/firebase';
+import { useFirebase, setDocumentNonBlocking, useUser } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import type { DjProfile } from '@/types';
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
+import { User } from 'firebase/auth';
 
-// Helper function to generate a URL-friendly slug
 const generateSlug = (name: string) => {
   if (!name) return '';
   return name
     .toLowerCase()
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "") // remove accents
     .replace(/[^a-z0-9\s-]/g, '') // remove invalid chars
     .replace(/\s+/g, '-') // collapse whitespace and replace by -
     .replace(/-+/g, '-'); // collapse dashes
@@ -56,11 +57,12 @@ const profileFormSchema = z.object({
 type ProfileFormValues = z.infer<typeof profileFormSchema>;
 
 interface DjProfileFormProps {
+    user: User;
     djProfile?: DjProfile | null;
 }
 
-export function DjProfileForm({ djProfile }: DjProfileFormProps) {
-  const { firestore, user, isUserLoading } = useFirebase();
+export function DjProfileForm({ user, djProfile }: DjProfileFormProps) {
+  const { firestore } = useFirebase();
   const { toast } = useToast();
   const router = useRouter();
   const isEditing = !!djProfile;
@@ -115,7 +117,6 @@ export function DjProfileForm({ djProfile }: DjProfileFormProps) {
     const slug = generateSlug(data.name);
 
     const profileData: DjProfile = {
-      ...djProfile, // Preserve existing data like photos if editing
       id: user.uid,
       email: user.email,
       name: data.name,
@@ -132,10 +133,9 @@ export function DjProfileForm({ djProfile }: DjProfileFormProps) {
         soundcloud: data.soundcloud,
         twitter: data.twitter,
       },
-      // If creating, add placeholders
       profilePictureUrl: djProfile?.profilePictureUrl ?? `https://avatar.vercel.sh/${slug}.png`,
       coverPhotoUrl: djProfile?.coverPhotoUrl ?? `https://picsum.photos/seed/${slug}/1200/400`,
-    }
+    };
 
     await setDocumentNonBlocking(profileRef, profileData, { merge: true });
 
@@ -147,16 +147,6 @@ export function DjProfileForm({ djProfile }: DjProfileFormProps) {
     if (!isEditing) {
         router.push('/admin/dashboard');
     }
-  }
-
-  // Ensure user is loaded before rendering the form
-  if (isUserLoading) {
-    return (
-        <div className="flex items-center justify-center p-8 rounded-lg bg-zinc-900 border border-zinc-800">
-            <Loader2 className="animate-spin w-6 h-6 mr-3 text-muted-foreground" />
-            <span className="text-muted-foreground">Carregando...</span>
-        </div>
-    );
   }
 
   return (

@@ -29,7 +29,7 @@ export default function AdminProfilePage() {
         }
     }, [user, isUserLoading, router]);
 
-     if (isLoading && !djProfile) { // Show full-page loader only on initial load
+     if (isLoading && !djProfile) { 
         return (
             <div className="flex flex-col min-h-screen bg-background">
                 <Header />
@@ -68,7 +68,7 @@ export default function AdminProfilePage() {
                             <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
                         </div>
                     ) : (
-                        <DjProfileForm djProfile={djProfile} />
+                        <DjProfileForm user={user} djProfile={djProfile} />
                     )}
                 </div>
             </main>

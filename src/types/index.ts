@@ -1,8 +1,8 @@
 export interface DjProfile {
     id: string;
-    slug?: string;
-    name?: string;
-    email?: string;
+    slug: string;
+    name: string;
+    email: string | null;
     bio?: string;
     tags?: string[];
     location?: string;
@@ -22,14 +22,14 @@ export interface DjProfile {
 
 export interface Event {
     id: string;
-    djProfileId?: string;
-    djName?: string;
-    djSlug?: string;
+    djProfileId: string;
+    djName: string;
+    djSlug: string;
     djProfilePictureUrl?: string;
     title: string;
-    date: any; // Can be a string or a Firebase Timestamp
+    date: any; // Can be a string, a Date object, or a Firebase Timestamp
     city: string;
-    venue?: string;
+    venue: string;
     description?: string;
     address?: string;
     genre?: string;

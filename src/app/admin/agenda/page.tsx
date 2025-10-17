@@ -34,6 +34,19 @@ import {
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
+const getSafeDate = (date: any): Date | null => {
+    if (!date) return null;
+    try {
+        const d = date && typeof date.toDate === 'function' ? date.toDate() : new Date(date);
+        if (d instanceof Date && !isNaN(d.getTime())) {
+            return d;
+        }
+        return null;
+    } catch (e) {
+        return null;
+    }
+};
+
 const formatDayOfWeek = (date: Date) => {
     const day = format(date, 'EEEE', { locale: ptBR });
     const abbreviations: { [key: string]: string } = {
@@ -103,9 +116,8 @@ function AgendaManager({djProfile}: {djProfile: DjProfile}) {
                 {events && events.length > 0 ? (
                     <div className="space-y-3">
                         {events.map(event => {
-                             const eventDate = event.date && typeof event.date.toDate === 'function' ? event.date.toDate() : (event.date ? new Date(event.date) : null);
-                             const isValidDate = eventDate instanceof Date && !isNaN(eventDate.getTime());
-                             const dateParts = isValidDate ? {
+                             const eventDate = getSafeDate(event.date);
+                             const dateParts = eventDate ? {
                                 dayOfWeek: formatDayOfWeek(eventDate),
                                 day: format(eventDate, 'dd'),
                                 month: format(eventDate, 'MMM', { locale: ptBR }).toUpperCase(),
@@ -152,7 +164,7 @@ function AgendaManager({djProfile}: {djProfile: DjProfile}) {
                                             <div className="py-6 space-y-4 max-w-sm mx-auto">
                                                 <div className="flex items-center justify-center gap-3">
                                                 <Calendar className="w-5 h-5 text-primary"/>
-                                                    {isValidDate ? (
+                                                    {eventDate ? (
                                                     <p className="text-muted-foreground">{format(eventDate, "dd/MM/yyyy 'às' HH:mm'h'", { locale: ptBR })}</p>
                                                     ) : (
                                                     <p className="text-muted-foreground">Data não especificada</p>

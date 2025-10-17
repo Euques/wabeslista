@@ -23,12 +23,10 @@ import { format } from 'date-fns';
 import { ImageUploader } from './image-uploader';
 import { Loader2 } from 'lucide-react';
 
-// Helper to format date for datetime-local input
 const formatForInput = (date: any): string => {
   try {
     const d = date && typeof date.toDate === 'function' ? date.toDate() : new Date(date);
     if (isNaN(d.getTime())) return '';
-    // Format to 'yyyy-MM-ddTHH:mm' which is required by datetime-local input
     return format(d, "yyyy-MM-dd'T'HH:mm");
   } catch (error) {
     return '';
@@ -97,7 +95,7 @@ export function EventForm({ djProfile, eventToEdit, onFinished }: EventFormProps
   }, [eventToEdit, form]);
 
   function onSubmit(data: EventFormValues) {
-    if (!user || !firestore || !djProfile || !djProfile.id || !djProfile.slug) {
+    if (!user || !firestore || !djProfile?.id || !djProfile.slug) {
       toast({
         variant: 'destructive',
         title: 'Não autenticado ou perfil incompleto',
@@ -135,7 +133,6 @@ export function EventForm({ djProfile, eventToEdit, onFinished }: EventFormProps
     onFinished?.();
   }
 
-  // Robust check to ensure djProfile and its ID are available.
   if (!djProfile?.id) {
       return (
         <div className="flex items-center justify-center p-8 rounded-lg bg-zinc-900 border border-zinc-800">
