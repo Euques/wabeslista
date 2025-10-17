@@ -123,7 +123,7 @@ export function DjProfileForm({ user, djProfile }: DjProfileFormProps) {
       slug: slug,
       bio: data.bio || '',
       location: data.location || '',
-      tags: data.tags ? data.tags.split(',').map(tag => tag.trim()).filter(t => t) : [],
+      tags: (data.tags || '').split(',').map(tag => tag.trim()).filter(Boolean),
       whatsapp: data.whatsapp || '',
       socials: {
         instagram: data.instagram || '',
