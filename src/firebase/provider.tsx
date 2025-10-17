@@ -102,7 +102,7 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
     };
   }, [firebaseApp, firestore, auth, userAuthState]);
 
-  if (userAuthState.isUserLoading) {
+  if (contextValue.isUserLoading || !contextValue.areServicesAvailable) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-background text-foreground">
         <div className="flex flex-col items-center gap-4">
@@ -129,7 +129,8 @@ export const useFirebase = (): FirebaseServicesAndUser => {
   }
 
   if (!context.areServicesAvailable || !context.firebaseApp || !context.firestore || !context.auth) {
-    throw new Error('Firebase core services not available. Check FirebaseProvider props.');
+    // This should theoretically not be reached due to the loading gate in the provider
+    throw new Error('Firebase core services not available. Check FirebaseProvider setup.');
   }
 
   return {
