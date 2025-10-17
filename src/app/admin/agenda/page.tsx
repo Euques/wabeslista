@@ -1,6 +1,6 @@
 'use client';
 
-import { useFirebase, useMemoFirebase, useCollection, deleteDocumentNonBlocking } from '@/firebase';
+import { useMemoFirebase, useCollection, deleteDocumentNonBlocking, useUser, useFirestore, useDoc } from '@/firebase';
 import { doc, collection, query, orderBy } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
@@ -39,7 +39,7 @@ const formatDayOfWeek = (date: Date) => {
 };
 
 function AgendaManager({djProfile}: {djProfile: DjProfile}) {
-    const { firestore } = useFirebase();
+    const firestore = useFirestore();
     const { toast } = useToast();
 
     const agendaQuery = useMemoFirebase(() => {
