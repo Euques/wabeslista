@@ -1,5 +1,6 @@
 import { Header } from "@/components/header";
 import { FeaturedDjs } from "@/components/featured-djs";
+import Image from 'next/image';
 
 export default function Home() {
   return (
@@ -21,8 +22,9 @@ export default function Home() {
           <FeaturedDjs />
         </section>
       </main>
-      <footer className="py-6 text-center text-muted-foreground text-sm">
-        © {new Date().getFullYear()} Agenda de DJs. Todos os direitos reservados.
+      <footer className="py-6 text-center text-muted-foreground text-sm flex items-center justify-center gap-3">
+        <Image src="/godj-menor.png" alt="Logo GoDJ" width={24} height={24} />
+        <span>© {new Date().getFullYear()} Agenda de DJs. Todos os direitos reservados.</span>
       </footer>
     </div>
   );
