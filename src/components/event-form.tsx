@@ -64,6 +64,15 @@ export function EventForm({ djProfile }: EventFormProps) {
       });
       return;
     }
+
+    if (!djProfile.slug) {
+      toast({
+        variant: 'destructive',
+        title: 'Perfil Incompleto',
+        description: 'Seu perfil de DJ não possui um slug. Por favor, edite seu perfil.',
+      });
+      return;
+    }
     
     const eventsCollectionRef = collection(firestore, 'events');
     addDocumentNonBlocking(eventsCollectionRef, {
