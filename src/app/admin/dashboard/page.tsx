@@ -27,7 +27,10 @@ export default function DashboardPage() {
         if (!isUserLoading && !user) {
             router.push('/');
         }
-    }, [user, isUserLoading, router]);
+        if (!isProfileLoading && user && !djProfile) {
+            router.push('/admin/profile');
+        }
+    }, [user, isUserLoading, djProfile, isProfileLoading, router]);
 
     if (isLoading) {
         return (
@@ -53,7 +56,6 @@ export default function DashboardPage() {
     }
 
     if (!djProfile) {
-        router.push('/admin/profile');
         return (
              <div className="flex flex-col min-h-screen bg-background">
                 <Header />
