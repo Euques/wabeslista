@@ -1,4 +1,4 @@
-import { Headphones, Radio, User } from 'lucide-react';
+import { Headphones, Radio } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ProfileSheet } from '@/components/profile-sheet';
 import { LiveStreamSheet } from '@/components/live-stream-sheet';
@@ -20,12 +20,7 @@ export function Header() {
           </Button>
         </LiveStreamSheet>
 
-        <ProfileSheet>
-          <Button variant="ghost" size="icon">
-            <User className="h-5 w-5" />
-            <span className="sr-only">Profile</span>
-          </Button>
-        </ProfileSheet>
+        <ProfileSheet />
       </div>
     </header>
   );

@@ -1,14 +1,13 @@
 {
   "entities": {
     "DjProfile": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "DjProfile",
       "type": "object",
       "description": "Represents a DJ's profile on the platform.",
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the DJ profile."
+          "description": "Unique identifier for the DJ profile (matches user UID)."
         },
         "displayName": {
           "type": "string",
@@ -31,26 +30,11 @@
           "type": "string",
           "description": "URL of the DJ's profile picture.",
           "format": "uri"
-        },
-        "mixIds": {
-          "type": "array",
-          "description": "References to Mixes created by this DJ. (Relationship: DjProfile 1:N Mix)",
-          "items": {
-            "type": "string"
-          }
         }
       },
-      "required": [
-        "id",
-        "displayName",
-        "email",
-        "bio",
-        "genre",
-        "profileImageUrl"
-      ]
+      "required": ["id", "displayName", "email", "bio", "genre", "profileImageUrl"]
     },
     "Mix": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Mix",
       "type": "object",
       "description": "Represents a DJ mix created on the platform.",
@@ -61,7 +45,7 @@
         },
         "djProfileId": {
           "type": "string",
-          "description": "Reference to the DjProfile that created this mix. (Relationship: DjProfile 1:N Mix)"
+          "description": "Reference to the DjProfile that created this mix."
         },
         "title": {
           "type": "string",
@@ -80,26 +64,11 @@
           "type": "string",
           "description": "The date and time the mix was uploaded.",
           "format": "date-time"
-        },
-        "trackIds": {
-          "type": "array",
-          "description": "References to Tracks included in this mix. (Relationship: Mix N:N Track)",
-          "items": {
-            "type": "string"
-          }
         }
       },
-      "required": [
-        "id",
-        "djProfileId",
-        "title",
-        "description",
-        "mixUrl",
-        "uploadDate"
-      ]
+      "required": ["id", "djProfileId", "title", "description", "mixUrl", "uploadDate"]
     },
     "Track": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Track",
       "type": "object",
       "description": "Represents a music track available on the platform.",
@@ -129,94 +98,32 @@
           "type": "string",
           "description": "The date and time the track was uploaded.",
           "format": "date-time"
-        },
-        "mixIds": {
-          "type": "array",
-          "description": "References to Mixes that use this track. (Relationship: Mix N:N Track)",
-          "items": {
-            "type": "string"
-          }
         }
       },
-      "required": [
-        "id",
-        "title",
-        "artist",
-        "genre",
-        "trackUrl",
-        "uploadDate"
-      ]
+      "required": ["id", "title", "artist", "genre", "trackUrl", "uploadDate"]
     }
   },
   "auth": {
-    "providers": [
-      "password",
-      "anonymous"
-    ]
+    "providers": ["password", "anonymous"]
   },
   "firestore": {
-    "structure": [
-      {
-        "path": "/users/{userId}/djProfiles/{djProfileId}",
-        "definition": {
-          "entityName": "DjProfile",
-          "schema": {
-            "$ref": "#/backend/entities/DjProfile"
-          },
-          "description": "Stores DJ profiles, nested under the user's ID for clear ownership. This path ensures that only the authenticated user can create, read, update, or delete their own profile.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier of the user."
-            },
-            {
-              "name": "djProfileId",
-              "description": "The unique identifier of the DJ profile."
-            }
-          ]
-        }
+    "/djProfiles/{djProfileId}": {
+      "schema": {
+        "$ref": "#/entities/DjProfile"
       },
-      {
-        "path": "/users/{userId}/djProfiles/{djProfileId}/mixes/{mixId}",
-        "definition": {
-          "entityName": "Mix",
-          "schema": {
-            "$ref": "#/backend/entities/Mix"
-          },
-          "description": "Stores mixes created by DJs, nested under their profile for easy retrieval and management. This path ensures that only the owner DJ can manage their mixes.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier of the user."
-            },
-            {
-              "name": "djProfileId",
-              "description": "The unique identifier of the DJ profile."
-            },
-            {
-              "name": "mixId",
-              "description": "The unique identifier of the mix."
-            }
-          ]
-        }
+      "description": "Stores all DJ profiles in a top-level collection. The document ID is the same as the user's UID."
+    },
+    "/djProfiles/{djProfileId}/mixes/{mixId}": {
+      "schema": {
+        "$ref": "#/entities/Mix"
       },
-      {
-        "path": "/tracks/{trackId}",
-        "definition": {
-          "entityName": "Track",
-          "schema": {
-            "$ref": "#/backend/entities/Track"
-          },
-          "description": "Stores all music tracks uploaded to the platform. Includes denormalized 'djProfileId' field for associating the track with its uploader, enabling secure 'list' operations. All tracks share the same security posture (readable by anyone, writable only by the uploader).",
-          "params": [
-            {
-              "name": "trackId",
-              "description": "The unique identifier of the track."
-            }
-          ]
-        }
-      }
-    ],
-    "reasoning": "The Firestore data structure is designed to support the DJ Studio application's features, focusing on user profiles, mix creation, and track management. The structure prioritizes authorization independence and efficient data retrieval while adhering to the principles of DBAC (Database-Based Access Control). Authorization Independence is achieved primarily through path-based ownership for DjProfiles and Mixes and leveraging this to avoid the need for `get()` calls in security rules. Homogeneous security postures for collections simplify rule creation and enforcement. The structure is designed to easily display featured DJs on the homepage and manage DJ profiles and their associated mixes and tracks.\n\n*   **DjProfiles:** Stored under `/users/{userId}/djProfiles/{djProfileId}`. This path-based ownership simplifies security rules, as access control is directly linked to the authenticated user's ID. This directly fulfills the path-based ownership access model.\n*   **Mixes:** Stored under `/users/{userId}/djProfiles/{djProfileId}/mixes/{mixId}`. The design ensures that each mix is associated with its creator, simplifying ownership management. Again, path-based ownership is used for authorization.\n*   **Tracks:** Tracks are stored in a flat `/tracks/{trackId}` collection, enabling easy global access and search. The `djProfileId` field is denormalized into the track document. This segregation supports the required QAP of listing all tracks securely. Since all documents in the `/tracks` collection share the same security posture (readable by anyone, writable only by the uploader), this fulfills the Structural Segregation principle.\n\nThe data structure supports the application's core features, including track upload, mix creation, profile creation, and display of featured DJs. This design avoids hierarchical authorization dependencies, enabling atomic operations and simplifying security rules. By denormalizing the `djProfileId` in the `/tracks` collection and organizing DjProfiles and Mixes under user-specific paths, the design supports Authorization Independence and facilitates secure list operations."
+      "description": "Stores mixes created by a specific DJ, nested under their profile."
+    },
+    "/tracks/{trackId}": {
+      "schema": {
+        "$ref": "#/entities/Track"
+      },
+      "description": "Stores all music tracks available on the platform."
+    }
   }
 }
