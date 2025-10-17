@@ -1,45 +1,67 @@
 /**
- * @file Firestore Security Rules
- * @description This ruleset defines access control for the "djProfiles" and "events" collections.
+ * @fileoverview Firestore Security Rules for the DJ application.
  *
  * Core Philosophy:
- * The security model provides public read access to DJ profiles and events, while write access is restricted.
+ * This ruleset provides secure access to DJ profiles and events, ensuring data
+ * integrity and user privacy. It enforces strict ownership for user-specific
+ * data while allowing public read access to shared content.
  *
  * Data Structure:
- * The Firestore database contains two top-level collections: "djProfiles" and "events".
+ * - /djProfiles/{djProfileId}: Stores public DJ profile information.
+ * - /events/{eventId}: Stores public event information.
  *
  * Key Security Decisions:
- * - Public read access for "djProfiles" and "events" collections.
- * - Unrestricted writes are currently allowed as the application is in prototyping mode. This will allow all users to create and edit these entities.
+ * - Public Read Access: The `djProfiles` and `events` collections are readable by all users.
+ * - Owner-Only Writes: Only the authenticated DJ can create, update, or delete their profile.
+ * - Events Access: Any authenticated user can create, update, or delete any event.
+ *
+ * Denormalization for Authorization:
+ * - DjProfile documents contain their own `id` field, which is used for matching with the `djProfileId` in event documents.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    /**
-     * @description Allows public read access to DJ profiles, with unrestricted writes for prototyping.
-     * @path /djProfiles/{djProfileId}
-     * @allow (get, list) All users can read DJ profiles.
-     * @allow (create, update, delete) All users can modify DJ profiles.
-     * @deny none.
-     * @principle Allows public reads with unrestricted writes for rapid prototyping.
-     */
-    match /djProfiles/{djProfileId} {
-      allow get, list: if true;
-      allow create, update, delete: if true;
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isExistingOwner(userId) {
+      return isOwner(userId) && resource != null;
     }
 
     /**
-     * @description Allows public read access to events, with unrestricted writes for prototyping.
+     * @description Allows anyone to read DJ profiles, but only the authenticated user can create, update, or delete their own profile.
+     * @path /djProfiles/{djProfileId}
+     * @allow (get, list) User can read any DJ profile.
+     * @allow (create) Authenticated user can create their own DJ profile with a matching ID.
+     * @allow (update, delete) Authenticated user can update or delete their own DJ profile.
+     * @deny (create) User attempts to create a DJ profile with an ID that doesn't match their auth UID.
+     * @deny (update, delete) User attempts to update or delete a DJ profile they don't own.
+     * @principle Enforces document ownership for writes, allows public read access.
+     */
+    match /djProfiles/{djProfileId} {
+      allow get, list: if true;
+      allow create: if isOwner(djProfileId) && request.resource.data.id == djProfileId;
+      allow update: if isExistingOwner(djProfileId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(djProfileId);
+    }
+
+    /**
+     * @description Allows anyone to read Events.
      * @path /events/{eventId}
-     * @allow (get, list) All users can read events.
-     * @allow (create, update, delete) All users can modify events.
-     * @deny none.
-     * @principle Allows public reads with unrestricted writes for rapid prototyping.
+     * @allow (get, list) User can read any event.
+     * @allow (create, update, delete) Authenticated user can create, update or delete any event.
+     * @deny (create, update, delete) Non authenticated user cannot create, update or delete any event.
+     * @principle Public read access to events data.
      */
     match /events/{eventId} {
-      allow get, list: if true;
-      allow create, update, delete: if true;
+        allow get, list: if true;
+        allow create, update, delete: if isSignedIn();
     }
   }
 }
