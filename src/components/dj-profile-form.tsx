@@ -100,8 +100,8 @@ export function DjProfileForm() {
         soundcloud: data.soundcloud,
         twitter: data.twitter,
       },
-      profilePictureUrl: `https://avatar.vercel.sh/${user.uid}.png`,
-      coverPhotoUrl: `https://picsum.photos/seed/${user.uid}/1200/400`
+      profilePictureUrl: `https://avatar.vercel.sh/${generateSlug(data.name)}.png`,
+      coverPhotoUrl: `https://picsum.photos/seed/${generateSlug(data.name)}/1200/400`
     }, { merge: true });
 
     toast({

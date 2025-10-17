@@ -23,7 +23,8 @@ export interface Event {
     id: string;
     djProfileId: string;
     djName: string;
-    djCoverPhotoUrl?: string;
+    djSlug: string;
+    djProfilePictureUrl?: string;
     title: string;
     date: string; // ISO 8601 format
     location: string;

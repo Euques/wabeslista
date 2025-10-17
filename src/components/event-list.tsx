@@ -8,6 +8,7 @@ import type { Event } from '@/types';
 import { Calendar, Loader2, MapPin, Music } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import Link from 'next/link';
 
 export function EventList() {
   const { firestore, isUserLoading } = useFirebase();
@@ -50,13 +51,17 @@ export function EventList() {
 
               <div className="bg-muted/30 p-4 rounded-md flex-1">
                 <div className="flex items-center gap-3 mb-2">
-                    <Avatar className="h-10 w-10">
-                        <AvatarImage src={event.djCoverPhotoUrl} data-ai-hint="dj portrait" />
-                        <AvatarFallback>{event.djName?.substring(0, 2) || 'DJ'}</AvatarFallback>
-                    </Avatar>
+                    <Link href={`/djs/${event.djSlug}`}>
+                        <Avatar className="h-10 w-10">
+                            <AvatarImage src={event.djProfilePictureUrl} data-ai-hint="dj portrait" />
+                            <AvatarFallback>{event.djName?.substring(0, 2) || 'DJ'}</AvatarFallback>
+                        </Avatar>
+                    </Link>
                     <div>
                         <h3 className="font-bold text-lg">{event.title}</h3>
-                        <p className="text-sm text-primary font-semibold">{event.djName}</p>
+                        <Link href={`/djs/${event.djSlug}`} className="text-sm text-primary font-semibold hover:underline">
+                            {event.djName}
+                        </Link>
                     </div>
                 </div>
                 

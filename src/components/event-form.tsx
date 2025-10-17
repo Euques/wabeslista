@@ -56,11 +56,11 @@ export function EventForm({ djProfile }: EventFormProps) {
   });
 
   function onSubmit(data: EventFormValues) {
-    if (!user || !firestore) {
+    if (!user || !firestore || !djProfile) {
       toast({
         variant: 'destructive',
-        title: 'Não autenticado',
-        description: 'Você precisa estar logado para criar um evento.',
+        title: 'Não autenticado ou perfil incompleto',
+        description: 'Você precisa estar logado e ter um perfil para criar um evento.',
       });
       return;
     }
@@ -71,7 +71,8 @@ export function EventForm({ djProfile }: EventFormProps) {
         date: new Date(data.date).toISOString(),
         djProfileId: user.uid,
         djName: djProfile.name,
-        djCoverPhotoUrl: djProfile.coverPhotoUrl,
+        djSlug: djProfile.slug,
+        djProfilePictureUrl: djProfile.profilePictureUrl,
     });
 
 

@@ -74,19 +74,17 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
     const unsubscribe = onAuthStateChanged(
       auth,
       (firebaseUser) => {
-        setUserAuthState({ user: firebaseUser, isUserLoading: false, userError: null });
+        if (!firebaseUser) {
+           initiateAnonymousSignIn(auth);
+        } else {
+          setUserAuthState({ user: firebaseUser, isUserLoading: false, userError: null });
+        }
       },
       (error) => {
         console.error("FirebaseProvider: onAuthStateChanged error:", error);
         setUserAuthState({ user: null, isUserLoading: false, userError: error });
       }
     );
-
-    // If there's no user after a short delay, sign in anonymously.
-    // This handles the initial "cold start" case.
-    if (!auth.currentUser) {
-        initiateAnonymousSignIn(auth);
-    }
   
     return () => unsubscribe();
   }, [auth]);
