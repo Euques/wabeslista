@@ -1,17 +1,56 @@
 "use client"
 
-import { Upload, Plus, Music2 } from 'lucide-react';
+import { Upload, Plus, Music2, Loader2 } from 'lucide-react';
 import Image from 'next/image';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { allTracks } from '@/data/tracks';
+import { db } from '@/lib/firebase';
+import { collection, onSnapshot, query, doc, setDoc } from 'firebase/firestore';
+import React, { useEffect, useState } from 'react';
+import { Track } from '@/types';
+import { allTracks as initialTracks } from '@/data/tracks';
+
 
 export function TrackLibrary() {
+  const [tracks, setTracks] = useState<Track[] | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const q = query(collection(db, "tracks"));
+    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+      const tracksData: Track[] = [];
+      querySnapshot.forEach((doc) => {
+        tracksData.push({ id: doc.id, ...doc.data() } as Track);
+      });
+      setTracks(tracksData);
+      setLoading(false);
+    }, (error) => {
+      console.error("Error fetching tracks: ", error);
+      setLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, []);
+
   const handleUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = event.target.files;
     if (files) {
       console.log('Uploading files:', files);
       // Here you would handle the file upload to Firebase Storage
+    }
+  };
+
+  const seedFirestore = async () => {
+    setLoading(true);
+    try {
+      const promises = initialTracks.map(track => {
+        const trackRef = doc(db, "tracks", track.id);
+        return setDoc(trackRef, track, { merge: true });
+      });
+      await Promise.all(promises);
+      console.log("Firestore seeded successfully!");
+    } catch (error) {
+      console.error("Error seeding Firestore: ", error);
     }
   };
 
@@ -37,10 +76,19 @@ export function TrackLibrary() {
                 className="hidden"
                 onChange={handleUpload}
             />
+             <Button variant="secondary" onClick={seedFirestore} disabled={loading}>
+                {loading && tracks === null ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                Seed Firestore
+            </Button>
         </div>
         
         <div className="flex-1 space-y-3 pr-2">
-            {allTracks.map((track) => (
+            {loading && (
+              <div className="flex justify-center items-center h-full">
+                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+              </div>
+            )}
+            {!loading && tracks && tracks.map((track) => (
                 <div key={track.id} className="flex items-center gap-4 p-2 rounded-md hover:bg-white/5 transition-colors">
                     <Image src={track.coverArt} alt={track.title} width={48} height={48} className="rounded-md w-12 h-12 object-cover" data-ai-hint="dj mixing" />
                     <div className="flex-1 min-w-0">
@@ -52,11 +100,11 @@ export function TrackLibrary() {
                     </Button>
                 </div>
             ))}
-            {allTracks.length === 0 && (
+            {!loading && tracks && tracks.length === 0 && (
                  <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground border-2 border-dashed border-white/10 rounded-lg p-8">
                     <Music2 className="w-12 h-12 mb-4" />
                     <h3 className="font-semibold text-lg text-foreground">Your library is empty</h3>
-                    <p>Upload tracks to get started.</p>
+                    <p>Click "Seed Firestore" to add initial tracks.</p>
                 </div>
             )}
         </div>
