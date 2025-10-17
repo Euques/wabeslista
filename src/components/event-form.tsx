@@ -15,9 +15,23 @@ import {
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { useFirebase, addDocumentNonBlocking } from '@/firebase';
-import { collection, serverTimestamp } from 'firebase/firestore';
-import type { DjProfile } from '@/types';
+import { useFirebase, addDocumentNonBlocking, setDocumentNonBlocking } from '@/firebase';
+import { collection, doc } from 'firebase/firestore';
+import type { DjProfile, Event } from '@/types';
+import { useEffect } from 'react';
+import { format } from 'date-fns';
+
+// Helper to format date for datetime-local input
+const formatForInput = (date: any): string => {
+  try {
+    const d = date && typeof date.toDate === 'function' ? date.toDate() : new Date(date);
+    if (isNaN(d.getTime())) return '';
+    // Format to 'yyyy-MM-ddTHH:mm' which is required by datetime-local input
+    return format(d, "yyyy-MM-dd'T'HH:mm");
+  } catch (error) {
+    return '';
+  }
+};
 
 const eventFormSchema = z.object({
   title: z.string().min(3, 'O título é muito curto').max(50, 'O título é muito longo'),
@@ -37,11 +51,14 @@ type EventFormValues = z.infer<typeof eventFormSchema>;
 
 interface EventFormProps {
   djProfile: DjProfile;
+  eventToEdit?: Event | null;
+  onFinished?: () => void;
 }
 
-export function EventForm({ djProfile }: EventFormProps) {
+export function EventForm({ djProfile, eventToEdit, onFinished }: EventFormProps) {
   const { firestore, user } = useFirebase();
   const { toast } = useToast();
+  const isEditing = !!eventToEdit;
 
   const form = useForm<EventFormValues>({
     resolver: zodResolver(eventFormSchema),
@@ -59,39 +76,58 @@ export function EventForm({ djProfile }: EventFormProps) {
     mode: 'onChange',
   });
 
+  useEffect(() => {
+    if (eventToEdit) {
+      form.reset({
+        title: eventToEdit.title || '',
+        date: eventToEdit.date ? formatForInput(eventToEdit.date) : '',
+        venue: eventToEdit.venue || '',
+        city: eventToEdit.city || '',
+        address: eventToEdit.address || '',
+        genre: eventToEdit.genre || '',
+        description: eventToEdit.description || '',
+        flyerUrl: eventToEdit.flyerUrl || '',
+        url: eventToEdit.url || '',
+      });
+    } else {
+        form.reset();
+    }
+  }, [eventToEdit, form]);
+
   function onSubmit(data: EventFormValues) {
     if (!user || !firestore || !djProfile) {
       toast({
         variant: 'destructive',
         title: 'Não autenticado ou perfil incompleto',
-        description: 'Você precisa estar logado e ter um perfil para criar um evento.',
+        description: 'Você precisa estar logado e ter um perfil para gerenciar eventos.',
       });
       return;
     }
 
-    if (!djProfile.slug) {
-      toast({
-        variant: 'destructive',
-        title: 'Perfil Incompleto',
-        description: 'Seu perfil de DJ não possui um slug. Por favor, edite seu perfil.',
-      });
-      return;
+    const eventData = {
+        ...data,
+        date: new Date(data.date),
+        djProfileId: user.uid,
+    };
+
+    if (isEditing && eventToEdit) {
+        const eventRef = doc(firestore, 'djProfiles', user.uid, 'agenda', eventToEdit.id);
+        setDocumentNonBlocking(eventRef, eventData, { merge: true });
+        toast({
+          title: 'Evento Atualizado!',
+          description: 'Seu evento foi atualizado com sucesso.',
+        });
+    } else {
+        const agendaCollectionRef = collection(firestore, 'djProfiles', user.uid, 'agenda');
+        addDocumentNonBlocking(agendaCollectionRef, eventData);
+        toast({
+          title: 'Evento Criado!',
+          description: 'Seu evento foi adicionado à agenda.',
+        });
     }
     
-    const agendaCollectionRef = collection(firestore, 'djProfiles', user.uid, 'agenda');
-    addDocumentNonBlocking(agendaCollectionRef, {
-        ...data,
-        date: new Date(data.date), // Store as a Timestamp
-        djProfileId: user.uid,
-    });
-
-
-    toast({
-      title: 'Evento Criado!',
-      description: 'Seu evento foi adicionado à agenda.',
-    });
-
     form.reset();
+    onFinished?.();
   }
 
   return (
@@ -219,7 +255,7 @@ export function EventForm({ djProfile }: EventFormProps) {
             </FormItem>
           )}
         />
-        <Button type="submit">Adicionar Evento</Button>
+        <Button type="submit">{isEditing ? "Salvar Alterações" : "Adicionar Evento"}</Button>
       </form>
     </Form>
   );

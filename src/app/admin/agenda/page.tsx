@@ -3,7 +3,7 @@
 import { useMemoFirebase, useCollection, deleteDocumentNonBlocking, useUser, useFirestore, useDoc } from '@/firebase';
 import { doc, collection, query, orderBy } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Loader2, Trash2, Calendar, MapPin, Edit } from 'lucide-react';
 import { Header } from '@/components/header';
 import type { DjProfile, Event } from '@/types';
@@ -41,6 +41,8 @@ const formatDayOfWeek = (date: Date) => {
 function AgendaManager({djProfile}: {djProfile: DjProfile}) {
     const firestore = useFirestore();
     const { toast } = useToast();
+    const [editingEvent, setEditingEvent] = useState<Event | null>(null);
+
 
     const agendaQuery = useMemoFirebase(() => {
         if (!firestore || !djProfile.id) return null;
@@ -48,6 +50,14 @@ function AgendaManager({djProfile}: {djProfile: DjProfile}) {
     }, [firestore, djProfile.id]);
 
     const {data: events, isLoading} = useCollection<Event>(agendaQuery);
+
+    const handleEdit = (event: Event) => {
+        setEditingEvent(event);
+    }
+
+    const handleCancelEdit = () => {
+        setEditingEvent(null);
+    }
 
     const handleDelete = (eventId: string) => {
         if (!firestore || !djProfile.id) return;
@@ -66,8 +76,17 @@ function AgendaManager({djProfile}: {djProfile: DjProfile}) {
     return (
         <div className="grid md:grid-cols-2 gap-12">
              <div>
-                <h3 className="text-2xl font-semibold mb-6 text-center md:text-left">Adicionar Novo Evento</h3>
-                <EventForm djProfile={djProfile} />
+                <div className="flex justify-between items-center mb-6">
+                    <h3 className="text-2xl font-semibold text-center md:text-left">{editingEvent ? "Editar Evento" : "Adicionar Novo Evento"}</h3>
+                    {editingEvent && (
+                        <Button variant="ghost" onClick={handleCancelEdit}>Cancelar</Button>
+                    )}
+                </div>
+                <EventForm 
+                    djProfile={djProfile} 
+                    eventToEdit={editingEvent}
+                    onFinished={() => setEditingEvent(null)}
+                />
             </div>
              <div className="space-y-4">
                 <h3 className="text-2xl font-semibold mb-6 text-center md:text-left">Minha Agenda</h3>
@@ -105,7 +124,7 @@ function AgendaManager({djProfile}: {djProfile: DjProfile}) {
                                         </div>
                                     </div>
                                     <div className="flex items-center gap-1">
-                                        <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-white hover:bg-white/10 shrink-0">
+                                        <Button variant="ghost" size="icon" onClick={() => handleEdit(event)} className="text-muted-foreground hover:text-white hover:bg-white/10 shrink-0">
                                             <Edit className="w-4 h-4" />
                                         </Button>
                                         <AlertDialog>
