@@ -42,8 +42,8 @@ const profileFormSchema = z.object({
     .max(50, {
       message: 'O nome de exibição não deve ter mais de 50 caracteres.',
     }),
-  bio: z.string().max(500, "A biografia é muito longa.").min(10, "A biografia é muito curta.").optional().or(z.literal('')),
-  tags: z.string().optional(),
+  bio: z.string().max(500, "A biografia é muito longa.").optional().or(z.literal('')),
+  tags: z.string().optional().or(z.literal('')),
   location: z.string().min(2, "A localização é muito curta.").optional().or(z.literal('')),
   whatsapp: z.string().optional(),
   instagram: z.string().url({ message: "URL do Instagram inválida." }).optional().or(z.literal('')),
@@ -121,17 +121,17 @@ export function DjProfileForm({ user, djProfile }: DjProfileFormProps) {
       email: user.email,
       name: data.name,
       slug: slug,
-      bio: data.bio,
-      location: data.location,
+      bio: data.bio || '',
+      location: data.location || '',
       tags: data.tags ? data.tags.split(',').map(tag => tag.trim()).filter(t => t) : [],
-      whatsapp: data.whatsapp,
+      whatsapp: data.whatsapp || '',
       socials: {
-        instagram: data.instagram,
-        facebook: data.facebook,
-        tiktok: data.tiktok,
-        spotify: data.spotify,
-        soundcloud: data.soundcloud,
-        twitter: data.twitter,
+        instagram: data.instagram || '',
+        facebook: data.facebook || '',
+        tiktok: data.tiktok || '',
+        spotify: data.spotify || '',
+        soundcloud: data.soundcloud || '',
+        twitter: data.twitter || '',
       },
       profilePictureUrl: djProfile?.profilePictureUrl ?? `https://avatar.vercel.sh/${slug}.png`,
       coverPhotoUrl: djProfile?.coverPhotoUrl ?? `https://picsum.photos/seed/${slug}/1200/400`,
@@ -321,3 +321,5 @@ export function DjProfileForm({ user, djProfile }: DjProfileFormProps) {
     </Form>
   );
 }
+
+    

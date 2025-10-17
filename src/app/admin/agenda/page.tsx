@@ -129,10 +129,10 @@ function AgendaManager({djProfile}: {djProfile: DjProfile}) {
                                                         </div>
                                                     )}
                                                     <div className="border-l border-zinc-700 pl-4 min-w-0">
-                                                        <h3 className="font-bold text-md sm:text-lg truncate">{event.title}</h3>
+                                                        <h3 className="font-bold text-md sm:text-lg truncate">{event.title || 'Evento sem título'}</h3>
                                                         <div className="flex items-center gap-2 text-sm text-muted-foreground mt-1">
                                                             <MapPin className="w-4 h-4 shrink-0" />
-                                                            <span className="truncate">{event.venue}, {event.city}</span>
+                                                            <span className="truncate">{event.venue || 'Local não informado'}, {event.city || 'cidade não informada'}</span>
                                                         </div>
                                                     </div>
                                                 </div>
@@ -144,9 +144,9 @@ function AgendaManager({djProfile}: {djProfile: DjProfile}) {
                                                 <div className="w-12 h-1.5 bg-zinc-700 rounded-full" />
                                             </div>
                                             <SheetHeader className="text-center">
-                                                <SheetTitle className="text-xl font-bold">{event.title}</SheetTitle>
+                                                <SheetTitle className="text-xl font-bold">{event.title || 'Evento sem título'}</SheetTitle>
                                                 <SheetDescription className="text-muted-foreground">
-                                                {event.venue}, {event.city}
+                                                {event.venue || 'Local não informado'}, {event.city || 'cidade não informada'}
                                                 </SheetDescription>
                                             </SheetHeader>
                                             <div className="py-6 space-y-4 max-w-sm mx-auto">
@@ -231,7 +231,7 @@ export default function AdminAgendaPage() {
         }
     }, [user, isUserLoading, djProfile, isProfileLoading, router]);
 
-     if (isLoading) {
+     if (isLoading || !djProfile) {
         return (
             <div className="flex flex-col min-h-screen bg-background">
                 <Header />
@@ -264,15 +264,10 @@ export default function AdminAgendaPage() {
                         Adicione, visualize e remova seus eventos para manter seu público informado.
                     </p>
                 </div>
-                {djProfile ? (
-                  <AgendaManager djProfile={djProfile} />
-                ) : (
-                  <div className="flex justify-center items-center py-10">
-                     <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-                     <p className="ml-4 text-muted-foreground">Carregando perfil do DJ...</p>
-                  </div>
-                )}
+                <AgendaManager djProfile={djProfile} />
             </main>
         </div>
     );
 }
+
+    

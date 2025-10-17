@@ -1,7 +1,7 @@
 'use client';
 
 import { useParams } from 'next/navigation';
-import { collection, query, where, orderBy, limit } from 'firebase/firestore';
+import { collection, query, where, limit } from 'firebase/firestore';
 import { useCollection, useFirebase, useMemoFirebase } from '@/firebase';
 import type { DjProfile, Event } from '@/types';
 import { Header } from '@/components/header';
@@ -69,10 +69,10 @@ function EventItem({ event }: { event: Event }) {
                   )}
                   
                   <div className="border-l border-zinc-700 pl-4 min-w-0">
-                      <h3 className="font-bold text-md sm:text-lg truncate">{event.title}</h3>
+                      <h3 className="font-bold text-md sm:text-lg truncate">{event.title || 'Evento sem título'}</h3>
                       <div className="flex items-center gap-2 text-sm text-muted-foreground mt-1">
                           <MapPin className="w-4 h-4 shrink-0" />
-                          <span className="truncate">{event.venue}, {event.city}</span>
+                          <span className="truncate">{event.venue || 'Local não informado'}, {event.city || 'cidade não informada'}</span>
                       </div>
                   </div>
               </div>
@@ -89,9 +89,9 @@ function EventItem({ event }: { event: Event }) {
                 <div className="w-12 h-1.5 bg-zinc-700 rounded-full" />
             </div>
           <SheetHeader className="text-center">
-            <SheetTitle className="text-xl font-bold">{event.title}</SheetTitle>
+            <SheetTitle className="text-xl font-bold">{event.title || 'Evento sem título'}</SheetTitle>
             <SheetDescription className="text-muted-foreground">
-              {event.venue}, {event.city}
+              {event.venue || 'Local não informado'}, {event.city || 'cidade não informada'}
             </SheetDescription>
           </SheetHeader>
           <div className="py-6 space-y-4 max-w-sm mx-auto">
@@ -188,14 +188,17 @@ function AboutSection({ djProfile }: { djProfile: DjProfile }) {
     }, []);
 
     const handleShare = () => {
-        if (navigator.share) {
-        navigator.share({
-            title: `Perfil de ${djProfile.name}`,
-            text: `Confira o perfil e a agenda de ${djProfile.name} no GoDJ!`,
-            url: window.location.href,
-        }).catch((error) => console.log('Erro ao compartilhar', error));
+        if (navigator.share && pageUrl) {
+            navigator.share({
+                title: `Perfil de ${djProfile.name}`,
+                text: `Confira o perfil e a agenda de ${djProfile.name} no GoDJ!`,
+                url: pageUrl,
+            }).catch((error) => console.log('Erro ao compartilhar', error));
         }
     };
+    
+    const canShare = typeof navigator !== 'undefined' && !!navigator.share;
+
 
     return (
         <Accordion type="single" collapsible defaultValue="item-1" className="w-full bg-zinc-900 rounded-lg border border-zinc-800">
@@ -235,9 +238,11 @@ function AboutSection({ djProfile }: { djProfile: DjProfile }) {
                                 <span>WhatsApp</span>
                             </a>
                         )}
-                        <button onClick={handleShare} className="bg-zinc-800 hover:bg-zinc-700 transition-colors p-3 rounded-md flex items-center justify-center gap-2">
-                            <Share2 className="h-5 w-5" /> <span>Compartilhar</span>
-                        </button>
+                        {canShare && (
+                            <button onClick={handleShare} className="bg-zinc-800 hover:bg-zinc-700 transition-colors p-3 rounded-md flex items-center justify-center gap-2">
+                                <Share2 className="h-5 w-5" /> <span>Compartilhar</span>
+                            </button>
+                        )}
                     </div>
                 </div>
             </AccordionContent>
@@ -348,6 +353,11 @@ export default function DjProfilePage() {
                         <svg className="h-6 w-6" viewBox="0 0 24 24" fill="currentColor"><path d="M7 17.935c-2.762 0-5-2.238-5-5s2.238-5 5-5h10V4.54C17 2.033 14.967 0 12.46 0H7C3.134 0 0 3.134 0 7s3.134 7 7 7h1v3.935zM24 9c-3.866 0-7 3.134-7 7s3.134 7 7 7h-1V9.065c2.762 0 5 2.238 5 5s-2.238 5-5 5H7v3.395C7 21.832 9.168 24 11.54 24h5.002C20.87 24 24 20.866 24 17s-3.13-8-7-8z"/></svg>
                     </a>
                 )}
+                {djProfile.socials?.twitter && (
+                    <a href={djProfile.socials.twitter} target="_blank" rel="noopener noreferrer" className="hover:text-primary transition-colors">
+                        <Twitter className="h-6 w-6" />
+                    </a>
+                )}
             </div>
         </div>
 
@@ -368,3 +378,5 @@ export default function DjProfilePage() {
     </div>
   );
 }
+
+    
