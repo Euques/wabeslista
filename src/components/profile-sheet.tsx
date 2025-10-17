@@ -35,14 +35,6 @@ export function ProfileSheet() {
 
   const { data: djProfile, isLoading: isProfileLoading } = useDoc<DjProfile>(djProfileRef);
 
-  const djEventsQuery = useMemoFirebase(() => {
-    if (isUserLoading || !user || !firestore || !djProfile?.id) return null;
-    return query(collection(firestore, 'events'), where('djProfileId', '==', user.uid), orderBy('date', 'desc'));
-  }, [isUserLoading, user, firestore, djProfile]);
-
-  const { data: djEvents, isLoading: areEventsLoading } = useCollection<Event>(djEventsQuery);
-
-
   const handleLogout = () => {
     auth.signOut();
   };
@@ -158,24 +150,6 @@ export function ProfileSheet() {
               
 
               <div className="space-y-6 w-full px-2">
-                <div>
-                    <h3 className="text-lg font-semibold mb-4 text-center">Meus Próximos Eventos</h3>
-                    <div className="space-y-4">
-                        {areEventsLoading && <div className="flex justify-center"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>}
-                        {!areEventsLoading && djEvents && djEvents.length === 0 && <p className="text-sm text-muted-foreground text-center">Você ainda não cadastrou nenhum evento.</p>}
-                        {djEvents?.map(
-                            (event) => (
-                            <div key={event.id} className="p-3 bg-muted/50 rounded-md">
-                                <p className="font-medium">{event.title}</p>
-                                <p className="text-sm text-muted-foreground">
-                                {format(new Date(event.date), "d 'de' MMMM, yyyy 'às' HH:mm", { locale: ptBR })}
-                                </p>
-                                <p className="text-sm text-muted-foreground">{event.location}</p>
-                            </div>
-                            )
-                        )}
-                    </div>
-                </div>
                 <div>
                     <h3 className="text-lg font-semibold my-4 text-center">Adicionar Novo Evento</h3>
                     <EventForm djProfile={djProfile} />

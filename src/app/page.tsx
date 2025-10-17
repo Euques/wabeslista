@@ -1,6 +1,5 @@
 import { Header } from "@/components/header";
 import { FeaturedDjs } from "@/components/featured-djs";
-import { EventList } from "@/components/event-list";
 
 export default function Home() {
   return (
@@ -20,10 +19,6 @@ export default function Home() {
 
         <section id="featured-djs">
           <FeaturedDjs />
-        </section>
-
-        <section id="upcoming-events">
-          <EventList />
         </section>
       </main>
       <footer className="py-6 text-center text-muted-foreground text-sm">
