@@ -11,7 +11,7 @@ export function Header() {
             alt="Logo GoDJ" 
             width={120} 
             height={40}
-            className="drop-shadow-[0_0_8px_hsl(var(--primary))]"
+            className="brightness-0 invert"
             priority
         />
       </Link>
