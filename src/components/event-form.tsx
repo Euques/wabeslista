@@ -109,6 +109,9 @@ export function EventForm({ djProfile, eventToEdit, onFinished }: EventFormProps
         ...data,
         date: new Date(data.date),
         djProfileId: user.uid,
+        djName: djProfile.name,
+        djSlug: djProfile.slug,
+        djProfilePictureUrl: djProfile.profilePictureUrl,
     };
 
     if (isEditing && eventToEdit) {

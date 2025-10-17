@@ -72,15 +72,18 @@ function DJEvents({ dj }: { dj: DjProfile }) {
     
     return (
         <>
-            {futureEvents.map(event => (
-                 event.djSlug && (
+            {futureEvents.map(event => {
+                 const eventDate = event.date && typeof event.date.toDate === 'function' ? event.date.toDate() : null;
+                 if (!eventDate) return null;
+
+                 return event.djSlug && (
                     <div key={event.id} className="grid grid-cols-[auto_1fr] gap-4 items-start">
                         <div className="text-center w-20">
                             <div className="bg-primary text-primary-foreground rounded-t-md p-1 text-xs font-bold">
-                                {format(event.date.toDate(), 'MMM', { locale: ptBR }).toUpperCase()}
+                                {format(eventDate, 'MMM', { locale: ptBR }).toUpperCase()}
                             </div>
                             <div className="bg-muted rounded-b-md p-2 text-2xl font-bold">
-                                {format(event.date.toDate(), 'd')}
+                                {format(eventDate, 'd')}
                             </div>
                         </div>
 
@@ -103,7 +106,7 @@ function DJEvents({ dj }: { dj: DjProfile }) {
                             <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-x-4 gap-y-2 text-sm text-muted-foreground mt-2">
                                 <div className="flex items-center gap-2">
                                     <Calendar className="w-4 h-4" />
-                                    <span>{format(event.date.toDate(), "EEEE, HH:mm'h'", { locale: ptBR })}</span>
+                                    <span>{format(eventDate, "EEEE, HH:mm'h'", { locale: ptBR })}</span>
                                 </div>
                                 <div className="flex items-center gap-2">
                                     <MapPin className="w-4 h-4" />
@@ -118,8 +121,8 @@ function DJEvents({ dj }: { dj: DjProfile }) {
                             {event.description && <p className="text-sm text-foreground/80 mt-3">{event.description}</p>}
                         </div>
                     </div>
-                )
-            ))}
+                )}
+            )}
         </>
     );
 }
