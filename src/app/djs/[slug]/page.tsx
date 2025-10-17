@@ -121,7 +121,6 @@ function EventItem({ event }: { event: Event }) {
 
 function EventSection({ djProfile }: { djProfile: DjProfile }) {
     const { firestore } = useFirebase();
-    
     const now = new Date();
     
     const eventsQuery = useMemoFirebase(() => {
@@ -129,14 +128,22 @@ function EventSection({ djProfile }: { djProfile: DjProfile }) {
         
         return query(
             collection(firestore, `djProfiles/${djProfile.id}/agenda`),
-            where('date', '>=', now),
             orderBy('date', 'asc')
         );
-    }, [firestore, djProfile.id, now]);
+    }, [firestore, djProfile.id]);
 
-    const { data: events, isLoading } = useCollection<Event>(eventsQuery);
+    const { data: allEvents, isLoading } = useCollection<Event>(eventsQuery);
 
-    const eventCount = events?.length || 0;
+    const futureEvents = React.useMemo(() => {
+      if (!allEvents) return [];
+      return allEvents.filter(event => {
+        const eventDate = event.date && typeof event.date.toDate === 'function' ? event.date.toDate() : new Date(event.date);
+        return eventDate >= now;
+      })
+    }, [allEvents, now]);
+
+
+    const eventCount = futureEvents?.length || 0;
 
     return (
         <div className="space-y-4">
@@ -149,11 +156,11 @@ function EventSection({ djProfile }: { djProfile: DjProfile }) {
                     <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
                 </div>
             )}
-            {!isLoading && (!events || events.length === 0) && (
+            {!isLoading && (!futureEvents || futureEvents.length === 0) && (
                 <p className="text-muted-foreground text-center py-10">Nenhum evento futuro agendado.</p>
             )}
             <div className="space-y-3">
-                {events?.map((event) => <EventItem key={event.id} event={event} />)}
+                {futureEvents?.map((event) => <EventItem key={event.id} event={event} />)}
             </div>
         </div>
     );
