@@ -1,5 +1,5 @@
 'use client';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { Button } from '@/components/ui/button';
@@ -20,6 +20,7 @@ import { collection, doc } from 'firebase/firestore';
 import type { DjProfile, Event } from '@/types';
 import { useEffect } from 'react';
 import { format } from 'date-fns';
+import { ImageUploader } from './image-uploader';
 
 // Helper to format date for datetime-local input
 const formatForInput = (date: any): string => {
@@ -211,19 +212,29 @@ export function EventForm({ djProfile, eventToEdit, onFinished }: EventFormProps
             </FormItem>
           )}
         />
-        <FormField
-          control={form.control}
-          name="flyerUrl"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>URL do Flyer (Opcional)</FormLabel>
-              <FormControl>
-                <Input placeholder="https://example.com/flyer.jpg" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
+
+        <Controller
+            control={form.control}
+            name="flyerUrl"
+            render={({ field: { onChange, value } }) => (
+                <FormItem>
+                    <FormLabel>Flyer do Evento</FormLabel>
+                    <FormControl>
+                        <ImageUploader 
+                            onUploadComplete={onChange} 
+                            storagePath={`djs/${djProfile.id}/flyers/`}
+                            fileName="flyer.webp"
+                            initialImageUrl={value}
+                        />
+                    </FormControl>
+                    <FormDescription>
+                        Faça o upload da imagem do flyer. Recomendamos 1080x1350px.
+                    </FormDescription>
+                    <FormMessage />
+                </FormItem>
+            )}
         />
+        
         <FormField
           control={form.control}
           name="url"
