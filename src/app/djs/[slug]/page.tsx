@@ -206,7 +206,7 @@ function AboutSection({ djProfile }: { djProfile: DjProfile }) {
             <AccordionTrigger className="p-4 font-semibold text-md hover:no-underline">
                 <div className="flex items-center gap-2">
                 <UserIcon className="w-5 h-5"/>
-                <span>SOBRE DJ {djProfile.name?.toUpperCase()}</span>
+                <span>SOBRE DJ {djProfile.name?.toUpperCase() || ''}</span>
                 </div>
             </AccordionTrigger>
             <AccordionContent className="px-4 pb-4 space-y-6">
@@ -221,7 +221,7 @@ function AboutSection({ djProfile }: { djProfile: DjProfile }) {
                             <span>VERIFICADO</span>
                         </div>
                     )}
-                    <p className="text-muted-foreground max-w-prose">{djProfile.bio}</p>
+                    <p className="text-muted-foreground max-w-prose">{djProfile.bio || 'Biografia não disponível.'}</p>
 
                     <div className="flex flex-wrap gap-2 mt-6 justify-center">
                         {djProfile.tags?.map((tag) => <Badge key={tag} variant="secondary">{tag}</Badge>)}
@@ -263,7 +263,7 @@ export default function DjProfilePage() {
   const { data: djProfiles, isLoading: isProfileLoading } = useCollection<DjProfile>(djProfileQuery);
   const djProfile = djProfiles?.[0];
 
-  if (isProfileLoading) {
+  if (isProfileLoading || !djProfiles) {
     return (
       <div className="flex flex-col min-h-screen bg-background">
         <Header />
@@ -297,7 +297,7 @@ export default function DjProfilePage() {
             <div className="relative h-48 sm:h-64 w-full">
                  <Image
                     src={djProfile.coverPhotoUrl || 'https://picsum.photos/seed/placeholder/1200/400'}
-                    alt={`Foto de capa de ${djProfile.name}`}
+                    alt={`Foto de capa de ${djProfile.name || 'DJ'}`}
                     fill
                     className="object-cover"
                     data-ai-hint="dj banner"
@@ -319,13 +319,13 @@ export default function DjProfilePage() {
 
         <div className="pt-16 text-center space-y-3">
              <h1 className="text-3xl sm:text-4xl font-bold text-white flex items-center justify-center gap-2">
-                {djProfile.name}
+                {djProfile.name || 'DJ sem nome'}
                  {djProfile.verified && (
                     <CheckCircle className="w-7 h-7 text-blue-500" />
                 )}
             </h1>
              <p className="text-md sm:text-lg text-muted-foreground font-medium flex items-center justify-center gap-2">
-                <MapPin className="w-4 h-4" /> {djProfile.location}
+                <MapPin className="w-4 h-4" /> {djProfile.location || 'Localização não informada'}
             </p>
             <div className="flex justify-center items-center gap-4 text-muted-foreground">
                  {djProfile.socials?.facebook && (
@@ -378,5 +378,3 @@ export default function DjProfilePage() {
     </div>
   );
 }
-
-    

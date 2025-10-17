@@ -44,8 +44,8 @@ const profileFormSchema = z.object({
     }),
   bio: z.string().max(500, "A biografia é muito longa.").optional().or(z.literal('')),
   tags: z.string().optional().or(z.literal('')),
-  location: z.string().min(2, "A localização é muito curta.").optional().or(z.literal('')),
-  whatsapp: z.string().optional(),
+  location: z.string().optional().or(z.literal('')),
+  whatsapp: z.string().optional().or(z.literal('')),
   instagram: z.string().url({ message: "URL do Instagram inválida." }).optional().or(z.literal('')),
   facebook: z.string().url({ message: "URL do Facebook inválida." }).optional().or(z.literal('')),
   tiktok: z.string().url({ message: "URL do TikTok inválida." }).optional().or(z.literal('')),
@@ -321,5 +321,3 @@ export function DjProfileForm({ user, djProfile }: DjProfileFormProps) {
     </Form>
   );
 }
-
-    
