@@ -1,13 +1,17 @@
 import type { Metadata } from 'next';
-import { Inter } from 'next/font/google';
+import { Space_Grotesk } from 'next/font/google';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
+import { FirebaseClientProvider } from '@/firebase';
 
-const inter = Inter({ subsets: ['latin'] });
+const spaceGrotesk = Space_Grotesk({
+  subsets: ['latin'],
+  variable: '--font-space-grotesk',
+});
 
 export const metadata: Metadata = {
-  title: 'Aplicativo Novo',
-  description: 'Criado do zero.',
+  title: 'Agenda de DJs',
+  description: 'A plataforma para encontrar os próximos eventos dos seus DJs favoritos.',
 };
 
 export default function RootLayout({
@@ -17,8 +21,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="pt-BR" className="dark">
-      <body className={inter.className}>
-        {children}
+      <body className={`${spaceGrotesk.variable} font-sans antialiased`}>
+        <FirebaseClientProvider>
+          {children}
+        </FirebaseClientProvider>
         <Toaster />
       </body>
     </html>
