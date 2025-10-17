@@ -20,6 +20,7 @@ import { doc } from 'firebase/firestore';
 import type { DjProfile } from '@/types';
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { Loader2 } from 'lucide-react';
 
 // Helper function to generate a URL-friendly slug
 const generateSlug = (name: string) => {
@@ -113,6 +114,7 @@ export function DjProfileForm({ djProfile }: DjProfileFormProps) {
     const slug = generateSlug(data.name);
 
     const profileData: DjProfile = {
+      ...djProfile, // Preserve existing data like photos if editing
       id: user.uid,
       email: user.email,
       name: data.name,
@@ -129,9 +131,9 @@ export function DjProfileForm({ djProfile }: DjProfileFormProps) {
         soundcloud: data.soundcloud,
         twitter: data.twitter,
       },
-      // If editing, preserve existing photos, otherwise add placeholders
-      profilePictureUrl: isEditing ? djProfile?.profilePictureUrl : `https://avatar.vercel.sh/${slug}.png`,
-      coverPhotoUrl: isEditing ? djProfile?.coverPhotoUrl : `https://picsum.photos/seed/${slug}/1200/400`,
+      // If creating, add placeholders
+      profilePictureUrl: djProfile?.profilePictureUrl ?? `https://avatar.vercel.sh/${slug}.png`,
+      coverPhotoUrl: djProfile?.coverPhotoUrl ?? `https://picsum.photos/seed/${slug}/1200/400`,
     }
 
     await setDocumentNonBlocking(profileRef, profileData, { merge: true });
@@ -144,6 +146,16 @@ export function DjProfileForm({ djProfile }: DjProfileFormProps) {
     if (!isEditing) {
         router.push('/admin/dashboard');
     }
+  }
+
+  // Ensure user is loaded before rendering the form
+  if (!user) {
+    return (
+        <div className="flex items-center justify-center p-8 rounded-lg bg-zinc-900 border border-zinc-800">
+            <Loader2 className="animate-spin w-6 h-6 mr-3 text-muted-foreground" />
+            <span className="text-muted-foreground">Carregando autenticação...</span>
+        </div>
+    );
   }
 
   return (

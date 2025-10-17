@@ -135,8 +135,14 @@ export function EventForm({ djProfile, eventToEdit, onFinished }: EventFormProps
     onFinished?.();
   }
 
-  if (!djProfile.id) {
-      return <div className="flex items-center justify-center p-8"><Loader2 className="animate-spin w-6 h-6 mr-2" /> Carregando dados do perfil...</div>
+  // Robust check to ensure djProfile and its ID are available.
+  if (!djProfile?.id) {
+      return (
+        <div className="flex items-center justify-center p-8 rounded-lg bg-zinc-900 border border-zinc-800">
+            <Loader2 className="animate-spin w-6 h-6 mr-3 text-muted-foreground" />
+            <span className="text-muted-foreground">Carregando dados do perfil...</span>
+        </div>
+      );
   }
 
   return (
