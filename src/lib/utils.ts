@@ -1,5 +1,6 @@
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
+import { format } from 'date-fns';
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
@@ -19,7 +20,12 @@ export function formatTime(seconds: number): string {
 export const getSafeDate = (date: any): Date | null => {
     if (!date) return null;
     try {
-        const d = date && typeof date.toDate === 'function' ? date.toDate() : new Date(date);
+        // Handle Firestore Timestamps
+        if (date && typeof date.toDate === 'function') {
+            return date.toDate();
+        }
+        // Handle ISO strings or other string formats, and Date objects
+        const d = new Date(date);
         if (d instanceof Date && !isNaN(d.getTime())) {
             return d;
         }
@@ -27,4 +33,11 @@ export const getSafeDate = (date: any): Date | null => {
     } catch (e) {
         return null;
     }
+};
+
+export const formatForInput = (date: any): string => {
+  const d = getSafeDate(date);
+  if (!d) return '';
+  // Formats to 'YYYY-MM-DDTHH:mm' which is required by datetime-local input
+  return format(d, "yyyy-MM-dd'T'HH:mm");
 };

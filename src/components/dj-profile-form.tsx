@@ -42,9 +42,9 @@ const profileFormSchema = z.object({
     .max(50, {
       message: 'O nome de exibição não deve ter mais de 50 caracteres.',
     }),
-  bio: z.string().max(500, "A biografia é muito longa.").min(10, "A biografia é muito curta."),
+  bio: z.string().max(500, "A biografia é muito longa.").min(10, "A biografia é muito curta.").optional().or(z.literal('')),
   tags: z.string().optional(),
-  location: z.string().min(2, "A localização é muito curta."),
+  location: z.string().min(2, "A localização é muito curta.").optional().or(z.literal('')),
   whatsapp: z.string().optional(),
   instagram: z.string().url({ message: "URL do Instagram inválida." }).optional().or(z.literal('')),
   facebook: z.string().url({ message: "URL do Facebook inválida." }).optional().or(z.literal('')),
@@ -177,7 +177,7 @@ export function DjProfileForm({ user, djProfile }: DjProfileFormProps) {
           name="bio"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Bio</FormLabel>
+              <FormLabel>Bio (Opcional)</FormLabel>
               <FormControl>
                 <Textarea
                   placeholder="Conte-nos um pouco sobre sua trajetória..."
@@ -198,7 +198,7 @@ export function DjProfileForm({ user, djProfile }: DjProfileFormProps) {
           name="location"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Sua Cidade</FormLabel>
+              <FormLabel>Sua Cidade (Opcional)</FormLabel>
               <FormControl>
                 <Input placeholder="São Paulo, SP" {...field} />
               </FormControl>

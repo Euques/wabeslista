@@ -19,16 +19,9 @@ import { useFirebase, addDocumentNonBlocking, setDocumentNonBlocking } from '@/f
 import { collection, doc } from 'firebase/firestore';
 import type { DjProfile, Event } from '@/types';
 import { useEffect } from 'react';
-import { format } from 'date-fns';
 import { ImageUploader } from './image-uploader';
 import { Loader2 } from 'lucide-react';
-import { getSafeDate } from '@/lib/utils';
-
-const formatForInput = (date: any): string => {
-  const d = getSafeDate(date);
-  if (!d) return '';
-  return format(d, "yyyy-MM-dd'T'HH:mm");
-};
+import { formatForInput } from '@/lib/utils';
 
 const eventFormSchema = z.object({
   title: z.string().min(3, 'O título é muito curto').max(50, 'O título é muito longo'),
@@ -120,7 +113,7 @@ export function EventForm({ djProfile, eventToEdit, onFinished }: EventFormProps
         djProfilePictureUrl: djProfile.profilePictureUrl,
     };
 
-    if (isEditing && eventToEdit) {
+    if (isEditing && eventToEdit?.id) {
         const eventRef = doc(firestore, 'djProfiles', user.uid, 'agenda', eventToEdit.id);
         setDocumentNonBlocking(eventRef, eventData, { merge: true });
         toast({
