@@ -1,78 +1,48 @@
 /**
- * @file Firestore Security Rules
- * @description This ruleset implements a public-read, owner-write model for "djProfiles" and "events".
+ * @fileoverview Firestore Security Rules for the DJ application.
+ *
+ * Core Philosophy:
+ * This ruleset provides open read access for all users to the "events" and "djProfiles" collections
+ * while restricting write access to prevent unauthorized modifications.
  *
  * Data Structure:
- * - /djProfiles/{djProfileId}: Stores public profiles for DJs. Only the DJ can modify their own profile.
- * - /events/{eventId}: Stores event information.  Only the DJ associated with the event can modify it.
+ * - /djProfiles/{djProfileId}: Stores public DJ profile information.
+ * - /events/{eventId}: Stores information about upcoming DJ events.
  *
  * Key Security Decisions:
- * - Public Read: Both `djProfiles` and `events` are readable by anyone (including unauthenticated users).
- * - Owner-Only Writes: Only the DJ who "owns" the profile or event can create, update, or delete it. This ownership is determined by the `id` field in the document matching the authenticated user's UID.
- * - Missing Ownership Fields: The rules check for the existence of a djProfileId field, and will fail if the schema is updated to remove this field.
+ * - Events and DJ Profiles are publicly readable.
+ * - Write access is denied across the board due to prototyping mode, but can be quickly added.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Allows anyone to read DJ profiles, but only the DJ themselves to create, update, or delete their profile.
-     * @path /djProfiles/{djProfileId}
-     * @allow (read) Anyone can read.
-     * @allow (create) Authenticated user with matching id in the request data.
-     * @allow (update) Authenticated user who is the owner of the existing document.
-     * @allow (delete) Authenticated user who is the owner of the existing document.
-     * @deny (create) Unauthenticated user.
-     * @deny (create) Authenticated user with mismatched id in the request data.
-     * @deny (update) Authenticated user who is not the owner of the existing document.
-     * @deny (delete) Authenticated user who is not the owner of the existing document.
-     * @principle Implements a public-read, owner-write access control pattern, enforcing document ownership for writes.
-     */
-    match /djProfiles/{djProfileId} {
-      allow get, list: if true;
-      allow create: if isSignedIn() && request.resource.data.id == request.auth.uid;
-      allow update: if isSignedIn() && resource.data.id == request.auth.uid;
-      allow delete: if isSignedIn() && resource.data.id == request.auth.uid;
-    }
-
-    /**
-     * @description Allows anyone to read events, but only the associated DJ to create, update, or delete them.
+     * @description Allows anyone to read (get, list) events. Write operations are denied.
      * @path /events/{eventId}
-     * @allow (read) Anyone can read.
-     * @allow (create) Authenticated user providing a djProfileId in the request that matches their auth.uid.
-     * @allow (update) Authenticated user who is the owner of the existing event.
-     * @allow (delete) Authenticated user who is the owner of the existing event.
-     * @deny (create) Unauthenticated user.
-     * @deny (create) Authenticated user with mismatched djProfileId in the request data.
-     * @deny (update) Authenticated user who is not the owner of the existing event.
-     * @deny (delete) Authenticated user who is not the owner of the existing event.
-     * @principle Implements a public-read, owner-write access control pattern, enforcing document ownership for writes.
+     * @allow (get, list) Anyone can read event data.
+     * @deny (create, update, delete) No one can create, update, or delete event data.
+     * @principle Allows public read access to event data while restricting unauthorized modifications.
      */
     match /events/{eventId} {
       allow get, list: if true;
-      allow create: if isSignedIn() && request.resource.data.djProfileId == request.auth.uid;
-      allow update: if isSignedIn() && resource.data.djProfileId == request.auth.uid;
-      allow delete: if isSignedIn() && resource.data.djProfileId == request.auth.uid;
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
     }
 
-    function isSignedIn() {
-      return request.auth != null;
+    /**
+     * @description Allows anyone to read (get, list) DJ profiles. Write operations are denied.
+     * @path /djProfiles/{djProfileId}
+     * @allow (get, list) Anyone can read DJ profile data.
+     * @deny (create, update, delete) No one can create, update, or delete DJ profile data.
+     * @principle Allows public read access to DJ profile data while restricting unauthorized modifications.
+     */
+    match /djProfiles/{djProfileId} {
+      allow get, list: if true;
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
     }
-
-    //function isOwner(userId) {
-    //  return request.auth.uid == userId;
-    //}
-
-    //function isExistingOwner(djProfileId) {
-    //    return isOwner(djProfileId) && resource != null;
-    //}
-
-    //function isEventOwner(eventId) {
-    //  return request.auth.uid == resource.data.djProfileId;
-    //}
-
-    //function isExistingEventOwner(eventId) {
-    //  return isEventOwner(eventId) && resource != null;
-    //}
   }
 }
