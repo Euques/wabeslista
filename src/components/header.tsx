@@ -11,7 +11,6 @@ export function Header() {
             alt="Logo GoDJ" 
             width={120} 
             height={40}
-            className="brightness-0 invert"
             priority
         />
       </Link>
