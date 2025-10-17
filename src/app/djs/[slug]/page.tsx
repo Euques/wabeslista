@@ -121,7 +121,6 @@ function EventItem({ event }: { event: Event }) {
 
 function EventSection({ djProfile }: { djProfile: DjProfile }) {
     const { firestore } = useFirebase();
-    const now = new Date();
     
     const eventsQuery = useMemoFirebase(() => {
         if (!firestore || !djProfile.id) return null;
@@ -136,11 +135,12 @@ function EventSection({ djProfile }: { djProfile: DjProfile }) {
 
     const futureEvents = React.useMemo(() => {
       if (!allEvents) return [];
+      const now = new Date();
       return allEvents.filter(event => {
         const eventDate = event.date && typeof event.date.toDate === 'function' ? event.date.toDate() : new Date(event.date);
         return eventDate >= now;
       })
-    }, [allEvents, now]);
+    }, [allEvents]);
 
 
     const eventCount = futureEvents?.length || 0;

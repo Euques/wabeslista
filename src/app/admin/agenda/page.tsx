@@ -268,7 +268,8 @@ export default function AdminAgendaPage() {
                   <AgendaManager djProfile={djProfile} />
                 ) : (
                   <div className="flex justify-center items-center py-10">
-                     <p className="text-muted-foreground">Carregando perfil do DJ...</p>
+                     <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+                     <p className="ml-4 text-muted-foreground">Carregando perfil do DJ...</p>
                   </div>
                 )}
             </main>

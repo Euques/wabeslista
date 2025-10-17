@@ -12,16 +12,16 @@ import Link from 'next/link';
 import React from 'react';
 
 function AllEventsList() {
-    const { firestore, isUserLoading } = useFirebase();
+    const { firestore } = useFirebase();
 
     const djsCollectionRef = useMemoFirebase(() => {
-        if (!firestore || isUserLoading) return null;
+        if (!firestore) return null;
         return query(collection(firestore, 'djProfiles'), limit(20));
-    }, [firestore, isUserLoading]);
+    }, [firestore]);
 
     const { data: djs, isLoading: isDjsLoading } = useCollection<DjProfile>(djsCollectionRef);
 
-    if (isUserLoading || isDjsLoading) {
+    if (isDjsLoading) {
         return (
             <div className="flex justify-center items-center h-40">
                 <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
@@ -46,7 +46,7 @@ function DJEvents({ dj }: { dj: DjProfile }) {
     const { firestore } = useFirebase();
     
     const eventsCollectionRef = useMemoFirebase(() => {
-        if (!firestore) return null;
+        if (!firestore || !dj.id) return null;
         return query(
             collection(firestore, `djProfiles/${dj.id}/agenda`),
             orderBy('date', 'asc')
@@ -73,7 +73,7 @@ function DJEvents({ dj }: { dj: DjProfile }) {
     return (
         <>
             {futureEvents.map(event => {
-                 const eventDate = event.date && typeof event.date.toDate === 'function' ? event.date.toDate() : null;
+                 const eventDate = event.date && typeof event.date.toDate === 'function' ? event.date.toDate() : (event.date ? new Date(event.date) : null);
                  if (!eventDate) return null;
 
                  return event.djSlug && (

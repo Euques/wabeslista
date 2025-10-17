@@ -97,16 +97,16 @@ export function EventForm({ djProfile, eventToEdit, onFinished }: EventFormProps
   }, [eventToEdit, form]);
 
   function onSubmit(data: EventFormValues) {
-    if (!user || !firestore || !djProfile || !djProfile.id) {
+    if (!user || !firestore || !djProfile || !djProfile.id || !djProfile.slug) {
       toast({
         variant: 'destructive',
         title: 'Não autenticado ou perfil incompleto',
-        description: 'Você precisa estar logado e ter um perfil para gerenciar eventos.',
+        description: 'Você precisa estar logado e ter um perfil completo para gerenciar eventos.',
       });
       return;
     }
 
-    const eventData = {
+    const eventData: Omit<Event, 'id'> = {
         ...data,
         date: new Date(data.date),
         djProfileId: djProfile.id,
@@ -280,7 +280,10 @@ export function EventForm({ djProfile, eventToEdit, onFinished }: EventFormProps
             </FormItem>
           )}
         />
-        <Button type="submit">{isEditing ? "Salvar Alterações" : "Adicionar Evento"}</Button>
+        <Button type="submit" disabled={form.formState.isSubmitting}>
+            {form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {isEditing ? "Salvar Alterações" : "Adicionar Evento"}
+        </Button>
       </form>
     </Form>
   );

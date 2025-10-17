@@ -29,7 +29,7 @@ export default function AdminProfilePage() {
         }
     }, [user, isUserLoading, router]);
 
-     if (isLoading) {
+     if (isLoading && !djProfile) { // Show full-page loader only on initial load
         return (
             <div className="flex flex-col min-h-screen bg-background">
                 <Header />
@@ -63,7 +63,13 @@ export default function AdminProfilePage() {
                            {isEditing ? 'Atualize suas informações para manter seus fãs informados.' : 'Preencha as informações abaixo para que todos possam te conhecer.'}
                         </p>
                     </div>
-                    <DjProfileForm djProfile={djProfile} />
+                    {isUserLoading ? (
+                        <div className="flex justify-center items-center py-10">
+                            <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+                        </div>
+                    ) : (
+                        <DjProfileForm djProfile={djProfile} />
+                    )}
                 </div>
             </main>
         </div>

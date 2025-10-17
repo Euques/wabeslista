@@ -24,6 +24,7 @@ import { Loader2 } from 'lucide-react';
 
 // Helper function to generate a URL-friendly slug
 const generateSlug = (name: string) => {
+  if (!name) return '';
   return name
     .toLowerCase()
     .replace(/[^a-z0-9\s-]/g, '') // remove invalid chars
@@ -149,11 +150,11 @@ export function DjProfileForm({ djProfile }: DjProfileFormProps) {
   }
 
   // Ensure user is loaded before rendering the form
-  if (isUserLoading || !user) {
+  if (isUserLoading) {
     return (
         <div className="flex items-center justify-center p-8 rounded-lg bg-zinc-900 border border-zinc-800">
             <Loader2 className="animate-spin w-6 h-6 mr-3 text-muted-foreground" />
-            <span className="text-muted-foreground">Carregando autenticação...</span>
+            <span className="text-muted-foreground">Carregando...</span>
         </div>
     );
   }
@@ -216,7 +217,7 @@ export function DjProfileForm({ djProfile }: DjProfileFormProps) {
           name="tags"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Gêneros / Tags</FormLabel>
+              <FormLabel>Gêneros / Tags (Opcional)</FormLabel>
               <FormControl>
                 <Input placeholder="Techno, House, Hip Hop" {...field} />
               </FormControl>
@@ -318,7 +319,10 @@ export function DjProfileForm({ djProfile }: DjProfileFormProps) {
             </FormItem>
           )}
         />
-        <Button type="submit" className="w-full" size="lg">{isEditing ? 'Salvar Alterações' : 'Criar Perfil e Acessar Painel'}</Button>
+        <Button type="submit" className="w-full" size="lg" disabled={form.formState.isSubmitting}>
+            {form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {isEditing ? 'Salvar Alterações' : 'Criar Perfil e Acessar Painel'}
+        </Button>
       </form>
     </Form>
   );
