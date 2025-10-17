@@ -16,6 +16,7 @@ import { AuthForm } from './auth-form';
 import { DjProfileForm } from './dj-profile-form';
 import { useDoc } from '@/firebase/firestore/use-doc';
 import { doc } from 'firebase/firestore';
+import type { DjProfile } from '@/types';
 
 export function ProfileSheet() {
   const { user, isUserLoading } = useUser();
@@ -27,7 +28,7 @@ export function ProfileSheet() {
     return doc(firestore, 'djProfiles', user.uid);
   }, [user, firestore]);
 
-  const { data: djProfile, isLoading: isProfileLoading } = useDoc(djProfileRef);
+  const { data: djProfile, isLoading: isProfileLoading } = useDoc<DjProfile>(djProfileRef);
 
   const handleLogout = () => {
     auth.signOut();
