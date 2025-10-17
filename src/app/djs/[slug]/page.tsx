@@ -8,7 +8,7 @@ import { Header } from '@/components/header';
 import Image from 'next/image';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { Instagram, Facebook, Music, Globe, Calendar, MapPin, Loader2, Link } from 'lucide-react';
+import { Instagram, Facebook, Music, Globe, Calendar, MapPin, Loader2, Link, Twitter } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -135,6 +135,11 @@ export default function DjProfilePage() {
                          {djProfile.socials?.spotify && (
                             <a href={djProfile.socials.spotify} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 text-muted-foreground hover:text-primary transition-colors">
                                 <Music className="h-5 w-5" /> <span>Spotify</span>
+                            </a>
+                        )}
+                        {djProfile.socials?.twitter && (
+                            <a href={djProfile.socials.twitter} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 text-muted-foreground hover:text-primary transition-colors">
+                                <Twitter className="h-5 w-5" /> <span>Twitter/X</span>
                             </a>
                         )}
                         {djProfile.whatsapp && (

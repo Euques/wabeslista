@@ -11,7 +11,7 @@ import {
 } from '@/components/ui/sheet';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from './ui/button';
-import { User as UserIcon, LogOut, Instagram, Facebook, Music, Globe, Loader2 } from 'lucide-react';
+import { User as UserIcon, LogOut, Instagram, Facebook, Music, Globe, Loader2, Link, Twitter } from 'lucide-react';
 import { useAuth, useUser, useFirestore, useMemoFirebase, useCollection } from '@/firebase';
 import { AuthForm } from './auth-form';
 import { DjProfileForm } from './dj-profile-form';
@@ -133,6 +133,21 @@ export function ProfileSheet() {
                 {djProfile.socials?.tiktok && (
                   <a href={djProfile.socials.tiktok} target="_blank" rel="noopener noreferrer">
                     <Music className="h-6 w-6 text-muted-foreground hover:text-primary transition-colors" />
+                  </a>
+                )}
+                {djProfile.socials?.soundcloud && (
+                   <a href={djProfile.socials.soundcloud} target="_blank" rel="noopener noreferrer">
+                    <Link className="h-6 w-6 text-muted-foreground hover:text-primary transition-colors" />
+                  </a>
+                )}
+                {djProfile.socials?.spotify && (
+                   <a href={djProfile.socials.spotify} target="_blank" rel="noopener noreferrer">
+                    <Music className="h-6 w-6 text-muted-foreground hover:text-primary transition-colors" />
+                  </a>
+                )}
+                 {djProfile.socials?.twitter && (
+                   <a href={djProfile.socials.twitter} target="_blank" rel="noopener noreferrer">
+                    <Twitter className="h-6 w-6 text-muted-foreground hover:text-primary transition-colors" />
                   </a>
                 )}
                  {djProfile.whatsapp && (
