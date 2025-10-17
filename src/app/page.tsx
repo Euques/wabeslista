@@ -22,9 +22,9 @@ export default function Home() {
           <FeaturedDjs />
         </section>
       </main>
-      <footer className="py-6 text-center text-muted-foreground text-sm flex items-center justify-center gap-3">
-        <Image src="/logo.png" alt="Logo GoDJ" width={24} height={24} />
-        <span>© {new Date().getFullYear()} Agenda de DJs. Todos os direitos reservados.</span>
+      <footer className="py-8 text-center text-muted-foreground text-sm flex flex-col items-center justify-center gap-4">
+        <Image src="/logo.png" alt="Logo GoDJ" width={100} height={33} />
+        <span>© {new Date().getFullYear()} - GODJ BY WABES - TODOS OS DIREITOS RESERVADOS</span>
       </footer>
     </div>
   );
