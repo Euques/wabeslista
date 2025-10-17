@@ -55,7 +55,7 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
   auth,
 }) => {
   const [user, setUser] = useState<User | null>(null);
-  const [isUserLoading, setIsUserLoading] = useState(true); // Always start as loading
+  const [isUserLoading, setIsUserLoading] = useState(true);
   const [userError, setUserError] = useState<Error | null>(null);
 
   // Effect to subscribe to Firebase auth state changes
@@ -100,8 +100,6 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
     userError,
   }), [firebaseApp, firestore, auth, user, isUserLoading, userError]);
 
-  // Display a global loader while authentication is in progress.
-  // This prevents any child components from rendering and attempting data fetches.
   if (isUserLoading) {
     return (
       <div className="flex flex-col min-h-screen bg-background items-center justify-center">
@@ -122,7 +120,7 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
   return (
     <FirebaseContext.Provider value={contextValue}>
       <FirebaseErrorListener />
-      {children}
+      {!isUserLoading && children}
     </FirebaseContext.Provider>
   );
 };
