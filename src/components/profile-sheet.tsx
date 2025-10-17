@@ -22,6 +22,7 @@ import { EventForm } from './event-form';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Badge } from './ui/badge';
+import Image from 'next/image';
 
 export function ProfileSheet() {
   const { user, isUserLoading } = useUser();
@@ -82,14 +83,13 @@ export function ProfileSheet() {
             <>
             <SheetHeader className="text-center">
               <div className="relative h-32 w-full">
-                <Avatar className="h-32 w-full rounded-none">
-                  <AvatarImage
-                    src={djProfile?.coverPhotoUrl}
-                    className="object-cover"
+                 <Image
+                    src={djProfile.coverPhotoUrl || 'https://picsum.photos/seed/placeholder/1200/400'}
+                    alt={`Foto de capa de ${djProfile.name}`}
+                    fill
+                    className="object-cover rounded-t-lg"
                     data-ai-hint="dj banner"
-                  />
-                  <AvatarFallback className="rounded-none bg-muted" />
-                </Avatar>
+                />
                 <div className="absolute -bottom-12 left-1/2 -translate-x-1/2">
                    <Avatar className="h-24 w-24 border-4 border-background">
                     <AvatarImage
@@ -195,3 +195,5 @@ export function ProfileSheet() {
     </Sheet>
   );
 }
+
+    
