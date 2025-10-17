@@ -137,7 +137,7 @@ export function DjProfileForm({ user, djProfile }: DjProfileFormProps) {
       coverPhotoUrl: djProfile?.coverPhotoUrl ?? `https://picsum.photos/seed/${slug}/1200/400`,
     };
 
-    await setDocumentNonBlocking(profileRef, profileData, { merge: true });
+    setDocumentNonBlocking(profileRef, profileData, { merge: true });
 
     toast({
       title: isEditing ? 'Perfil Atualizado!' : 'Perfil Criado!',
@@ -147,6 +147,10 @@ export function DjProfileForm({ user, djProfile }: DjProfileFormProps) {
     if (!isEditing) {
         router.push('/admin/dashboard');
     }
+  }
+  
+  if (!user) {
+    return <div className="flex justify-center items-center py-10"><Loader2 className="w-8 h-8 animate-spin" /></div>;
   }
 
   return (
