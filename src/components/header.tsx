@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import { ProfileSheet } from '@/components/profile-sheet';
+import { UserNav } from '@/components/user-nav';
 
 export function Header() {
   return (
@@ -12,11 +12,11 @@ export function Header() {
             width={100} 
             height={33}
             priority
-            className="invert-0"
+            className="invert"
         />
       </Link>
       <div className="flex items-center gap-4">
-        <ProfileSheet />
+        <UserNav />
       </div>
     </header>
   );
