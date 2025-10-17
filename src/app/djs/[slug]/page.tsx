@@ -13,6 +13,77 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
+function EventItem({ event }: { event: Event }) {
+    return (
+        <div className="grid grid-cols-[auto_1fr] gap-4 items-start">
+            <div className="text-center w-20">
+                <div className="bg-primary text-primary-foreground rounded-t-md p-1 text-xs font-bold">
+                    {format(new Date(event.date), 'MMM', { locale: ptBR }).toUpperCase()}
+                </div>
+                <div className="bg-muted rounded-b-md p-2 text-2xl font-bold">
+                    {format(new Date(event.date), 'd')}
+                </div>
+            </div>
+            <div className="bg-muted/30 p-4 rounded-md flex-1">
+                <h3 className="font-bold text-lg">{event.title}</h3>
+                <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-x-4 gap-y-2 text-sm text-muted-foreground mt-2">
+                    <div className="flex items-center gap-2">
+                        <Calendar className="w-4 h-4" />
+                        <span>{format(new Date(event.date), "EEEE, HH:mm'h'", { locale: ptBR })}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <MapPin className="w-4 h-4" />
+                        <span>{event.location}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <Music className="w-4 h-4" />
+                        <span>{event.genre}</span>
+                    </div>
+                </div>
+                {event.description && <p className="text-sm text-foreground/80 mt-3">{event.description}</p>}
+            </div>
+        </div>
+    );
+}
+
+function EventSection({ djProfile }: { djProfile: DjProfile }) {
+    const { firestore } = useFirebase();
+
+    const eventsQuery = useMemoFirebase(() => {
+        if (!firestore || !djProfile.id) return null;
+        return query(
+            collection(firestore, 'events'),
+            where('djProfileId', '==', djProfile.id),
+            orderBy('date', 'asc')
+        );
+    }, [firestore, djProfile.id]);
+
+    const { data: events, isLoading: areEventsLoading } = useCollection<Event>(eventsQuery);
+
+    return (
+        <Card className="bg-card/80 backdrop-blur-sm border-white/10">
+            <CardHeader>
+                <CardTitle>Agenda de Eventos</CardTitle>
+                <CardDescription>Próximas datas de {djProfile.name}.</CardDescription>
+            </CardHeader>
+            <CardContent>
+                {areEventsLoading && (
+                    <div className="flex justify-center items-center h-40">
+                        <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+                    </div>
+                )}
+                {!areEventsLoading && events && events.length === 0 && (
+                    <p className="text-muted-foreground text-center py-10">Nenhum evento agendado para este DJ.</p>
+                )}
+                <div className="space-y-6">
+                    {events?.map((event) => <EventItem key={event.id} event={event} />)}
+                </div>
+            </CardContent>
+        </Card>
+    );
+}
+
+
 export default function DjProfilePage() {
   const { slug } = useParams();
   const { firestore } = useFirebase();
@@ -144,15 +215,7 @@ export default function DjProfilePage() {
             </div>
             {/* Right Column: Events */}
             <div className="lg:col-span-2">
-                <Card className="bg-card/80 backdrop-blur-sm border-white/10">
-                    <CardHeader>
-                        <CardTitle>Agenda de Eventos</CardTitle>
-                        <CardDescription>Próximas datas de {djProfile.name}.</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                       <p className="text-muted-foreground text-center py-10">A agenda de eventos está temporariamente indisponível.</p>
-                    </CardContent>
-                </Card>
+                <EventSection djProfile={djProfile} />
             </div>
         </div>
       </main>
