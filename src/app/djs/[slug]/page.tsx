@@ -125,21 +125,27 @@ function EventSection({ djProfile }: { djProfile: DjProfile }) {
     const eventsQuery = useMemoFirebase(() => {
         if (!firestore || !djProfile.id) return null;
         
-        return query(
-            collection(firestore, `djProfiles/${djProfile.id}/agenda`),
-            orderBy('date', 'asc')
-        );
+        return query(collection(firestore, `djProfiles/${djProfile.id}/agenda`));
     }, [firestore, djProfile.id]);
 
     const { data: allEvents, isLoading } = useCollection<Event>(eventsQuery);
 
     const futureEvents = React.useMemo(() => {
-      if (!allEvents) return [];
-      const now = new Date();
-      return allEvents.filter(event => {
-        const eventDate = event.date && typeof event.date.toDate === 'function' ? event.date.toDate() : new Date(event.date);
-        return eventDate >= now;
-      })
+        if (!allEvents) return [];
+        const now = new Date();
+        return allEvents
+            .filter(event => {
+                if (!event.date) return false;
+                const eventDate = event.date && typeof event.date.toDate === 'function' 
+                    ? event.date.toDate() 
+                    : new Date(event.date);
+                return eventDate instanceof Date && !isNaN(eventDate.getTime()) && eventDate >= now;
+            })
+            .sort((a, b) => {
+                const dateA = a.date && typeof a.date.toDate === 'function' ? a.date.toDate() : new Date(a.date);
+                const dateB = b.date && typeof b.date.toDate === 'function' ? b.date.toDate() : new Date(b.date);
+                return dateA.getTime() - dateB.getTime();
+            });
     }, [allEvents]);
 
 
