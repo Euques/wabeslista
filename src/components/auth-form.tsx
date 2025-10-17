@@ -13,8 +13,8 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { useAuth, initiateEmailSignIn, initiateEmailSignUp } from '@/firebase';
-import { type AuthError } from 'firebase/auth';
+import { useAuth } from '@/firebase';
+import { type AuthError, createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'firebase/auth';
 
 const formSchema = z.object({
   email: z.string().email({ message: 'Endereço de e-mail inválido.' }),
@@ -37,16 +37,22 @@ export function AuthForm() {
 
   const handleAuthError = (error: AuthError) => {
     console.error('Erro de autenticação:', error);
+    let description = 'Ocorreu um erro inesperado.';
+    if (error.code === 'auth/email-already-in-use') {
+        description = 'Este e-mail já está em uso. Tente fazer login.';
+    } else if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
+        description = 'E-mail ou senha incorretos.';
+    }
     toast({
       variant: 'destructive',
       title: 'Falha na autenticação',
-      description: error.message || 'Ocorreu um erro inesperado.',
+      description: description,
     });
   };
 
   const handleSignUp = async (values: z.infer<typeof formSchema>) => {
     try {
-      await initiateEmailSignUp(auth, values.email, values.password);
+      await createUserWithEmailAndPassword(auth, values.email, values.password);
       toast({
         title: 'Cadastro realizado com sucesso',
         description: "Você agora está logado.",
@@ -58,7 +64,7 @@ export function AuthForm() {
 
   const handleSignIn = async (values: z.infer<typeof formSchema>) => {
     try {
-      await initiateEmailSignIn(auth, values.email, values.password);
+      await signInWithEmailAndPassword(auth, values.email, values.password);
       toast({
         title: 'Login realizado com sucesso',
         description: "Bem-vindo de volta!",
