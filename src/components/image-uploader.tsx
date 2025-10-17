@@ -9,7 +9,7 @@ import { canvasPreview } from './canvasPreview';
 import { Button } from './ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from './ui/dialog';
 import { UploadCloud, X, Loader2 } from 'lucide-react';
-import { useStorage } from '@/firebase/provider';
+import { useStorage } from '@/firebase';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import 'react-image-crop/dist/ReactCrop.css';
 
