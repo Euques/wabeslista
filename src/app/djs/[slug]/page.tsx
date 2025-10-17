@@ -15,9 +15,8 @@ import { ptBR } from 'date-fns/locale';
 
 export default function DjProfilePage() {
   const { slug } = useParams();
-  const { firestore, isUserLoading } = useFirebase();
+  const { firestore } = useFirebase();
 
-  // 1. Query to get the DJ profile based on the slug
   const djProfileQuery = useMemoFirebase(() => {
     if (!firestore || !slug) return null;
     return query(collection(firestore, 'djProfiles'), where('slug', '==', slug as string), limit(1));
@@ -26,17 +25,14 @@ export default function DjProfilePage() {
   const { data: djProfiles, isLoading: isProfileLoading } = useCollection<DjProfile>(djProfileQuery);
   const djProfile = djProfiles?.[0];
 
-  // 2. Query for events, DEPENDS on the djProfile being loaded first
   const djEventsQuery = useMemoFirebase(() => {
-    if (!firestore || !djProfile?.id) return null; //<- This is the key change
+    if (!firestore || !djProfile?.id) return null;
     return query(collection(firestore, 'events'), where('djProfileId', '==', djProfile.id), orderBy('date', 'asc'));
-  }, [firestore, djProfile]); // Reruns when djProfile is loaded
+  }, [firestore, djProfile]);
 
   const { data: events, isLoading: areEventsLoading } = useCollection<Event>(djEventsQuery);
 
-  const isLoading = isUserLoading || isProfileLoading;
-
-  if (isLoading) {
+  if (isProfileLoading) {
     return (
       <div className="flex flex-col min-h-screen bg-background bg-grid-zinc-700/[0.2]">
         <Header />
@@ -51,8 +47,10 @@ export default function DjProfilePage() {
     return (
         <div className="flex flex-col min-h-screen bg-background bg-grid-zinc-700/[0.2]">
             <Header />
-            <div className="flex-1 flex justify-center items-center">
+            <div className="flex-1 flex flex-col justify-center items-center text-center p-4">
+                <h1 className="text-4xl font-bold text-destructive mb-4">404</h1>
                 <p className="text-xl text-muted-foreground">Perfil de DJ não encontrado.</p>
+                <p className="text-md text-muted-foreground mt-2">O link que você seguiu pode estar quebrado ou o perfil foi removido.</p>
             </div>
         </div>
     );
