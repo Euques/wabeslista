@@ -1,7 +1,7 @@
 'use client';
 
 import { useParams } from 'next/navigation';
-import { collection, query, where, orderBy, limit } from 'firebase/firestore';
+import { collection, query, where, orderBy, limit, getDocs } from 'firebase/firestore';
 import { useCollection, useFirebase, useMemoFirebase } from '@/firebase';
 import type { DjProfile, Event } from '@/types';
 import { Header } from '@/components/header';
@@ -12,6 +12,7 @@ import { Instagram, Facebook, Music, Globe, Calendar, MapPin, Loader2, Link as L
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import React, { useState, useEffect } from 'react';
 
 function EventItem({ event }: { event: Event }) {
     return (
@@ -48,17 +49,34 @@ function EventItem({ event }: { event: Event }) {
 
 function EventSection({ djProfile }: { djProfile: DjProfile }) {
     const { firestore } = useFirebase();
+    const [events, setEvents] = useState<Event[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
 
-    const eventsQuery = useMemoFirebase(() => {
-        if (!firestore || !djProfile.id) return null;
-        return query(
-            collection(firestore, 'events'),
-            where('djProfileId', '==', djProfile.id),
-            orderBy('date', 'asc')
-        );
+    useEffect(() => {
+        async function fetchEvents() {
+            if (!firestore || !djProfile.id) {
+                setIsLoading(false);
+                return;
+            }
+            try {
+                setIsLoading(true);
+                const eventsQuery = query(
+                    collection(firestore, 'events'),
+                    where('djProfileId', '==', djProfile.id),
+                    orderBy('date', 'asc')
+                );
+                const querySnapshot = await getDocs(eventsQuery);
+                const eventsData = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Event));
+                setEvents(eventsData);
+            } catch (error) {
+                console.error("Error fetching events: ", error);
+            } finally {
+                setIsLoading(false);
+            }
+        }
+
+        fetchEvents();
     }, [firestore, djProfile.id]);
-
-    const { data: events, isLoading: areEventsLoading } = useCollection<Event>(eventsQuery);
 
     return (
         <Card className="bg-card/80 backdrop-blur-sm border-white/10">
@@ -67,16 +85,16 @@ function EventSection({ djProfile }: { djProfile: DjProfile }) {
                 <CardDescription>Próximas datas de {djProfile.name}.</CardDescription>
             </CardHeader>
             <CardContent>
-                {areEventsLoading && (
+                {isLoading && (
                     <div className="flex justify-center items-center h-40">
                         <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
                     </div>
                 )}
-                {!areEventsLoading && events && events.length === 0 && (
+                {!isLoading && events.length === 0 && (
                     <p className="text-muted-foreground text-center py-10">Nenhum evento agendado para este DJ.</p>
                 )}
                 <div className="space-y-6">
-                    {events?.map((event) => <EventItem key={event.id} event={event} />)}
+                    {events.map((event) => <EventItem key={event.id} event={event} />)}
                 </div>
             </CardContent>
         </Card>
