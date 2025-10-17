@@ -44,30 +44,28 @@ export function AuthForm() {
     });
   };
 
-  const handleSignUp = (values: z.infer<typeof formSchema>) => {
-    initiateEmailSignUp(auth, values.email, values.password)
-      .then(() => {
-        toast({
-          title: 'Cadastro realizado com sucesso',
-          description: "Você agora está logado.",
-        });
-      })
-      .catch((error: AuthError) => {
-        handleAuthError(error);
+  const handleSignUp = async (values: z.infer<typeof formSchema>) => {
+    try {
+      await initiateEmailSignUp(auth, values.email, values.password);
+      toast({
+        title: 'Cadastro realizado com sucesso',
+        description: "Você agora está logado.",
       });
+    } catch (error) {
+      handleAuthError(error as AuthError);
+    }
   };
 
-  const handleSignIn = (values: z.infer<typeof formSchema>) => {
-    initiateEmailSignIn(auth, values.email, values.password)
-      .then(() => {
-        toast({
-          title: 'Login realizado com sucesso',
-          description: "Bem-vindo de volta!",
-        });
-      })
-      .catch((error: AuthError) => {
-        handleAuthError(error);
+  const handleSignIn = async (values: z.infer<typeof formSchema>) => {
+    try {
+      await initiateEmailSignIn(auth, values.email, values.password);
+      toast({
+        title: 'Login realizado com sucesso',
+        description: "Bem-vindo de volta!",
       });
+    } catch (error) {
+      handleAuthError(error as AuthError);
+    }
   };
   
   return (
