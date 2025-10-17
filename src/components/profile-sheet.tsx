@@ -36,9 +36,9 @@ export function ProfileSheet() {
   const { data: djProfile, isLoading: isProfileLoading } = useDoc<DjProfile>(djProfileRef);
 
   const djEventsQuery = useMemoFirebase(() => {
-    if (isUserLoading || !user || !firestore) return null;
+    if (isUserLoading || !user || !firestore || !djProfile) return null; // Wait for djProfile
     return query(collection(firestore, 'events'), where('djProfileId', '==', user.uid), orderBy('date', 'desc'));
-  }, [isUserLoading, user, firestore]);
+  }, [isUserLoading, user, firestore, djProfile]);
 
   const { data: djEvents, isLoading: areEventsLoading } = useCollection<Event>(djEventsQuery);
 

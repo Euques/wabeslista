@@ -13,13 +13,8 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { useAuth } from '@/firebase';
-import {
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,
-  signInAnonymously,
-  AuthError,
-} from 'firebase/auth';
+import { useAuth, initiateAnonymousSignIn, initiateEmailSignIn, initiateEmailSignUp } from '@/firebase';
+import { type AuthError } from 'firebase/auth';
 
 const formSchema = z.object({
   email: z.string().email({ message: 'Endereço de e-mail inválido.' }),
@@ -49,40 +44,43 @@ export function AuthForm() {
     });
   };
 
-  const handleSignUp = async (values: z.infer<typeof formSchema>) => {
-    try {
-      await createUserWithEmailAndPassword(auth, values.email, values.password);
-      toast({
-        title: 'Cadastro realizado com sucesso',
-        description: "Você agora está logado.",
+  const handleSignUp = (values: z.infer<typeof formSchema>) => {
+    initiateEmailSignUp(auth, values.email, values.password)
+      .then(() => {
+        toast({
+          title: 'Cadastro realizado com sucesso',
+          description: "Você agora está logado.",
+        });
+      })
+      .catch((error: AuthError) => {
+        handleAuthError(error);
       });
-    } catch (error) {
-      handleAuthError(error as AuthError);
-    }
   };
 
-  const handleSignIn = async (values: z.infer<typeof formSchema>) => {
-    try {
-      await signInWithEmailAndPassword(auth, values.email, values.password);
-      toast({
-        title: 'Login realizado com sucesso',
-        description: "Bem-vindo de volta!",
+  const handleSignIn = (values: z.infer<typeof formSchema>) => {
+    initiateEmailSignIn(auth, values.email, values.password)
+      .then(() => {
+        toast({
+          title: 'Login realizado com sucesso',
+          description: "Bem-vindo de volta!",
+        });
+      })
+      .catch((error: AuthError) => {
+        handleAuthError(error);
       });
-    } catch (error) {
-      handleAuthError(error as AuthError);
-    }
   };
   
-  const handleAnonymousSignIn = async () => {
-    try {
-      await signInAnonymously(auth);
-      toast({
-        title: 'Logado como Convidado',
-        description: 'Aproveite a música!',
+  const handleAnonymousSignIn = () => {
+    initiateAnonymousSignIn(auth)
+      .then(() => {
+        toast({
+          title: 'Logado como Convidado',
+          description: 'Aproveite a música!',
+        });
+      })
+      .catch((error: AuthError) => {
+        handleAuthError(error);
       });
-    } catch (error) {
-      handleAuthError(error as AuthError);
-    }
   };
 
   return (
