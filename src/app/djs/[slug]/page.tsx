@@ -181,7 +181,7 @@ function EventSection({ djProfile }: { djProfile: DjProfile }) {
 }
 
 function QRCode({ url }: { url: string }) {
-    const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(url)}&qzone=1&bgcolor=212121&color=FFFFFF`;
+    const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(url)}&qzone=1&bgcolor=000000&color=FFFFFF`;
     return (
          <div className="bg-[#212121] p-4 rounded-lg flex justify-center">
             <Image src={qrUrl} alt="QR Code do perfil" width={200} height={200} />
