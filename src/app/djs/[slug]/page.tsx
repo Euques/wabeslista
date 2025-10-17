@@ -85,7 +85,7 @@ function EventItem({ event, djProfile }: { event: Event, djProfile: DjProfile })
           </div>
         </SheetTrigger>
         <SheetContent side="bottom" className="bg-zinc-900/95 backdrop-blur-sm border-t border-zinc-800 text-white overflow-y-auto h-auto rounded-t-2xl pb-8">
-            <SheetClose className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-secondary text-white" />
+             <SheetClose className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-secondary text-white" />
             <div className="w-full flex justify-center pt-2 pb-4">
                 <div className="w-12 h-1.5 bg-zinc-700 rounded-full" />
             </div>
