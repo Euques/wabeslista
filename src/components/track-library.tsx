@@ -26,6 +26,9 @@ export function TrackLibrary() {
       setLoading(false);
     }, (error) => {
       console.error("Error fetching tracks: ", error);
+      // Se houver um erro, como a coleção não existir,
+      // inicializamos com uma lista vazia para que o usuário possa usar o seed.
+      setTracks([]);
       setLoading(false);
     });
 
@@ -52,6 +55,7 @@ export function TrackLibrary() {
     } catch (error) {
       console.error("Error seeding Firestore: ", error);
     }
+    // O listener do onSnapshot irá atualizar a UI, então não precisamos setLoading(false) aqui.
   };
 
   return (
@@ -76,7 +80,7 @@ export function TrackLibrary() {
                 className="hidden"
                 onChange={handleUpload}
             />
-             <Button variant="secondary" onClick={seedFirestore} disabled={loading}>
+             <Button variant="secondary" onClick={seedFirestore} disabled={loading && tracks === null}>
                 {loading && tracks === null ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                 Seed Firestore
             </Button>
