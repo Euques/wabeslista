@@ -1,103 +1,96 @@
 /**
- * @file Firestore Security Rules for DJ Studio Platform
- * @corePhilosophy This ruleset enforces a strict user-ownership model. Each user has full control over their profile, tracks, and mixes.
- * @dataStructure All data is nested under /users/{userId}, providing a clear ownership hierarchy. User profiles are stored in `/users/{userId}/profile`, tracks in `/users/{userId}/tracks/{trackId}`, and mixes in `/users/{userId}/mixes/{mixId}`.
- * @keySecurityDecisions Users can only access their own data. There is no support for shared access or admin roles in this initial prototyping phase. Listing operations are restricted to the owner of the user data.
+ * @fileoverview Firestore Security Rules for DJ Studio Platform
+ *
+ * Core Philosophy:
+ * This ruleset enforces a strict user-ownership model.  Each user has a dedicated
+ * data tree under `/users/{userId}`.  Only the authenticated user matching the
+ * `userId` path segment can read or write data within their own tree.
+ *
+ * Data Structure:
+ * All data is nested under `/users/{userId}`, including user profiles, tracks, and mixes.
+ * - `/users/{userId}/profile`:  User profile information.
+ * - `/users/{userId}/tracks/{trackId}`: Tracks uploaded by the user.
+ * - `/users/{userId}/mixes/{mixId}`: Mixes created by the user.
+ *
+ * Key Security Decisions:
+ * - User listing is implicitly denied by the lack of a top-level `/users` collection rule.
+ * - All write operations are restricted to the authenticated user matching the path.
+ * - Data consistency is enforced by validating the userId in the path against the document's djId field on create.
+ *
+ * Denormalization for Authorization:
+ * The `djId` field is required within Track and Mix documents to enforce ownership. The rules validate on create that the `djId` matches the `userId` path parameter. On update, this field is immutable.
+ * This is done to avoid the need for complex queries or additional reads to determine ownership.
+ *
+ * Structural Segregation:
+ * The structure inherently segregates user data by nesting it under the `/users/{userId}` path, simplifying the security rules.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Manages access to user profile information. Only the user can read and write their own profile.
+     * @description Secure user profiles. Only the authenticated user can read or write their own profile.
      * @path /users/{userId}/profile
-     * @allow (create) User A can create their profile: `request.auth.uid == "user_a"` and `request.resource.data.id == "user_a"`.
-     * @allow (get) User A can read their profile: `request.auth.uid == "user_a"`.
-     * @allow (update) User A can update their profile: `request.auth.uid == "user_a"`.
-     * @allow (delete) User A can delete their profile: `request.auth.uid == "user_a"`.
-     * @deny (create) User B cannot create User A's profile: `request.auth.uid == "user_b"` and `request.resource.data.id == "user_a"`.
-     * @deny (get) User B cannot read User A's profile: `request.auth.uid == "user_b"`.
-     * @deny (update) User B cannot update User A's profile: `request.auth.uid == "user_b"`.
-     * @deny (delete) User B cannot delete User A's profile: `request.auth.uid == "user_b"`.
-     * @principle Enforces document ownership for writes.
+     * @allow (create) User A can create their own profile at /users/user_a/profile.
+     * @allow (get, update, delete) User A can get, update, or delete their own profile at /users/user_a/profile.
+     * @deny (create, get, update, delete) User A cannot create, get, update, or delete User B's profile at /users/user_b/profile.
+     * @principle Enforces document ownership for all operations.
      */
     match /users/{userId}/profile {
-      // Helper function to check if the request is from the owner of the user profile.
       function isOwner(userId) {
         return request.auth != null && request.auth.uid == userId;
       }
-
-      // Helper function to check if the request is from the existing owner of the user profile.
       function isExistingOwner(userId) {
         return isOwner(userId) && resource != null;
       }
-
       allow get: if isOwner(userId);
       allow list: if false;
-      allow create: if isOwner(userId) && request.resource.data.id == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow create: if isOwner(userId);
+      allow update: if isExistingOwner(userId);
       allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description Manages access to tracks uploaded by the user. Only the user can read and write their own tracks.
+     * @description Secure user tracks. Only the authenticated user can read or write their own tracks.
      * @path /users/{userId}/tracks/{trackId}
-     * @allow (create) User A can create a track: `request.auth.uid == "user_a"` and `request.resource.data.djId == "user_a"`.
-     * @allow (get) User A can read their track: `request.auth.uid == "user_a"`.
-     * @allow (update) User A can update their track: `request.auth.uid == "user_a"`.
-     * @allow (delete) User A can delete their track: `request.auth.uid == "user_a"`.
-     * @deny (create) User B cannot create a track for User A: `request.auth.uid == "user_b"` and `request.resource.data.djId == "user_a"`.
-     * @deny (get) User B cannot read User A's track: `request.auth.uid == "user_b"`.
-     * @deny (update) User B cannot update User A's track: `request.auth.uid == "user_b"`.
-     * @deny (delete) User B cannot delete User A's track: `request.auth.uid == "user_b"`.
-     * @principle Enforces document ownership for writes.
+     * @allow (create) User A can create a track at /users/user_a/tracks/track_1 with track.djId == 'user_a'.
+     * @allow (get, update, delete) User A can get, update, or delete their own track at /users/user_a/tracks/track_1.
+     * @deny (create, get, update, delete) User A cannot create, get, update, or delete User B's track at /users/user_b/tracks/track_1.
+     * @principle Enforces document ownership for all operations and validates relational integrity.
      */
     match /users/{userId}/tracks/{trackId} {
-      // Helper function to check if the request is from the owner of the track.
       function isOwner(userId) {
         return request.auth != null && request.auth.uid == userId;
       }
-
-      // Helper function to check if the request is from the existing owner of the track.
       function isExistingOwner(userId) {
         return isOwner(userId) && resource != null;
       }
-
       allow get: if isOwner(userId);
       allow list: if isOwner(userId);
       allow create: if isOwner(userId) && request.resource.data.djId == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.djId == resource.data.djId;
+      allow update: if isExistingOwner(userId) && resource.data.djId == request.resource.data.djId;
       allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description Manages access to mixes created by the user. Only the user can read and write their own mixes.
+     * @description Secure user mixes. Only the authenticated user can read or write their own mixes.
      * @path /users/{userId}/mixes/{mixId}
-     * @allow (create) User A can create a mix: `request.auth.uid == "user_a"` and `request.resource.data.djId == "user_a"`.
-     * @allow (get) User A can read their mix: `request.auth.uid == "user_a"`.
-     * @allow (update) User A can update their mix: `request.auth.uid == "user_a"`.
-     * @allow (delete) User A can delete their mix: `request.auth.uid == "user_a"`.
-     * @deny (create) User B cannot create a mix for User A: `request.auth.uid == "user_b"` and `request.resource.data.djId == "user_a"`.
-     * @deny (get) User B cannot read User A's mix: `request.auth.uid == "user_b"`.
-     * @deny (update) User B cannot update User A's mix: `request.auth.uid == "user_b"`.
-     * @deny (delete) User B cannot delete User A's mix: `request.auth.uid == "user_b"`.
-     * @principle Enforces document ownership for writes.
+     * @allow (create) User A can create a mix at /users/user_a/mixes/mix_1 with mix.djId == 'user_a'.
+     * @allow (get, update, delete) User A can get, update, or delete their own mix at /users/user_a/mixes/mix_1.
+     * @deny (create, get, update, delete) User A cannot create, get, update, or delete User B's mix at /users/user_b/mixes/mix_1.
+     * @principle Enforces document ownership for all operations and validates relational integrity.
      */
     match /users/{userId}/mixes/{mixId} {
-      // Helper function to check if the request is from the owner of the mix.
       function isOwner(userId) {
         return request.auth != null && request.auth.uid == userId;
       }
-
-      // Helper function to check if the request is from the existing owner of the mix.
       function isExistingOwner(userId) {
         return isOwner(userId) && resource != null;
       }
-
       allow get: if isOwner(userId);
       allow list: if isOwner(userId);
       allow create: if isOwner(userId) && request.resource.data.djId == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.djId == resource.data.djId;
+      allow update: if isExistingOwner(userId) && resource.data.djId == request.resource.data.djId;
       allow delete: if isExistingOwner(userId);
     }
   }
