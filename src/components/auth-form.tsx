@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { useAuth, initiateAnonymousSignIn, initiateEmailSignIn, initiateEmailSignUp } from '@/firebase';
+import { useAuth, initiateEmailSignIn, initiateEmailSignUp } from '@/firebase';
 import { type AuthError } from 'firebase/auth';
 
 const formSchema = z.object({
@@ -70,10 +70,6 @@ export function AuthForm() {
       });
   };
   
-  const handleAnonymousSignIn = () => {
-    initiateAnonymousSignIn(auth).catch(handleAuthError);
-  };
-
   return (
     <Form {...form}>
       <form className="space-y-6 mt-6">
@@ -113,14 +109,6 @@ export function AuthForm() {
             onClick={form.handleSubmit(handleSignUp)}
           >
             Cadastrar
-          </Button>
-           <Button
-            type="button"
-            variant="ghost"
-            onClick={handleAnonymousSignIn}
-            className="text-muted-foreground"
-          >
-            Continuar como Convidado
           </Button>
         </div>
       </form>

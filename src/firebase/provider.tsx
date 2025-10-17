@@ -6,6 +6,7 @@ import { Firestore } from 'firebase/firestore';
 import { Auth, User, onAuthStateChanged } from 'firebase/auth';
 import { FirebaseErrorListener } from '@/components/FirebaseErrorListener'
 import { Loader2 } from 'lucide-react';
+import { initiateAnonymousSignIn } from './non-blocking-login';
 
 interface FirebaseProviderProps {
   children: ReactNode;
@@ -80,7 +81,16 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
     const unsubscribe = onAuthStateChanged(
       auth,
       (firebaseUser) => { // Auth state determined
-        setUserAuthState({ user: firebaseUser, isUserLoading: false, userError: null });
+        if (!firebaseUser) {
+           // If no user is logged in after the initial check, sign in anonymously.
+           initiateAnonymousSignIn(auth).catch(err => {
+             console.error("FirebaseProvider: Automatic anonymous sign-in failed:", err);
+             setUserAuthState({ user: null, isUserLoading: false, userError: err });
+           });
+        } else {
+            // If a user (anonymous or real) is found, update the state.
+            setUserAuthState({ user: firebaseUser, isUserLoading: false, userError: null });
+        }
       },
       (error) => { // Auth listener error
         console.error("FirebaseProvider: onAuthStateChanged error:", error);
