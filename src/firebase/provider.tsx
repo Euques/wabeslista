@@ -73,7 +73,7 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
           setUser(firebaseUser);
           setIsUserLoading(false);
         } else {
-          // No user found, attempt anonymous sign-in.
+          // No user found, attempt anonymous sign-in. This will trigger onAuthStateChanged again on success.
           initiateAnonymousSignIn(auth).catch(err => {
             console.error("FirebaseProvider: Automatic anonymous sign-in failed:", err);
             setUserError(err as Error);
@@ -107,6 +107,14 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
       <div className="flex flex-col min-h-screen bg-background items-center justify-center">
         <Loader2 className="w-12 h-12 animate-spin text-primary" />
         <p className="mt-4 text-muted-foreground">Conectando...</p>
+      </div>
+    );
+  }
+  
+  if (userError) {
+     return (
+      <div className="flex flex-col min-h-screen bg-background items-center justify-center">
+        <p className="text-destructive-foreground">Erro de autenticação. Por favor, recarregue a página.</p>
       </div>
     );
   }
