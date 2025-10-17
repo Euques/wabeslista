@@ -26,9 +26,10 @@ export default function DjProfilePage() {
   const djProfile = djProfiles?.[0];
 
   const djEventsQuery = useMemoFirebase(() => {
-    if (isUserLoading || !firestore || !djProfile?.id) return null;
+    // This query now depends on djProfile, it will be null until djProfile is loaded.
+    if (!firestore || !djProfile?.id) return null;
     return query(collection(firestore, 'events'), where('djProfileId', '==', djProfile.id), orderBy('date', 'asc'));
-  }, [isUserLoading, firestore, djProfile]);
+  }, [firestore, djProfile]);
 
   const { data: events, isLoading: areEventsLoading } = useCollection<Event>(djEventsQuery);
 
@@ -152,7 +153,7 @@ export default function DjProfilePage() {
                         <CardDescription>Próximas datas de {djProfile.name}.</CardDescription>
                     </CardHeader>
                     <CardContent>
-                        {areEventsLoading && <div className="flex justify-center"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>}
+                        {areEventsLoading && <div className="flex justify-center py-10"><Loader2 className="w-8 h-8 animate-spin text-muted-foreground" /></div>}
                         {!areEventsLoading && events && events.length > 0 ? (
                              <div className="space-y-6">
                                 {events.map((event) => (
