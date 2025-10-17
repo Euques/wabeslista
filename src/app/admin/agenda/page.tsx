@@ -103,7 +103,7 @@ function AgendaManager({djProfile}: {djProfile: DjProfile}) {
                 <h3 className="text-2xl font-semibold mb-6 text-center md:text-left">Minha Agenda</h3>
                 {events && events.length > 0 ? (
                     <div className="space-y-3">
-                        {events.map(event => {
+                        {events.filter(Boolean).map(event => {
                              const eventDate = getSafeDate(event.date);
                              const dateParts = eventDate ? {
                                 dayOfWeek: formatDayOfWeek(eventDate),
