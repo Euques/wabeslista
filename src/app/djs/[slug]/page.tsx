@@ -34,20 +34,24 @@ function EventItem({ event }: { event: Event }) {
     const eventDate = event.date && typeof event.date.toDate === 'function' ? event.date.toDate() : (event.date ? new Date(event.date) : null);
     const isValidDate = eventDate instanceof Date && !isNaN(eventDate.getTime());
     
-    const formattedDate = isValidDate 
-      ? `${formatDayOfWeek(eventDate)} ${format(eventDate, 'dd')} ${format(eventDate, 'MMM', { locale: ptBR }).toUpperCase()}`
-      : null;
+    const dateParts = isValidDate ? {
+        dayOfWeek: formatDayOfWeek(eventDate),
+        day: format(eventDate, 'dd'),
+        month: format(eventDate, 'MMM', { locale: ptBR }).toUpperCase(),
+    } : null;
 
 
     return (
         <div className="bg-zinc-800/50 rounded-lg p-4 flex items-center justify-between gap-4">
             <div className="flex items-center gap-4 flex-1 min-w-0">
-                 {formattedDate ? (
-                    <div className="font-bold text-sm text-center text-muted-foreground w-24 shrink-0">
-                       {formattedDate}
+                 {dateParts ? (
+                    <div className="font-bold text-sm text-center text-muted-foreground w-16 shrink-0 flex flex-col">
+                       <span className="text-xs">{dateParts.dayOfWeek}</span>
+                       <span className="text-2xl text-white font-bold tracking-tight">{dateParts.day}</span>
+                       <span className="text-xs">{dateParts.month}</span>
                     </div>
                 ) : (
-                    <div className="flex items-center justify-center w-24 shrink-0">
+                    <div className="flex items-center justify-center w-16 shrink-0">
                         <Calendar className="w-6 h-6 text-muted-foreground" />
                     </div>
                 )}
