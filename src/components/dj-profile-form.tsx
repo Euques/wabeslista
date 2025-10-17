@@ -17,6 +17,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { useFirebase, setDocumentNonBlocking } from '@/firebase';
 import { doc } from 'firebase/firestore';
+import type { DjProfile } from '@/types';
+import { useEffect } from 'react';
 
 // Helper function to generate a URL-friendly slug
 const generateSlug = (name: string) => {
@@ -40,19 +42,24 @@ const profileFormSchema = z.object({
   tags: z.string().min(2, "Insira pelo menos uma tag/gênero."),
   location: z.string().min(2, "A localização é muito curta."),
   whatsapp: z.string().optional(),
-  instagram: z.string().url().optional().or(z.literal('')),
-  facebook: z.string().url().optional().or(z.literal('')),
-  tiktok: z.string().url().optional().or(z.literal('')),
-  spotify: z.string().url().optional().or(z.literal('')),
-  soundcloud: z.string().url().optional().or(z.literal('')),
-  twitter: z.string().url().optional().or(z.literal('')),
+  instagram: z.string().url({ message: "URL do Instagram inválida." }).optional().or(z.literal('')),
+  facebook: z.string().url({ message: "URL do Facebook inválida." }).optional().or(z.literal('')),
+  tiktok: z.string().url({ message: "URL do TikTok inválida." }).optional().or(z.literal('')),
+  spotify: z.string().url({ message: "URL do Spotify inválida." }).optional().or(z.literal('')),
+  soundcloud: z.string().url({ message: "URL do SoundCloud inválida." }).optional().or(z.literal('')),
+  twitter: z.string().url({ message: "URL do Twitter/X inválida." }).optional().or(z.literal('')),
 });
 
 type ProfileFormValues = z.infer<typeof profileFormSchema>;
 
-export function DjProfileForm() {
+interface DjProfileFormProps {
+    djProfile?: DjProfile | null;
+}
+
+export function DjProfileForm({ djProfile }: DjProfileFormProps) {
   const { firestore, user } = useFirebase();
   const { toast } = useToast();
+  const isEditing = !!djProfile;
 
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileFormSchema),
@@ -72,22 +79,42 @@ export function DjProfileForm() {
     mode: 'onChange',
   });
 
+  useEffect(() => {
+    if (djProfile) {
+        form.reset({
+            name: djProfile.name || '',
+            bio: djProfile.bio || '',
+            tags: djProfile.tags?.join(', ') || '',
+            location: djProfile.location || '',
+            whatsapp: djProfile.whatsapp || '',
+            instagram: djProfile.socials?.instagram || '',
+            facebook: djProfile.socials?.facebook || '',
+            tiktok: djProfile.socials?.tiktok || '',
+            spotify: djProfile.socials?.spotify || '',
+            soundcloud: djProfile.socials?.soundcloud || '',
+            twitter: djProfile.socials?.twitter || '',
+        });
+    }
+  }, [djProfile, form]);
+
   function onSubmit(data: ProfileFormValues) {
     if (!user || !firestore) {
       toast({
         variant: 'destructive',
         title: 'Não autenticado',
-        description: 'Você deve estar logado para criar um perfil.',
+        description: 'Você deve estar logado para gerenciar seu perfil.',
       });
       return;
     }
 
     const profileRef = doc(firestore, 'djProfiles', user.uid);
+    const slug = generateSlug(data.name);
+
     setDocumentNonBlocking(profileRef, {
       id: user.uid,
       email: user.email,
       name: data.name,
-      slug: generateSlug(data.name),
+      slug: slug,
       bio: data.bio,
       location: data.location,
       tags: data.tags.split(',').map(tag => tag.trim()),
@@ -100,13 +127,16 @@ export function DjProfileForm() {
         soundcloud: data.soundcloud,
         twitter: data.twitter,
       },
-      profilePictureUrl: `https://avatar.vercel.sh/${generateSlug(data.name)}.png`,
-      coverPhotoUrl: `https://picsum.photos/seed/${generateSlug(data.name)}/1200/400`
+      // Only set these on creation
+      ...(!isEditing && {
+          profilePictureUrl: `https://avatar.vercel.sh/${slug}.png`,
+          coverPhotoUrl: `https://picsum.photos/seed/${slug}/1200/400`
+      })
     }, { merge: true });
 
     toast({
-      title: 'Perfil Criado!',
-      description: 'Seu perfil de DJ foi criado com sucesso.',
+      title: isEditing ? 'Perfil Atualizado!' : 'Perfil Criado!',
+      description: `Seu perfil de DJ foi ${isEditing ? 'atualizado' : 'criado'} com sucesso.`,
     });
   }
 
@@ -270,7 +300,7 @@ export function DjProfileForm() {
             </FormItem>
           )}
         />
-        <Button type="submit">Criar Perfil</Button>
+        <Button type="submit">{isEditing ? 'Salvar Alterações' : 'Criar Perfil'}</Button>
       </form>
     </Form>
   );
