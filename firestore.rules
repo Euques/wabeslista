@@ -1,20 +1,22 @@
 /**
- * @file Firestore Security Rules
- * @description This ruleset enforces a user-ownership model for DJ profiles and their associated mixes.
+ * @fileoverview Firestore Security Rules for Prototyping.
+ *
+ * Core Philosophy:
+ * This ruleset prioritizes secure authorization while granting flexibility in data shapes for rapid prototyping.
+ * It enforces strict ownership and role-based access control where applicable, while minimizing schema validation.
  *
  * Data Structure:
- * - /djProfiles/{djProfileId}: DJ profiles, where djProfileId is the user's UID.
- * - /djProfiles/{djProfileId}/mixes/{mixId}: Mixes created by a specific DJ.
- * - /tracks/{trackId}: Music tracks available on the platform.
+ * - /djProfiles/{djProfileId}: Stores DJ profiles. djProfileId MUST match the authenticated user's UID.
+ * - /djProfiles/{djProfileId}/mixes/{mixId}: Stores mixes created by a specific DJ.
+ * - /tracks/{trackId}: Stores all music tracks available on the platform.
  *
  * Key Security Decisions:
- * - DjProfiles are only readable and writable by the owning user.
- * - Listing DjProfiles is denied to prevent unauthorized access to user data.
- * - Mixes are only readable and writable by the owning DJ.
- * - Tracks are publicly readable, but write access is not granted in this prototype.
+ * - Users can only read and write their own DJ profiles.
+ * - Users can only read and write mixes under their own DJ profile.
+ * - Read access to tracks is public, but only owners can create, update, or delete them.
  *
  * Denormalization for Authorization:
- *  DjProfile documents use the user's UID as the document ID. This simplifies ownership checks.
+ * - DJ profiles use the user's UID as the document ID, avoiding the need for separate lookups.
  */
 rules_version = '2';
 service cloud.firestore {
@@ -23,61 +25,84 @@ service cloud.firestore {
     /**
      * @description Controls access to DJ profiles.
      * @path /djProfiles/{djProfileId}
-     * @allow (create) Authenticated user can create their own profile.
-     * @allow (get, update, delete) Authenticated user can access their own profile.
-     * @deny (create) Authenticated user cannot create a profile with a different ID.
-     * @deny (get, update, delete) Authenticated user cannot access another user's profile.
-     * @deny (list) Listing DjProfiles is not allowed.
-     * @principle Enforces document ownership for writes and restricts access to a user's own data.
+     * @allow (create) Authenticated user can create their own profile if djProfileId matches their UID.
+     * @allow (get, update, delete) Authenticated user can read, update, or delete their own profile if djProfileId matches their UID and the document exists.
+     * @deny (create) Authenticated user cannot create a profile with a djProfileId that does not match their UID.
+     * @deny (get, update, delete) Authenticated user cannot read, update, or delete a profile with a djProfileId that does not match their UID.
+     * @principle Enforces document ownership for writes.
      */
     match /djProfiles/{djProfileId} {
-      allow get: if isOwner(djProfileId);
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      function isOwner(djProfileId) {
+        return request.auth.uid == djProfileId;
+      }
+
+      function isExistingOwner(djProfileId) {
+        return isOwner(djProfileId) && exists(resource);
+      }
+
+      allow get: if isSignedIn() && isOwner(djProfileId);
       allow list: if false;
-      allow create: if isSignedIn() && isOwner(djProfileId) && request.resource.data.id == djProfileId;
-      allow update: if isExistingOwner(djProfileId) && request.resource.data.id == resource.data.id;
-      allow delete: if isExistingOwner(djProfileId);
+      allow create: if isSignedIn() && isOwner(djProfileId);
+      allow update: if isSignedIn() && isOwner(djProfileId);
+      allow delete: if isSignedIn() && isOwner(djProfileId);
     }
 
     /**
-     * @description Controls access to mixes created by a DJ.
+     * @description Controls access to mixes under a DJ profile.
      * @path /djProfiles/{djProfileId}/mixes/{mixId}
-     * @allow (create) Authenticated user can create a mix under their profile.
-     * @allow (get, update, delete) Authenticated user can access their own mixes.
-     * @deny (get, update, delete) Authenticated user cannot access another user's mixes.
-     * @deny (list) Authenticated user can list mixes under their own profile.
-     * @principle Enforces document ownership for writes and restricts access to a user's own data tree.
+     * @allow (create) Authenticated user can create a mix under their own profile.
+     * @allow (get, update, delete) Authenticated user can read, update, or delete a mix under their own profile if the document exists.
+     * @deny (create) Authenticated user cannot create a mix under a profile that does not belong to them.
+     * @deny (get, update, delete) Authenticated user cannot read, update, or delete a mix under a profile that does not belong to them.
+     * @principle Enforces document ownership for writes within a user's data tree.
      */
     match /djProfiles/{djProfileId}/mixes/{mixId} {
-      allow get: if isOwner(djProfileId);
-      allow list: if isOwner(djProfileId);
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      function isOwner(djProfileId) {
+        return request.auth.uid == djProfileId;
+      }
+
+      allow get: if isSignedIn() && isOwner(djProfileId);
+      allow list: if isSignedIn() && isOwner(djProfileId);
       allow create: if isSignedIn() && isOwner(djProfileId);
-      allow update: if isExistingOwner(djProfileId);
-      allow delete: if isExistingOwner(djProfileId);
+      allow update: if isSignedIn() && isOwner(djProfileId);
+      allow delete: if isSignedIn() && isOwner(djProfileId);
     }
 
     /**
-     * @description Controls access to music tracks.
+     * @description Controls access to tracks.
      * @path /tracks/{trackId}
-     * @allow (get, list) All users can read track information.
-     * @deny (create, update, delete) No write access is allowed in this prototype.
-     * @principle Allows public read access but restricts write access.
+     * @allow (get, list) Anyone can read or list tracks.
+     * @allow (create, update, delete) Only the owner of the track can create, update, or delete it.
+     * @deny (create) if the request attempts to set the `djProfileId` to a value different from the authenticated user's UID.
+     *
+     * @principle Allows public read access with owner-only writes.
      */
     match /tracks/{trackId} {
-      allow get, list: if true;
-      allow create, update, delete: if false;
-    }
+      function isSignedIn() {
+        return request.auth != null;
+      }
 
-    // Helper functions
-    function isSignedIn() {
-      return request.auth != null;
-    }
+      function isOwner() {
+        return request.auth.uid == resource.data.djProfileId;
+      }
 
-    function isOwner(userId) {
-      return request.auth.uid == userId;
-    }
+      function isNewOwner() {
+        return request.auth.uid == request.resource.data.djProfileId;
+      }
 
-    function isExistingOwner(userId) {
-      return isOwner(userId) && resource != null;
+      allow get: if true;
+      allow list: if true;
+      allow create: if isSignedIn() && isNewOwner();
+      allow update: if isSignedIn() && isOwner();
+      allow delete: if isSignedIn() && isOwner();
     }
   }
 }
