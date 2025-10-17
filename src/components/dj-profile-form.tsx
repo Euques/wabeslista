@@ -63,7 +63,7 @@ export function DjProfileForm() {
         ...data,
         id: user.uid,
         email: user.email,
-        profileImageUrl: `https://avatar.vercel.sh/${user.uid}.png`
+        coverPhotoUrl: `https://avatar.vercel.sh/${user.uid}.png`
       }, { merge: true });
 
       toast({

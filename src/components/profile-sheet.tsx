@@ -67,7 +67,7 @@ export function ProfileSheet() {
             <div className="py-8 flex flex-col items-center gap-4">
               <Avatar className="h-24 w-24">
                 <AvatarImage
-                  src={djProfile?.profileImageUrl || `https://avatar.vercel.sh/${user.uid}.png`}
+                  src={djProfile?.coverPhotoUrl || `https://avatar.vercel.sh/${user.uid}.png`}
                   data-ai-hint="dj portrait"
                 />
                 <AvatarFallback>

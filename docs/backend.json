@@ -26,13 +26,13 @@
           "type": "string",
           "description": "The DJ's primary music genre."
         },
-        "profileImageUrl": {
+        "coverPhotoUrl": {
           "type": "string",
           "description": "URL of the DJ's profile picture.",
           "format": "uri"
         }
       },
-      "required": ["id", "displayName", "email", "bio", "genre", "profileImageUrl"]
+      "required": ["id", "displayName", "email", "bio", "genre", "coverPhotoUrl"]
     },
     "Mix": {
       "title": "Mix",

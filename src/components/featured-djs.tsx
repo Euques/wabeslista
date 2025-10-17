@@ -37,7 +37,7 @@ export function FeaturedDjs() {
           {djs?.map((dj) => (
             <div key={dj.id} className="flex flex-col items-center gap-2 text-center">
               <Avatar className="h-20 w-20">
-                <AvatarImage src={dj.profileImageUrl} data-ai-hint="dj portrait" />
+                <AvatarImage src={dj.coverPhotoUrl} data-ai-hint="dj portrait" />
                 <AvatarFallback>{dj.displayName.substring(0, 2)}</AvatarFallback>
               </Avatar>
               <div>

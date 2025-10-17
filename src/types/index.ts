@@ -13,5 +13,5 @@ export interface DjProfile {
     email: string;
     bio: string;
     genre: string;
-    profileImageUrl: string;
+    coverPhotoUrl: string;
 }
