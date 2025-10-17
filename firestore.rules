@@ -1,101 +1,84 @@
 /**
- * @fileoverview Firestore Security Rules for the DJ Application.
+ * @fileoverview Firestore Security Rules for the DJ Booking Platform.
  *
  * Core Philosophy:
- * This ruleset prioritizes user ownership and controlled public access.
- * DjProfiles are private to each user and Events are publicly readable,
- * but only DjProfiles can create events.
+ * This ruleset enforces a user-ownership model for DjProfiles, ensuring only the authenticated user who owns a profile can modify it.
+ * Events are publicly readable, but only the DJ who created an event can modify it.
  *
  * Data Structure:
- * - /djProfiles/{djProfileId}: Stores DJ profile data. The djProfileId MUST match the user's UID.
- * - /events/{eventId}: Stores event data.
+ * - /djProfiles/{djProfileId}: Stores DJ profile information, with djProfileId matching the user's UID.
+ * - /events/{eventId}: Stores event information. Each event document must have a `djProfileId` field indicating the creator.
  *
  * Key Security Decisions:
- * - DjProfiles are only accessible by their owners. Listing all profiles is disallowed.
- * - Events are publicly readable to promote discovery.
- * - Event creation is restricted to authenticated users to prevent abuse.
- * - Users can only update/delete events if they are the owner (djProfileId matches).
+ * - Users can only create, update, or delete their own DjProfile.
+ * - Events are publicly readable.
+ * - Only the DJ who created the event can modify or delete it.
  *
  * Denormalization for Authorization:
- * - The `Event` entity includes a `djProfileId` field. This denormalization allows us to secure `events` writes
- *   using only the data present in the `Event` document, without needing to perform additional `get()` calls
- *   to retrieve the `DjProfile`.
+ * - Events denormalize the `djProfileId` to enable simple authorization checks.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Checks if the request is authenticated.
-     * @returns {boolean} True if the user is signed in, false otherwise.
+     * @description Checks if the request is made by a signed-in user.
      */
     function isSignedIn() {
       return request.auth != null;
     }
 
     /**
-     * @description Checks if the authenticated user is the owner of the resource.
-     * @param {string} userId - The user ID to compare against the authenticated user's UID.
-     * @returns {boolean} True if the user is the owner, false otherwise.
+     * @description Checks if the authenticated user's UID matches the provided userId.
      */
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
     /**
-     * @description Checks if the authenticated user is the owner of the resource and the resource exists.
-     * @param {string} userId - The user ID to compare against the authenticated user's UID.
-     * @returns {boolean} True if the user is the owner and the resource exists, false otherwise.
+     * @description Checks if the authenticated user is the owner of the existing document.
      */
-    function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
+    function isExistingOwner(ownerId) {
+        return isSignedIn() && request.auth.uid == ownerId && resource != null;
     }
 
     /**
-     * @description Rules for DjProfile documents.
+     * @description Rule for DjProfile documents.
      * @path /djProfiles/{djProfileId}
-     * @allow (create) User with UID 'user123' can create a profile if djProfileId matches their UID.
-     * @allow (get) User with UID 'user123' can read their own profile.
-     * @allow (update) User with UID 'user123' can update their own profile.
-     * @allow (delete) User with UID 'user123' can delete their own profile.
-     * @deny (create) User with UID 'user456' cannot create a profile with djProfileId 'user123'.
-     * @deny (get) User with UID 'user456' cannot read the profile of user 'user123'.
-     * @deny (update) User with UID 'user456' cannot update the profile of user 'user123'.
-     * @deny (delete) User with UID 'user456' cannot delete the profile of user 'user123'.
-     * @deny (list) Any user cannot list all profiles.
-     * @principle Enforces document ownership for all operations on DjProfile.
+     * @allow (create) User with UID 'user123' creates a DjProfile with id: 'user123'.
+     * @deny (create) User with UID 'user123' creates a DjProfile with id: 'user456'.
+     * @allow (get) Any user can read a DjProfile.
+     * @allow (update) User with UID 'user123' updates their own DjProfile (djProfileId: 'user123').
+     * @deny (update) User with UID 'user123' attempts to update a DjProfile with djProfileId: 'user456'.
+     * @allow (delete) User with UID 'user123' deletes their own DjProfile (djProfileId: 'user123').
+     * @deny (delete) User with UID 'user123' attempts to delete a DjProfile with djProfileId: 'user456'.
+     * @principle Enforces document ownership for writes.
      */
     match /djProfiles/{djProfileId} {
-      // Read rules: Only the owner can read their profile
-      allow get: if isOwner(djProfileId);
-      allow list: if false;
-
-      // Write rules: Only the owner can create, update, or delete their profile.
+      allow get: if true;
+      allow list: if true;
       allow create: if isOwner(djProfileId) && request.resource.data.id == djProfileId;
-      allow update: if isExistingOwner(djProfileId) && request.resource.data.id == resource.data.id;
-      allow delete: if isExistingOwner(djProfileId);
+      allow update: if isExistingOwner(resource.data.id) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(resource.data.id);
     }
 
     /**
-     * @description Rules for Event documents.
+     * @description Rule for Event documents.
      * @path /events/{eventId}
-     * @allow (get, list) Any user can read or list events.
-     * @allow (create) Authenticated user can create an event with a matching djProfileId.
-     * @allow (update) Owner (djProfileId) can update an existing event.
-     * @allow (delete) Owner (djProfileId) can delete an existing event.
-     * @deny (create) Anonymous user cannot create an event.
-     * @deny (update) Non-owner cannot update an event.
-     * @deny (delete) Non-owner cannot delete an event.
-     * @principle Allows public read access while enforcing owner-only writes for Events.
+     * @allow (get) Any user can read an Event.
+     * @allow (list) Any user can list Events.
+     * @allow (create) User with UID 'user123' creates an Event with djProfileId: 'user123'.
+     * @deny (create) User with UID 'user123' creates an Event with djProfileId: 'user456'.
+     * @allow (update) User with UID 'user123' updates an Event where resource.data.djProfileId is 'user123'.
+     * @deny (update) User with UID 'user123' attempts to update an Event where resource.data.djProfileId is 'user456'.
+     * @allow (delete) User with UID 'user123' deletes an Event where resource.data.djProfileId is 'user123'.
+     * @deny (delete) User with UID 'user123' attempts to delete an Event where resource.data.djProfileId is 'user456'.
+     * @principle Public read access with owner-only writes, enforcing ownership via the djProfileId field.
      */
     match /events/{eventId} {
-      // Read rules: Events are publicly readable
-      allow get, list: if true;
-
-      // Write rules:
-      // - Create: Only signed-in users can create events.
+      allow get: if true;
+      allow list: if true;
       allow create: if isSignedIn() && request.resource.data.djProfileId == request.auth.uid;
-      // - Update/Delete: Only the owner (djProfileId) can update or delete events, and the document must exist.
       allow update: if isExistingOwner(resource.data.djProfileId);
       allow delete: if isExistingOwner(resource.data.djProfileId);
     }
