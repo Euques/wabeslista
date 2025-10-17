@@ -12,6 +12,9 @@ const spaceGrotesk = Space_Grotesk({
 export const metadata: Metadata = {
   title: 'Agenda de DJs',
   description: 'A plataforma para encontrar os próximos eventos dos seus DJs favoritos.',
+  icons: {
+    icon: '/favicon.png',
+  },
 };
 
 export default function RootLayout({
