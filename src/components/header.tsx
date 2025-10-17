@@ -13,7 +13,6 @@ export function Header() {
             width={100} 
             height={33}
             priority
-            className="brightness-0 invert"
         />
       </Link>
       <div className="flex items-center gap-4">
