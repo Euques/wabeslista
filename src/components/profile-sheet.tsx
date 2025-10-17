@@ -34,6 +34,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
+import React from 'react';
 
 
 function AgendaManager({djProfile}: {djProfile: DjProfile}) {
@@ -117,7 +118,11 @@ function AgendaManager({djProfile}: {djProfile: DjProfile}) {
     )
 }
 
-export function ProfileSheet() {
+interface ProfileSheetProps {
+    trigger?: React.ReactNode;
+}
+
+export function ProfileSheet({ trigger }: ProfileSheetProps) {
   const { user, isUserLoading } = useUser();
   const auth = useAuth();
   const firestore = useFirestore();
@@ -134,15 +139,22 @@ export function ProfileSheet() {
   };
 
   const isLoading = isUserLoading || isProfileLoading;
+  
+  const customTrigger = trigger ? (
+        <SheetTrigger asChild>{trigger}</SheetTrigger>
+    ) : (
+        <SheetTrigger asChild>
+            <Button variant="ghost" size="icon">
+                <UserIcon className="h-5 w-5" />
+                <span className="sr-only">Perfil</span>
+            </Button>
+        </SheetTrigger>
+    );
+
 
   return (
     <Sheet>
-      <SheetTrigger asChild>
-        <Button variant="ghost" size="icon">
-          <UserIcon className="h-5 w-5" />
-          <span className="sr-only">Perfil</span>
-        </Button>
-      </SheetTrigger>
+      {customTrigger}
       <SheetContent className="bg-background/90 backdrop-blur-sm w-full sm:max-w-lg overflow-y-auto">
         {isLoading && (
             <div className="flex justify-center items-center h-full">

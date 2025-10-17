@@ -17,6 +17,7 @@ export interface DjProfile {
         twitter?: string;
     };
     whatsapp?: string;
+    verified?: boolean;
 }
 
 export interface Event {
