@@ -1,64 +1,45 @@
 /**
- * @fileoverview Firestore Security Rules for the DJ application.
+ * @file Firestore Security Rules
+ * @description This ruleset defines access control for the "djProfiles" and "events" collections.
  *
  * Core Philosophy:
- * This ruleset prioritizes a public read with owner-only write access control model for all top-level collections.
- * This ensures that all data can be read, but data can only be created, edited and removed by the owner (creator) of the record.
+ * The security model provides public read access to DJ profiles and events, while write access is restricted.
  *
  * Data Structure:
- * The Firestore database consists of two top-level collections: `djProfiles` and `events`.
+ * The Firestore database contains two top-level collections: "djProfiles" and "events".
  *
  * Key Security Decisions:
- * - Public Read Access: All documents in both `djProfiles` and `events` collections are publicly readable.
- * - Owner-Only Writes: Create, update, and delete operations are restricted to the owner (creator) of the document.
+ * - Public read access for "djProfiles" and "events" collections.
+ * - Unrestricted writes are currently allowed as the application is in prototyping mode. This will allow all users to create and edit these entities.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description: Security rules for the 'djProfiles' collection. Allows public read access, but restricts write access to the owner of the profile.
-     * @path: /databases/{database}/documents/djProfiles/{djProfileId}
-     * @allow: User with UID 'user123' (create) can create a djProfile with djId = 'user123'.
-     * @deny: User with UID 'user456' (create) cannot create a djProfile with djId = 'user123'.
-     * @principle: Enforces public read access with owner-only write access.
+     * @description Allows public read access to DJ profiles, with unrestricted writes for prototyping.
+     * @path /djProfiles/{djProfileId}
+     * @allow (get, list) All users can read DJ profiles.
+     * @allow (create, update, delete) All users can modify DJ profiles.
+     * @deny none.
+     * @principle Allows public reads with unrestricted writes for rapid prototyping.
      */
     match /djProfiles/{djProfileId} {
       allow get, list: if true;
-      allow create: if isSignedIn() && request.resource.data.id == request.auth.uid;
-      allow update: if isSignedIn() && isOwner(djProfileId);
-      allow delete: if isSignedIn() && isOwner(djProfileId);
+      allow create, update, delete: if true;
     }
 
     /**
-     * @description: Security rules for the 'events' collection. Allows public read access, but restricts write access to the owner of the event.
-     * @path: /databases/{database}/documents/events/{eventId}
-     * @allow: User with UID 'user123' (create) can create an event with djProfileId = 'user123'.
-     * @deny: User with UID 'user456' (create) cannot create an event with djProfileId = 'user123'.
-     * @principle: Enforces public read access with owner-only write access.
+     * @description Allows public read access to events, with unrestricted writes for prototyping.
+     * @path /events/{eventId}
+     * @allow (get, list) All users can read events.
+     * @allow (create, update, delete) All users can modify events.
+     * @deny none.
+     * @principle Allows public reads with unrestricted writes for rapid prototyping.
      */
     match /events/{eventId} {
       allow get, list: if true;
-      allow create: if isSignedIn() && request.resource.data.djProfileId == request.auth.uid;
-      allow update: if isSignedIn() && isOwnerForEvents(eventId);
-      allow delete: if isSignedIn() && isOwnerForEvents(eventId);
-    }
-
-    // Helper functions
-
-    // Checks if the user is signed in.
-    function isSignedIn() {
-      return request.auth != null;
-    }
-
-    // Checks if the user is the owner of the djProfile.
-    function isOwner(djProfileId) {
-      return get(/databases/$(database)/documents/djProfiles/$(djProfileId)).data.id == request.auth.uid;
-    }
-
-    // Checks if the user is the owner of the event.
-    function isOwnerForEvents(eventId) {
-      return get(/databases/$(database)/documents/events/$(eventId)).data.djProfileId == request.auth.uid;
+      allow create, update, delete: if true;
     }
   }
 }
