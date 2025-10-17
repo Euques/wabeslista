@@ -2,7 +2,7 @@
 
 import { useParams } from 'next/navigation';
 import { collection, query, where, orderBy, limit, getDocs } from 'firebase/firestore';
-import { useCollection, useFirebase, useMemoFirebase } from '@/firebase';
+import { useCollection, useFirebase, useMemoFirebase, errorEmitter, FirestorePermissionError } from '@/firebase';
 import type { DjProfile, Event } from '@/types';
 import { Header } from '@/components/header';
 import Image from 'next/image';
@@ -53,29 +53,33 @@ function EventSection({ djProfile }: { djProfile: DjProfile }) {
     const [isLoading, setIsLoading] = useState(true);
 
     useEffect(() => {
-        async function fetchEvents() {
-            if (!firestore || !djProfile.id) {
-                setIsLoading(false);
-                return;
-            }
-            try {
-                setIsLoading(true);
-                const eventsQuery = query(
-                    collection(firestore, 'events'),
-                    where('djProfileId', '==', djProfile.id),
-                    orderBy('date', 'asc')
-                );
-                const querySnapshot = await getDocs(eventsQuery);
-                const eventsData = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Event));
-                setEvents(eventsData);
-            } catch (error) {
-                console.error("Error fetching events: ", error);
-            } finally {
-                setIsLoading(false);
-            }
+        if (!firestore || !djProfile.id) {
+            setIsLoading(false);
+            return;
         }
+        
+        setIsLoading(true);
+        const eventsQuery = query(
+            collection(firestore, 'events'),
+            where('djProfileId', '==', djProfile.id),
+            orderBy('date', 'asc')
+        );
+        
+        getDocs(eventsQuery)
+          .then(querySnapshot => {
+            const eventsData = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Event));
+            setEvents(eventsData);
+            setIsLoading(false);
+          })
+          .catch(error => {
+            const contextualError = new FirestorePermissionError({
+              path: `events`,
+              operation: 'list',
+            });
+            errorEmitter.emit('permission-error', contextualError);
+            setIsLoading(false);
+        });
 
-        fetchEvents();
     }, [firestore, djProfile.id]);
 
     return (
