@@ -83,10 +83,10 @@ function EventItem({ event, djProfile }: { event: Event, djProfile: DjProfile })
               )}
           </div>
         </SheetTrigger>
-        <SheetContent className="bg-background/95 backdrop-blur-sm border-zinc-800 text-white overflow-y-auto">
-          <SheetHeader className="mt-4">
+        <SheetContent side="bottom" className="bg-background/95 backdrop-blur-sm border-t border-zinc-800 text-white overflow-y-auto h-[90%] rounded-t-2xl">
+          <SheetHeader className="mt-4 text-left">
               {event.flyerUrl && (
-                  <div className="relative aspect-[3/4] w-full rounded-lg overflow-hidden mb-4">
+                  <div className="relative aspect-[3/4] w-full max-w-sm mx-auto rounded-lg overflow-hidden mb-4">
                       <Image src={event.flyerUrl} alt={`Flyer for ${event.title}`} fill className="object-cover" />
                   </div>
               )}
@@ -95,7 +95,7 @@ function EventItem({ event, djProfile }: { event: Event, djProfile: DjProfile })
               Apresentado por <span className="text-primary font-semibold">{djProfile.name}</span>
             </SheetDescription>
           </SheetHeader>
-          <div className="py-4 space-y-4">
+          <div className="py-4 space-y-4 max-w-sm mx-auto">
             <div className="flex items-start gap-3">
               <Calendar className="w-5 h-5 mt-1 text-primary"/>
               <div>
@@ -132,7 +132,7 @@ function EventItem({ event, djProfile }: { event: Event, djProfile: DjProfile })
             )}
           </div>
           {event.url && (
-            <SheetFooter className="mt-4">
+            <SheetFooter className="mt-4 max-w-sm mx-auto w-full">
               <a href={event.url} target="_blank" rel="noopener noreferrer" className="w-full">
                 <Button className="w-full" size="lg">
                   <Ticket className="mr-2 h-5 w-5" />
