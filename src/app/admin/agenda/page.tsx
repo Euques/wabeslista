@@ -1,6 +1,6 @@
 'use client';
 
-import { useUser, useFirestore, useDoc, useMemoFirebase, useCollection, deleteDocumentNonBlocking, useFirebase } from '@/firebase';
+import { useFirebase, useMemoFirebase, useCollection, deleteDocumentNonBlocking } from '@/firebase';
 import { doc, collection, query, orderBy } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
@@ -23,6 +23,20 @@ import {
 } from "@/components/ui/alert-dialog"
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+
+const formatDayOfWeek = (date: Date) => {
+    const day = format(date, 'EEEE', { locale: ptBR });
+    const abbreviations: { [key: string]: string } = {
+        'Domingo': 'DOM',
+        'Segunda-feira': 'SEG',
+        'Terça-feira': 'TER',
+        'Quarta-feira': 'QUA',
+        'Quinta-feira': 'QUI',
+        'Sexta-feira': 'SEX',
+        'Sábado': 'SAB',
+    };
+    return abbreviations[day] || day.substring(0, 3).toUpperCase();
+};
 
 function AgendaManager({djProfile}: {djProfile: DjProfile}) {
     const { firestore } = useFirebase();
@@ -58,19 +72,36 @@ function AgendaManager({djProfile}: {djProfile: DjProfile}) {
              <div className="space-y-4">
                 <h3 className="text-2xl font-semibold mb-6 text-center md:text-left">Minha Agenda</h3>
                 {events && events.length > 0 ? (
-                    <ul className="space-y-3">
+                    <div className="space-y-3">
                         {events.map(event => {
                              const eventDate = event.date && typeof event.date.toDate === 'function' ? event.date.toDate() : (event.date ? new Date(event.date) : null);
                              const isValidDate = eventDate instanceof Date && !isNaN(eventDate.getTime());
+                             const dateParts = isValidDate ? {
+                                dayOfWeek: formatDayOfWeek(eventDate),
+                                day: format(eventDate, 'dd'),
+                                month: format(eventDate, 'MMM', { locale: ptBR }).toUpperCase(),
+                            } : null;
+
                             return (
-                                <li key={event.id} className="bg-zinc-900 border border-zinc-800 p-4 rounded-lg flex justify-between items-start gap-4">
-                                    <div className="flex-1">
-                                        <p className="font-bold text-lg">{event.title}</p>
-                                        <div className="text-sm text-muted-foreground flex flex-col sm:flex-row sm:items-center gap-x-4 gap-y-1 mt-2">
-                                            {isValidDate && (
-                                                <span className="flex items-center gap-1.5"><Calendar className="w-4 h-4" /> {format(eventDate, "dd/MM/yy 'às' HH:mm", {locale: ptBR})}</span>
-                                            )}
-                                            <span className="flex items-center gap-1.5"><MapPin className="w-4 h-4" />{event.venue}, {event.city}</span>
+                                <div key={event.id} className="bg-zinc-800/50 rounded-lg p-4 flex items-center justify-between gap-4">
+                                     <div className="flex items-center gap-4 flex-1 min-w-0">
+                                        {dateParts ? (
+                                             <div className="font-bold text-sm text-center text-muted-foreground w-16 shrink-0 flex flex-col">
+                                                <span className="text-xs">{dateParts.dayOfWeek}</span>
+                                                <span className="text-2xl text-white font-bold tracking-tight">{dateParts.day}</span>
+                                                <span className="text-xs">{dateParts.month}</span>
+                                            </div>
+                                        ) : (
+                                            <div className="flex items-center justify-center w-16 shrink-0">
+                                                <Calendar className="w-6 h-6 text-muted-foreground" />
+                                            </div>
+                                        )}
+                                        <div className="border-l border-zinc-700 pl-4 min-w-0">
+                                            <h3 className="font-bold text-md sm:text-lg truncate">{event.title}</h3>
+                                            <div className="flex items-center gap-2 text-sm text-muted-foreground mt-1">
+                                                <MapPin className="w-4 h-4 shrink-0" />
+                                                <span className="truncate">{event.venue}, {event.city}</span>
+                                            </div>
                                         </div>
                                     </div>
                                     <div className="flex items-center gap-1">
@@ -97,11 +128,10 @@ function AgendaManager({djProfile}: {djProfile: DjProfile}) {
                                         </AlertDialogContent>
                                         </AlertDialog>
                                     </div>
-
-                                </li>
+                                </div>
                             )
                         })}
-                    </ul>
+                    </div>
                 ) : (
                     <p className="text-center text-muted-foreground py-10 bg-zinc-900 rounded-lg border border-zinc-800">Nenhum evento na sua agenda.</p>
                 )}
