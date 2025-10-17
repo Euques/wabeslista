@@ -1,142 +1,217 @@
 {
   "entities": {
-    "DjProfile": {
-      "title": "DjProfile",
+    "UserProfile": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "UserProfile",
       "type": "object",
-      "description": "Representa o perfil de um DJ na plataforma.",
+      "description": "Represents a DJ's profile on the platform.",
       "properties": {
         "id": {
           "type": "string",
-          "description": "Identificador único para o perfil do DJ (corresponde ao UID do usuário)."
+          "description": "Unique identifier for the UserProfile entity."
         },
-        "slug": {
-            "type": "string",
-            "description": "Identificador único amigável para URL do perfil do DJ."
-        },
-        "name": {
+        "username": {
           "type": "string",
-          "description": "O nome de exibição ou nome artístico do DJ."
+          "description": "The DJ's username on the platform."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "The DJ's display name, which can be different from the username."
         },
         "email": {
           "type": "string",
-          "description": "O endereço de e-mail do DJ.",
+          "description": "The DJ's email address.",
           "format": "email"
         },
         "bio": {
           "type": "string",
-          "description": "Uma pequena biografia ou descrição do DJ."
+          "description": "A short biography or description of the DJ."
         },
-        "tags": {
+        "profilePictureUrl": {
+          "type": "string",
+          "description": "URL of the DJ's profile picture.",
+          "format": "uri"
+        },
+        "mixIds": {
           "type": "array",
-          "description": "Uma lista de gêneros ou tags que descrevem o estilo do DJ.",
+          "description": "References to Mixes created by the DJ. (Relationship: UserProfile 1:N Mix)",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "username",
+        "displayName",
+        "email"
+      ]
+    },
+    "Track": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Track",
+      "type": "object",
+      "description": "Represents a music track uploaded to the platform.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Track entity."
+        },
+        "title": {
+          "type": "string",
+          "description": "The title of the track."
+        },
+        "artist": {
+          "type": "string",
+          "description": "The artist of the track."
+        },
+        "genre": {
+          "type": "string",
+          "description": "The genre of the track."
+        },
+        "duration": {
+          "type": "number",
+          "description": "The duration of the track in seconds."
+        },
+        "fileUrl": {
+          "type": "string",
+          "description": "URL of the track file.",
+          "format": "uri"
+        },
+        "uploadDate": {
+          "type": "string",
+          "description": "The date and time the track was uploaded.",
+          "format": "date-time"
+        },
+        "djId": {
+          "type": "string",
+          "description": "Reference to UserProfile who uploaded the track. (Relationship: UserProfile 1:N Track)"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "artist",
+        "genre",
+        "duration",
+        "fileUrl",
+        "uploadDate",
+        "djId"
+      ]
+    },
+    "Mix": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Mix",
+      "type": "object",
+      "description": "Represents a mix created by a DJ on the platform.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Mix entity."
+        },
+        "title": {
+          "type": "string",
+          "description": "The title of the mix."
+        },
+        "description": {
+          "type": "string",
+          "description": "A description of the mix."
+        },
+        "djId": {
+          "type": "string",
+          "description": "Reference to UserProfile who created the mix. (Relationship: UserProfile 1:N Mix)"
+        },
+        "trackIds": {
+          "type": "array",
+          "description": "References to Tracks included in the mix. (Relationship: Mix N:N Track)",
           "items": {
             "type": "string"
           }
         },
-        "location": {
-            "type": "string",
-            "description": "A cidade ou localização principal do DJ."
-        },
-        "profilePictureUrl": {
+        "creationDate": {
           "type": "string",
-          "description": "URL da foto de perfil do DJ.",
-          "format": "uri"
-        },
-        "coverPhotoUrl": {
-          "type": "string",
-          "description": "URL da foto de capa do DJ.",
-          "format": "uri"
-        },
-        "socials": {
-            "type": "object",
-            "description": "Links para as redes sociais do DJ.",
-            "properties": {
-                "instagram": {"type": "string", "format": "uri"},
-                "facebook": {"type": "string", "format": "uri"},
-                "tiktok": {"type": "string", "format": "uri"},
-                "spotify": {"type": "string", "format": "uri"},
-                "soundcloud": {"type": "string", "format": "uri"},
-                "twitter": {"type": "string", "format": "uri"}
-            }
-        },
-        "whatsapp": {
-            "type": "string",
-            "description": "Número do WhatsApp para contato."
-        }
-      },
-      "required": ["id", "name", "email", "slug"]
-    },
-    "Event": {
-      "title": "Event",
-      "type": "object",
-      "description": "Representa um evento na agenda de um DJ.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Identificador único para o evento."
-        },
-        "djProfileId": {
-          "type": "string",
-          "description": "Referência ao DjProfile que criou este evento."
-        },
-        "djName": {
-            "type": "string",
-            "description": "Nome do DJ que se apresentará no evento."
-        },
-        "djCoverPhotoUrl": {
-            "type": "string",
-            "description": "URL da foto de capa do DJ.",
-            "format": "uri"
-        },
-        "title": {
-          "type": "string",
-          "description": "O título do evento."
-        },
-        "date": {
-          "type": "string",
-          "description": "A data e hora do evento.",
+          "description": "The date and time the mix was created.",
           "format": "date-time"
         },
-        "location": {
+        "mixFileUrl": {
           "type": "string",
-          "description": "O local onde o evento acontecerá."
-        },
-        "description": {
-          "type": "string",
-          "description": "Uma descrição do evento."
-        },
-        "address": {
-          "type": "string",
-          "description": "Endereço completo do local do evento."
-        },
-        "genre": {
-            "type": "string",
-            "description": "Gênero musical principal do evento."
-        },
-        "flyerUrl": {
-            "type": "string",
-            "description": "URL da imagem do flyer do evento.",
-            "format": "uri"
+          "description": "URL of the mixed output file.",
+          "format": "uri"
         }
       },
-      "required": ["id", "djProfileId", "title", "date", "location", "djName"]
+      "required": [
+        "id",
+        "title",
+        "djId",
+        "creationDate"
+      ]
     }
   },
   "auth": {
-    "providers": ["password", "anonymous"]
+    "providers": [
+      "password",
+      "anonymous"
+    ]
   },
   "firestore": {
-    "/djProfiles/{djProfileId}": {
-      "schema": {
-        "$ref": "#/entities/DjProfile"
+    "structure": [
+      {
+        "path": "/users/{userId}/profile",
+        "definition": {
+          "entityName": "UserProfile",
+          "schema": {
+            "$ref": "#/backend/entities/UserProfile"
+          },
+          "description": "Stores user profile information. Path-based ownership ensures that only the user can access their own profile.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            }
+          ]
+        }
       },
-      "description": "Armazena todos os perfis de DJ em uma coleção de nível superior. O ID do documento é o mesmo que o UID do usuário."
-    },
-    "/events/{eventId}": {
-        "schema": {
-            "$ref": "#/entities/Event"
-        },
-        "description": "Armazena todos os eventos da plataforma."
-    }
+      {
+        "path": "/users/{userId}/tracks/{trackId}",
+        "definition": {
+          "entityName": "Track",
+          "schema": {
+            "$ref": "#/backend/entities/Track"
+          },
+          "description": "Stores tracks uploaded by the user. Path-based ownership ensures that only the user can access their own tracks.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
+            {
+              "name": "trackId",
+              "description": "The unique identifier of the track."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/mixes/{mixId}",
+        "definition": {
+          "entityName": "Mix",
+          "schema": {
+            "$ref": "#/backend/entities/Mix"
+          },
+          "description": "Stores mixes created by the user. Path-based ownership ensures that only the user can access their own mixes.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
+            {
+              "name": "mixId",
+              "description": "The unique identifier of the mix."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to ensure authorization independence, clarity, and scalability for the DJ Studio platform.  Authorization independence is achieved by storing user-specific data under their respective user ID and using path-based ownership for data access control. This eliminates the need for `get()` calls in security rules. Structural Segregation is implemented by separating user profiles, tracks, and mixes into distinct collections, each with its own security posture.\n\nThe `/users/{userId}/profile` collection stores user profile information.  Tracks uploaded by users are stored in `/users/{userId}/tracks/{trackId}`, and mixes are stored in `/users/{userId}/mixes/{mixId}`. This hierarchical structure facilitates easy ownership-based security rules.  It also provides a clear and scalable way to manage user-related data.  Denormalization is not explicitly required in this setup, because the path-based ownership already grants authorization independence.\n\nThis structure supports the required QAPs (Rules are not Filters) by using explicit path-based ownership. Listing operations can be secured by limiting access to only resources owned by the currently authenticated user.  For example, a user can list tracks under `/users/{userId}/tracks` but not tracks under `/users/{otherUserId}/tracks`."
   }
 }
