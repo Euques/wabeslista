@@ -74,6 +74,7 @@ function EventSection({ djProfile }: { djProfile: DjProfile }) {
         const agendaCollectionPath = `djProfiles/${djProfile.id}/agenda`;
         const eventsQuery = query(
             collection(firestore, agendaCollectionPath),
+            where('date', '>=', new Date()),
             orderBy('date', 'asc')
         );
         
@@ -101,7 +102,7 @@ function EventSection({ djProfile }: { djProfile: DjProfile }) {
         <div className="space-y-4">
             <div className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
                 <Calendar className="w-4 h-4" />
-                <span>{eventCount} EVENTO{eventCount !== 1 && 'S'} AGENDADO{eventCount !== 1 && 'S'}</span>
+                <span>{eventCount} PRÓXIMO{eventCount !== 1 && 'S'} EVENTO{eventCount !== 1 && 'S'}</span>
             </div>
             {isLoading && (
                 <div className="flex justify-center items-center h-40">
@@ -109,7 +110,7 @@ function EventSection({ djProfile }: { djProfile: DjProfile }) {
                 </div>
             )}
             {!isLoading && events.length === 0 && (
-                <p className="text-muted-foreground text-center py-10">Nenhum evento agendado para este DJ.</p>
+                <p className="text-muted-foreground text-center py-10">Nenhum evento futuro agendado.</p>
             )}
             <div className="space-y-3">
                 {events.map((event) => <EventItem key={event.id} event={event} />)}
