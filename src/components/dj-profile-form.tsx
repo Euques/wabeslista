@@ -119,11 +119,14 @@ export function DjProfileForm({ user, djProfile }: DjProfileFormProps) {
     const profileData: DjProfile = {
       id: user.uid,
       email: user.email,
-      name: data.name,
+      name: data.name || '',
       slug: slug,
       bio: data.bio || '',
       location: data.location || '',
-      tags: (data.tags || '').split(',').map(tag => tag.trim()).filter(Boolean),
+      tags: (data.tags || '')
+        .split(',')
+        .map(tag => tag.trim())
+        .filter(Boolean),
       whatsapp: data.whatsapp || '',
       socials: {
         instagram: data.instagram || '',
