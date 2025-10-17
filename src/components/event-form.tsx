@@ -21,6 +21,7 @@ import type { DjProfile, Event } from '@/types';
 import { useEffect } from 'react';
 import { format } from 'date-fns';
 import { ImageUploader } from './image-uploader';
+import { Loader2 } from 'lucide-react';
 
 // Helper to format date for datetime-local input
 const formatForInput = (date: any): string => {
@@ -96,7 +97,7 @@ export function EventForm({ djProfile, eventToEdit, onFinished }: EventFormProps
   }, [eventToEdit, form]);
 
   function onSubmit(data: EventFormValues) {
-    if (!user || !firestore || !djProfile) {
+    if (!user || !firestore || !djProfile || !djProfile.id) {
       toast({
         variant: 'destructive',
         title: 'Não autenticado ou perfil incompleto',
@@ -108,7 +109,7 @@ export function EventForm({ djProfile, eventToEdit, onFinished }: EventFormProps
     const eventData = {
         ...data,
         date: new Date(data.date),
-        djProfileId: user.uid,
+        djProfileId: djProfile.id,
         djName: djProfile.name,
         djSlug: djProfile.slug,
         djProfilePictureUrl: djProfile.profilePictureUrl,
@@ -132,6 +133,10 @@ export function EventForm({ djProfile, eventToEdit, onFinished }: EventFormProps
     
     form.reset();
     onFinished?.();
+  }
+
+  if (!djProfile.id) {
+      return <div className="flex items-center justify-center p-8"><Loader2 className="animate-spin w-6 h-6 mr-2" /> Carregando dados do perfil...</div>
   }
 
   return (

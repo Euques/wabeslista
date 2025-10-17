@@ -129,7 +129,6 @@ export function DjProfileForm({ djProfile }: DjProfileFormProps) {
         soundcloud: data.soundcloud,
         twitter: data.twitter,
       },
-      // Only set these on creation
       ...(!isEditing && {
           profilePictureUrl: `https://avatar.vercel.sh/${slug}.png`,
           coverPhotoUrl: `https://picsum.photos/seed/${slug}/1200/400`

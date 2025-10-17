@@ -226,7 +226,7 @@ export default function AdminAgendaPage() {
         if (!isUserLoading && !user) {
             router.push('/');
         }
-         if (!isProfileLoading && !djProfile) {
+         if (!isProfileLoading && user && !djProfile) {
             router.push('/admin/profile');
         }
     }, [user, isUserLoading, djProfile, isProfileLoading, router]);
@@ -242,13 +242,13 @@ export default function AdminAgendaPage() {
         );
     }
     
-    if (!user || !djProfile) {
+    if (!user) {
         return (
             <div className="flex flex-col min-h-screen bg-background">
                 <Header />
                 <div className="flex-1 flex flex-col justify-center items-center text-center p-4">
                     <h1 className="text-2xl font-bold text-destructive mb-4">Acesso Negado</h1>
-                    <p className="text-lg text-muted-foreground">Você precisa estar logado e ter um perfil de DJ para acessar esta página.</p>
+                    <p className="text-lg text-muted-foreground">Você precisa estar logado para acessar esta página.</p>
                 </div>
             </div>
         );
@@ -264,7 +264,13 @@ export default function AdminAgendaPage() {
                         Adicione, visualize e remova seus eventos para manter seu público informado.
                     </p>
                 </div>
-                <AgendaManager djProfile={djProfile} />
+                {djProfile ? (
+                  <AgendaManager djProfile={djProfile} />
+                ) : (
+                  <div className="flex justify-center items-center py-10">
+                     <p className="text-muted-foreground">Carregando perfil do DJ...</p>
+                  </div>
+                )}
             </main>
         </div>
     );
