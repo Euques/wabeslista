@@ -22,15 +22,12 @@ import { useEffect } from 'react';
 import { format } from 'date-fns';
 import { ImageUploader } from './image-uploader';
 import { Loader2 } from 'lucide-react';
+import { getSafeDate } from '@/lib/utils';
 
 const formatForInput = (date: any): string => {
-  try {
-    const d = date && typeof date.toDate === 'function' ? date.toDate() : new Date(date);
-    if (isNaN(d.getTime())) return '';
-    return format(d, "yyyy-MM-dd'T'HH:mm");
-  } catch (error) {
-    return '';
-  }
+  const d = getSafeDate(date);
+  if (!d) return '';
+  return format(d, "yyyy-MM-dd'T'HH:mm");
 };
 
 const eventFormSchema = z.object({

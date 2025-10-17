@@ -33,19 +33,7 @@ import {
 } from "@/components/ui/sheet"
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-
-const getSafeDate = (date: any): Date | null => {
-    if (!date) return null;
-    try {
-        const d = date && typeof date.toDate === 'function' ? date.toDate() : new Date(date);
-        if (d instanceof Date && !isNaN(d.getTime())) {
-            return d;
-        }
-        return null;
-    } catch (e) {
-        return null;
-    }
-};
+import { getSafeDate } from '@/lib/utils';
 
 const formatDayOfWeek = (date: Date) => {
     const day = format(date, 'EEEE', { locale: ptBR });
