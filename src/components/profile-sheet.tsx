@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -10,12 +11,12 @@ import {
 } from '@/components/ui/sheet';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from './ui/button';
-import { User as UserIcon, LogOut, Instagram, Facebook, Music, Globe } from 'lucide-react';
+import { User as UserIcon, LogOut, Instagram, Facebook, Music, Globe, Loader2 } from 'lucide-react';
 import { useAuth, useUser, useFirestore, useMemoFirebase, useCollection } from '@/firebase';
 import { AuthForm } from './auth-form';
 import { DjProfileForm } from './dj-profile-form';
 import { useDoc } from '@/firebase/firestore/use-doc';
-import { doc, collection, query, where } from 'firebase/firestore';
+import { doc, collection, query, where, orderBy } from 'firebase/firestore';
 import type { DjProfile, Event } from '@/types';
 import { EventForm } from './event-form';
 import { format } from 'date-fns';
@@ -28,16 +29,16 @@ export function ProfileSheet() {
   const firestore = useFirestore();
 
   const djProfileRef = useMemoFirebase(() => {
-    if (!user || !firestore) return null;
+    if (isUserLoading || !user || !firestore) return null;
     return doc(firestore, 'djProfiles', user.uid);
-  }, [user, firestore]);
+  }, [isUserLoading, user, firestore]);
 
   const { data: djProfile, isLoading: isProfileLoading } = useDoc<DjProfile>(djProfileRef);
 
   const djEventsQuery = useMemoFirebase(() => {
-    if (!user || !firestore) return null;
+    if (isUserLoading || !user || !firestore) return null;
     return query(collection(firestore, 'events'), where('djProfileId', '==', user.uid), orderBy('date', 'desc'));
-  }, [user, firestore]);
+  }, [isUserLoading, user, firestore]);
 
   const { data: djEvents, isLoading: areEventsLoading } = useCollection<Event>(djEventsQuery);
 
@@ -57,7 +58,12 @@ export function ProfileSheet() {
         </Button>
       </SheetTrigger>
       <SheetContent className="bg-background/90 backdrop-blur-sm w-full sm:max-w-lg overflow-y-auto">
-        {isLoading && <div className="flex justify-center items-center h-full">Carregando...</div>}
+        {isLoading && (
+            <div className="flex justify-center items-center h-full">
+                <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+            </div>
+        )}
+
         {!isLoading && !user && (
           <>
             <SheetHeader>
@@ -69,6 +75,7 @@ export function ProfileSheet() {
             <AuthForm />
           </>
         )}
+        
         {!isLoading && user && (
           <>
             {djProfile ? (
@@ -140,8 +147,8 @@ export function ProfileSheet() {
                 <div>
                     <h3 className="text-lg font-semibold mb-4 text-center">Meus Próximos Eventos</h3>
                     <div className="space-y-4">
-                        {areEventsLoading && <p>Carregando eventos...</p>}
-                        {djEvents && djEvents.length === 0 && <p className="text-sm text-muted-foreground text-center">Você ainda não cadastrou nenhum evento.</p>}
+                        {areEventsLoading && <div className="flex justify-center"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>}
+                        {!areEventsLoading && djEvents && djEvents.length === 0 && <p className="text-sm text-muted-foreground text-center">Você ainda não cadastrou nenhum evento.</p>}
                         {djEvents?.map(
                             (event) => (
                             <div key={event.id} className="p-3 bg-muted/50 rounded-md">

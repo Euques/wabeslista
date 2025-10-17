@@ -16,22 +16,22 @@ import { ptBR } from 'date-fns/locale';
 
 export default function DjProfilePage() {
   const { id } = useParams();
-  const { firestore } = useFirebase();
+  const { firestore, isUserLoading } = useFirebase();
 
   const djProfileRef = useMemoFirebase(() => {
-    if (!firestore || !id) return null;
+    if (isUserLoading || !firestore || !id) return null;
     return doc(firestore, 'djProfiles', id as string);
-  }, [firestore, id]);
+  }, [isUserLoading, firestore, id]);
 
   const djEventsQuery = useMemoFirebase(() => {
-    if (!firestore || !id) return null;
+    if (isUserLoading || !firestore || !id) return null;
     return query(collection(firestore, 'events'), where('djProfileId', '==', id), orderBy('date', 'asc'));
-  }, [firestore, id]);
+  }, [isUserLoading, firestore, id]);
 
   const { data: djProfile, isLoading: isProfileLoading } = useDoc<DjProfile>(djProfileRef);
   const { data: events, isLoading: areEventsLoading } = useCollection<Event>(djEventsQuery);
 
-  const isLoading = isProfileLoading || areEventsLoading;
+  const isLoading = isUserLoading || isProfileLoading || areEventsLoading;
 
   if (isLoading) {
     return (
