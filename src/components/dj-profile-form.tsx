@@ -19,6 +19,7 @@ import { useFirebase, setDocumentNonBlocking } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import type { DjProfile } from '@/types';
 import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 
 // Helper function to generate a URL-friendly slug
 const generateSlug = (name: string) => {
@@ -59,6 +60,7 @@ interface DjProfileFormProps {
 export function DjProfileForm({ djProfile }: DjProfileFormProps) {
   const { firestore, user } = useFirebase();
   const { toast } = useToast();
+  const router = useRouter();
   const isEditing = !!djProfile;
 
   const form = useForm<ProfileFormValues>({
@@ -97,7 +99,7 @@ export function DjProfileForm({ djProfile }: DjProfileFormProps) {
     }
   }, [djProfile, form]);
 
-  function onSubmit(data: ProfileFormValues) {
+  async function onSubmit(data: ProfileFormValues) {
     if (!user || !firestore) {
       toast({
         variant: 'destructive',
@@ -110,7 +112,7 @@ export function DjProfileForm({ djProfile }: DjProfileFormProps) {
     const profileRef = doc(firestore, 'djProfiles', user.uid);
     const slug = generateSlug(data.name);
 
-    setDocumentNonBlocking(profileRef, {
+    await setDocumentNonBlocking(profileRef, {
       id: user.uid,
       email: user.email,
       name: data.name,
@@ -138,6 +140,10 @@ export function DjProfileForm({ djProfile }: DjProfileFormProps) {
       title: isEditing ? 'Perfil Atualizado!' : 'Perfil Criado!',
       description: `Seu perfil de DJ foi ${isEditing ? 'atualizado' : 'criado'} com sucesso.`,
     });
+
+    if (!isEditing) {
+        router.push('/admin/dashboard');
+    }
   }
 
   return (
@@ -300,7 +306,7 @@ export function DjProfileForm({ djProfile }: DjProfileFormProps) {
             </FormItem>
           )}
         />
-        <Button type="submit">{isEditing ? 'Salvar Alterações' : 'Criar Perfil'}</Button>
+        <Button type="submit" className="w-full" size="lg">{isEditing ? 'Salvar Alterações' : 'Criar Perfil e Acessar Painel'}</Button>
       </form>
     </Form>
   );

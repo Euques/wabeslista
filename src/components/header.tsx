@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { ProfileSheet } from '@/components/profile-sheet';
-import { User } from 'lucide-react';
 
 export function Header() {
   return (
@@ -13,15 +12,11 @@ export function Header() {
             width={100} 
             height={33}
             priority
+            className="invert-0"
         />
       </Link>
       <div className="flex items-center gap-4">
-        <ProfileSheet trigger={
-          <div className="flex items-center gap-2 text-sm font-semibold text-white hover:text-primary transition-colors cursor-pointer">
-            <User className="w-5 h-5"/>
-            <span>Área do DJ</span>
-          </div>
-        } />
+        <ProfileSheet />
       </div>
     </header>
   );
