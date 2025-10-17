@@ -8,12 +8,22 @@ import { Header } from '@/components/header';
 import Image from 'next/image';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { Instagram, Facebook, Music, Globe, Calendar, MapPin, Loader2, Link as LinkIcon, Twitter, Share2, CheckCircle, User as UserIcon } from 'lucide-react';
+import { Instagram, Facebook, Music, Globe, Calendar, MapPin, Loader2, Link as LinkIcon, Twitter, Share2, CheckCircle, User as UserIcon, Ticket } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import React, { useState, useEffect } from 'react';
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+  SheetFooter,
+} from "@/components/ui/sheet"
+import { Button } from '@/components/ui/button';
 
 const formatDayOfWeek = (date: Date) => {
     const day = format(date, 'EEEE', { locale: ptBR });
@@ -30,7 +40,7 @@ const formatDayOfWeek = (date: Date) => {
 };
 
 
-function EventItem({ event }: { event: Event }) {
+function EventItem({ event, djProfile }: { event: Event, djProfile: DjProfile }) {
     const eventDate = event.date && typeof event.date.toDate === 'function' ? event.date.toDate() : (event.date ? new Date(event.date) : null);
     const isValidDate = eventDate instanceof Date && !isNaN(eventDate.getTime());
     
@@ -42,34 +52,97 @@ function EventItem({ event }: { event: Event }) {
 
 
     return (
-        <div className="bg-zinc-800/50 rounded-lg p-4 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-4 flex-1 min-w-0">
-                 {dateParts ? (
-                    <div className="font-bold text-sm text-center text-muted-foreground w-16 shrink-0 flex flex-col">
-                       <span className="text-xs">{dateParts.dayOfWeek}</span>
-                       <span className="text-2xl text-white font-bold tracking-tight">{dateParts.day}</span>
-                       <span className="text-xs">{dateParts.month}</span>
-                    </div>
+      <Sheet>
+        <SheetTrigger asChild>
+          <div className="bg-zinc-800/50 rounded-lg p-4 flex items-center justify-between gap-4 cursor-pointer hover:bg-zinc-800 transition-colors">
+              <div className="flex items-center gap-4 flex-1 min-w-0">
+                  {dateParts ? (
+                      <div className="font-bold text-sm text-center text-muted-foreground w-16 shrink-0 flex flex-col">
+                        <span className="text-xs">{dateParts.dayOfWeek}</span>
+                        <span className="text-2xl text-white font-bold tracking-tight">{dateParts.day}</span>
+                        <span className="text-xs">{dateParts.month}</span>
+                      </div>
+                  ) : (
+                      <div className="flex items-center justify-center w-16 shrink-0">
+                          <Calendar className="w-6 h-6 text-muted-foreground" />
+                      </div>
+                  )}
+                  
+                  <div className="border-l border-zinc-700 pl-4 min-w-0">
+                      <h3 className="font-bold text-md sm:text-lg truncate">{event.title}</h3>
+                      <div className="flex items-center gap-2 text-sm text-muted-foreground mt-1">
+                          <MapPin className="w-4 h-4 shrink-0" />
+                          <span className="truncate">{event.venue}, {event.city}</span>
+                      </div>
+                  </div>
+              </div>
+              {event.url && (
+                  <div className="bg-primary rounded-full h-10 w-10 flex items-center justify-center shrink-0 font-bold text-sm text-primary-foreground">
+                      GO
+                  </div>
+              )}
+          </div>
+        </SheetTrigger>
+        <SheetContent className="bg-background/95 backdrop-blur-sm border-zinc-800 text-white overflow-y-auto">
+          <SheetHeader className="mt-4">
+              {event.flyerUrl && (
+                  <div className="relative aspect-[3/4] w-full rounded-lg overflow-hidden mb-4">
+                      <Image src={event.flyerUrl} alt={`Flyer for ${event.title}`} fill className="object-cover" />
+                  </div>
+              )}
+            <SheetTitle className="text-2xl">{event.title}</SheetTitle>
+            <SheetDescription className="text-muted-foreground">
+              Apresentado por <span className="text-primary font-semibold">{djProfile.name}</span>
+            </SheetDescription>
+          </SheetHeader>
+          <div className="py-4 space-y-4">
+            <div className="flex items-start gap-3">
+              <Calendar className="w-5 h-5 mt-1 text-primary"/>
+              <div>
+                <h4 className="font-semibold">Data e Hora</h4>
+                {isValidDate ? (
+                  <p className="text-muted-foreground">{format(eventDate, "EEEE, dd 'de' MMMM 'de' yyyy, 'às' HH:mm'h'", { locale: ptBR })}</p>
                 ) : (
-                    <div className="flex items-center justify-center w-16 shrink-0">
-                        <Calendar className="w-6 h-6 text-muted-foreground" />
-                    </div>
+                  <p className="text-muted-foreground">Data não especificada</p>
                 )}
-                
-                <div className="border-l border-zinc-700 pl-4 min-w-0">
-                    <h3 className="font-bold text-md sm:text-lg truncate">{event.title}</h3>
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground mt-1">
-                        <MapPin className="w-4 h-4 shrink-0" />
-                        <span className="truncate">{event.venue}, {event.city}</span>
-                    </div>
-                </div>
+              </div>
             </div>
-            {event.url && (
-                <a href={event.url} target="_blank" rel="noopener noreferrer" className="bg-primary rounded-full h-10 w-10 flex items-center justify-center shrink-0 font-bold text-sm text-primary-foreground hover:bg-primary/80 transition-colors">
-                    GO
-                </a>
+             <div className="flex items-start gap-3">
+              <MapPin className="w-5 h-5 mt-1 text-primary"/>
+              <div>
+                <h4 className="font-semibold">Local</h4>
+                <p className="text-muted-foreground">{event.venue}</p>
+                <p className="text-muted-foreground">{event.address}, {event.city}</p>
+              </div>
+            </div>
+            {event.genre && (
+              <div className="flex items-start gap-3">
+                <Music className="w-5 h-5 mt-1 text-primary"/>
+                <div>
+                  <h4 className="font-semibold">Gênero</h4>
+                  <p className="text-muted-foreground">{event.genre}</p>
+                </div>
+              </div>
             )}
-        </div>
+             {event.description && (
+              <div className="space-y-2">
+                <h4 className="font-semibold">Sobre o evento</h4>
+                <p className="text-muted-foreground text-sm leading-relaxed">{event.description}</p>
+              </div>
+            )}
+          </div>
+          {event.url && (
+            <SheetFooter className="mt-4">
+              <a href={event.url} target="_blank" rel="noopener noreferrer" className="w-full">
+                <Button className="w-full" size="lg">
+                  <Ticket className="mr-2 h-5 w-5" />
+                  Ingressos / Mais Infos
+                </Button>
+              </a>
+            </SheetFooter>
+          )}
+        </SheetContent>
+      </Sheet>
     );
 }
 
@@ -127,7 +200,7 @@ function EventSection({ djProfile }: { djProfile: DjProfile }) {
                 <p className="text-muted-foreground text-center py-10">Nenhum evento futuro agendado.</p>
             )}
             <div className="space-y-3">
-                {events.map((event) => <EventItem key={event.id} event={event} />)}
+                {events.map((event) => <EventItem key={event.id} event={event} djProfile={djProfile} />)}
             </div>
         </div>
     );
@@ -319,3 +392,5 @@ export default function DjProfilePage() {
     </div>
   );
 }
+
+    
