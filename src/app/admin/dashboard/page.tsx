@@ -3,7 +3,7 @@ import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
-import { Loader2, User, Calendar, Edit } from 'lucide-react';
+import { Loader2, Edit, Calendar } from 'lucide-react';
 import { Header } from '@/components/header';
 import type { DjProfile } from '@/types';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
@@ -27,10 +27,10 @@ export default function DashboardPage() {
         if (!isUserLoading && !user) {
             router.push('/');
         }
-        if (!isProfileLoading && user && !djProfile) {
+        if (!isLoading && user && !djProfile) {
             router.push('/admin/profile');
         }
-    }, [user, isUserLoading, djProfile, isProfileLoading, router]);
+    }, [user, isUserLoading, djProfile, isLoading, router]);
 
     if (isLoading) {
         return (
@@ -73,7 +73,7 @@ export default function DashboardPage() {
             <main className="flex-1 container mx-auto p-4 lg:p-6 space-y-8">
                 <Card className="bg-zinc-900 border-zinc-800">
                     <CardHeader>
-                        <CardTitle className="text-3xl">Bem-vindo(a) ao seu painel, {djProfile.name}!</CardTitle>
+                        <CardTitle className="text-3xl">Bem-vindo(a) ao seu painel, {djProfile.name || 'DJ'}!</CardTitle>
                         <CardDescription>
                             Aqui você pode gerenciar seu perfil, agenda e muito mais. Este é o seu espaço para controlar todas as informações que seus fãs veem. Mantenha tudo atualizado!
                         </CardDescription>
@@ -114,3 +114,5 @@ export default function DashboardPage() {
         </div>
     );
 }
+
+    

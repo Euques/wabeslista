@@ -224,7 +224,7 @@ function AboutSection({ djProfile }: { djProfile: DjProfile }) {
                     <p className="text-muted-foreground max-w-prose">{djProfile.bio || 'Biografia não disponível.'}</p>
 
                     <div className="flex flex-wrap gap-2 mt-6 justify-center">
-                        {djProfile.tags?.map((tag) => <Badge key={tag} variant="secondary">{tag}</Badge>)}
+                        {djProfile.tags?.filter(Boolean).map((tag) => <Badge key={tag} variant="secondary">{tag}</Badge>)}
                     </div>
                 </div>
 
@@ -378,3 +378,5 @@ export default function DjProfilePage() {
     </div>
   );
 }
+
+    

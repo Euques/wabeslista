@@ -29,7 +29,7 @@ export default function AdminProfilePage() {
         }
     }, [user, isUserLoading, router]);
 
-     if (isLoading && !djProfile) { 
+     if (isLoading && !djProfile && isUserLoading) {
         return (
             <div className="flex flex-col min-h-screen bg-background">
                 <Header />
@@ -64,14 +64,16 @@ export default function AdminProfilePage() {
                         </p>
                     </div>
                     {isUserLoading ? (
-                        <div className="flex justify-center items-center py-10">
+                         <div className="flex justify-center items-center py-10">
                             <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
                         </div>
                     ) : (
-                        <DjProfileForm user={user} djProfile={djProfile} />
+                        <DjProfileForm user={user} djProfile={djProfile} isProfileLoading={isProfileLoading} />
                     )}
                 </div>
             </main>
         </div>
     );
 }
+
+    

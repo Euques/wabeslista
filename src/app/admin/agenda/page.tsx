@@ -226,12 +226,12 @@ export default function AdminAgendaPage() {
         if (!isUserLoading && !user) {
             router.push('/');
         }
-         if (!isProfileLoading && user && !djProfile) {
+         if (!isLoading && user && !djProfile) {
             router.push('/admin/profile');
         }
-    }, [user, isUserLoading, djProfile, isProfileLoading, router]);
+    }, [user, isUserLoading, djProfile, isLoading, router]);
 
-     if (isLoading || !djProfile) {
+     if (isLoading) {
         return (
             <div className="flex flex-col min-h-screen bg-background">
                 <Header />
@@ -254,6 +254,18 @@ export default function AdminAgendaPage() {
         );
     }
 
+    if (!djProfile) {
+        return (
+             <div className="flex flex-col min-h-screen bg-background">
+                <Header />
+                <div className="flex-1 flex justify-center items-center">
+                    <Loader2 className="w-12 h-12 animate-spin text-primary" />
+                    <p className="ml-4">Carregando perfil...</p>
+                </div>
+            </div>
+        )
+    }
+
     return (
         <div className="flex flex-col min-h-screen bg-background text-white">
             <Header />
@@ -269,3 +281,5 @@ export default function AdminAgendaPage() {
         </div>
     );
 }
+
+    

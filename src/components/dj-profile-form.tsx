@@ -59,9 +59,10 @@ type ProfileFormValues = z.infer<typeof profileFormSchema>;
 interface DjProfileFormProps {
     user: User;
     djProfile?: DjProfile | null;
+    isProfileLoading: boolean;
 }
 
-export function DjProfileForm({ user, djProfile }: DjProfileFormProps) {
+export function DjProfileForm({ user, djProfile, isProfileLoading }: DjProfileFormProps) {
   const { firestore } = useFirebase();
   const { toast } = useToast();
   const router = useRouter();
@@ -123,10 +124,7 @@ export function DjProfileForm({ user, djProfile }: DjProfileFormProps) {
       slug: slug,
       bio: data.bio || '',
       location: data.location || '',
-      tags: (data.tags || '')
-        .split(',')
-        .map(tag => tag.trim())
-        .filter(Boolean),
+      tags: (data.tags || '').split(',').map(tag => tag.trim()).filter(Boolean),
       whatsapp: data.whatsapp || '',
       socials: {
         instagram: data.instagram || '',
@@ -152,7 +150,7 @@ export function DjProfileForm({ user, djProfile }: DjProfileFormProps) {
     }
   }
   
-  if (!user) {
+  if (isProfileLoading) {
     return <div className="flex justify-center items-center py-10"><Loader2 className="w-8 h-8 animate-spin" /></div>;
   }
 
@@ -324,3 +322,5 @@ export function DjProfileForm({ user, djProfile }: DjProfileFormProps) {
     </Form>
   );
 }
+
+    
