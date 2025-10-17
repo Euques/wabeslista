@@ -72,7 +72,7 @@ function DJEvents({ dj }: { dj: DjProfile }) {
     
     return (
         <>
-            {futureEvents.map(event => {
+            {futureEvents.filter(Boolean).map(event => {
                  const eventDate = getSafeDate(event.date);
                  if (!eventDate) return null;
 
