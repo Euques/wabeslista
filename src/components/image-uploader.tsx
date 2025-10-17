@@ -152,7 +152,10 @@ export function ImageUploader({
                 className="hidden"
             />
             {currentImageUrl ? (
-                <div className="relative w-full aspect-[1080/1350] rounded-md overflow-hidden border border-zinc-700">
+                <div 
+                    className="relative w-full rounded-md overflow-hidden border border-zinc-700"
+                    style={{ aspectRatio: aspect }}
+                >
                     <Image src={currentImageUrl} alt="Flyer atual" layout="fill" objectFit="cover" />
                     <div className="absolute top-2 right-2 flex gap-2">
                          <Button
@@ -180,7 +183,8 @@ export function ImageUploader({
                 <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="w-full aspect-[1080/1350] border-2 border-dashed border-zinc-700 rounded-md flex flex-col items-center justify-center text-muted-foreground hover:bg-zinc-800/50 transition-colors"
+                    className="w-full border-2 border-dashed border-zinc-700 rounded-md flex flex-col items-center justify-center text-muted-foreground hover:bg-zinc-800/50 transition-colors"
+                    style={{ aspectRatio: aspect }}
                 >
                     <UploadCloud className="w-10 h-10 mb-2" />
                     <span>Clique para enviar o flyer</span>
