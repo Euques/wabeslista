@@ -5,7 +5,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useCollection, useFirebase, useMemoFirebase } from '@/firebase';
 import { collection, query, orderBy } from 'firebase/firestore';
 import type { Event } from '@/types';
-import { Calendar, Loader2, MapPin } from 'lucide-react';
+import { Calendar, Loader2, MapPin, Music } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
@@ -60,7 +60,7 @@ export function EventList() {
                     </div>
                 </div>
                 
-                <div className="flex flex-col sm:flex-row sm:items-center gap-x-4 gap-y-1 text-sm text-muted-foreground mt-2">
+                <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-x-4 gap-y-2 text-sm text-muted-foreground mt-2">
                     <div className="flex items-center gap-2">
                         <Calendar className="w-4 h-4" />
                         <span>{format(new Date(event.date), "EEEE, HH:mm'h'", { locale: ptBR })}</span>
@@ -68,6 +68,10 @@ export function EventList() {
                      <div className="flex items-center gap-2">
                         <MapPin className="w-4 h-4" />
                         <span>{event.location}</span>
+                    </div>
+                     <div className="flex items-center gap-2">
+                        <Music className="w-4 h-4" />
+                        <span>{event.genre}</span>
                     </div>
                 </div>
 

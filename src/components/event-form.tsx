@@ -16,7 +16,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { useFirebase, addDocumentNonBlocking } from '@/firebase';
-import { collection, doc } from 'firebase/firestore';
+import { collection } from 'firebase/firestore';
 import type { DjProfile } from '@/types';
 
 const eventFormSchema = z.object({
@@ -24,8 +24,11 @@ const eventFormSchema = z.object({
   date: z.string().refine((val) => !isNaN(Date.parse(val)), {
     message: 'Data inválida',
   }),
-  location: z.string().min(3, 'O local é muito curto'),
-  description: z.string().max(280, 'A descrição é muito longa').optional(),
+  location: z.string().min(3, 'O nome do local é muito curto'),
+  address: z.string().min(5, 'O endereço é muito curto'),
+  genre: z.string().min(2, 'O gênero é muito curto'),
+  description: z.string().max(500, 'A descrição é muito longa').optional(),
+  flyerUrl: z.string().url("URL do flyer inválida").optional().or(z.literal('')),
 });
 
 type EventFormValues = z.infer<typeof eventFormSchema>;
@@ -44,7 +47,10 @@ export function EventForm({ djProfile }: EventFormProps) {
       title: '',
       date: '',
       location: '',
+      address: '',
+      genre: '',
       description: '',
+      flyerUrl: '',
     },
     mode: 'onChange',
   });
@@ -64,7 +70,7 @@ export function EventForm({ djProfile }: EventFormProps) {
         ...data,
         date: new Date(data.date).toISOString(),
         djProfileId: user.uid,
-        djName: djProfile.displayName,
+        djName: djProfile.name,
         djCoverPhotoUrl: djProfile.coverPhotoUrl,
     });
 
@@ -111,9 +117,48 @@ export function EventForm({ djProfile }: EventFormProps) {
           name="location"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Local</FormLabel>
+              <FormLabel>Nome do Local</FormLabel>
               <FormControl>
-                <Input placeholder="Praia Central, 123" {...field} />
+                <Input placeholder="Ex: Club A" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="address"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Endereço do Evento</FormLabel>
+              <FormControl>
+                <Input placeholder="Av. Principal, 123, Cidade - SP" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="genre"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Gênero Musical Principal</FormLabel>
+              <FormControl>
+                <Input placeholder="House, Techno, Hip Hop" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="flyerUrl"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>URL do Flyer (Opcional)</FormLabel>
+              <FormControl>
+                <Input placeholder="https://example.com/flyer.jpg" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -124,10 +169,10 @@ export function EventForm({ djProfile }: EventFormProps) {
           name="description"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Descrição</FormLabel>
+              <FormLabel>Descrição (Opcional)</FormLabel>
               <FormControl>
                 <Textarea
-                  placeholder="Descreva o evento..."
+                  placeholder="Descreva o evento, line-up, etc."
                   className="resize-none"
                   {...field}
                 />

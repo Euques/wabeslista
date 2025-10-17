@@ -10,7 +10,7 @@ import {
 } from '@/components/ui/sheet';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from './ui/button';
-import { User as UserIcon, LogOut } from 'lucide-react';
+import { User as UserIcon, LogOut, Instagram, Facebook, Music, Globe } from 'lucide-react';
 import { useAuth, useUser, useFirestore, useMemoFirebase, useCollection } from '@/firebase';
 import { AuthForm } from './auth-form';
 import { DjProfileForm } from './dj-profile-form';
@@ -20,6 +20,7 @@ import type { DjProfile, Event } from '@/types';
 import { EventForm } from './event-form';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { Badge } from './ui/badge';
 
 export function ProfileSheet() {
   const { user, isUserLoading } = useUser();
@@ -35,7 +36,7 @@ export function ProfileSheet() {
 
   const djEventsQuery = useMemoFirebase(() => {
     if (!user || !firestore) return null;
-    return query(collection(firestore, 'events'), where('djProfileId', '==', user.uid));
+    return query(collection(firestore, 'events'), where('djProfileId', '==', user.uid), orderBy('date', 'desc'));
   }, [user, firestore]);
 
   const { data: djEvents, isLoading: areEventsLoading } = useCollection<Event>(djEventsQuery);
@@ -56,7 +57,7 @@ export function ProfileSheet() {
         </Button>
       </SheetTrigger>
       <SheetContent className="bg-background/90 backdrop-blur-sm w-full sm:max-w-lg overflow-y-auto">
-        {isLoading && <div>Carregando...</div>}
+        {isLoading && <div className="flex justify-center items-center h-full">Carregando...</div>}
         {!isLoading && !user && (
           <>
             <SheetHeader>
@@ -70,39 +71,77 @@ export function ProfileSheet() {
         )}
         {!isLoading && user && (
           <>
-            <SheetHeader>
-              <SheetTitle>Meu Perfil</SheetTitle>
-              <SheetDescription>
-                Seu espaço pessoal na Agenda de DJs.
-              </SheetDescription>
-            </SheetHeader>
-            <div className="py-8 flex flex-col items-center gap-4">
-              <Avatar className="h-24 w-24">
-                <AvatarImage
-                  src={djProfile?.coverPhotoUrl || `https://avatar.vercel.sh/${user.uid}.png`}
-                  data-ai-hint="dj portrait"
-                />
-                <AvatarFallback>
-                  {djProfile?.displayName?.substring(0, 2) || 'DJ'}
-                </AvatarFallback>
-              </Avatar>
-              <div className="text-center">
-                <h2 className="text-2xl font-bold">
-                  {djProfile?.displayName || 'Novo DJ'}
-                </h2>
-                <p className="text-muted-foreground">
-                  {djProfile?.bio || 'Mestre dos Decks Digitais'}
-                </p>
-              </div>
-            </div>
-
             {djProfile ? (
-              <div className="space-y-6">
+            <>
+            <SheetHeader className="text-center">
+              <div className="relative h-32 w-full">
+                <Avatar className="h-32 w-full rounded-none">
+                  <AvatarImage
+                    src={djProfile?.coverPhotoUrl}
+                    className="object-cover"
+                    data-ai-hint="dj banner"
+                  />
+                  <AvatarFallback className="rounded-none bg-muted" />
+                </Avatar>
+                <div className="absolute -bottom-12 left-1/2 -translate-x-1/2">
+                   <Avatar className="h-24 w-24 border-4 border-background">
+                    <AvatarImage
+                      src={djProfile?.profilePictureUrl}
+                      data-ai-hint="dj portrait"
+                    />
+                    <AvatarFallback>
+                      {djProfile?.name ? djProfile.name.substring(0, 2) : 'DJ'}
+                    </AvatarFallback>
+                  </Avatar>
+                </div>
+              </div>
+              
+              <div className="pt-14">
+                <SheetTitle className="text-2xl">{djProfile?.name || 'Novo DJ'}</SheetTitle>
+                <SheetDescription className="text-base">{djProfile.location}</SheetDescription>
+              </div>
+
+            </SheetHeader>
+            <div className="py-8 flex flex-col items-center gap-6">
+              
+              <p className="text-center text-muted-foreground px-4">{djProfile.bio}</p>
+
+              {djProfile.tags && djProfile.tags.length > 0 && (
+                <div className="flex flex-wrap justify-center gap-2">
+                  {djProfile.tags.map(tag => <Badge key={tag} variant="secondary">{tag}</Badge>)}
+                </div>
+              )}
+
+              <div className="flex items-center justify-center gap-4">
+                {djProfile.socials?.instagram && (
+                  <a href={djProfile.socials.instagram} target="_blank" rel="noopener noreferrer">
+                    <Instagram className="h-6 w-6 text-muted-foreground hover:text-primary transition-colors" />
+                  </a>
+                )}
+                {djProfile.socials?.facebook && (
+                  <a href={djProfile.socials.facebook} target="_blank" rel="noopener noreferrer">
+                    <Facebook className="h-6 w-6 text-muted-foreground hover:text-primary transition-colors" />
+                  </a>
+                )}
+                {djProfile.socials?.tiktok && (
+                  <a href={djProfile.socials.tiktok} target="_blank" rel="noopener noreferrer">
+                    <Music className="h-6 w-6 text-muted-foreground hover:text-primary transition-colors" />
+                  </a>
+                )}
+                 {djProfile.whatsapp && (
+                  <a href={`https://wa.me/${djProfile.whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer">
+                    <Globe className="h-6 w-6 text-muted-foreground hover:text-primary transition-colors" />
+                  </a>
+                )}
+              </div>
+              
+
+              <div className="space-y-6 w-full px-2">
                 <div>
-                    <h3 className="text-lg font-semibold mb-4">Meus Eventos</h3>
+                    <h3 className="text-lg font-semibold mb-4 text-center">Meus Próximos Eventos</h3>
                     <div className="space-y-4">
                         {areEventsLoading && <p>Carregando eventos...</p>}
-                        {djEvents && djEvents.length === 0 && <p className="text-sm text-muted-foreground">Você ainda não cadastrou nenhum evento.</p>}
+                        {djEvents && djEvents.length === 0 && <p className="text-sm text-muted-foreground text-center">Você ainda não cadastrou nenhum evento.</p>}
                         {djEvents?.map(
                             (event) => (
                             <div key={event.id} className="p-3 bg-muted/50 rounded-md">
@@ -117,12 +156,24 @@ export function ProfileSheet() {
                     </div>
                 </div>
                 <div>
-                    <h3 className="text-lg font-semibold mb-4">Adicionar Novo Evento</h3>
+                    <h3 className="text-lg font-semibold my-4 text-center">Adicionar Novo Evento</h3>
                     <EventForm djProfile={djProfile} />
                 </div>
               </div>
+            </div>
+            </>
             ) : (
-              <DjProfileForm />
+              <div className="pt-8">
+                <SheetHeader>
+                    <SheetTitle>Complete seu Perfil</SheetTitle>
+                    <SheetDescription>
+                        Preencha as informações abaixo para que todos possam te conhecer.
+                    </SheetDescription>
+                </SheetHeader>
+                <div className="mt-6">
+                    <DjProfileForm />
+                </div>
+              </div>
             )}
 
             <div className="absolute bottom-4 right-4">

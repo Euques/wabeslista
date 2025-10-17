@@ -11,9 +11,9 @@ export function FeaturedDjs() {
 
   const djsCollectionRef = useMemoFirebase(() => {
     // Wait for firebase to be initialized
-    if (!firestore) return null;
+    if (!firestore || isUserLoading) return null;
     return query(collection(firestore, 'djProfiles'), limit(10));
-  }, [firestore]);
+  }, [firestore, isUserLoading]);
 
   const { data: djs, isLoading: isDjsLoading } = useCollection<DjProfile>(djsCollectionRef);
   
@@ -37,12 +37,12 @@ export function FeaturedDjs() {
           {djs?.map((dj) => (
             <div key={dj.id} className="flex flex-col items-center gap-2 text-center">
               <Avatar className="h-20 w-20">
-                <AvatarImage src={dj.coverPhotoUrl} data-ai-hint="dj portrait" />
-                <AvatarFallback>{dj.displayName?.substring(0, 2) || 'DJ'}</AvatarFallback>
+                <AvatarImage src={dj.profilePictureUrl} data-ai-hint="dj portrait" />
+                <AvatarFallback>{dj.name ? dj.name.substring(0, 2) : 'DJ'}</AvatarFallback>
               </Avatar>
               <div>
-                <p className="font-bold truncate">{dj.displayName || 'DJ sem nome'}</p>
-                <p className="text-xs text-muted-foreground truncate">{dj.genre}</p>
+                <p className="font-bold truncate">{dj.name || 'DJ sem nome'}</p>
+                <p className="text-xs text-muted-foreground truncate">{dj.location}</p>
               </div>
             </div>
           ))}

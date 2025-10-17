@@ -9,9 +9,9 @@
           "type": "string",
           "description": "Identificador único para o perfil do DJ (corresponde ao UID do usuário)."
         },
-        "displayName": {
+        "name": {
           "type": "string",
-          "description": "O nome de exibição ou apelido do DJ."
+          "description": "O nome de exibição ou nome artístico do DJ."
         },
         "email": {
           "type": "string",
@@ -22,17 +22,45 @@
           "type": "string",
           "description": "Uma pequena biografia ou descrição do DJ."
         },
-        "genre": {
-          "type": "string",
-          "description": "O gênero musical principal do DJ."
+        "tags": {
+          "type": "array",
+          "description": "Uma lista de gêneros ou tags que descrevem o estilo do DJ.",
+          "items": {
+            "type": "string"
+          }
         },
-        "coverPhotoUrl": {
+        "location": {
+            "type": "string",
+            "description": "A cidade ou localização principal do DJ."
+        },
+        "profilePictureUrl": {
           "type": "string",
           "description": "URL da foto de perfil do DJ.",
           "format": "uri"
+        },
+        "coverPhotoUrl": {
+          "type": "string",
+          "description": "URL da foto de capa do DJ.",
+          "format": "uri"
+        },
+        "socials": {
+            "type": "object",
+            "description": "Links para as redes sociais do DJ.",
+            "properties": {
+                "instagram": {"type": "string", "format": "uri"},
+                "facebook": {"type": "string", "format": "uri"},
+                "tiktok": {"type": "string", "format": "uri"},
+                "spotify": {"type": "string", "format": "uri"},
+                "soundcloud": {"type": "string", "format": "uri"},
+                "twitter": {"type": "string", "format": "uri"}
+            }
+        },
+        "whatsapp": {
+            "type": "string",
+            "description": "Número do WhatsApp para contato."
         }
       },
-      "required": ["id", "displayName", "email"]
+      "required": ["id", "name", "email"]
     },
     "Event": {
       "title": "Event",
@@ -72,6 +100,19 @@
         "description": {
           "type": "string",
           "description": "Uma descrição do evento."
+        },
+        "address": {
+          "type": "string",
+          "description": "Endereço completo do local do evento."
+        },
+        "genre": {
+            "type": "string",
+            "description": "Gênero musical principal do evento."
+        },
+        "flyerUrl": {
+            "type": "string",
+            "description": "URL da imagem do flyer do evento.",
+            "format": "uri"
         }
       },
       "required": ["id", "djProfileId", "title", "date", "location", "djName"]

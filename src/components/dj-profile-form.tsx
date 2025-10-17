@@ -19,16 +19,20 @@ import { useFirebase, setDocumentNonBlocking } from '@/firebase';
 import { doc } from 'firebase/firestore';
 
 const profileFormSchema = z.object({
-  displayName: z
+  name: z
     .string()
     .min(2, {
       message: 'O nome de exibição deve ter pelo menos 2 caracteres.',
     })
-    .max(30, {
-      message: 'O nome de exibição não deve ter mais de 30 caracteres.',
+    .max(50, {
+      message: 'O nome de exibição não deve ter mais de 50 caracteres.',
     }),
-  bio: z.string().max(160).min(4),
-  genre: z.string().min(2),
+  bio: z.string().max(500, "A biografia é muito longa.").min(10, "A biografia é muito curta."),
+  tags: z.string().min(2, "Insira pelo menos uma tag/gênero."),
+  location: z.string().min(2, "A localização é muito curta."),
+  whatsapp: z.string().optional(),
+  instagram: z.string().url().optional().or(z.literal('')),
+  facebook: z.string().url().optional().or(z.literal('')),
 });
 
 type ProfileFormValues = z.infer<typeof profileFormSchema>;
@@ -40,9 +44,13 @@ export function DjProfileForm() {
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileFormSchema),
     defaultValues: {
-      displayName: '',
+      name: '',
       bio: '',
-      genre: '',
+      tags: '',
+      location: '',
+      whatsapp: '',
+      instagram: '',
+      facebook: ''
     },
     mode: 'onChange',
   });
@@ -59,10 +67,19 @@ export function DjProfileForm() {
 
     const profileRef = doc(firestore, 'djProfiles', user.uid);
     setDocumentNonBlocking(profileRef, {
-      ...data,
       id: user.uid,
       email: user.email,
-      coverPhotoUrl: `https://avatar.vercel.sh/${user.uid}.png`
+      name: data.name,
+      bio: data.bio,
+      location: data.location,
+      tags: data.tags.split(',').map(tag => tag.trim()),
+      whatsapp: data.whatsapp,
+      socials: {
+        instagram: data.instagram,
+        facebook: data.facebook,
+      },
+      profilePictureUrl: `https://avatar.vercel.sh/${user.uid}.png`,
+      coverPhotoUrl: `https://picsum.photos/seed/${user.uid}/1200/400`
     }, { merge: true });
 
     toast({
@@ -76,10 +93,10 @@ export function DjProfileForm() {
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
         <FormField
           control={form.control}
-          name="displayName"
+          name="name"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Nome de Exibição</FormLabel>
+              <FormLabel>Nome Artístico</FormLabel>
               <FormControl>
                 <Input placeholder="DJ Sparkle" {...field} />
               </FormControl>
@@ -98,13 +115,14 @@ export function DjProfileForm() {
               <FormLabel>Bio</FormLabel>
               <FormControl>
                 <Textarea
-                  placeholder="Conte-nos um pouco sobre você"
+                  placeholder="Conte-nos um pouco sobre sua trajetória..."
                   className="resize-none"
+                  rows={5}
                   {...field}
                 />
               </FormControl>
               <FormDescription>
-                Uma breve descrição do seu estilo de DJ.
+                Uma breve descrição do seu estilo e carreira.
               </FormDescription>
               <FormMessage />
             </FormItem>
@@ -112,16 +130,68 @@ export function DjProfileForm() {
         />
         <FormField
           control={form.control}
-          name="genre"
+          name="location"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Gênero Principal</FormLabel>
+              <FormLabel>Sua Cidade</FormLabel>
               <FormControl>
-                <Input placeholder="Techno, House, etc." {...field} />
+                <Input placeholder="São Paulo, SP" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="tags"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Gêneros / Tags</FormLabel>
+              <FormControl>
+                <Input placeholder="Techno, House, Hip Hop" {...field} />
               </FormControl>
               <FormDescription>
-                Qual é a sua vibe principal?
+                Separe as tags por vírgula.
               </FormDescription>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="whatsapp"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>WhatsApp (Contato)</FormLabel>
+              <FormControl>
+                <Input placeholder="11999998888" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="instagram"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Instagram URL</FormLabel>
+              <FormControl>
+                <Input placeholder="https://instagram.com/seudj" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="facebook"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Facebook URL</FormLabel>
+              <FormControl>
+                <Input placeholder="https://facebook.com/seudj" {...field} />
+              </FormControl>
               <FormMessage />
             </FormItem>
           )}
