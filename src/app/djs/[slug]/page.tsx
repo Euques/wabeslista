@@ -16,6 +16,21 @@ import { ptBR } from 'date-fns/locale';
 import React, { useState, useEffect } from 'react';
 import { User as UserIcon } from 'lucide-react';
 
+const formatDayOfWeek = (date: Date) => {
+    const day = format(date, 'EEEE', { locale: ptBR });
+    const abbreviations: { [key: string]: string } = {
+        'Domingo': 'DOM',
+        'Segunda-feira': 'SEG',
+        'Terça-feira': 'TER',
+        'Quarta-feira': 'QUA',
+        'Quinta-feira': 'QUI',
+        'Sexta-feira': 'SEX',
+        'Sábado': 'SAB',
+    };
+    return abbreviations[day] || day.substring(0, 3).toUpperCase();
+};
+
+
 function EventItem({ event }: { event: Event }) {
     const eventDate = event.date && typeof event.date.toDate === 'function' ? event.date.toDate() : (event.date ? new Date(event.date) : null);
     const isValidDate = eventDate instanceof Date && !isNaN(eventDate.getTime());
@@ -33,7 +48,7 @@ function EventItem({ event }: { event: Event }) {
                                 {format(eventDate, 'd')}
                             </div>
                             <div className="text-xs font-semibold text-muted-foreground">
-                                {format(eventDate, 'EEEE', { locale: ptBR })}
+                                {formatDayOfWeek(eventDate)}
                             </div>
                         </>
                     ) : (
