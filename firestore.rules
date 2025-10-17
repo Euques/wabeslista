@@ -1,104 +1,64 @@
 /**
- * @file Firestore Security Rules for DJ Studio Platform
- * @corePhilosophy This ruleset enforces a strict user-ownership model. Each user has full control over their profile, tracks, and mixes.
- * @dataStructure All data is nested under /users/{userId}, providing a clear ownership hierarchy. User profiles are stored in `/users/{userId}/profile`, tracks in `/users/{userId}/tracks/{trackId}`, and mixes in `/users/{userId}/mixes/{mixId}`.
- * @keySecurityDecisions Users can only access their own data. There is no support for shared access or admin roles in this initial prototyping phase. Listing operations are restricted to the owner of the user data.
+ * @fileoverview Firestore Security Rules for the DJ application.
+ *
+ * Core Philosophy:
+ * This ruleset prioritizes a public read with owner-only write access control model for all top-level collections.
+ * This ensures that all data can be read, but data can only be created, edited and removed by the owner (creator) of the record.
+ *
+ * Data Structure:
+ * The Firestore database consists of two top-level collections: `djProfiles` and `events`.
+ *
+ * Key Security Decisions:
+ * - Public Read Access: All documents in both `djProfiles` and `events` collections are publicly readable.
+ * - Owner-Only Writes: Create, update, and delete operations are restricted to the owner (creator) of the document.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Manages access to user profile information. Only the user can read and write their own profile.
-     * @path /users/{userId}/profile
-     * @allow (create) User A can create their profile: `request.auth.uid == "user_a"` and `request.resource.data.id == "user_a"`.
-     * @allow (get) User A can read their profile: `request.auth.uid == "user_a"`.
-     * @allow (update) User A can update their profile: `request.auth.uid == "user_a"`.
-     * @allow (delete) User A can delete their profile: `request.auth.uid == "user_a"`.
-     * @deny (create) User B cannot create User A's profile: `request.auth.uid == "user_b"` and `request.resource.data.id == "user_a"`.
-     * @deny (get) User B cannot read User A's profile: `request.auth.uid == "user_b"`.
-     * @deny (update) User B cannot update User A's profile: `request.auth.uid == "user_b"`.
-     * @deny (delete) User B cannot delete User A's profile: `request.auth.uid == "user_b"`.
-     * @principle Enforces document ownership for writes.
+     * @description: Security rules for the 'djProfiles' collection. Allows public read access, but restricts write access to the owner of the profile.
+     * @path: /databases/{database}/documents/djProfiles/{djProfileId}
+     * @allow: User with UID 'user123' (create) can create a djProfile with djId = 'user123'.
+     * @deny: User with UID 'user456' (create) cannot create a djProfile with djId = 'user123'.
+     * @principle: Enforces public read access with owner-only write access.
      */
-    match /users/{userId}/profile {
-      // Helper function to check if the request is from the owner of the user profile.
-      function isOwner(userId) {
-        return request.auth != null && request.auth.uid == userId;
-      }
-
-      // Helper function to check if the request is from the existing owner of the user profile.
-      function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
-      }
-
-      allow get: if isOwner(userId);
-      allow list: if false;
-      allow create: if isOwner(userId) && request.resource.data.id == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
-      allow delete: if isExistingOwner(userId);
+    match /djProfiles/{djProfileId} {
+      allow get, list: if true;
+      allow create: if isSignedIn() && request.resource.data.id == request.auth.uid;
+      allow update: if isSignedIn() && isOwner(djProfileId);
+      allow delete: if isSignedIn() && isOwner(djProfileId);
     }
 
     /**
-     * @description Manages access to tracks uploaded by the user. Only the user can read and write their own tracks.
-     * @path /users/{userId}/tracks/{trackId}
-     * @allow (create) User A can create a track: `request.auth.uid == "user_a"` and `request.resource.data.djId == "user_a"`.
-     * @allow (get) User A can read their track: `request.auth.uid == "user_a"`.
-     * @allow (update) User A can update their track: `request.auth.uid == "user_a"`.
-     * @allow (delete) User A can delete their track: `request.auth.uid == "user_a"`.
-     * @deny (create) User B cannot create a track for User A: `request.auth.uid == "user_b"` and `request.resource.data.djId == "user_a"`.
-     * @deny (get) User B cannot read User A's track: `request.auth.uid == "user_b"`.
-     * @deny (update) User B cannot update User A's track: `request.auth.uid == "user_b"`.
-     * @deny (delete) User B cannot delete User A's track: `request.auth.uid == "user_b"`.
-     * @principle Enforces document ownership for writes.
+     * @description: Security rules for the 'events' collection. Allows public read access, but restricts write access to the owner of the event.
+     * @path: /databases/{database}/documents/events/{eventId}
+     * @allow: User with UID 'user123' (create) can create an event with djProfileId = 'user123'.
+     * @deny: User with UID 'user456' (create) cannot create an event with djProfileId = 'user123'.
+     * @principle: Enforces public read access with owner-only write access.
      */
-    match /users/{userId}/tracks/{trackId} {
-      // Helper function to check if the request is from the owner of the track.
-      function isOwner(userId) {
-        return request.auth != null && request.auth.uid == userId;
-      }
-
-      // Helper function to check if the request is from the existing owner of the track.
-      function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
-      }
-
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isOwner(userId) && request.resource.data.djId == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.djId == resource.data.djId;
-      allow delete: if isExistingOwner(userId);
+    match /events/{eventId} {
+      allow get, list: if true;
+      allow create: if isSignedIn() && request.resource.data.djProfileId == request.auth.uid;
+      allow update: if isSignedIn() && isOwnerForEvents(eventId);
+      allow delete: if isSignedIn() && isOwnerForEvents(eventId);
     }
 
-    /**
-     * @description Manages access to mixes created by the user. Only the user can read and write their own mixes.
-     * @path /users/{userId}/mixes/{mixId}
-     * @allow (create) User A can create a mix: `request.auth.uid == "user_a"` and `request.resource.data.djId == "user_a"`.
-     * @allow (get) User A can read their mix: `request.auth.uid == "user_a"`.
-     * @allow (update) User A can update their mix: `request.auth.uid == "user_a"`.
-     * @allow (delete) User A can delete their mix: `request.auth.uid == "user_a"`.
-     * @deny (create) User B cannot create a mix for User A: `request.auth.uid == "user_b"` and `request.resource.data.djId == "user_a"`.
-     * @deny (get) User B cannot read User A's mix: `request.auth.uid == "user_b"`.
-     * @deny (update) User B cannot update User A's mix: `request.auth.uid == "user_b"`.
-     * @deny (delete) User B cannot delete User A's mix: `request.auth.uid == "user_b"`.
-     * @principle Enforces document ownership for writes.
-     */
-    match /users/{userId}/mixes/{mixId} {
-      // Helper function to check if the request is from the owner of the mix.
-      function isOwner(userId) {
-        return request.auth != null && request.auth.uid == userId;
-      }
+    // Helper functions
 
-      // Helper function to check if the request is from the existing owner of the mix.
-      function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
-      }
+    // Checks if the user is signed in.
+    function isSignedIn() {
+      return request.auth != null;
+    }
 
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isOwner(userId) && request.resource.data.djId == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.djId == resource.data.djId;
-      allow delete: if isExistingOwner(userId);
+    // Checks if the user is the owner of the djProfile.
+    function isOwner(djProfileId) {
+      return get(/databases/$(database)/documents/djProfiles/$(djProfileId)).data.id == request.auth.uid;
+    }
+
+    // Checks if the user is the owner of the event.
+    function isOwnerForEvents(eventId) {
+      return get(/databases/$(database)/documents/events/$(eventId)).data.djProfileId == request.auth.uid;
     }
   }
 }
