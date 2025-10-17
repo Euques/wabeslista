@@ -13,9 +13,9 @@ export function EventList() {
   const { firestore, isUserLoading } = useFirebase();
 
   const eventsCollectionRef = useMemoFirebase(() => {
-    if (!firestore) return null;
+    if (!firestore || isUserLoading) return null;
     return query(collection(firestore, 'events'), orderBy('date', 'asc'));
-  }, [firestore]);
+  }, [firestore, isUserLoading]);
 
   const { data: events, isLoading: isEventsLoading } = useCollection<Event>(eventsCollectionRef);
   
