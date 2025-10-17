@@ -71,16 +71,7 @@ export function AuthForm() {
   };
   
   const handleAnonymousSignIn = () => {
-    initiateAnonymousSignIn(auth)
-      .then(() => {
-        toast({
-          title: 'Logado como Convidado',
-          description: 'Aproveite a música!',
-        });
-      })
-      .catch((error: AuthError) => {
-        handleAuthError(error);
-      });
+    initiateAnonymousSignIn(auth).catch(handleAuthError);
   };
 
   return (

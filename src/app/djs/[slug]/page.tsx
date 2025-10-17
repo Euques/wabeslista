@@ -26,7 +26,7 @@ export default function DjProfilePage() {
   const djProfile = djProfiles?.[0];
 
   const djEventsQuery = useMemoFirebase(() => {
-    if (isUserLoading || !firestore || !djProfile) return null;
+    if (isUserLoading || !firestore || !djProfile?.id) return null;
     return query(collection(firestore, 'events'), where('djProfileId', '==', djProfile.id), orderBy('date', 'asc'));
   }, [isUserLoading, firestore, djProfile]);
 
@@ -187,7 +187,7 @@ export default function DjProfilePage() {
                                 ))}
                             </div>
                         ) : (
-                            <p className="text-muted-foreground text-center py-10">Nenhum evento agendado no momento.</p>
+                           !areEventsLoading && <p className="text-muted-foreground text-center py-10">Nenhum evento agendado no momento.</p>
                         )}
                     </CardContent>
                 </Card>
