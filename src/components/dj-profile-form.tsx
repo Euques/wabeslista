@@ -15,8 +15,8 @@ import {
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { useFirebase } from '@/firebase';
-import { doc, setDoc } from 'firebase/firestore';
+import { useFirebase, setDocumentNonBlocking } from '@/firebase';
+import { doc } from 'firebase/firestore';
 
 const profileFormSchema = z.object({
   displayName: z
@@ -47,8 +47,8 @@ export function DjProfileForm() {
     mode: 'onChange',
   });
 
-  async function onSubmit(data: ProfileFormValues) {
-    if (!user) {
+  function onSubmit(data: ProfileFormValues) {
+    if (!user || !firestore) {
       toast({
         variant: 'destructive',
         title: 'Não autenticado',
@@ -57,27 +57,18 @@ export function DjProfileForm() {
       return;
     }
 
-    try {
-      const profileRef = doc(firestore, 'djProfiles', user.uid);
-      await setDoc(profileRef, {
-        ...data,
-        id: user.uid,
-        email: user.email,
-        coverPhotoUrl: `https://avatar.vercel.sh/${user.uid}.png`
-      }, { merge: true });
+    const profileRef = doc(firestore, 'djProfiles', user.uid);
+    setDocumentNonBlocking(profileRef, {
+      ...data,
+      id: user.uid,
+      email: user.email,
+      coverPhotoUrl: `https://avatar.vercel.sh/${user.uid}.png`
+    }, { merge: true });
 
-      toast({
-        title: 'Perfil Criado!',
-        description: 'Seu perfil de DJ foi criado com sucesso.',
-      });
-    } catch (error: any) {
-      console.error('Erro ao criar perfil: ', error);
-      toast({
-        variant: 'destructive',
-        title: 'Ops! Algo deu errado.',
-        description: 'Houve um problema com sua solicitação.',
-      });
-    }
+    toast({
+      title: 'Perfil Criado!',
+      description: 'Seu perfil de DJ foi criado com sucesso.',
+    });
   }
 
   return (

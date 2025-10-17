@@ -2,8 +2,9 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useCollection, useFirebase, useMemoFirebase } from '@/firebase';
-import { collection, query } from 'firebase/firestore';
+import { collection, query, limit } from 'firebase/firestore';
 import type { DjProfile } from '@/types';
+import { Loader2 } from 'lucide-react';
 
 export function FeaturedDjs() {
   const { firestore, isUserLoading } = useFirebase();
@@ -11,7 +12,7 @@ export function FeaturedDjs() {
   const djsCollectionRef = useMemoFirebase(() => {
     // Wait for firebase to be initialized
     if (!firestore) return null;
-    return query(collection(firestore, 'djProfiles'));
+    return query(collection(firestore, 'djProfiles'), limit(10));
   }, [firestore]);
 
   const { data: djs, isLoading: isDjsLoading } = useCollection<DjProfile>(djsCollectionRef);
@@ -24,11 +25,15 @@ export function FeaturedDjs() {
         <CardTitle>DJs em Destaque</CardTitle>
       </CardHeader>
       <CardContent>
-        {showLoading && <p>Carregando DJs...</p>}
-        {!showLoading && djs && djs.length === 0 && (
-          <p className="text-muted-foreground">Nenhum DJ ainda. Seja o primeiro!</p>
+        {showLoading && (
+            <div className="flex justify-center items-center h-24">
+                <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+            </div>
         )}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+        {!showLoading && djs && djs.length === 0 && (
+          <p className="text-muted-foreground text-center py-4">Nenhum DJ ainda. Seja o primeiro!</p>
+        )}
+        <div className="grid grid-cols-3 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8 gap-4">
           {djs?.map((dj) => (
             <div key={dj.id} className="flex flex-col items-center gap-2 text-center">
               <Avatar className="h-20 w-20">

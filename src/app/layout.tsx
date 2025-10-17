@@ -4,8 +4,8 @@ import './globals.css';
 import { FirebaseClientProvider } from '@/firebase';
 
 export const metadata: Metadata = {
-  title: 'DJ Studio',
-  description: 'A plataforma definitiva para DJs criarem, mixarem e compartilharem suas músicas.',
+  title: 'Agenda de DJs',
+  description: 'A plataforma para encontrar os próximos eventos dos seus DJs favoritos.',
 };
 
 export default function RootLayout({

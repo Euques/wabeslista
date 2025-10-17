@@ -3,104 +3,78 @@
     "DjProfile": {
       "title": "DjProfile",
       "type": "object",
-      "description": "Represents a DJ's profile on the platform.",
+      "description": "Representa o perfil de um DJ na plataforma.",
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the DJ profile (matches user UID)."
+          "description": "Identificador único para o perfil do DJ (corresponde ao UID do usuário)."
         },
         "displayName": {
           "type": "string",
-          "description": "The DJ's display name or alias."
+          "description": "O nome de exibição ou apelido do DJ."
         },
         "email": {
           "type": "string",
-          "description": "The DJ's email address.",
+          "description": "O endereço de e-mail do DJ.",
           "format": "email"
         },
         "bio": {
           "type": "string",
-          "description": "A short biography or description of the DJ."
+          "description": "Uma pequena biografia ou descrição do DJ."
         },
         "genre": {
           "type": "string",
-          "description": "The DJ's primary music genre."
+          "description": "O gênero musical principal do DJ."
         },
         "coverPhotoUrl": {
           "type": "string",
-          "description": "URL of the DJ's profile picture.",
+          "description": "URL da foto de perfil do DJ.",
           "format": "uri"
         }
       },
-      "required": ["id", "displayName", "email", "bio", "genre", "coverPhotoUrl"]
+      "required": ["id", "displayName", "email"]
     },
-    "Mix": {
-      "title": "Mix",
+    "Event": {
+      "title": "Event",
       "type": "object",
-      "description": "Represents a DJ mix created on the platform.",
+      "description": "Representa um evento na agenda de um DJ.",
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the mix."
+          "description": "Identificador único para o evento."
         },
         "djProfileId": {
           "type": "string",
-          "description": "Reference to the DjProfile that created this mix."
+          "description": "Referência ao DjProfile que criou este evento."
+        },
+        "djName": {
+            "type": "string",
+            "description": "Nome do DJ que se apresentará no evento."
+        },
+        "djCoverPhotoUrl": {
+            "type": "string",
+            "description": "URL da foto de capa do DJ.",
+            "format": "uri"
         },
         "title": {
           "type": "string",
-          "description": "The title of the mix."
+          "description": "O título do evento."
+        },
+        "date": {
+          "type": "string",
+          "description": "A data e hora do evento.",
+          "format": "date-time"
+        },
+        "location": {
+          "type": "string",
+          "description": "O local onde o evento acontecerá."
         },
         "description": {
           "type": "string",
-          "description": "A description of the mix."
-        },
-        "mixUrl": {
-          "type": "string",
-          "description": "URL of the mix file.",
-          "format": "uri"
-        },
-        "uploadDate": {
-          "type": "string",
-          "description": "The date and time the mix was uploaded.",
-          "format": "date-time"
+          "description": "Uma descrição do evento."
         }
       },
-      "required": ["id", "djProfileId", "title", "description", "mixUrl", "uploadDate"]
-    },
-    "Track": {
-      "title": "Track",
-      "type": "object",
-      "description": "Represents a music track available on the platform.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the track."
-        },
-        "title": {
-          "type": "string",
-          "description": "The title of the track."
-        },
-        "artist": {
-          "type": "string",
-          "description": "The artist of the track."
-        },
-        "genre": {
-          "type": "string",
-          "description": "The genre of the track."
-        },
-        "trackUrl": {
-          "type": "string",
-          "description": "URL of the track file.",
-          "format": "uri"
-        },
-        "uploadDate": {
-          "type": "string",
-          "description": "The date and time the track was uploaded.",
-          "format": "date-time"
-        }
-      },
-      "required": ["id", "title", "artist", "genre", "trackUrl", "uploadDate"]
+      "required": ["id", "djProfileId", "title", "date", "location", "djName"]
     }
   },
   "auth": {
@@ -111,19 +85,13 @@
       "schema": {
         "$ref": "#/entities/DjProfile"
       },
-      "description": "Stores all DJ profiles in a top-level collection. The document ID is the same as the user's UID."
+      "description": "Armazena todos os perfis de DJ em uma coleção de nível superior. O ID do documento é o mesmo que o UID do usuário."
     },
-    "/djProfiles/{djProfileId}/mixes/{mixId}": {
-      "schema": {
-        "$ref": "#/entities/Mix"
-      },
-      "description": "Stores mixes created by a specific DJ, nested under their profile."
-    },
-    "/tracks/{trackId}": {
-      "schema": {
-        "$ref": "#/entities/Track"
-      },
-      "description": "Stores all music tracks available on the platform."
+    "/events/{eventId}": {
+        "schema": {
+            "$ref": "#/entities/Event"
+        },
+        "description": "Armazena todos os eventos da plataforma."
     }
   }
 }
