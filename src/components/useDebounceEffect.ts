@@ -1,4 +1,5 @@
 
+'use client';
 import { useEffect, DependencyList } from 'react'
 
 export function useDebounceEffect(
