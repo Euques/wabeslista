@@ -54,14 +54,16 @@ export default function DashboardPage() {
             </div>
         );
     }
-
+    
+    // Render a loading state while djProfile is undefined but we are not in the initial loading state.
+    // This can happen briefly during navigation or after profile creation.
     if (!djProfile) {
         return (
              <div className="flex flex-col min-h-screen bg-background">
                 <Header />
                 <div className="flex-1 flex justify-center items-center">
                     <Loader2 className="w-12 h-12 animate-spin text-primary" />
-                    <p className="ml-4">Redirecionando para criação de perfil...</p>
+                    <p className="ml-4">Carregando perfil...</p>
                 </div>
             </div>
         )

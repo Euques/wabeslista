@@ -112,7 +112,7 @@ export function DjProfileForm({ djProfile }: DjProfileFormProps) {
     const profileRef = doc(firestore, 'djProfiles', user.uid);
     const slug = generateSlug(data.name);
 
-    await setDocumentNonBlocking(profileRef, {
+    const profileData: DjProfile = {
       id: user.uid,
       email: user.email,
       name: data.name,
@@ -129,11 +129,12 @@ export function DjProfileForm({ djProfile }: DjProfileFormProps) {
         soundcloud: data.soundcloud,
         twitter: data.twitter,
       },
-      ...(!isEditing && {
-          profilePictureUrl: `https://avatar.vercel.sh/${slug}.png`,
-          coverPhotoUrl: `https://picsum.photos/seed/${slug}/1200/400`
-      })
-    }, { merge: true });
+      // If editing, preserve existing photos, otherwise add placeholders
+      profilePictureUrl: isEditing ? djProfile?.profilePictureUrl : `https://avatar.vercel.sh/${slug}.png`,
+      coverPhotoUrl: isEditing ? djProfile?.coverPhotoUrl : `https://picsum.photos/seed/${slug}/1200/400`,
+    }
+
+    await setDocumentNonBlocking(profileRef, profileData, { merge: true });
 
     toast({
       title: isEditing ? 'Perfil Atualizado!' : 'Perfil Criado!',
