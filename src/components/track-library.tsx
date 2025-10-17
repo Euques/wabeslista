@@ -36,7 +36,7 @@ export function TrackLibrary() {
       setTracks(tracksData);
       setLoading(false);
     }, (error) => {
-      console.error("Error fetching tracks: ", error);
+      console.error("Erro ao buscar faixas: ", error);
       // If there's an error, like the collection not existing,
       // we initialize with an empty list so the user can use the seed.
       setTracks([]);
@@ -49,7 +49,7 @@ export function TrackLibrary() {
   const handleUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = event.target.files;
     if (files) {
-      console.log('Uploading files:', files);
+      console.log('Enviando arquivos:', files);
       // Here you would handle the file upload to Firebase Storage
     }
   };
@@ -63,9 +63,9 @@ export function TrackLibrary() {
         return setDoc(trackRef, track, { merge: true });
       });
       await Promise.all(promises);
-      console.log("Firestore seeded successfully!");
+      console.log("Firestore populado com sucesso!");
     } catch (error) {
-      console.error("Error seeding Firestore: ", error);
+      console.error("Erro ao popular o Firestore: ", error);
     }
     // The onSnapshot listener will update the UI, so we don't need setLoading(false) here.
   };
@@ -73,15 +73,15 @@ export function TrackLibrary() {
   return (
     <Card className="h-full flex flex-col bg-card/80 backdrop-blur-sm border-white/10">
       <CardHeader>
-        <CardTitle>Track Library</CardTitle>
-        <CardDescription>Your personal collection of tracks.</CardDescription>
+        <CardTitle>Biblioteca de Faixas</CardTitle>
+        <CardDescription>Sua coleção pessoal de faixas.</CardDescription>
       </CardHeader>
       <CardContent className="flex-1 flex flex-col gap-4 overflow-y-auto">
         <div className="flex items-center justify-between">
            <Button variant="outline" asChild>
                 <label htmlFor="track-upload" className="cursor-pointer flex items-center gap-2">
                     <Upload className="w-4 h-4" />
-                    <span>Upload Tracks</span>
+                    <span>Enviar Faixas</span>
                 </label>
             </Button>
             <input
@@ -94,7 +94,7 @@ export function TrackLibrary() {
             />
              <Button variant="secondary" onClick={seedFirestore} disabled={loading && tracks === null || !firestore}>
                 {loading && tracks === null ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                Seed Firestore
+                Popular Firestore
             </Button>
         </div>
         
@@ -119,8 +119,8 @@ export function TrackLibrary() {
             {!loading && tracks && tracks.length === 0 && (
                  <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground border-2 border-dashed border-white/10 rounded-lg p-8">
                     <Music2 className="w-12 h-12 mb-4" />
-                    <h3 className="font-semibold text-lg text-foreground">Your library is empty</h3>
-                    <p>Click "Seed Firestore" to add initial tracks.</p>
+                    <h3 className="font-semibold text-lg text-foreground">Sua biblioteca está vazia</h3>
+                    <p>Clique em "Popular Firestore" para adicionar faixas iniciais.</p>
                 </div>
             )}
         </div>

@@ -22,10 +22,10 @@ import {
 } from 'firebase/auth';
 
 const formSchema = z.object({
-  email: z.string().email({ message: 'Invalid email address.' }),
+  email: z.string().email({ message: 'Endereço de e-mail inválido.' }),
   password: z
     .string()
-    .min(6, { message: 'Password must be at least 6 characters.' }),
+    .min(6, { message: 'A senha deve ter pelo menos 6 caracteres.' }),
 });
 
 export function AuthForm() {
@@ -41,11 +41,11 @@ export function AuthForm() {
   });
 
   const handleAuthError = (error: AuthError) => {
-    console.error('Authentication error:', error);
+    console.error('Erro de autenticação:', error);
     toast({
       variant: 'destructive',
-      title: 'Authentication Failed',
-      description: error.message || 'An unexpected error occurred.',
+      title: 'Falha na autenticação',
+      description: error.message || 'Ocorreu um erro inesperado.',
     });
   };
 
@@ -53,8 +53,8 @@ export function AuthForm() {
     try {
       await createUserWithEmailAndPassword(auth, values.email, values.password);
       toast({
-        title: 'Sign Up Successful',
-        description: "You're now logged in.",
+        title: 'Cadastro realizado com sucesso',
+        description: "Você agora está logado.",
       });
     } catch (error) {
       handleAuthError(error as AuthError);
@@ -65,8 +65,8 @@ export function AuthForm() {
     try {
       await signInWithEmailAndPassword(auth, values.email, values.password);
       toast({
-        title: 'Sign In Successful',
-        description: "Welcome back!",
+        title: 'Login realizado com sucesso',
+        description: "Bem-vindo de volta!",
       });
     } catch (error) {
       handleAuthError(error as AuthError);
@@ -77,8 +77,8 @@ export function AuthForm() {
     try {
       await signInAnonymously(auth);
       toast({
-        title: 'Signed in as Guest',
-        description: 'Enjoy the music!',
+        title: 'Logado como Convidado',
+        description: 'Aproveite a música!',
       });
     } catch (error) {
       handleAuthError(error as AuthError);
@@ -106,7 +106,7 @@ export function AuthForm() {
           name="password"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Password</FormLabel>
+              <FormLabel>Senha</FormLabel>
               <FormControl>
                 <Input type="password" placeholder="••••••••" {...field} />
               </FormControl>
@@ -116,14 +116,14 @@ export function AuthForm() {
         />
         <div className="flex flex-col space-y-2">
           <Button type="button" onClick={form.handleSubmit(handleSignIn)}>
-            Sign In
+            Entrar
           </Button>
           <Button
             type="button"
             variant="secondary"
             onClick={form.handleSubmit(handleSignUp)}
           >
-            Sign Up
+            Cadastrar
           </Button>
            <Button
             type="button"
@@ -131,7 +131,7 @@ export function AuthForm() {
             onClick={handleAnonymousSignIn}
             className="text-muted-foreground"
           >
-            Continue as Guest
+            Continuar como Convidado
           </Button>
         </div>
       </form>

@@ -21,11 +21,11 @@ export default function DjStudioPage() {
             <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="library">
                 <Music className="w-4 h-4 mr-2" />
-                Library
+                Biblioteca
               </TabsTrigger>
               <TabsTrigger value="ai">
                 <Wand2 className="w-4 h-4 mr-2" />
-                AI Suggestions
+                Sugestões da IA
               </TabsTrigger>
             </TabsList>
             <TabsContent value="library" className="flex-1 overflow-auto mt-4">

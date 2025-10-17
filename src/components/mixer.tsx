@@ -60,7 +60,7 @@ export function Mixer({ initialTracks }: MixerProps) {
                   onClick={initializeAudio}
                   className="px-8 py-4 text-xl font-bold tracking-widest uppercase bg-primary text-primary-foreground rounded-lg shadow-lg shadow-primary/50 transition-transform hover:scale-105"
               >
-                  Start Studio
+                  Iniciar Estúdio
               </button>
            </div>
         )}

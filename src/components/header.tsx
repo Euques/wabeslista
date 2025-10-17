@@ -16,7 +16,7 @@ export function Header() {
         <LiveStreamSheet>
           <Button variant="ghost" size="sm" className="gap-2">
             <Radio className="h-5 w-5 text-accent drop-shadow-[0_0_5px_hsl(var(--accent))]" />
-            <span className="hidden md:inline">Go Live</span>
+            <span className="hidden md:inline">Ao Vivo</span>
           </Button>
         </LiveStreamSheet>
 

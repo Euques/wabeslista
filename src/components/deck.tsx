@@ -96,7 +96,7 @@ export function Deck({ deckId, track, audioContext, outputGainNode }: DeckProps)
             <Image src={track.coverArt} alt={track.title} fill className="object-cover" data-ai-hint="neon turntable" />
         ) : (
             <div className="w-full h-full bg-muted flex items-center justify-center">
-                <p className="text-muted-foreground">Load a track</p>
+                <p className="text-muted-foreground">Carregue uma faixa</p>
             </div>
         )}
         <div className="absolute top-2 left-2 bg-black/70 px-3 py-1 rounded-full text-2xl font-bold font-headline" style={{color: `hsl(var(--${deckColor}))`}}>{deckId}</div>
@@ -104,7 +104,7 @@ export function Deck({ deckId, track, audioContext, outputGainNode }: DeckProps)
       
       <div className="flex flex-col flex-1 justify-between">
         <div>
-          <h3 className="font-bold text-lg truncate">{track?.title || 'No Track'}</h3>
+          <h3 className="font-bold text-lg truncate">{track?.title || 'Nenhuma Faixa'}</h3>
           <p className="text-sm text-muted-foreground truncate">{track?.artist || '...'}</p>
         </div>
         
@@ -140,15 +140,15 @@ export function Deck({ deckId, track, audioContext, outputGainNode }: DeckProps)
           <TooltipProvider>
             <Tooltip>
                 <TooltipTrigger asChild><Button variant="ghost" size="icon" disabled><EarOff/></Button></TooltipTrigger>
-                <TooltipContent><p>Distortion (coming soon)</p></TooltipContent>
+                <TooltipContent><p>Distorção (em breve)</p></TooltipContent>
             </Tooltip>
             <Tooltip>
                 <TooltipTrigger asChild><Button variant="ghost" size="icon" disabled><Ear/></Button></TooltipTrigger>
-                <TooltipContent><p>Reverb (coming soon)</p></TooltipContent>
+                <TooltipContent><p>Reverb (em breve)</p></TooltipContent>
             </Tooltip>
              <Tooltip>
                 <TooltipTrigger asChild><Button variant="ghost" size="icon" disabled><RotateCcw/></Button></TooltipTrigger>
-                <TooltipContent><p>Echo (coming soon)</p></TooltipContent>
+                <TooltipContent><p>Eco (em breve)</p></TooltipContent>
             </Tooltip>
           </TooltipProvider>
         </div>

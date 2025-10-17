@@ -13,9 +13,9 @@ export function AiSuggestions() {
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
             <Wand2 className="w-6 h-6 text-accent drop-shadow-[0_0_5px_hsl(var(--accent))]" />
-            AI Suggestions
+            Sugestões da IA
         </CardTitle>
-        <CardDescription>Tracks that might mix well with your current set.</CardDescription>
+        <CardDescription>Faixas que podem combinar bem com seu set atual.</CardDescription>
       </CardHeader>
       <CardContent className="flex-1 overflow-y-auto">
         <div className="space-y-3 pr-2">

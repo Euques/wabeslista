@@ -7,9 +7,9 @@ import { Avatar, AvatarFallback } from "./ui/avatar";
 
 export function LiveStreamSheet({ children }: { children: React.ReactNode }) {
   const chatMessages = [
-    { user: 'GrooveFan', message: 'This mix is fire! 🔥' },
-    { user: 'BeatHead', message: 'What\'s this track?' },
-    { user: 'RaveQueen', message: 'Yessss! 🙌' },
+    { user: 'GrooveFan', message: 'Esse mix está incrível! 🔥' },
+    { user: 'BeatHead', message: 'Qual é essa faixa?' },
+    { user: 'RaveQueen', message: 'Siiim! 🙌' },
   ];
 
   return (
@@ -22,9 +22,9 @@ export function LiveStreamSheet({ children }: { children: React.ReactNode }) {
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent opacity-75"></span>
                 <span className="relative inline-flex rounded-full h-3 w-3 bg-accent"></span>
             </span>
-            Live Stream
+            Transmissão Ao Vivo
           </SheetTitle>
-          <SheetDescription>You are now live to your audience.</SheetDescription>
+          <SheetDescription>Você está ao vivo para sua audiência.</SheetDescription>
         </SheetHeader>
         <div className="h-[calc(100%-8rem)] flex flex-col">
             <div className="my-4 rounded-lg bg-muted flex items-center justify-center aspect-video p-4">
@@ -46,7 +46,7 @@ export function LiveStreamSheet({ children }: { children: React.ReactNode }) {
             </div>
 
             <div className="mt-4 flex items-center gap-2">
-                <Input placeholder="Chat with your fans..." />
+                <Input placeholder="Converse com seus fãs..." />
                 <Button size="icon" className="bg-accent hover:bg-accent/90">
                     <Send className="w-4 h-4" />
                 </Button>

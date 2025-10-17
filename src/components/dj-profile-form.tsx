@@ -22,10 +22,10 @@ const profileFormSchema = z.object({
   displayName: z
     .string()
     .min(2, {
-      message: 'Display name must be at least 2 characters.',
+      message: 'O nome de exibição deve ter pelo menos 2 caracteres.',
     })
     .max(30, {
-      message: 'Display name must not be longer than 30 characters.',
+      message: 'O nome de exibição não deve ter mais de 30 caracteres.',
     }),
   bio: z.string().max(160).min(4),
   genre: z.string().min(2),
@@ -51,8 +51,8 @@ export function DjProfileForm() {
     if (!user) {
       toast({
         variant: 'destructive',
-        title: 'Not authenticated',
-        description: 'You must be logged in to create a profile.',
+        title: 'Não autenticado',
+        description: 'Você deve estar logado para criar um perfil.',
       });
       return;
     }
@@ -67,15 +67,15 @@ export function DjProfileForm() {
       }, { merge: true });
 
       toast({
-        title: 'Profile Created!',
-        description: 'Your DJ profile has been successfully created.',
+        title: 'Perfil Criado!',
+        description: 'Seu perfil de DJ foi criado com sucesso.',
       });
     } catch (error: any) {
-      console.error('Error creating profile: ', error);
+      console.error('Erro ao criar perfil: ', error);
       toast({
         variant: 'destructive',
-        title: 'Uh oh! Something went wrong.',
-        description: 'There was a problem with your request.',
+        title: 'Ops! Algo deu errado.',
+        description: 'Houve um problema com sua solicitação.',
       });
     }
   }
@@ -88,12 +88,12 @@ export function DjProfileForm() {
           name="displayName"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Display Name</FormLabel>
+              <FormLabel>Nome de Exibição</FormLabel>
               <FormControl>
                 <Input placeholder="DJ Sparkle" {...field} />
               </FormControl>
               <FormDescription>
-                This is your public display name.
+                Este é o seu nome de exibição público.
               </FormDescription>
               <FormMessage />
             </FormItem>
@@ -107,13 +107,13 @@ export function DjProfileForm() {
               <FormLabel>Bio</FormLabel>
               <FormControl>
                 <Textarea
-                  placeholder="Tell us a little bit about yourself"
+                  placeholder="Conte-nos um pouco sobre você"
                   className="resize-none"
                   {...field}
                 />
               </FormControl>
               <FormDescription>
-                A short description of your DJ style.
+                Uma breve descrição do seu estilo de DJ.
               </FormDescription>
               <FormMessage />
             </FormItem>
@@ -124,18 +124,18 @@ export function DjProfileForm() {
           name="genre"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Primary Genre</FormLabel>
+              <FormLabel>Gênero Principal</FormLabel>
               <FormControl>
                 <Input placeholder="Techno, House, etc." {...field} />
               </FormControl>
               <FormDescription>
-                What's your main vibe?
+                Qual é a sua vibe principal?
               </FormDescription>
               <FormMessage />
             </FormItem>
           )}
         />
-        <Button type="submit">Create Profile</Button>
+        <Button type="submit">Criar Perfil</Button>
       </form>
     </Form>
   );

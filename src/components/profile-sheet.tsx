@@ -41,17 +41,17 @@ export function ProfileSheet() {
       <SheetTrigger asChild>
         <Button variant="ghost" size="icon">
           <UserIcon className="h-5 w-5" />
-          <span className="sr-only">Profile</span>
+          <span className="sr-only">Perfil</span>
         </Button>
       </SheetTrigger>
       <SheetContent className="bg-background/90 backdrop-blur-sm">
-        {isLoading && <div>Loading...</div>}
+        {isLoading && <div>Carregando...</div>}
         {!isLoading && !user && (
           <>
             <SheetHeader>
-              <SheetTitle>DJ Login</SheetTitle>
+              <SheetTitle>Login de DJ</SheetTitle>
               <SheetDescription>
-                Sign in to manage your profile and mixes.
+                Faça login para gerenciar seu perfil e mixes.
               </SheetDescription>
             </SheetHeader>
             <AuthForm />
@@ -60,9 +60,9 @@ export function ProfileSheet() {
         {!isLoading && user && (
           <>
             <SheetHeader>
-              <SheetTitle>My Profile</SheetTitle>
+              <SheetTitle>Meu Perfil</SheetTitle>
               <SheetDescription>
-                Your personal space on DJ Studio.
+                Seu espaço pessoal no DJ Studio.
               </SheetDescription>
             </SheetHeader>
             <div className="py-8 flex flex-col items-center gap-4">
@@ -77,24 +77,24 @@ export function ProfileSheet() {
               </Avatar>
               <div className="text-center">
                 <h2 className="text-2xl font-bold">
-                  {djProfile?.displayName || 'New DJ'}
+                  {djProfile?.displayName || 'Novo DJ'}
                 </h2>
                 <p className="text-muted-foreground">
-                  {djProfile?.bio || 'Master of the Digital Decks'}
+                  {djProfile?.bio || 'Mestre dos Decks Digitais'}
                 </p>
               </div>
             </div>
 
             {djProfile ? (
               <div>
-                <h3 className="text-lg font-semibold mb-4">My Mixes</h3>
+                <h3 className="text-lg font-semibold mb-4">Meus Mixes</h3>
                 <div className="space-y-4">
                   {['Sunrise Set', 'After Hours Session', 'Techno Journey'].map(
                     (mix) => (
                       <div key={mix} className="p-3 bg-muted/50 rounded-md">
                         <p className="font-medium">{mix}</p>
                         <p className="text-sm text-muted-foreground">
-                          3 tracks - 15:30
+                          3 faixas - 15:30
                         </p>
                       </div>
                     )
@@ -108,7 +108,7 @@ export function ProfileSheet() {
             <div className="absolute bottom-4 right-4">
               <Button variant="ghost" size="sm" onClick={handleLogout}>
                 <LogOut className="mr-2 h-4 w-4" />
-                Logout
+                Sair
               </Button>
             </div>
           </>
