@@ -59,9 +59,10 @@ function EventSection({ djProfile }: { djProfile: DjProfile }) {
         }
         
         setIsLoading(true);
+        // Correct path to the 'agenda' sub-collection
+        const agendaCollectionPath = `djProfiles/${djProfile.id}/agenda`;
         const eventsQuery = query(
-            collection(firestore, 'events'),
-            where('djProfileId', '==', djProfile.id),
+            collection(firestore, agendaCollectionPath),
             orderBy('date', 'asc')
         );
         
@@ -72,8 +73,9 @@ function EventSection({ djProfile }: { djProfile: DjProfile }) {
             setIsLoading(false);
           })
           .catch(error => {
+            console.error(error); // Log the actual error for debugging
             const contextualError = new FirestorePermissionError({
-              path: 'events',
+              path: agendaCollectionPath,
               operation: 'list',
             });
             errorEmitter.emit('permission-error', contextualError);
@@ -85,7 +87,7 @@ function EventSection({ djProfile }: { djProfile: DjProfile }) {
     return (
         <Card className="bg-card/80 backdrop-blur-sm border-white/10">
             <CardHeader>
-                <CardTitle>Agenda de Eventos</CardTitle>
+                <CardTitle>Agenda</CardTitle>
                 <CardDescription>Próximas datas de {djProfile.name}.</CardDescription>
             </CardHeader>
             <CardContent>
