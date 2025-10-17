@@ -17,19 +17,20 @@ export default function DjProfilePage() {
   const { slug } = useParams();
   const { firestore, isUserLoading } = useFirebase();
 
+  // 1. Query to get the DJ profile based on the slug
   const djProfileQuery = useMemoFirebase(() => {
-    if (isUserLoading || !firestore || !slug) return null;
+    if (!firestore || !slug) return null;
     return query(collection(firestore, 'djProfiles'), where('slug', '==', slug as string), limit(1));
-  }, [isUserLoading, firestore, slug]);
+  }, [firestore, slug]);
   
   const { data: djProfiles, isLoading: isProfileLoading } = useCollection<DjProfile>(djProfileQuery);
   const djProfile = djProfiles?.[0];
 
+  // 2. Query for events, DEPENDS on the djProfile being loaded first
   const djEventsQuery = useMemoFirebase(() => {
-    // This query now depends on djProfile, it will be null until djProfile is loaded.
-    if (!firestore || !djProfile?.id) return null;
+    if (!firestore || !djProfile?.id) return null; //<- This is the key change
     return query(collection(firestore, 'events'), where('djProfileId', '==', djProfile.id), orderBy('date', 'asc'));
-  }, [firestore, djProfile]);
+  }, [firestore, djProfile]); // Reruns when djProfile is loaded
 
   const { data: events, isLoading: areEventsLoading } = useCollection<Event>(djEventsQuery);
 
@@ -202,4 +203,3 @@ export default function DjProfilePage() {
       </main>
     </div>
   );
-}
