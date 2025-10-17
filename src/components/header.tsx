@@ -1,3 +1,4 @@
+'use client';
 import Link from 'next/link';
 import Image from 'next/image';
 import { UserNav } from '@/components/user-nav';
@@ -12,7 +13,7 @@ export function Header() {
             width={100} 
             height={33}
             priority
-            className="invert"
+            className="brightness-0 invert"
         />
       </Link>
       <div className="flex items-center gap-4">
