@@ -73,7 +73,7 @@ function EventSection({ djProfile }: { djProfile: DjProfile }) {
           })
           .catch(error => {
             const contextualError = new FirestorePermissionError({
-              path: `events`,
+              path: 'events',
               operation: 'list',
             });
             errorEmitter.emit('permission-error', contextualError);
