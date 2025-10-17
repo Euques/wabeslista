@@ -74,11 +74,13 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
       auth,
       (firebaseUser) => {
         if (firebaseUser) {
+          // If we have a user (anonymous or otherwise), we are done loading.
           setUserAuthState({ user: firebaseUser, isUserLoading: false, userError: null });
         } else {
-          // If no user, sign in anonymously, then the listener will pick up the new user state
+          // If no user, sign in anonymously. The listener will be triggered again with the new user.
           signInAnonymously(auth).catch((error) => {
              console.error("FirebaseProvider: Anonymous sign-in error:", error);
+             // If anonymous sign-in fails, we are still done "loading", but with an error.
              setUserAuthState({ user: null, isUserLoading: false, userError: error });
           });
         }
