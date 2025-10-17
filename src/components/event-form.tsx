@@ -16,7 +16,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { useFirebase, addDocumentNonBlocking } from '@/firebase';
-import { collection } from 'firebase/firestore';
+import { collection, serverTimestamp } from 'firebase/firestore';
 import type { DjProfile } from '@/types';
 
 const eventFormSchema = z.object({
@@ -24,11 +24,13 @@ const eventFormSchema = z.object({
   date: z.string().refine((val) => !isNaN(Date.parse(val)), {
     message: 'Data inválida',
   }),
-  location: z.string().min(3, 'O nome do local é muito curto'),
+  venue: z.string().min(3, 'O nome do local é muito curto'),
+  city: z.string().min(3, 'O nome da cidade é muito curto'),
   address: z.string().min(5, 'O endereço é muito curto'),
   genre: z.string().min(2, 'O gênero é muito curto'),
   description: z.string().max(500, 'A descrição é muito longa').optional(),
   flyerUrl: z.string().url("URL do flyer inválida").optional().or(z.literal('')),
+  url: z.string().url("URL do evento inválida").optional().or(z.literal('')),
 });
 
 type EventFormValues = z.infer<typeof eventFormSchema>;
@@ -46,11 +48,13 @@ export function EventForm({ djProfile }: EventFormProps) {
     defaultValues: {
       title: '',
       date: '',
-      location: '',
+      venue: '',
+      city: '',
       address: '',
       genre: '',
       description: '',
       flyerUrl: '',
+      url: '',
     },
     mode: 'onChange',
   });
@@ -74,14 +78,11 @@ export function EventForm({ djProfile }: EventFormProps) {
       return;
     }
     
-    const eventsCollectionRef = collection(firestore, 'events');
-    addDocumentNonBlocking(eventsCollectionRef, {
+    const agendaCollectionRef = collection(firestore, 'djProfiles', user.uid, 'agenda');
+    addDocumentNonBlocking(agendaCollectionRef, {
         ...data,
-        date: new Date(data.date).toISOString(),
+        date: new Date(data.date), // Store as a Timestamp
         djProfileId: user.uid,
-        djName: djProfile.name,
-        djSlug: djProfile.slug,
-        djProfilePictureUrl: djProfile.profilePictureUrl,
     });
 
 
@@ -124,7 +125,7 @@ export function EventForm({ djProfile }: EventFormProps) {
         />
         <FormField
           control={form.control}
-          name="location"
+          name="venue"
           render={({ field }) => (
             <FormItem>
               <FormLabel>Nome do Local</FormLabel>
@@ -137,12 +138,25 @@ export function EventForm({ djProfile }: EventFormProps) {
         />
         <FormField
           control={form.control}
+          name="city"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Cidade</FormLabel>
+              <FormControl>
+                <Input placeholder="Ex: São Paulo" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
           name="address"
           render={({ field }) => (
             <FormItem>
               <FormLabel>Endereço do Evento</FormLabel>
               <FormControl>
-                <Input placeholder="Av. Principal, 123, Cidade - SP" {...field} />
+                <Input placeholder="Av. Principal, 123, Bairro" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -170,6 +184,20 @@ export function EventForm({ djProfile }: EventFormProps) {
               <FormControl>
                 <Input placeholder="https://example.com/flyer.jpg" {...field} />
               </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="url"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>URL do Evento (Opcional)</FormLabel>
+              <FormControl>
+                <Input placeholder="https://example.com/evento" {...field} />
+              </FormControl>
+              <FormDescription>Link para ingressos, mais informações, etc.</FormDescription>
               <FormMessage />
             </FormItem>
           )}

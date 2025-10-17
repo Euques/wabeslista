@@ -26,10 +26,12 @@ export interface Event {
     djSlug: string;
     djProfilePictureUrl?: string;
     title: string;
-    date: string; // ISO 8601 format
-    location: string;
+    date: any; // Can be a string or a Firebase Timestamp
+    city: string;
+    venue?: string;
     description?: string;
     address?: string;
     genre?: string;
     flyerUrl?: string;
+    url?: string;
 }
