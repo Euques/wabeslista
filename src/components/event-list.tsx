@@ -10,6 +10,7 @@ import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import Link from 'next/link';
 import React from 'react';
+import { getSafeDate } from '@/lib/utils';
 
 function AllEventsList() {
     const { firestore } = useFirebase();
@@ -55,13 +56,12 @@ function DJEvents({ dj }: { dj: DjProfile }) {
 
     const { data: allEvents, isLoading } = useCollection<Event>(eventsCollectionRef);
 
-    // Filter events to show only future ones, memoized to prevent re-calculation on every render
     const futureEvents = React.useMemo(() => {
         if (!allEvents) return [];
         const now = new Date();
         return allEvents.filter(event => {
-            const eventDate = event.date && typeof event.date.toDate === 'function' ? event.date.toDate() : new Date(event.date);
-            return eventDate >= now;
+            const eventDate = getSafeDate(event.date);
+            return eventDate && eventDate >= now;
         });
     }, [allEvents]);
 
@@ -73,7 +73,7 @@ function DJEvents({ dj }: { dj: DjProfile }) {
     return (
         <>
             {futureEvents.map(event => {
-                 const eventDate = event.date && typeof event.date.toDate === 'function' ? event.date.toDate() : (event.date ? new Date(event.date) : null);
+                 const eventDate = getSafeDate(event.date);
                  if (!eventDate) return null;
 
                  return event.djSlug && (

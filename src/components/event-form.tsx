@@ -87,7 +87,17 @@ export function EventForm({ djProfile, eventToEdit, onFinished }: EventFormProps
         url: eventToEdit.url || '',
       });
     } else {
-        form.reset();
+        form.reset({
+          title: '',
+          date: '',
+          venue: '',
+          city: '',
+          address: '',
+          genre: '',
+          description: '',
+          flyerUrl: '',
+          url: '',
+        });
     }
   }, [eventToEdit, form]);
 
