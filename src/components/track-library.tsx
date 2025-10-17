@@ -1,0 +1,66 @@
+"use client"
+
+import { Upload, Plus, Music2 } from 'lucide-react';
+import Image from 'next/image';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { allTracks } from '@/data/tracks';
+
+export function TrackLibrary() {
+  const handleUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const files = event.target.files;
+    if (files) {
+      console.log('Uploading files:', files);
+      // Here you would handle the file upload to Firebase Storage
+    }
+  };
+
+  return (
+    <Card className="h-full flex flex-col bg-card/80 backdrop-blur-sm border-white/10">
+      <CardHeader>
+        <CardTitle>Track Library</CardTitle>
+        <CardDescription>Your personal collection of tracks.</CardDescription>
+      </CardHeader>
+      <CardContent className="flex-1 flex flex-col gap-4 overflow-y-auto">
+        <div className="flex items-center justify-between">
+           <Button variant="outline" asChild>
+                <label htmlFor="track-upload" className="cursor-pointer flex items-center gap-2">
+                    <Upload className="w-4 h-4" />
+                    <span>Upload Tracks</span>
+                </label>
+            </Button>
+            <input
+                type="file"
+                id="track-upload"
+                multiple
+                accept="audio/*"
+                className="hidden"
+                onChange={handleUpload}
+            />
+        </div>
+        
+        <div className="flex-1 space-y-3 pr-2">
+            {allTracks.map((track) => (
+                <div key={track.id} className="flex items-center gap-4 p-2 rounded-md hover:bg-white/5 transition-colors">
+                    <Image src={track.coverArt} alt={track.title} width={48} height={48} className="rounded-md w-12 h-12 object-cover" data-ai-hint="dj mixing" />
+                    <div className="flex-1 min-w-0">
+                        <p className="font-semibold truncate">{track.title}</p>
+                        <p className="text-sm text-muted-foreground truncate">{track.artist}</p>
+                    </div>
+                    <Button variant="ghost" size="icon" className="shrink-0">
+                        <Plus className="w-4 h-4" />
+                    </Button>
+                </div>
+            ))}
+            {allTracks.length === 0 && (
+                 <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground border-2 border-dashed border-white/10 rounded-lg p-8">
+                    <Music2 className="w-12 h-12 mb-4" />
+                    <h3 className="font-semibold text-lg text-foreground">Your library is empty</h3>
+                    <p>Upload tracks to get started.</p>
+                </div>
+            )}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}

@@ -1,3 +1,40 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "dj-studio-1",
+      "description": "A close-up shot of a DJ's hands on a mixing console, with vibrant neon lights reflecting on the equipment.",
+      "imageUrl": "https://picsum.photos/seed/dj1/400/400",
+      "imageHint": "neon turntable"
+    },
+    {
+      "id": "dj-studio-2",
+      "description": "A DJ performing in front of a large, energetic crowd at a music festival, with stage lights creating a dynamic atmosphere.",
+      "imageUrl": "https://picsum.photos/seed/dj2/400/400",
+      "imageHint": "dj mixing"
+    },
+    {
+      "id": "dj-studio-3",
+      "description": "An abstract digital visualization of an audio waveform with glowing blue and purple lines on a dark background.",
+      "imageUrl": "https://picsum.photos/seed/dj3/400/400",
+      "imageHint": "audio waveform"
+    },
+    {
+      "id": "dj-studio-4",
+      "description": "The silhouette of a concert crowd with their hands in the air, against a backdrop of colorful stage lights.",
+      "imageUrl": "https://picsum.photos/seed/dj4/400/400",
+      "imageHint": "crowd concert"
+    },
+    {
+      "id": "dj-studio-5",
+      "description": "A pair of professional studio headphones resting on a soundboard.",
+      "imageUrl": "https://picsum.photos/seed/dj5/400/400",
+      "imageHint": "studio headphones"
+    },
+    {
+      "id": "dj-studio-6",
+      "description": "A vinyl record spinning on a turntable, with the needle in the groove.",
+      "imageUrl": "https://picsum.photos/seed/dj6/400/400",
+      "imageHint": "vinyl record"
+    }
+  ]
 }
