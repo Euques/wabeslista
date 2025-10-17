@@ -322,5 +322,3 @@ export function DjProfileForm({ user, djProfile, isProfileLoading }: DjProfileFo
     </Form>
   );
 }
-
-    
