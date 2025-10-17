@@ -15,23 +15,36 @@ import { ptBR } from 'date-fns/locale';
 import React, { useState, useEffect } from 'react';
 
 function EventItem({ event }: { event: Event }) {
+    // Defensively check if event.date is a valid date string
+    const isValidDate = event.date && !isNaN(new Date(event.date).getTime());
+
     return (
         <div className="grid grid-cols-[auto_1fr] gap-4 items-start">
             <div className="text-center w-20">
-                <div className="bg-primary text-primary-foreground rounded-t-md p-1 text-xs font-bold">
-                    {format(new Date(event.date), 'MMM', { locale: ptBR }).toUpperCase()}
-                </div>
-                <div className="bg-muted rounded-b-md p-2 text-2xl font-bold">
-                    {format(new Date(event.date), 'd')}
-                </div>
+                {isValidDate ? (
+                    <>
+                        <div className="bg-primary text-primary-foreground rounded-t-md p-1 text-xs font-bold">
+                            {format(new Date(event.date), 'MMM', { locale: ptBR }).toUpperCase()}
+                        </div>
+                        <div className="bg-muted rounded-b-md p-2 text-2xl font-bold">
+                            {format(new Date(event.date), 'd')}
+                        </div>
+                    </>
+                ) : (
+                    <div className="bg-muted rounded-md p-2 flex items-center justify-center h-full">
+                        <Calendar className="w-6 h-6 text-muted-foreground" />
+                    </div>
+                )}
             </div>
             <div className="bg-muted/30 p-4 rounded-md flex-1">
                 <h3 className="font-bold text-lg">{event.title}</h3>
                 <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-x-4 gap-y-2 text-sm text-muted-foreground mt-2">
-                    <div className="flex items-center gap-2">
-                        <Calendar className="w-4 h-4" />
-                        <span>{format(new Date(event.date), "EEEE, HH:mm'h'", { locale: ptBR })}</span>
-                    </div>
+                    {isValidDate && (
+                         <div className="flex items-center gap-2">
+                            <Calendar className="w-4 h-4" />
+                            <span>{format(new Date(event.date), "EEEE, HH:mm'h'", { locale: ptBR })}</span>
+                        </div>
+                    )}
                     <div className="flex items-center gap-2">
                         <MapPin className="w-4 h-4" />
                         <span>{event.location}</span>
@@ -59,7 +72,6 @@ function EventSection({ djProfile }: { djProfile: DjProfile }) {
         }
         
         setIsLoading(true);
-        // Correct path to the 'agenda' sub-collection
         const agendaCollectionPath = `djProfiles/${djProfile.id}/agenda`;
         const eventsQuery = query(
             collection(firestore, agendaCollectionPath),
@@ -73,7 +85,7 @@ function EventSection({ djProfile }: { djProfile: DjProfile }) {
             setIsLoading(false);
           })
           .catch(error => {
-            console.error(error); // Log the actual error for debugging
+            console.error("Erro ao buscar agenda:", error);
             const contextualError = new FirestorePermissionError({
               path: agendaCollectionPath,
               operation: 'list',
