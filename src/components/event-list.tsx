@@ -9,6 +9,7 @@ import { Calendar, Loader2, MapPin, Music } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import Link from 'next/link';
+import React from 'react';
 
 function AllEventsList() {
     const { firestore, isUserLoading } = useFirebase();
@@ -43,8 +44,7 @@ function AllEventsList() {
 
 function DJEvents({ dj }: { dj: DjProfile }) {
     const { firestore } = useFirebase();
-    const now = new Date();
-
+    
     const eventsCollectionRef = useMemoFirebase(() => {
         if (!firestore) return null;
         return query(
@@ -55,14 +55,19 @@ function DJEvents({ dj }: { dj: DjProfile }) {
 
     const { data: allEvents, isLoading } = useCollection<Event>(eventsCollectionRef);
 
-    // Filter events to show only future ones
-    const futureEvents = allEvents?.filter(event => {
-        const eventDate = event.date && typeof event.date.toDate === 'function' ? event.date.toDate() : new Date(event.date);
-        return eventDate >= now;
-    });
+    // Filter events to show only future ones, memoized to prevent re-calculation on every render
+    const futureEvents = React.useMemo(() => {
+        if (!allEvents) return [];
+        const now = new Date();
+        return allEvents.filter(event => {
+            const eventDate = event.date && typeof event.date.toDate === 'function' ? event.date.toDate() : new Date(event.date);
+            return eventDate >= now;
+        });
+    }, [allEvents]);
+
 
     if (isLoading || !futureEvents || futureEvents.length === 0) {
-        return null; // Don't render anything if no future events
+        return null; // Don't render anything if loading or no future events
     }
     
     return (
