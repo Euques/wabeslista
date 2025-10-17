@@ -213,7 +213,7 @@ function AboutSection({ djProfile }: { djProfile: DjProfile }) {
             </AccordionTrigger>
             <AccordionContent className="px-4 pb-4 space-y-6">
                 <div className="flex flex-col items-center text-center">
-                        <Avatar className="h-24 w-24 mb-4">
+                    <Avatar className="h-24 w-24 mb-4">
                         <AvatarImage src={djProfile.profilePictureUrl} data-ai-hint="dj portrait" />
                         <AvatarFallback>{djProfile.name ? djProfile.name.substring(0, 2) : 'DJ'}</AvatarFallback>
                     </Avatar>
@@ -225,7 +225,7 @@ function AboutSection({ djProfile }: { djProfile: DjProfile }) {
                     )}
                     <p className="text-muted-foreground max-w-prose">{djProfile.bio}</p>
 
-                        <div className="flex flex-wrap gap-2 mt-6 justify-center">
+                    <div className="flex flex-wrap gap-2 mt-6 justify-center">
                         {djProfile.tags?.map((tag) => <Badge key={tag} variant="secondary">{tag}</Badge>)}
                     </div>
                 </div>
@@ -236,10 +236,11 @@ function AboutSection({ djProfile }: { djProfile: DjProfile }) {
                     <div className="grid grid-cols-2 gap-3 max-w-sm mx-auto">
                         {djProfile.whatsapp && (
                             <a href={`https://wa.me/${djProfile.whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer" className="bg-zinc-800 hover:bg-zinc-700 transition-colors p-3 rounded-md flex items-center justify-center gap-2">
-                                <Globe className="h-5 w-5" /> <span>WhatsApp</span>
+                                <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91C2.13 13.66 2.59 15.36 3.45 16.86L2.05 22L7.31 20.62C8.75 21.41 10.36 21.82 12.04 21.82C17.5 21.82 21.95 17.37 21.95 11.91C21.95 9.27 20.94 6.8 19.12 4.98C17.3 3.16 14.82 2 12.04 2ZM12.04 3.67C14.24 3.67 16.3 4.54 17.84 6.08C19.38 7.62 20.25 9.68 20.25 11.91C20.25 16.49 16.62 20.12 12.04 20.12C10.56 20.12 9.14 19.75 7.9 19.05L7.53 18.83L4.47 19.65L5.3 16.61L5.07 16.24C4.28 14.93 3.82 13.45 3.82 11.91C3.82 7.33 7.45 3.67 12.04 3.67ZM17.26 14.49C17.08 14.93 16.03 15.48 15.68 15.58C15.33 15.67 14.87 15.81 13.83 15.37C12.63 14.85 11.63 13.98 10.82 12.92C10.18 12.09 9.72 11.13 9.54 10.68C9.36 10.24 9.51 9.94 9.67 9.78C9.81 9.64 10 9.46 10.18 9.27C10.36 9.07 10.45 8.89 10.63 8.59C10.81 8.29 10.72 8.04 10.63 7.86C10.54 7.68 10.03 6.37 9.81 5.83C9.59 5.3 9.37 5.39 9.21 5.39C9.06 5.39 8.88 5.39 8.7 5.39C8.52 5.39 8.22 5.48 7.97 5.73C7.72 5.98 7.02 6.63 7.02 7.82C7.02 9.02 7.97 10.17 8.15 10.42C8.33 10.67 10.35 13.72 13.31 15.02C15.54 15.98 16.08 15.85 16.53 15.79C16.98 15.73 17.84 15.24 18.02 14.8C18.2 14.36 18.2 14.01 18.11 13.88C18.02 13.75 17.84 13.66 17.66 13.48C17.48 13.3 17.35 13.17 17.26 12.99C17.17 12.81 17.08 12.63 17.17 12.45C17.26 12.27 17.44 12.18 17.62 12.36C17.8 12.54 17.89 12.63 17.98 12.72C18.07 12.81 18.16 12.9 18.25 13.08C18.34 13.27 18.25 13.48 18.16 13.66C17.98 14.01 17.44 14.05 17.26 14.49Z"></path></svg>
+                                <span>WhatsApp</span>
                             </a>
                         )}
-                            <button onClick={handleShare} className="bg-zinc-800 hover:bg-zinc-700 transition-colors p-3 rounded-md flex items-center justify-center gap-2">
+                        <button onClick={handleShare} className="bg-zinc-800 hover:bg-zinc-700 transition-colors p-3 rounded-md flex items-center justify-center gap-2">
                             <Share2 className="h-5 w-5" /> <span>Compartilhar</span>
                         </button>
                     </div>
