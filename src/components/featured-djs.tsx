@@ -1,7 +1,7 @@
 'use client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { useCollection, useFirebase, useFirestore, useMemoFirebase } from '@/firebase';
+import { useCollection, useFirebase, useMemoFirebase } from '@/firebase';
 import { collection, query } from 'firebase/firestore';
 import type { DjProfile } from '@/types';
 
@@ -15,6 +15,7 @@ export function FeaturedDjs() {
   }, [firestore]);
 
   const { data: djs, isLoading: isDjsLoading } = useCollection<DjProfile>(djsCollectionRef);
+  
   const showLoading = isUserLoading || isDjsLoading;
 
   return (
