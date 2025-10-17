@@ -1,58 +1,87 @@
 /**
- * @fileoverview Firestore Security Rules for the DJ Application.
+ * @fileoverview Firestore Security Rules for the DJ application.
  *
  * Core Philosophy:
- * This ruleset prioritizes a public read model with owner-based write controls.
- * DJs' public profiles and events are publicly readable, while write access
- * is restricted to authenticated users, typically the profile owner, to prevent
- * unauthorized modifications.
+ * This ruleset prioritizes a public-read, owner-write model for most data.
+ * User profiles are protected with owner-only access.
+ * Events are publicly accessible and owned by the related DJ.
  *
  * Data Structure:
- * - /djProfiles/{djProfileId}: Stores public DJ profile data. djProfileId is the unique identifier.
- * - /events/{eventId}: Stores public event data. eventId is the unique identifier.
+ * - /djProfiles/{djProfileId}: Public DJ profiles.
+ * - /events/{eventId}: Public events.
  *
  * Key Security Decisions:
- * - Public Read Access: Both djProfiles and events are readable by anyone, including unauthenticated users.
- * - Owner-Only Writes: Write operations on djProfiles and events require authentication.
- *   Writes are authorized if the authenticated user's UID matches a designated
- *   ownership field (e.g., djId), ensuring only the profile owner can modify their data.
- * - No User Listing: Listing all users is not supported to protect user privacy.
+ * - User listing is generally disallowed for privacy.
+ * - Data validation is minimal in this prototyping phase, focusing on authorization.
+ * - Public read access is granted to the 'events' collection, while writes are restricted to the DJ who created the event. This assumes the `events` documents contain the dj's ID.
  *
  * Denormalization for Authorization:
- * The rules assume the presence of a djId field in the events collection, allowing
- * write access to be restricted to the DJ who created the event.
- * If the djId field is absent, write access is denied.
- *
- * Structural Segregation:
- * The application uses top-level collections for djProfiles and events, assuming
- * these entities are primarily public.
+ * The `events` documents need to include the `djProfileId` to ensure ownership.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Allows anyone to read DJ profiles.
-     * @path /databases/{database}/documents/djProfiles/{djProfileId}
-     * @allow (get, list)
-     * @deny (create, update, delete)
-     * @principle Public read access for profiles.
+     * @description Checks if the request is made by a signed-in user.
+     * @return {boolean} True if the user is signed in, false otherwise.
      */
-    match /djProfiles/{djProfileId} {
-      allow get, list: if true;
-      allow create, update, delete: if false; // TODO: No write access.
+    function isSignedIn() {
+      return request.auth != null;
     }
 
     /**
-     * @description Allows anyone to read Events.
-     * @path /databases/{database}/documents/events/{eventId}
-     * @allow (get, list)
-     * @deny (create, update, delete)
-     * @principle Public read access for events.
+     * @description Checks if the authenticated user ID matches the provided user ID.
+     * @param {string} userId - The user ID to compare against the authenticated user's ID.
+     * @return {boolean} True if the user IDs match, false otherwise.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /**
+     * @description Checks if the authenticated user is the existing owner of the document.
+     * @param {string} userId - The user ID to compare against the authenticated user's ID.
+     * @return {boolean} True if the user IDs match and the document exists, false otherwise.
+     */
+    function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+    }
+
+    /**
+     * @description Security rules for DJ profiles.
+     * @path /djProfiles/{djProfileId}
+     * @allow (create) - A DJ can create their own profile if the ID matches their auth UID.
+     * @allow (get) - Anyone can read a DJ profile.
+     * @allow (list) - Anyone can list DJ profiles.
+     * @allow (update) - A DJ can update their own profile.
+     * @allow (delete) - A DJ can delete their own profile.
+     * @deny (create) - A user tries to create a profile with an ID that doesn't match their auth UID.
+     * @principle Enforces document ownership for writes, allows public reads.
+     */
+    match /djProfiles/{djProfileId} {
+      allow get, list: if true;
+      allow create: if isOwner(djProfileId) && request.resource.data.id == request.auth.uid;
+      allow update: if isExistingOwner(djProfileId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(djProfileId);
+    }
+
+    /**
+     * @description Security rules for events.
+     * @path /events/{eventId}
+     * @allow (get) - Anyone can read an event.
+     * @allow (list) - Anyone can list events.
+     * @allow (create) - A DJ can create an event if the `djProfileId` matches their auth UID.
+     * @allow (update) - A DJ can update an event if the `djProfileId` matches their auth UID.
+     * @allow (delete) - A DJ can delete an event if the `djProfileId` matches their auth UID.
+     * @deny (create) - A user tries to create an event with a `djProfileId` that doesn't match their auth UID.
+     * @principle Allows public reads, enforces DJ ownership for writes.
      */
     match /events/{eventId} {
       allow get, list: if true;
-      allow create, update, delete: if false; // TODO: No write access.
+      allow create: if isSignedIn() && request.resource.data.djProfileId == request.auth.uid;
+      allow update: if isSignedIn() && resource.data.djProfileId == request.auth.uid;
+      allow delete: if isSignedIn() && resource.data.djProfileId == request.auth.uid;
     }
   }
 }
