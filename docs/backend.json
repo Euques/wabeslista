@@ -145,6 +145,106 @@
         "djId",
         "creationDate"
       ]
+    },
+    "DjProfile": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "slug": {
+          "type": "string"
+        },
+        "bio": {
+          "type": "string"
+        },
+        "location": {
+          "type": "string"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "whatsapp": {
+          "type": "string"
+        },
+        "socials": {
+          "type": "object",
+          "properties": {
+            "instagram": {
+              "type": "string"
+            },
+            "facebook": {
+              "type": "string"
+            },
+            "tiktok": {
+              "type": "string"
+            },
+            "spotify": {
+              "type": "string"
+            },
+            "soundcloud": {
+              "type": "string"
+            },
+            "twitter": {
+              "type": "string"
+            }
+          }
+        },
+        "profilePictureUrl": {
+          "type": "string"
+        },
+        "coverPhotoUrl": {
+          "type": "string"
+        }
+      }
+    },
+    "Event": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "date": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "location": {
+          "type": "string"
+        },
+        "address": {
+          "type": "string"
+        },
+        "genre": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "flyerUrl": {
+          "type": "string"
+        },
+        "djProfileId": {
+          "type": "string"
+        },
+        "djName": {
+          "type": "string"
+        },
+        "djSlug": {
+          "type": "string"
+        },
+        "djProfilePictureUrl": {
+          "type": "string"
+        }
+      }
     }
   },
   "auth": {
@@ -154,64 +254,19 @@
     ]
   },
   "firestore": {
-    "structure": [
-      {
-        "path": "/users/{userId}/profile",
-        "definition": {
-          "entityName": "UserProfile",
-          "schema": {
-            "$ref": "#/backend/entities/UserProfile"
-          },
-          "description": "Stores user profile information. Path-based ownership ensures that only the user can access their own profile.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier of the user."
-            }
-          ]
-        }
+    "collections": {
+      "djProfiles": {
+        "schema": {
+          "$ref": "#/entities/DjProfile"
+        },
+        "description": "Stores the public profiles for DJs."
       },
-      {
-        "path": "/users/{userId}/tracks/{trackId}",
-        "definition": {
-          "entityName": "Track",
-          "schema": {
-            "$ref": "#/backend/entities/Track"
-          },
-          "description": "Stores tracks uploaded by the user. Path-based ownership ensures that only the user can access their own tracks.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier of the user."
-            },
-            {
-              "name": "trackId",
-              "description": "The unique identifier of the track."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/users/{userId}/mixes/{mixId}",
-        "definition": {
-          "entityName": "Mix",
-          "schema": {
-            "$ref": "#/backend/entities/Mix"
-          },
-          "description": "Stores mixes created by the user. Path-based ownership ensures that only the user can access their own mixes.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier of the user."
-            },
-            {
-              "name": "mixId",
-              "description": "The unique identifier of the mix."
-            }
-          ]
-        }
+      "events": {
+        "schema": {
+          "$ref": "#/entities/Event"
+        },
+        "description": "Stores upcoming events for all DJs."
       }
-    ],
-    "reasoning": "The Firestore structure is designed to ensure authorization independence, clarity, and scalability for the DJ Studio platform.  Authorization independence is achieved by storing user-specific data under their respective user ID and using path-based ownership for data access control. This eliminates the need for `get()` calls in security rules. Structural Segregation is implemented by separating user profiles, tracks, and mixes into distinct collections, each with its own security posture.\n\nThe `/users/{userId}/profile` collection stores user profile information.  Tracks uploaded by users are stored in `/users/{userId}/tracks/{trackId}`, and mixes are stored in `/users/{userId}/mixes/{mixId}`. This hierarchical structure facilitates easy ownership-based security rules.  It also provides a clear and scalable way to manage user-related data.  Denormalization is not explicitly required in this setup, because the path-based ownership already grants authorization independence.\n\nThis structure supports the required QAPs (Rules are not Filters) by using explicit path-based ownership. Listing operations can be secured by limiting access to only resources owned by the currently authenticated user.  For example, a user can list tracks under `/users/{userId}/tracks` but not tracks under `/users/{otherUserId}/tracks`."
+    }
   }
 }
