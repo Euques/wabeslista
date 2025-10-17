@@ -4,7 +4,7 @@ import { useMemoFirebase, useCollection, deleteDocumentNonBlocking, useUser, use
 import { doc, collection, query, orderBy } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Loader2, Trash2, Calendar, MapPin, Edit } from 'lucide-react';
+import { Loader2, Trash2, Calendar, MapPin, Edit, ExternalLink } from 'lucide-react';
 import { Header } from '@/components/header';
 import type { DjProfile, Event } from '@/types';
 import { EventForm } from '@/components/event-form';
@@ -21,6 +21,16 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+  SheetFooter,
+  SheetClose,
+} from "@/components/ui/sheet"
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
@@ -102,49 +112,88 @@ function AgendaManager({djProfile}: {djProfile: DjProfile}) {
                             } : null;
 
                             return (
-                                <div key={event.id} className="bg-zinc-800/50 rounded-lg p-4 flex items-center justify-between gap-4">
-                                     <div className="flex items-center gap-4 flex-1 min-w-0">
-                                        {dateParts ? (
-                                             <div className="font-bold text-sm text-center text-muted-foreground w-16 shrink-0 flex flex-col">
-                                                <span className="text-xs">{dateParts.dayOfWeek}</span>
-                                                <span className="text-2xl text-white font-bold tracking-tight">{dateParts.day}</span>
-                                                <span className="text-xs">{dateParts.month}</span>
+                                <div key={event.id} className="flex items-center gap-1">
+                                    <Sheet>
+                                        <SheetTrigger asChild>
+                                            <div className="bg-zinc-800/50 rounded-lg p-4 flex items-center justify-between gap-4 cursor-pointer hover:bg-zinc-800 transition-colors flex-1 min-w-0">
+                                                <div className="flex items-center gap-4 flex-1 min-w-0">
+                                                    {dateParts ? (
+                                                        <div className="font-bold text-sm text-center text-muted-foreground w-16 shrink-0 flex flex-col">
+                                                            <span className="text-xs">{dateParts.dayOfWeek}</span>
+                                                            <span className="text-2xl text-white font-bold tracking-tight">{dateParts.day}</span>
+                                                            <span className="text-xs">{dateParts.month}</span>
+                                                        </div>
+                                                    ) : (
+                                                        <div className="flex items-center justify-center w-16 shrink-0">
+                                                            <Calendar className="w-6 h-6 text-muted-foreground" />
+                                                        </div>
+                                                    )}
+                                                    <div className="border-l border-zinc-700 pl-4 min-w-0">
+                                                        <h3 className="font-bold text-md sm:text-lg truncate">{event.title}</h3>
+                                                        <div className="flex items-center gap-2 text-sm text-muted-foreground mt-1">
+                                                            <MapPin className="w-4 h-4 shrink-0" />
+                                                            <span className="truncate">{event.venue}, {event.city}</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
                                             </div>
-                                        ) : (
-                                            <div className="flex items-center justify-center w-16 shrink-0">
-                                                <Calendar className="w-6 h-6 text-muted-foreground" />
+                                        </SheetTrigger>
+                                        <SheetContent side="bottom" className="bg-zinc-900/95 backdrop-blur-sm border-t border-zinc-800 text-white overflow-y-auto h-auto rounded-t-2xl pb-8">
+                                            <SheetClose className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-secondary text-white" />
+                                            <div className="w-full flex justify-center pt-2 pb-4">
+                                                <div className="w-12 h-1.5 bg-zinc-700 rounded-full" />
                                             </div>
-                                        )}
-                                        <div className="border-l border-zinc-700 pl-4 min-w-0">
-                                            <h3 className="font-bold text-md sm:text-lg truncate">{event.title}</h3>
-                                            <div className="flex items-center gap-2 text-sm text-muted-foreground mt-1">
-                                                <MapPin className="w-4 h-4 shrink-0" />
-                                                <span className="truncate">{event.venue}, {event.city}</span>
+                                            <SheetHeader className="text-center">
+                                                <SheetTitle className="text-xl font-bold">{event.title}</SheetTitle>
+                                                <SheetDescription className="text-muted-foreground">
+                                                {event.venue}, {event.city}
+                                                </SheetDescription>
+                                            </SheetHeader>
+                                            <div className="py-6 space-y-4 max-w-sm mx-auto">
+                                                <div className="flex items-center justify-center gap-3">
+                                                <Calendar className="w-5 h-5 text-primary"/>
+                                                    {isValidDate ? (
+                                                    <p className="text-muted-foreground">{format(eventDate, "dd/MM/yyyy 'às' HH:mm'h'", { locale: ptBR })}</p>
+                                                    ) : (
+                                                    <p className="text-muted-foreground">Data não especificada</p>
+                                                    )}
+                                                </div>
                                             </div>
-                                        </div>
-                                    </div>
-                                    <div className="flex items-center gap-1">
-                                        <Button variant="ghost" size="icon" onClick={() => handleEdit(event)} className="text-muted-foreground hover:text-white hover:bg-white/10 shrink-0">
+                                            {event.url && (
+                                                <SheetFooter className="max-w-sm mx-auto w-full">
+                                                <a href={event.url} target="_blank" rel="noopener noreferrer" className="w-full">
+                                                    <Button className="w-full bg-red-600 hover:bg-red-700 text-white font-bold" size="lg">
+                                                    GO - Ir para o link
+                                                    <ExternalLink className="ml-2 h-4 w-4" />
+                                                    </Button>
+                                                </a>
+                                                </SheetFooter>
+                                            )}
+                                        </SheetContent>
+                                    </Sheet>
+
+                                    <div className="flex items-center flex-col gap-1">
+                                        <Button variant="ghost" size="icon" onClick={() => handleEdit(event)} className="text-muted-foreground hover:text-white hover:bg-white/10 shrink-0 h-9 w-9">
                                             <Edit className="w-4 h-4" />
                                         </Button>
                                         <AlertDialog>
-                                        <AlertDialogTrigger asChild>
-                                            <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive hover:bg-destructive/10 shrink-0">
-                                                <Trash2 className="w-4 h-4" />
-                                            </Button>
-                                        </AlertDialogTrigger>
-                                        <AlertDialogContent>
-                                            <AlertDialogHeader>
-                                            <AlertDialogTitle>Você tem certeza?</AlertDialogTitle>
-                                            <AlertDialogDescription>
-                                                Essa ação não pode ser desfeita. Isso excluirá permanentemente o evento da sua agenda.
-                                            </AlertDialogDescription>
-                                            </AlertDialogHeader>
-                                            <AlertDialogFooter>
-                                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                            <AlertDialogAction onClick={() => handleDelete(event.id)}>Excluir</AlertDialogAction>
-                                            </AlertDialogFooter>
-                                        </AlertDialogContent>
+                                            <AlertDialogTrigger asChild>
+                                                <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive hover:bg-destructive/10 shrink-0 h-9 w-9">
+                                                    <Trash2 className="w-4 h-4" />
+                                                </Button>
+                                            </AlertDialogTrigger>
+                                            <AlertDialogContent>
+                                                <AlertDialogHeader>
+                                                <AlertDialogTitle>Você tem certeza?</AlertDialogTitle>
+                                                <AlertDialogDescription>
+                                                    Essa ação não pode ser desfeita. Isso excluirá permanentemente o evento da sua agenda.
+                                                </AlertDialogDescription>
+                                                </AlertDialogHeader>
+                                                <AlertDialogFooter>
+                                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                                <AlertDialogAction onClick={() => handleDelete(event.id)}>Excluir</AlertDialogAction>
+                                                </AlertDialogFooter>
+                                            </AlertDialogContent>
                                         </AlertDialog>
                                     </div>
                                 </div>
