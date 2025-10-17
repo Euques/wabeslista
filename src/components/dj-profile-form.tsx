@@ -41,7 +41,7 @@ const profileFormSchema = z.object({
       message: 'O nome de exibição não deve ter mais de 50 caracteres.',
     }),
   bio: z.string().max(500, "A biografia é muito longa.").min(10, "A biografia é muito curta."),
-  tags: z.string().min(2, "Insira pelo menos uma tag/gênero."),
+  tags: z.string().optional(),
   location: z.string().min(2, "A localização é muito curta."),
   whatsapp: z.string().optional(),
   instagram: z.string().url({ message: "URL do Instagram inválida." }).optional().or(z.literal('')),
@@ -59,7 +59,7 @@ interface DjProfileFormProps {
 }
 
 export function DjProfileForm({ djProfile }: DjProfileFormProps) {
-  const { firestore, user } = useFirebase();
+  const { firestore, user, isUserLoading } = useFirebase();
   const { toast } = useToast();
   const router = useRouter();
   const isEditing = !!djProfile;
@@ -121,7 +121,7 @@ export function DjProfileForm({ djProfile }: DjProfileFormProps) {
       slug: slug,
       bio: data.bio,
       location: data.location,
-      tags: data.tags.split(',').map(tag => tag.trim()),
+      tags: data.tags ? data.tags.split(',').map(tag => tag.trim()).filter(t => t) : [],
       whatsapp: data.whatsapp,
       socials: {
         instagram: data.instagram,
@@ -149,7 +149,7 @@ export function DjProfileForm({ djProfile }: DjProfileFormProps) {
   }
 
   // Ensure user is loaded before rendering the form
-  if (!user) {
+  if (isUserLoading || !user) {
     return (
         <div className="flex items-center justify-center p-8 rounded-lg bg-zinc-900 border border-zinc-800">
             <Loader2 className="animate-spin w-6 h-6 mr-3 text-muted-foreground" />
