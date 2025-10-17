@@ -33,30 +33,26 @@ const formatDayOfWeek = (date: Date) => {
 function EventItem({ event }: { event: Event }) {
     const eventDate = event.date && typeof event.date.toDate === 'function' ? event.date.toDate() : (event.date ? new Date(event.date) : null);
     const isValidDate = eventDate instanceof Date && !isNaN(eventDate.getTime());
+    
+    const formattedDate = isValidDate 
+      ? `${formatDayOfWeek(eventDate)} ${format(eventDate, 'dd')} ${format(eventDate, 'MMM', { locale: ptBR }).toUpperCase()}`
+      : null;
+
 
     return (
         <div className="bg-zinc-800/50 rounded-lg p-4 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
-                <div className="text-center w-16 shrink-0">
-                    {isValidDate ? (
-                        <>
-                            <div className="text-sm font-bold text-muted-foreground">
-                                {format(eventDate, 'MMM', { locale: ptBR }).toUpperCase()}
-                            </div>
-                            <div className="text-3xl font-bold tracking-tight">
-                                {format(eventDate, 'dd')}
-                            </div>
-                            <div className="text-xs font-semibold text-muted-foreground">
-                                {formatDayOfWeek(eventDate)}
-                            </div>
-                        </>
-                    ) : (
-                        <div className="flex items-center justify-center h-full">
-                            <Calendar className="w-8 h-8 text-muted-foreground" />
-                        </div>
-                    )}
-                </div>
-                <div className="border-l border-zinc-700 pl-4">
+            <div className="flex items-center gap-4 flex-1 min-w-0">
+                 {formattedDate ? (
+                    <div className="font-bold text-sm text-center text-muted-foreground w-24 shrink-0">
+                       {formattedDate}
+                    </div>
+                ) : (
+                    <div className="flex items-center justify-center w-24 shrink-0">
+                        <Calendar className="w-6 h-6 text-muted-foreground" />
+                    </div>
+                )}
+                
+                <div className="border-l border-zinc-700 pl-4 min-w-0">
                     <h3 className="font-bold text-md sm:text-lg truncate">{event.title}</h3>
                     <div className="flex items-center gap-2 text-sm text-muted-foreground mt-1">
                         <MapPin className="w-4 h-4 shrink-0" />
