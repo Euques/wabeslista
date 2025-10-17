@@ -1,0 +1,111 @@
+/**
+ * @fileOverview Firestore Security Rules for the DJ Studio application.
+ *
+ * Core Philosophy:
+ * This ruleset enforces a strict user-ownership model for DjProfiles and Mixes,
+ * ensuring that only the authenticated user can manage their own data. Tracks
+ * are publicly readable but writable only by their uploader.
+ *
+ * Data Structure:
+ * - DjProfiles are nested under /users/{userId}/djProfiles/{djProfileId}
+ * - Mixes are nested under /users/{userId}/djProfiles/{djProfileId}/mixes/{mixId}
+ * - Tracks are stored in a flat /tracks/{trackId} collection and have a
+ *   denormalized `djProfileId` field indicating the uploader.
+ *
+ * Key Security Decisions:
+ * - User listing is disallowed.
+ * - Public read access is granted for the /tracks collection, but writes are
+ *   restricted to the uploader.
+ *
+ * Denormalization for Authorization:
+ * - Tracks contain a `djProfileId` field to simplify owner validation during
+ *   write operations, avoiding the need for costly `get()` calls.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Checks if the request is authenticated.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * @description Checks if the authenticated user is the owner of the resource.
+     */
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+
+    /**
+     * @description Checks if the authenticated user is the existing owner of the resource.
+     */
+    function isExistingOwner(userId) {
+      return isOwner(userId) && resource != null;
+    }
+
+    /**
+     * @description Checks if the authenticated user is the owner of the track (djProfileId matches request.auth.uid).
+     */
+    function isTrackOwner(djProfileId) {
+      return request.auth.uid == djProfileId;
+    }
+
+    /**
+     * @description DjProfile rules.
+     * @path /users/{userId}/djProfiles/{djProfileId}
+     * @allow (create) User 'user123' can create their own DjProfile with id 'user123'.
+     * @allow (get) User 'user123' can read their own DjProfile with id 'djProfile456'.
+     * @allow (update) User 'user123' can update their own DjProfile with id 'djProfile456'.
+     * @allow (delete) User 'user123' can delete their own DjProfile with id 'djProfile456'.
+     * @deny (create) User 'user456' cannot create a DjProfile with id 'user123' under the path /users/user123/djProfiles/djProfile789.
+     * @principle Enforces document ownership for writes.
+     */
+    match /users/{userId}/djProfiles/{djProfileId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.id == djProfileId;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Mix rules.
+     * @path /users/{userId}/djProfiles/{djProfileId}/mixes/{mixId}
+     * @allow (create) User 'user123' can create a mix under their profile.
+     * @allow (get) User 'user123' can read a mix under their profile.
+     * @allow (update) User 'user123' can update a mix under their profile.
+     * @allow (delete) User 'user123' can delete a mix under their profile.
+     * @deny (create) User 'user456' cannot create a mix under user 'user123's profile.
+     * @principle Enforces document ownership for writes.
+     */
+    match /users/{userId}/djProfiles/{djProfileId}/mixes/{mixId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.djProfileId == djProfileId;
+      allow update: if isExistingOwner(userId) && request.resource.data.djProfileId == djProfileId;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Track rules.
+     * @path /tracks/{trackId}
+     * @allow (get) Any user can read any track.
+     * @allow (list) Any user can list all tracks.
+     * @allow (create) Only the track owner can create a track, djProfileId must match their uid.
+     * @allow (update) Only the track owner can update a track, djProfileId must match their uid.
+     * @allow (delete) Only the track owner can delete a track, djProfileId must match their uid.
+     * @deny (create) User 'user456' cannot create a track with djProfileId 'user123'.
+     * @principle Public read access with owner-only writes.
+     */
+    match /tracks/{trackId} {
+      allow get: if true;
+      allow list: if true;
+      allow create: if isSignedIn() && isTrackOwner(request.resource.data.djProfileId);
+      allow update: if isSignedIn() && resource != null && isTrackOwner(resource.data.djProfileId);
+      allow delete: if isSignedIn() && resource != null && isTrackOwner(resource.data.djProfileId);
+    }
+  }
+}
