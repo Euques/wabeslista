@@ -190,12 +190,7 @@ function QRCode({ url }: { url: string }) {
 }
 
 function AboutSection({ djProfile }: { djProfile: DjProfile }) {
-    const [pageUrl, setPageUrl] = useState('');
-    useEffect(() => {
-        if (typeof window !== 'undefined') {
-        setPageUrl(window.location.href);
-        }
-    }, []);
+    const pageUrl = `https://godj.com.br/djs/${djProfile.slug}`;
 
     const handleShare = () => {
         if (navigator.share) {
