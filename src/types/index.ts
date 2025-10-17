@@ -1,5 +1,6 @@
 export interface DjProfile {
     id: string;
+    slug?: string;
     name?: string;
     email?: string;
     bio?: string;

@@ -9,6 +9,10 @@
           "type": "string",
           "description": "Identificador único para o perfil do DJ (corresponde ao UID do usuário)."
         },
+        "slug": {
+            "type": "string",
+            "description": "Identificador único amigável para URL do perfil do DJ."
+        },
         "name": {
           "type": "string",
           "description": "O nome de exibição ou nome artístico do DJ."
@@ -60,7 +64,7 @@
             "description": "Número do WhatsApp para contato."
         }
       },
-      "required": ["id", "name", "email"]
+      "required": ["id", "name", "email", "slug"]
     },
     "Event": {
       "title": "Event",

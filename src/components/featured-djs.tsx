@@ -41,7 +41,7 @@ export function FeaturedDjs() {
         )}
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
           {djs?.map((dj) => (
-            <Link key={dj.id} href={`/dj/${dj.id}`} className="block group transform hover:scale-105 transition-transform duration-300">
+            <Link key={dj.id} href={`/djs/${dj.slug}`} className="block group transform hover:scale-105 transition-transform duration-300">
                 <Card className="overflow-hidden bg-card/80 backdrop-blur-sm border-white/10 h-full">
                     <div className="relative">
                         <div className="relative h-40 w-full">

@@ -18,6 +18,15 @@ import { useToast } from '@/hooks/use-toast';
 import { useFirebase, setDocumentNonBlocking } from '@/firebase';
 import { doc } from 'firebase/firestore';
 
+// Helper function to generate a URL-friendly slug
+const generateSlug = (name: string) => {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, '') // remove invalid chars
+    .replace(/\s+/g, '-') // collapse whitespace and replace by -
+    .replace(/-+/g, '-'); // collapse dashes
+};
+
 const profileFormSchema = z.object({
   name: z
     .string()
@@ -33,6 +42,10 @@ const profileFormSchema = z.object({
   whatsapp: z.string().optional(),
   instagram: z.string().url().optional().or(z.literal('')),
   facebook: z.string().url().optional().or(z.literal('')),
+  tiktok: z.string().url().optional().or(z.literal('')),
+  spotify: z.string().url().optional().or(z.literal('')),
+  soundcloud: z.string().url().optional().or(z.literal('')),
+  twitter: z.string().url().optional().or(z.literal('')),
 });
 
 type ProfileFormValues = z.infer<typeof profileFormSchema>;
@@ -50,7 +63,11 @@ export function DjProfileForm() {
       location: '',
       whatsapp: '',
       instagram: '',
-      facebook: ''
+      facebook: '',
+      tiktok: '',
+      spotify: '',
+      soundcloud: '',
+      twitter: ''
     },
     mode: 'onChange',
   });
@@ -70,6 +87,7 @@ export function DjProfileForm() {
       id: user.uid,
       email: user.email,
       name: data.name,
+      slug: generateSlug(data.name),
       bio: data.bio,
       location: data.location,
       tags: data.tags.split(',').map(tag => tag.trim()),
@@ -77,6 +95,10 @@ export function DjProfileForm() {
       socials: {
         instagram: data.instagram,
         facebook: data.facebook,
+        tiktok: data.tiktok,
+        spotify: data.spotify,
+        soundcloud: data.soundcloud,
+        twitter: data.twitter,
       },
       profilePictureUrl: `https://avatar.vercel.sh/${user.uid}.png`,
       coverPhotoUrl: `https://picsum.photos/seed/${user.uid}/1200/400`
@@ -191,6 +213,58 @@ export function DjProfileForm() {
               <FormLabel>Facebook URL</FormLabel>
               <FormControl>
                 <Input placeholder="https://facebook.com/seudj" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+         <FormField
+          control={form.control}
+          name="tiktok"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>TikTok URL</FormLabel>
+              <FormControl>
+                <Input placeholder="https://tiktok.com/@seudj" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+         <FormField
+          control={form.control}
+          name="spotify"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Spotify URL</FormLabel>
+              <FormControl>
+                <Input placeholder="https://open.spotify.com/artist/..." {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+         <FormField
+          control={form.control}
+          name="soundcloud"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>SoundCloud URL</FormLabel>
+              <FormControl>
+                <Input placeholder="https://soundcloud.com/seudj" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+         <FormField
+          control={form.control}
+          name="twitter"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Twitter/X URL</FormLabel>
+              <FormControl>
+                <Input placeholder="https://x.com/seudj" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
