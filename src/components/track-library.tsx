@@ -4,7 +4,7 @@ import { Upload, Plus, Music2, Loader2 } from 'lucide-react';
 import Image from 'next/image';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { db } from '@/lib/firebase';
+import { useFirestore, useMemoFirebase } from '@/firebase';
 import { collection, onSnapshot, query, doc, setDoc } from 'firebase/firestore';
 import React, { useEffect, useState } from 'react';
 import { Track } from '@/types';
@@ -12,12 +12,23 @@ import { allTracks as initialTracks } from '@/data/tracks';
 
 
 export function TrackLibrary() {
+  const firestore = useFirestore();
   const [tracks, setTracks] = useState<Track[] | null>(null);
   const [loading, setLoading] = useState(true);
 
+  const tracksCollectionRef = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, "tracks"));
+  }, [firestore]);
+
+
   useEffect(() => {
-    const q = query(collection(db, "tracks"));
-    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+    if (!tracksCollectionRef) {
+        setLoading(false);
+        return;
+    }
+
+    const unsubscribe = onSnapshot(tracksCollectionRef, (querySnapshot) => {
       const tracksData: Track[] = [];
       querySnapshot.forEach((doc) => {
         tracksData.push({ id: doc.id, ...doc.data() } as Track);
@@ -26,14 +37,14 @@ export function TrackLibrary() {
       setLoading(false);
     }, (error) => {
       console.error("Error fetching tracks: ", error);
-      // Se houver um erro, como a coleção não existir,
-      // inicializamos com uma lista vazia para que o usuário possa usar o seed.
+      // If there's an error, like the collection not existing,
+      // we initialize with an empty list so the user can use the seed.
       setTracks([]);
       setLoading(false);
     });
 
     return () => unsubscribe();
-  }, []);
+  }, [tracksCollectionRef]);
 
   const handleUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = event.target.files;
@@ -44,10 +55,11 @@ export function TrackLibrary() {
   };
 
   const seedFirestore = async () => {
+    if (!firestore) return;
     setLoading(true);
     try {
       const promises = initialTracks.map(track => {
-        const trackRef = doc(db, "tracks", track.id);
+        const trackRef = doc(firestore, "tracks", track.id);
         return setDoc(trackRef, track, { merge: true });
       });
       await Promise.all(promises);
@@ -55,7 +67,7 @@ export function TrackLibrary() {
     } catch (error) {
       console.error("Error seeding Firestore: ", error);
     }
-    // O listener do onSnapshot irá atualizar a UI, então não precisamos setLoading(false) aqui.
+    // The onSnapshot listener will update the UI, so we don't need setLoading(false) here.
   };
 
   return (
@@ -80,7 +92,7 @@ export function TrackLibrary() {
                 className="hidden"
                 onChange={handleUpload}
             />
-             <Button variant="secondary" onClick={seedFirestore} disabled={loading && tracks === null}>
+             <Button variant="secondary" onClick={seedFirestore} disabled={loading && tracks === null || !firestore}>
                 {loading && tracks === null ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                 Seed Firestore
             </Button>
