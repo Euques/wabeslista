@@ -32,7 +32,7 @@ const eventFormSchema = z.object({
   city: z.string().min(3, 'O nome da cidade é muito curto'),
   address: z.string().min(5, 'O endereço é muito curto'),
   genre: z.string().min(2, 'O gênero é muito curto'),
-  description: z.string().max(500, 'A descrição é muito longa').optional(),
+  description: z.string().max(500, 'A descrição é muito longa').optional().or(z.literal('')),
   flyerUrl: z.string().url("URL do flyer inválida").optional().or(z.literal('')),
   url: z.string().url("URL do evento inválida").optional().or(z.literal('')),
 });
