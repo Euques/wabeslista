@@ -5,6 +5,7 @@ import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Calendar, MapPin, Edit, Trash2 } from "lucide-react";
 import { Button } from "./ui/button";
+import Image from "next/image";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -48,15 +49,30 @@ export function AdminEventItem({ event, onEdit, onDelete }: AdminEventItemProps)
     } : null;
 
     return (
-        <div className="flex items-center gap-2 p-3 rounded-lg bg-zinc-800/50 hover:bg-zinc-800 transition-colors">
+        <div className="flex items-center gap-3 p-3 rounded-lg bg-zinc-800/50 hover:bg-zinc-800 transition-colors">
+            {event.flyerUrl ? (
+                <div className="relative h-16 w-16 shrink-0 rounded-md overflow-hidden">
+                    <Image
+                        src={event.flyerUrl}
+                        alt={`Flyer do evento ${event.title}`}
+                        fill
+                        className="object-cover"
+                    />
+                </div>
+            ) : (
+                <div className="h-16 w-16 shrink-0 rounded-md bg-zinc-700/50 flex items-center justify-center">
+                    <Calendar className="w-6 h-6 text-muted-foreground" />
+                </div>
+            )}
+            
             {dateParts ? (
-                <div className="font-bold text-sm text-center text-muted-foreground w-14 shrink-0 flex flex-col">
+                <div className="font-bold text-sm text-center text-muted-foreground w-12 shrink-0 flex flex-col">
                     <span className="text-xs">{dateParts.dayOfWeek}</span>
                     <span className="text-xl text-white font-bold tracking-tight">{dateParts.day}</span>
                     <span className="text-xs">{dateParts.month}</span>
                 </div>
             ) : (
-                <div className="flex items-center justify-center w-14 shrink-0">
+                <div className="flex items-center justify-center w-12 shrink-0">
                     <Calendar className="w-5 h-5 text-muted-foreground" />
                 </div>
             )}
