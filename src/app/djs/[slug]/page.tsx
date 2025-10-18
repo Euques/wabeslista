@@ -35,7 +35,6 @@ async function getDjEvents(djId: string): Promise<Event[]> {
         .map(doc => {
             const data = doc.data();
             
-            // Serialize all timestamp fields to strings
             const serializableData: { [key: string]: any } = {};
             for (const key in data) {
                 if (data[key] && typeof data[key].toDate === 'function') {
@@ -168,5 +167,3 @@ export default async function DjProfilePage({ params }: { params: { slug: string
     </div>
   );
 }
-
-    

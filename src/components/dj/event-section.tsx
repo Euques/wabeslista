@@ -117,7 +117,7 @@ export function EventSection({ events }: { events: Event[] }) {
                  <p className="text-muted-foreground text-center py-10">Nenhum evento futuro agendado.</p>
             ): (
                 <div className="space-y-3">
-                    {events.map((event, index) => <PublicEventItem key={event.id || `event-${index}`} event={event} index={index} />)}
+                    {events.map((event, index) => event && <PublicEventItem key={event.id || `event-${index}`} event={event} index={index} />)}
                 </div>
             )}
         </div>
