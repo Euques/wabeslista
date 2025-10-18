@@ -94,12 +94,12 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
                     {event.flyerUrl && (
                         <>
                             <Separator className="bg-zinc-700" />
-                            <div className="relative aspect-[4/5] w-full max-w-sm mx-auto rounded-lg overflow-hidden mt-2">
+                            <div className="relative aspect-[4/5] w-full max-w-sm mx-auto mt-4">
                                 <Image
                                     src={event.flyerUrl}
                                     alt={`Flyer for ${event.title}`}
                                     fill
-                                    className="object-contain"
+                                    className="object-contain rounded-lg"
                                     unoptimized
                                 />
                             </div>
