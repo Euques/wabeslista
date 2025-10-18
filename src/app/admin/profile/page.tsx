@@ -62,12 +62,12 @@ export default function AdminProfilePage() {
                            {isEditing ? 'Atualize suas informações para manter seus fãs informados.' : 'Preencha as informações abaixo para que todos possam te conhecer.'}
                         </p>
                     </div>
-                    {isUserLoading || (isProfileLoading && isEditing) ? (
+                    {isProfileLoading && isEditing ? (
                          <div className="flex justify-center items-center py-10">
                             <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
                         </div>
                     ) : (
-                        <DjProfileForm user={user} djProfile={djProfile} />
+                        <DjProfileForm isEditing={isEditing} djProfile={djProfile} />
                     )}
                 </div>
             </main>
