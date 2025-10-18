@@ -3,44 +3,57 @@
 
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import Image from 'next/image';
-import ReactCrop, { type Crop, type PixelCrop, centerCrop, makeAspectCrop } from 'react-image-crop';
-import { useDebounceEffect } from './useDebounceEffect';
-import { canvasPreview } from './canvasPreview';
 import { Button } from './ui/button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from './ui/dialog';
 import { UploadCloud, X, Loader2, Edit } from 'lucide-react';
 import { useStorage } from '@/firebase';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-import 'react-image-crop/dist/ReactCrop.css';
 import { useToast } from '@/hooks/use-toast';
-
 
 interface ImageUploaderProps {
     onUploadComplete: (url: string) => void;
     storagePath: string;
     fileName: string;
     initialImageUrl?: string | null;
-    aspect?: number;
+    aspect?: number; // Kept for layout styling, but not for cropping
 }
 
-function centerAspectCrop(
-  mediaWidth: number,
-  mediaHeight: number,
-  aspect: number,
-) {
-  return centerCrop(
-    makeAspectCrop(
-      {
-        unit: '%',
-        width: 90,
-      },
-      aspect,
-      mediaWidth,
-      mediaHeight,
-    ),
-    mediaWidth,
-    mediaHeight,
-  )
+const MAX_WIDTH = 1080;
+const IMAGE_QUALITY = 0.75; // Corresponds to ~70-80kb for a 1080p image
+
+async function resizeAndConvertToWebp(file: File): Promise<Blob> {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = (event) => {
+            const img = document.createElement('img');
+            img.src = event.target?.result as string;
+            img.onload = () => {
+                const canvas = document.createElement('canvas');
+                const scale = MAX_WIDTH / img.width;
+                canvas.width = MAX_WIDTH;
+                canvas.height = img.height * scale;
+
+                const ctx = canvas.getContext('2d');
+                if (!ctx) {
+                    return reject(new Error('Could not get canvas context'));
+                }
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+                canvas.toBlob(
+                    (blob) => {
+                        if (!blob) {
+                            return reject(new Error('Canvas to Blob conversion failed'));
+                        }
+                        resolve(blob);
+                    },
+                    'image/webp',
+                    IMAGE_QUALITY
+                );
+            };
+            img.onerror = (error) => reject(error);
+        };
+        reader.onerror = (error) => reject(error);
+    });
 }
 
 
@@ -51,16 +64,10 @@ export function ImageUploader({
     initialImageUrl,
     aspect = 1,
 }: ImageUploaderProps) {
-    const [imgSrc, setImgSrc] = useState('');
-    const [crop, setCrop] = useState<Crop>();
-    const [completedCrop, setCompletedCrop] = useState<PixelCrop>();
-    const [isCropping, setIsCropping] = useState(false);
     const [currentImageUrl, setCurrentImageUrl] = useState(initialImageUrl);
     const [isUploading, setIsUploading] = useState(false);
     const [isRemoving, setIsRemoving] = useState(false);
 
-    const previewCanvasRef = useRef<HTMLCanvasElement>(null);
-    const imgRef = useRef<HTMLImageElement>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const storage = useStorage();
     const { toast } = useToast();
@@ -70,89 +77,46 @@ export function ImageUploader({
         setCurrentImageUrl(initialImageUrl);
     }, [initialImageUrl]);
 
-    const onSelectFile = (e: React.ChangeEvent<HTMLInputElement>) => {
-        if (e.target.files && e.target.files.length > 0) {
-            setCrop(undefined); // Makes crop preview update between images.
-            const reader = new FileReader();
-            reader.addEventListener('load', () => {
-                setImgSrc(reader.result?.toString() || '');
-                setIsCropping(true);
-            });
-            reader.readAsDataURL(e.target.files[0]);
-        }
-    };
-    
-    function onImageLoad(e: React.SyntheticEvent<HTMLImageElement>) {
-      if (aspect) {
-        const { width, height } = e.currentTarget
-        setCrop(centerAspectCrop(width, height, aspect))
-      }
-    }
-
-    useDebounceEffect(
-      async () => {
-        if (
-          completedCrop?.width &&
-          completedCrop?.height &&
-          imgRef.current &&
-          previewCanvasRef.current
-        ) {
-          canvasPreview(
-            imgRef.current,
-            previewCanvasRef.current,
-            completedCrop,
-            1,
-            0
-          )
-        }
-      },
-      100,
-      [completedCrop],
-    )
-    
-    const handleUpload = async () => {
-        const canvas = previewCanvasRef.current;
-        if (!canvas) {
-            toast({
-                variant: 'destructive',
-                title: 'Erro',
-                description: 'Ocorreu um erro ao preparar a imagem.',
-            });
-            return;
-        }
+    const handleUpload = async (file: File) => {
+        if (!file) return;
 
         setIsUploading(true);
 
         try {
-            const blob = await new Promise<Blob | null>((resolve) => {
-                canvas.toBlob(resolve, 'image/webp', 0.75);
-            });
-
-            if (!blob) {
-                throw new Error('Não foi possível criar a imagem para upload.');
-            }
-
+            const imageBlob = await resizeAndConvertToWebp(file);
             const imageRef = ref(storage, `${storagePath}${fileName}`);
-            const result = await uploadBytes(imageRef, blob);
+            const result = await uploadBytes(imageRef, imageBlob);
             const url = await getDownloadURL(result.ref);
 
             onUploadComplete(url);
             setCurrentImageUrl(url);
-            setIsCropping(false);
-            setImgSrc('');
-            
+            toast({
+                title: 'Sucesso!',
+                description: 'A imagem foi enviada e otimizada.',
+            });
+
         } catch (error) {
             console.error("Upload failed", error);
+            const errorMessage = error instanceof Error ? error.message : "Não foi possível enviar a imagem. Tente novamente.";
             toast({
                 variant: 'destructive',
                 title: 'Falha no Upload',
-                description: 'Não foi possível enviar a imagem. Verifique sua conexão ou as permissões de armazenamento.',
+                description: errorMessage,
             });
         } finally {
             setIsUploading(false);
+             if (fileInputRef.current) {
+                fileInputRef.current.value = '';
+            }
         }
     };
-
+    
+    const onSelectFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+        if (e.target.files && e.target.files.length > 0) {
+            handleUpload(e.target.files[0]);
+        }
+    };
+    
     const handleRemoveImage = () => {
         setIsRemoving(true);
         onUploadComplete('');
@@ -173,8 +137,9 @@ export function ImageUploader({
                 onChange={onSelectFile}
                 ref={fileInputRef}
                 className="hidden"
+                disabled={isUploading}
             />
-            {currentImageUrl ? (
+            {currentImageUrl && !isUploading ? (
                 <div 
                     className="relative w-full rounded-md overflow-hidden border border-zinc-700 group"
                     style={{ aspectRatio: aspect }}
@@ -203,50 +168,26 @@ export function ImageUploader({
                     </div>
                 </div>
             ) : (
-                <button
+                 <button
                     type="button"
                     onClick={triggerFileInput}
-                    className="w-full border-2 border-dashed border-zinc-700 rounded-md flex flex-col items-center justify-center text-muted-foreground hover:bg-zinc-800/50 hover:border-zinc-600 transition-colors"
+                    disabled={isUploading}
+                    className="w-full border-2 border-dashed border-zinc-700 rounded-md flex flex-col items-center justify-center text-muted-foreground hover:bg-zinc-800/50 hover:border-zinc-600 transition-colors disabled:opacity-50 disabled:cursor-wait"
                     style={{ aspectRatio: aspect }}
                 >
-                    <UploadCloud className="w-10 h-10 mb-2" />
-                    <span>Clique para enviar</span>
+                    {isUploading ? (
+                        <>
+                            <Loader2 className="w-10 h-10 mb-2 animate-spin" />
+                            <span>Otimizando imagem...</span>
+                        </>
+                    ) : (
+                        <>
+                            <UploadCloud className="w-10 h-10 mb-2" />
+                            <span>Clique para enviar</span>
+                        </>
+                    )}
                 </button>
             )}
-
-            <Dialog open={isCropping} onOpenChange={setIsCropping}>
-                <DialogContent className="max-w-md">
-                    <DialogHeader>
-                        <DialogTitle>Recortar Imagem</DialogTitle>
-                    </DialogHeader>
-                    {imgSrc && (
-                        <div className="relative">
-                            <ReactCrop
-                                crop={crop}
-                                onChange={(_, percentCrop) => setCrop(percentCrop)}
-                                onComplete={(c) => setCompletedCrop(c)}
-                                aspect={aspect}
-                            >
-                                <img
-                                    ref={imgRef}
-                                    alt="Crop me"
-                                    src={imgSrc}
-                                    onLoad={onImageLoad}
-                                    style={{ maxHeight: '70vh' }}
-                                />
-                            </ReactCrop>
-                        </div>
-                    )}
-                    <DialogFooter>
-                        <Button variant="outline" onClick={() => setIsCropping(false)}>Cancelar</Button>
-                        <Button onClick={handleUpload} disabled={isUploading}>
-                            {isUploading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                            Salvar Imagem
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
-            <canvas ref={previewCanvasRef} className="hidden" />
         </div>
     );
 }

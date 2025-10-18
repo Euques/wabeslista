@@ -153,6 +153,9 @@ export function EventForm({ djProfile, eventToEdit, onFinished }: EventFormProps
       );
   }
 
+  // Define um nome de arquivo único e consistente para o flyer do evento
+  const flyerFileName = eventToEdit?.id ? `${eventToEdit.id}.webp` : `${new Date().getTime()}.webp`;
+
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
@@ -228,12 +231,13 @@ export function EventForm({ djProfile, eventToEdit, onFinished }: EventFormProps
                 <ImageUploader 
                     onUploadComplete={setFlyerUrl} 
                     storagePath={`djs/${djProfile.id}/flyers/`}
-                    fileName={`${new Date().getTime()}.webp`}
+                    fileName={'flyer.webp'}
                     initialImageUrl={flyerUrl}
+                    aspect={1080/1350}
                 />
             </FormControl>
             <FormDescription>
-                Faça o upload da imagem do flyer. Recomendamos 1080x1350px.
+                Faça o upload da imagem do flyer. A imagem será otimizada para a web.
             </FormDescription>
         </FormItem>
         
