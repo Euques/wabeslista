@@ -253,11 +253,11 @@ export function ImageUploader({
                 className="relative w-full rounded-md overflow-hidden border border-zinc-700 group bg-zinc-900"
                 style={{ aspectRatio: aspect || 16 / 9 }}
             >
-              <div className="absolute inset-0">
-                {currentImageUrl && (
+              {currentImageUrl && (
+                  <div className="absolute inset-0">
                     <Image src={currentImageUrl} alt="Imagem atual" fill style={{objectFit: "cover"}} unoptimized/>
-                )}
-              </div>
+                  </div>
+              )}
                 
                 
                 {isUploading && (
@@ -266,7 +266,7 @@ export function ImageUploader({
                         <Loader2 className="w-8 h-8 animate-spin" />
                         <p className="text-sm font-semibold">Enviando...</p>
                     </div>
-                    <Progress value={uploadProgress} className="absolute bottom-4 left-4 right-4 h-2 z-20" />
+                    <Progress value={uploadProgress} className="w-full" />
                   </div>
                 )}
                 
