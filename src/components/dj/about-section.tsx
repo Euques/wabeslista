@@ -42,7 +42,7 @@ export function AboutSection({ djProfile }: { djProfile: DjProfile }) {
 
 
     return (
-        <Accordion type="single" collapsible defaultValue="item-1" className="w-full bg-zinc-900 rounded-lg border border-zinc-800">
+        <Accordion type="single" collapsible className="w-full bg-zinc-900 rounded-lg border border-zinc-800">
             <AccordionItem value="item-1" className="border-b-0">
             <AccordionTrigger className="p-4 font-semibold text-md hover:no-underline">
                 <div className="flex items-center gap-2">
