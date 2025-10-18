@@ -70,16 +70,16 @@ export function DjProfileForm({ user, djProfile, isProfileLoading }: DjProfileFo
   const defaultValues: ProfileFormValues = {
       name: djProfile?.name || '',
       bio: djProfile?.bio || '',
-      tags: djProfile?.tags?.join(', ') || '',
+      tags: djProfile && djProfile.tags ? djProfile.tags.join(', ') : '',
       location: djProfile?.location || '',
       whatsapp: djProfile?.whatsapp || '',
-      instagram: djProfile?.socials?.instagram || '',
-      facebook: djProfile?.socials?.facebook || '',
-      tiktok: djProfile?.socials?.tiktok || '',
-      spotify: djProfile?.socials?.spotify || '',
-      soundcloud: djProfile?.socials?.soundcloud || '',
-      twitter: djProfile?.socials?.twitter || '',
-  }
+      instagram: djProfile && djProfile.socials ? djProfile.socials.instagram || '' : '',
+      facebook: djProfile && djProfile.socials ? djProfile.socials.facebook || '' : '',
+      tiktok: djProfile && djProfile.socials ? djProfile.socials.tiktok || '' : '',
+      spotify: djProfile && djProfile.socials ? djProfile.socials.spotify || '' : '',
+      soundcloud: djProfile && djProfile.socials ? djProfile.socials.soundcloud || '' : '',
+      twitter: djProfile && djProfile.socials ? djProfile.socials.twitter || '' : '',
+  };
 
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileFormSchema),
