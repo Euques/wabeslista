@@ -90,7 +90,7 @@ function AgendaManager({djProfile}: {djProfile: DjProfile}) {
                 <div className="flex justify-between items-center mb-6">
                     <h3 className="text-2xl font-semibold text-center md:text-left">{editingEvent ? "Editar Evento" : "Adicionar Novo Evento"}</h3>
                     {editingEvent && (
-                        <Button variant="ghost" onClick={handleCancelEdit}>Cancelar</Button>
+                        <Button variant="ghost" onClick={handleCancelEdit}>Cancelar Edição</Button>
                     )}
                 </div>
                 {djProfile && (
