@@ -32,7 +32,7 @@ const formatDayOfWeek = (date: Date) => {
 };
 
 
-function EventItem({ event, index }: { event: Event, index: number }) {
+function PublicEventItem({ event, index }: { event: Event, index: number }) {
     if (!event) return null;
 
     const eventDate = getSafeDate(event.date);
@@ -150,7 +150,7 @@ function EventSection({ djProfile }: { djProfile: DjProfile }) {
                 <p className="text-muted-foreground text-center py-10">Nenhum evento futuro agendado.</p>
             )}
             <div className="space-y-3">
-                {futureEvents?.filter(Boolean).map((event, index) => <EventItem key={event.id || `event-${index}`} event={event} index={index} />)}
+                {futureEvents?.filter(Boolean).map((event, index) => <PublicEventItem key={event.id || `event-${index}`} event={event} index={index} />)}
             </div>
         </div>
     );
@@ -371,5 +371,3 @@ export default function DjProfilePage() {
     </div>
   );
 }
-
-    
