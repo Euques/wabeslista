@@ -1,0 +1,25 @@
+
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Regra geral de negação: Ninguém pode acessar arquivos a menos que uma regra específica permita.
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    // Permite leitura pública de todas as imagens na pasta 'djs'.
+    // Isso é necessário para que os visitantes do site vejam as fotos de perfil, capas e flyers.
+    match /djs/{userId}/{allPaths=**} {
+      allow read: if true;
+    }
+
+    // Permite que um usuário autenticado escreva (upload, update, delete)
+    // apenas em sua própria pasta de DJ. O {userId} no caminho deve corresponder
+    // ao ID do usuário autenticado (request.auth.uid).
+    // Isso impede que um DJ modifique os arquivos de outro.
+    match /djs/{userId}/{allPaths=**} {
+      allow write: if request.auth != null && request.auth.uid == userId;
+    }
+  }
+}

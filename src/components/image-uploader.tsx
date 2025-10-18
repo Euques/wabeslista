@@ -6,7 +6,7 @@ import Image from 'next/image';
 import { Button } from './ui/button';
 import { UploadCloud, X, Loader2, Edit } from 'lucide-react';
 import { useStorage } from '@/firebase';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { ref, uploadBytes, getDownloadURL, type StorageError } from 'firebase/storage';
 import { useToast } from '@/hooks/use-toast';
 
 interface ImageUploaderProps {
@@ -58,10 +58,8 @@ export function ImageUploader({
         setIsUploading(true);
 
         try {
-            // Path in Firebase Storage, e.g., 'djs/userId/images/profile.webp'
             const imageRef = ref(storage, `${storagePath}${fileName}`);
             
-            // Upload the original file directly without client-side processing
             const result = await uploadBytes(imageRef, file, { contentType: file.type });
             const url = await getDownloadURL(result.ref);
 
@@ -75,11 +73,16 @@ export function ImageUploader({
 
         } catch (error) {
             console.error("Upload failed", error);
-            const errorMessage = error instanceof Error ? error.message : "Não foi possível enviar a imagem. Tente novamente.";
+             let description = "Não foi possível enviar a imagem. Tente novamente.";
+            if (error as StorageError) {
+                if ((error as StorageError).code === 'storage/unauthorized') {
+                    description = "Permissão negada. Verifique as regras de segurança do Firebase Storage.";
+                }
+            }
             toast({
                 variant: 'destructive',
                 title: 'Falha no Upload',
-                description: errorMessage,
+                description: description,
             });
         } finally {
             setIsUploading(false);
@@ -120,7 +123,7 @@ export function ImageUploader({
                     className="relative w-full rounded-md overflow-hidden border border-zinc-700 group"
                     style={{ aspectRatio: aspect }}
                 >
-                    <Image src={currentImageUrl} alt="Imagem atual" layout="fill" objectFit="cover" />
+                    <Image src={currentImageUrl} alt="Imagem atual" fill objectFit="cover" />
                     <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
                          <Button
                             type="button"
