@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
@@ -125,6 +126,10 @@ export function ImageUploader({
                 throw new Error('Falha ao criar blob da imagem.');
             }
             
+            if (!storage) {
+              throw new Error('Serviço de storage não está pronto.');
+            }
+
             const filePath = `${storagePath}${fileName}`;
             const fileRef = storageRef(storage, filePath);
             const uploadTask = uploadBytesResumable(fileRef, blob, { contentType: 'image/webp' });
@@ -207,6 +212,8 @@ export function ImageUploader({
         setCrop(newCrop);
     }
 
+    const showUploadingState = isProcessing || uploadProgress !== null;
+
     return (
         <div className="space-y-4">
             <canvas ref={previewCanvasRef} className="hidden" />
@@ -253,15 +260,17 @@ export function ImageUploader({
                 </Dialog>
             )}
             
-            {uploadProgress !== null && (
-                 <div className="w-full border-2 border-dashed border-zinc-700 rounded-md flex flex-col items-center justify-center p-4" style={{ aspectRatio: aspect }}>
-                    <Loader2 className="w-10 h-10 mb-2 animate-spin" />
-                    <span>Enviando...</span>
-                    <Progress value={uploadProgress} className="w-full mt-2" />
+            {showUploadingState && (
+                 <div className="relative w-full border-2 border-dashed border-zinc-700 rounded-md flex flex-col items-center justify-center p-4" style={{ aspectRatio: aspect }}>
+                    <div className="absolute inset-0 bg-black/70 flex flex-col items-center justify-center gap-2 text-white z-10">
+                        <Loader2 className="w-10 h-10 animate-spin" />
+                        <span>Enviando...</span>
+                    </div>
+                    <Progress value={uploadProgress || 0} className="absolute bottom-4 left-4 right-4 h-2 z-20" />
                  </div>
             )}
 
-            {!isProcessing && currentImageUrl && (
+            {!showUploadingState && currentImageUrl && (
                 <div 
                     className="relative w-full rounded-md overflow-hidden border border-zinc-700 group"
                     style={{ aspectRatio: aspect }}
@@ -290,7 +299,7 @@ export function ImageUploader({
                 </div>
             )}
             
-            {!isProcessing && !currentImageUrl && (
+            {!showUploadingState && !currentImageUrl && (
                  <button
                     type="button"
                     onClick={triggerFileInput}
