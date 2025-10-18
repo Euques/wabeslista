@@ -209,7 +209,7 @@ export function ImageUploader({
         setCrop(newCrop);
     }
 
-    const showUploadingState = uploadProgress !== null;
+    const isUploading = uploadProgress !== null;
 
     return (
         <div className="space-y-4">
@@ -257,27 +257,27 @@ export function ImageUploader({
                 </Dialog>
             )}
             
-            {showUploadingState && (
-                <div 
-                    className="relative w-full border-2 border-dashed border-zinc-700 rounded-md flex flex-col items-center justify-center p-4"
-                    style={{ aspectRatio: aspect }}
-                >
-                    <div className="absolute inset-0 bg-black/70 flex flex-col items-center justify-center gap-2 text-white z-10">
-                        <Loader2 className="w-10 h-10 animate-spin" />
-                        <span>Enviando...</span>
-                    </div>
-                    <Progress value={uploadProgress} className="absolute bottom-4 left-4 right-4 h-2 z-20" />
-                </div>
-            )}
+            <div 
+                className="relative w-full rounded-md overflow-hidden border border-zinc-700 group bg-zinc-900"
+                style={{ aspectRatio: aspect }}
+            >
+                {currentImageUrl && (
+                    <Image src={currentImageUrl} alt="Imagem atual" fill style={{objectFit: "cover"}} unoptimized/>
+                )}
 
-            {!showUploadingState && currentImageUrl && (
-                <div 
-                    className="relative w-full rounded-md overflow-hidden border border-zinc-700 group"
-                    style={{ aspectRatio: aspect }}
-                >
-                    <Image src={currentImageUrl} alt="Imagem atual" fill objectFit="cover" unoptimized/>
+                {isUploading && (
+                    <div className="absolute inset-0 bg-black/70 flex flex-col items-center justify-center gap-4 text-white z-10 p-4">
+                        <Loader2 className="w-10 h-10 animate-spin" />
+                        <div className="w-full max-w-xs text-center">
+                            <p className="text-sm font-semibold">Enviando...</p>
+                            <Progress value={uploadProgress} className="h-2 mt-2" />
+                        </div>
+                    </div>
+                )}
+                
+                {!isUploading && (
                     <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                         <Button
+                        <Button
                             type="button"
                             variant="destructive"
                             size="icon"
@@ -296,21 +296,20 @@ export function ImageUploader({
                             <Edit />
                         </Button>
                     </div>
-                </div>
-            )}
-            
-            {!showUploadingState && !currentImageUrl && (
-                 <button
-                    type="button"
-                    onClick={triggerFileInput}
-                    disabled={isProcessing}
-                    className="w-full border-2 border-dashed border-zinc-700 rounded-md flex flex-col items-center justify-center text-muted-foreground hover:bg-zinc-800/50 hover:border-zinc-600 transition-colors disabled:opacity-50 disabled:cursor-wait"
-                    style={{ aspectRatio: aspect }}
-                >
-                    <UploadCloud className="w-10 h-10 mb-2" />
-                    <span>Clique para enviar</span>
-                </button>
-            )}
+                )}
+                
+                {!currentImageUrl && !isUploading && (
+                    <button
+                        type="button"
+                        onClick={triggerFileInput}
+                        disabled={isProcessing}
+                        className="w-full h-full border-2 border-dashed border-zinc-700 rounded-md flex flex-col items-center justify-center text-muted-foreground hover:bg-zinc-800/50 hover:border-zinc-600 transition-colors disabled:opacity-50 disabled:cursor-wait"
+                    >
+                        <UploadCloud className="w-10 h-10 mb-2" />
+                        <span>Clique para enviar</span>
+                    </button>
+                )}
+            </div>
         </div>
     );
 }
