@@ -166,7 +166,7 @@ function EventSection({ djProfile }: { djProfile: DjProfile }) {
                 <p className="text-muted-foreground text-center py-10">Nenhum evento futuro agendado.</p>
             )}
             <div className="space-y-3">
-                {futureEvents?.map((event) => <EventItem key={event.id} event={event} />)}
+                {futureEvents?.filter(Boolean).map((event) => <EventItem key={event.id} event={event} />)}
             </div>
         </div>
     );
@@ -387,3 +387,5 @@ export default function DjProfilePage() {
     </div>
   );
 }
+
+    
