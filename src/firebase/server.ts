@@ -12,31 +12,18 @@ function initializeAdminApp(): App {
   }
 
   // This environment variable is automatically set by App Hosting.
-  // It contains the JSON credentials for the service account.
-  const credentialJson = process.env.GOOGLE_APPLICATION_CREDENTIALS;
   const storageBucket = process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
 
   if (!storageBucket) {
       console.warn("NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET environment variable not set. This is required for Firebase Storage server-side operations.");
   }
   
-  if (!credentialJson) {
-      console.warn("GOOGLE_APPLICATION_CREDENTIALS environment variable not set. Using default credentials for local development. This may not work for all services.");
-      // This will use Application Default Credentials (ADC) if available,
-      // which is common in local `gcloud` authenticated environments.
-      return initializeApp({ storageBucket });
-  }
-
-  try {
-    const serviceAccount = JSON.parse(credentialJson);
-     const app = initializeApp({
-        credential: cert(serviceAccount),
-        storageBucket: storageBucket,
-    });
-    return app;
-  } catch (error: any) {
-    throw new Error(`Failed to parse service account credentials or initialize app: ${error.message}`);
-  }
+  // This will use Application Default Credentials (ADC) if available,
+  // which is common in local `gcloud` authenticated environments and standard in App Hosting.
+  const app = initializeApp({
+    storageBucket: storageBucket,
+  });
+  return app;
 }
 
 // This function provides the SDKs for server-side usage.
