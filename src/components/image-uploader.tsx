@@ -8,6 +8,12 @@ import { UploadCloud, X, Loader2, Edit } from 'lucide-react';
 import { useStorage } from '@/firebase';
 import { ref, uploadBytes, getDownloadURL, type StorageError } from 'firebase/storage';
 import { useToast } from '@/hooks/use-toast';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from './ui/dialog';
+import ReactCrop, { type Crop, type PixelCrop, centerCrop, makeAspectCrop } from 'react-image-crop';
+import 'react-image-crop/dist/ReactCrop.css';
+import { canvasPreview } from './canvasPreview';
+import { useDebounceEffect } from './useDebounceEffect';
+
 
 interface ImageUploaderProps {
     onUploadComplete: (url: string) => void;
@@ -15,6 +21,22 @@ interface ImageUploaderProps {
     fileName: string;
     initialImageUrl?: string | null;
     aspect?: number; 
+}
+
+// Function to convert a data URL to a Blob
+function dataURLtoBlob(dataurl: string) {
+    const arr = dataurl.split(',');
+    if (arr.length < 2) return null;
+    const mimeMatch = arr[0].match(/:(.*?);/);
+    if (!mimeMatch) return null;
+    const mime = mimeMatch[1];
+    const bstr = atob(arr[1]);
+    let n = bstr.length;
+    const u8arr = new Uint8Array(n);
+    while (n--) {
+        u8arr[n] = bstr.charCodeAt(n);
+    }
+    return new Blob([u8arr], { type: mime });
 }
 
 export function ImageUploader({
@@ -27,6 +49,14 @@ export function ImageUploader({
     const [currentImageUrl, setCurrentImageUrl] = useState(initialImageUrl);
     const [isUploading, setIsUploading] = useState(false);
     
+    // States for cropping
+    const [imgSrc, setImgSrc] = useState('');
+    const [crop, setCrop] = useState<Crop>();
+    const [completedCrop, setCompletedCrop] = useState<PixelCrop>();
+    const [isCropping, setIsCropping] = useState(false);
+    
+    const previewCanvasRef = useRef<HTMLCanvasElement>(null);
+    const imgRef = useRef<HTMLImageElement>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const storage = useStorage();
     const { toast } = useToast();
@@ -35,7 +65,27 @@ export function ImageUploader({
         setCurrentImageUrl(initialImageUrl);
     }, [initialImageUrl]);
 
-    const handleUpload = async (file: File) => {
+    useDebounceEffect(
+        async () => {
+          if (
+            completedCrop?.width &&
+            completedCrop?.height &&
+            imgRef.current &&
+            previewCanvasRef.current
+          ) {
+            // We use canvasPreview as it's much faster than imgPreview.
+            canvasPreview(
+              imgRef.current,
+              previewCanvasRef.current,
+              completedCrop,
+            )
+          }
+        },
+        100,
+        [completedCrop],
+      )
+
+    const handleUpload = async (blob: Blob | null) => {
         if (!storage) {
             toast({
                 variant: 'destructive',
@@ -44,23 +94,22 @@ export function ImageUploader({
             });
             return;
         }
-        if (!file) return;
-
-        if (!file.type.startsWith('image/')) {
+        if (!blob) {
             toast({
                 variant: 'destructive',
-                title: 'Arquivo Inválido',
-                description: 'Por favor, selecione um arquivo de imagem.',
+                title: 'Erro de Processamento',
+                description: 'Não foi possível processar a imagem. Tente novamente.',
             });
             return;
         }
-
+        
         setIsUploading(true);
+        setIsCropping(false);
 
         try {
             const imageRef = ref(storage, `${storagePath}${fileName}`);
             
-            const result = await uploadBytes(imageRef, file, { contentType: file.type });
+            const result = await uploadBytes(imageRef, blob, { contentType: 'image/webp' });
             const url = await getDownloadURL(result.ref);
 
             onUploadComplete(url);
@@ -73,11 +122,9 @@ export function ImageUploader({
 
         } catch (error) {
             console.error("Upload failed", error);
-             let description = "Não foi possível enviar a imagem. Tente novamente.";
-            if (error as StorageError) {
-                if ((error as StorageError).code === 'storage/unauthorized') {
-                    description = "Permissão negada. Verifique as regras de segurança do Firebase Storage.";
-                }
+            let description = "Não foi possível enviar a imagem. Tente novamente.";
+            if ((error as StorageError)?.code === 'storage/unauthorized') {
+                description = "Permissão negada. Verifique as regras de segurança do Firebase Storage.";
             }
             toast({
                 variant: 'destructive',
@@ -86,6 +133,7 @@ export function ImageUploader({
             });
         } finally {
             setIsUploading(false);
+            setImgSrc('');
              if (fileInputRef.current) {
                 fileInputRef.current.value = '';
             }
@@ -94,7 +142,11 @@ export function ImageUploader({
     
     const onSelectFile = (e: React.ChangeEvent<HTMLInputElement>) => {
         if (e.target.files && e.target.files.length > 0) {
-            handleUpload(e.target.files[0]);
+            setCrop(undefined) // Makes crop preview update between images.
+            const reader = new FileReader();
+            reader.addEventListener('load', () => setImgSrc(reader.result?.toString() || ''));
+            reader.readAsDataURL(e.target.files[0]);
+            setIsCropping(true);
         }
     };
     
@@ -108,6 +160,66 @@ export function ImageUploader({
 
     const triggerFileInput = () => fileInputRef.current?.click();
 
+    function onImageLoad(e: React.SyntheticEvent<HTMLImageElement>) {
+        const { width, height } = e.currentTarget;
+        const newCrop = centerCrop(
+          makeAspectCrop(
+            {
+              unit: '%',
+              width: 90,
+            },
+            aspect,
+            width,
+            height,
+          ),
+          width,
+          height,
+        );
+        setCrop(newCrop);
+        setCompletedCrop(newCrop);
+      }
+
+      async function handleSaveCrop() {
+        const image = imgRef.current;
+        const previewCanvas = previewCanvasRef.current;
+        if (!image || !previewCanvas || !completedCrop) {
+          throw new Error('Crop canvas does not exist');
+        }
+    
+        // This will size relative to the canvas size
+        const scaleX = image.naturalWidth / image.width;
+        const scaleY = image.naturalHeight / image.height;
+    
+        const offscreen = new OffscreenCanvas(
+          completedCrop.width * scaleX,
+          completedCrop.height * scaleY,
+        );
+        const ctx = offscreen.getContext('2d');
+        if (!ctx) {
+          throw new Error('No 2d context');
+        }
+    
+        ctx.drawImage(
+          previewCanvas,
+          0,
+          0,
+          previewCanvas.width,
+          previewCanvas.height,
+          0,
+          0,
+          offscreen.width,
+          offscreen.height,
+        );
+        
+        const blob = await offscreen.convertToBlob({
+          type: 'image/webp',
+          quality: 0.75, // Adjust quality
+        });
+        
+        handleUpload(blob);
+      }
+
+
     return (
         <div className="space-y-4">
             <input
@@ -118,6 +230,41 @@ export function ImageUploader({
                 className="hidden"
                 disabled={isUploading}
             />
+
+            {isCropping && imgSrc && (
+                <Dialog open={isCropping} onOpenChange={setIsCropping}>
+                     <DialogContent className="max-w-md">
+                        <DialogHeader>
+                            <DialogTitle>Recortar Imagem</DialogTitle>
+                        </DialogHeader>
+                        <div className="flex justify-center">
+                            <ReactCrop
+                                crop={crop}
+                                onChange={(_, percentCrop) => setCrop(percentCrop)}
+                                onComplete={(c) => setCompletedCrop(c)}
+                                aspect={aspect}
+                            >
+                                <Image
+                                    ref={imgRef}
+                                    alt="Crop me"
+                                    src={imgSrc}
+                                    width={400}
+                                    height={400 * (1/aspect)}
+                                    onLoad={onImageLoad}
+                                    className="max-h-[60vh] object-contain"
+                                />
+                            </ReactCrop>
+                        </div>
+                         {/* Hidden canvas for preview */}
+                        <canvas ref={previewCanvasRef} className="hidden" />
+                        <DialogFooter>
+                            <Button variant="outline" onClick={() => setIsCropping(false)}>Cancelar</Button>
+                            <Button onClick={handleSaveCrop}>Salvar Imagem</Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+            )}
+
             {currentImageUrl && !isUploading ? (
                 <div 
                     className="relative w-full rounded-md overflow-hidden border border-zinc-700 group"
