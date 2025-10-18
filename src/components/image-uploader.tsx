@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { useState, useRef, useCallback, useEffect } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import Image from 'next/image';
 import { Button } from './ui/button';
 import { UploadCloud, X, Loader2, Edit } from 'lucide-react';
@@ -14,11 +14,11 @@ interface ImageUploaderProps {
     storagePath: string;
     fileName: string;
     initialImageUrl?: string | null;
-    aspect?: number; // Kept for layout styling, but not for cropping
+    aspect?: number; 
 }
 
+const IMAGE_QUALITY = 0.75;
 const MAX_WIDTH = 1080;
-const IMAGE_QUALITY = 0.75; // Corresponds to ~70-80kb for a 1080p image
 
 async function resizeAndConvertToWebp(file: File): Promise<Blob> {
     return new Promise((resolve, reject) => {
@@ -29,8 +29,10 @@ async function resizeAndConvertToWebp(file: File): Promise<Blob> {
             img.src = event.target?.result as string;
             img.onload = () => {
                 const canvas = document.createElement('canvas');
-                const scale = MAX_WIDTH / img.width;
-                canvas.width = MAX_WIDTH;
+                
+                const scale = img.width > MAX_WIDTH ? MAX_WIDTH / img.width : 1;
+
+                canvas.width = img.width * scale;
                 canvas.height = img.height * scale;
 
                 const ctx = canvas.getContext('2d');
@@ -79,6 +81,15 @@ export function ImageUploader({
 
     const handleUpload = async (file: File) => {
         if (!file) return;
+
+        if (!file.type.startsWith('image/')) {
+            toast({
+                variant: 'destructive',
+                title: 'Arquivo Inválido',
+                description: 'Por favor, selecione um arquivo de imagem.',
+            });
+            return;
+        }
 
         setIsUploading(true);
 
