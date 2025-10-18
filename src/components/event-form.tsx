@@ -21,7 +21,7 @@ import type { DjProfile, Event } from '@/types';
 import { useEffect, useState } from 'react';
 import { ImageUploader } from './image-uploader';
 import { Loader2 } from 'lucide-react';
-import { formatForInput } from '@/lib/utils';
+import { formatForInput, generateSlug } from '@/lib/utils';
 
 const eventFormSchema = z.object({
   title: z.string().min(3, 'O título é muito curto').max(50, 'O título é muito longo'),
@@ -91,13 +91,23 @@ export function EventForm({ djProfile, eventToEdit, onFinished }: EventFormProps
   }, [eventToEdit, form]);
 
   async function onSubmit(data: EventFormValues) {
-    if (!user || !firestore || !djProfile?.id || !djProfile.slug) {
+    if (!user || !firestore || !djProfile?.id) {
       toast({
         variant: 'destructive',
         title: 'Não autenticado ou perfil incompleto',
         description: 'Você precisa estar logado e ter um perfil completo para gerenciar eventos.',
       });
       return;
+    }
+    
+    const slug = djProfile.slug || generateSlug(djProfile.name);
+    if (!slug) {
+         toast({
+            variant: 'destructive',
+            title: 'Perfil Incompleto',
+            description: 'Seu perfil precisa de um nome para criar um evento.',
+        });
+        return;
     }
 
     const eventData: Omit<Event, 'id'> = {
@@ -111,7 +121,7 @@ export function EventForm({ djProfile, eventToEdit, onFinished }: EventFormProps
         url: data.url || '',
         djProfileId: djProfile.id,
         djName: djProfile.name,
-        djSlug: djProfile.slug,
+        djSlug: slug,
         djProfilePictureUrl: djProfile.profilePictureUrl,
     };
 
@@ -152,9 +162,6 @@ export function EventForm({ djProfile, eventToEdit, onFinished }: EventFormProps
         </div>
       );
   }
-
-  // Define um nome de arquivo único e consistente para o flyer do evento
-  const flyerFileName = eventToEdit?.id ? `${eventToEdit.id}.webp` : `${new Date().getTime()}.webp`;
 
   return (
     <Form {...form}>
@@ -226,18 +233,17 @@ export function EventForm({ djProfile, eventToEdit, onFinished }: EventFormProps
         />
        
         <FormItem>
-            <FormLabel>Flyer do Evento</FormLabel>
+            <FormLabel>Flyer do Evento (Opcional)</FormLabel>
             <FormControl>
                 <ImageUploader 
                     onUploadComplete={setFlyerUrl} 
-                    storagePath={`djs/${djProfile.id}/flyers/`}
-                    fileName={'flyer.webp'}
+                    storagePath={`djs/${djProfile.id}/events/${eventToEdit?.id || 'new'}/`}
+                    fileName="flyer.webp"
                     initialImageUrl={flyerUrl}
-                    aspect={1080/1350}
                 />
             </FormControl>
             <FormDescription>
-                Faça o upload da imagem do flyer. A imagem será otimizada para a web.
+                Faça o upload da imagem do flyer.
             </FormDescription>
         </FormItem>
         

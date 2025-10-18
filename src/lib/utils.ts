@@ -43,3 +43,13 @@ export const formatForInput = (date: any): string => {
   // Formats to 'YYYY-MM-DDTHH:mm' which is required by datetime-local input
   return format(d, "yyyy-MM-dd'T'HH:mm");
 };
+
+export const generateSlug = (name: string) => {
+  if (!name) return '';
+  return name
+    .toLowerCase()
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9\s-]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-');
+};
