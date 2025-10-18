@@ -103,7 +103,6 @@ export function EventForm({ user, firestore, djProfile, eventToEdit, onFinished 
       return;
     }
     
-    // Fetch the latest profile data directly on submit to ensure it's up-to-date
     const profileRef = doc(firestore, 'djProfiles', user.uid);
     const freshDjProfileSnap = await getDoc(profileRef);
 
@@ -249,7 +248,6 @@ export function EventForm({ user, firestore, djProfile, eventToEdit, onFinished 
                     storagePath={`djs/${djProfile.id}/events/${eventToEdit?.id || 'new_event'}/`}
                     fileName="flyer.webp"
                     initialImageUrl={flyerUrl}
-                    aspect={undefined}
                     cropEnabled={false}
                 />
             </FormControl>
