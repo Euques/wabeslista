@@ -17,24 +17,34 @@ export async function canvasPreview(
     throw new Error('No 2d context')
   }
 
-  const scaleX = image.naturalWidth / image.width
-  const scaleY = image.naturalHeight / image.height
-  const pixelRatio = window.devicePixelRatio
+  const scaleX = image.naturalWidth / image.width;
+  const scaleY = image.naturalHeight / image.height;
 
-  let targetWidth = crop.width;
-  let targetHeight = crop.height;
+  // devicePixelRatio slightly increases sharpness on retina displays
+  // but can trigger issues when the canvas is too large.
+  // const pixelRatio = window.devicePixelRatio || 1;
+  const pixelRatio = 1;
+
+  // Determine the scale factor to resize the cropped image to MAX_WIDTH
+  const cropWidth = crop.width * scaleX;
+  const cropHeight = crop.height * scaleY;
+  
+  let targetWidth = cropWidth;
+  let targetHeight = cropHeight;
 
   if (targetWidth > MAX_WIDTH) {
-    const aspectRatio = targetWidth / targetHeight;
+    const downscaleFactor = MAX_WIDTH / targetWidth;
     targetWidth = MAX_WIDTH;
-    targetHeight = targetWidth / aspectRatio;
+    targetHeight = targetHeight * downscaleFactor;
   }
   
-  canvas.width = Math.floor(targetWidth * scaleX * pixelRatio)
-  canvas.height = Math.floor(targetHeight * scaleY * pixelRatio)
+  canvas.width = Math.floor(targetWidth * pixelRatio);
+  canvas.height = Math.floor(targetHeight * pixelRatio);
 
-  ctx.scale(pixelRatio, pixelRatio)
-  ctx.imageSmoothingQuality = 'high'
+  ctx.scale(pixelRatio, pixelRatio);
+  ctx.imageSmoothingQuality = 'high';
+  // Adjust scale to match the target dimensions
+  const finalScale = targetWidth / cropWidth;
 
   const cropX = crop.x * scaleX
   const cropY = crop.y * scaleY
@@ -45,11 +55,17 @@ export async function canvasPreview(
 
   ctx.save()
 
-  ctx.translate(-cropX, -cropY)
+  // 5. Move the crop origin to the canvas origin (0,0)
+  ctx.translate(-cropX * finalScale, -cropY * finalScale);
+  // 4. Scale the image
+  ctx.scale(finalScale, finalScale);
+  // 3. Move the origin to the center of the original image
   ctx.translate(centerX, centerY)
+  // 2. Rotate around the origin
   ctx.rotate(rotateRads)
-  ctx.scale(scale, scale)
+  // 1. Move the center of the image to the origin (0,0)
   ctx.translate(-centerX, -centerY)
+  
   ctx.drawImage(
     image,
     0,
@@ -60,3 +76,4 @@ export async function canvasPreview(
 
   ctx.restore()
 }
+    
