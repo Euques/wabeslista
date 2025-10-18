@@ -93,11 +93,13 @@ function AgendaManager({djProfile}: {djProfile: DjProfile}) {
                         <Button variant="ghost" onClick={handleCancelEdit}>Cancelar</Button>
                     )}
                 </div>
-                <EventForm 
-                    djProfile={djProfile} 
-                    eventToEdit={editingEvent}
-                    onFinished={() => setEditingEvent(null)}
-                />
+                {djProfile && (
+                  <EventForm 
+                      djProfile={djProfile} 
+                      eventToEdit={editingEvent}
+                      onFinished={() => setEditingEvent(null)}
+                  />
+                )}
             </div>
              <div className="space-y-4">
                 <h3 className="text-2xl font-semibold mb-6 text-center md:text-left">Minha Agenda</h3>
@@ -231,7 +233,7 @@ export default function AdminAgendaPage() {
         }
     }, [user, isUserLoading, djProfile, isLoading, router]);
 
-     if (isLoading) {
+     if (isLoading || !djProfile) {
         return (
             <div className="flex flex-col min-h-screen bg-background">
                 <Header />
@@ -254,18 +256,6 @@ export default function AdminAgendaPage() {
         );
     }
 
-    if (!djProfile) {
-        return (
-             <div className="flex flex-col min-h-screen bg-background">
-                <Header />
-                <div className="flex-1 flex justify-center items-center">
-                    <Loader2 className="w-12 h-12 animate-spin text-primary" />
-                    <p className="ml-4">Carregando perfil...</p>
-                </div>
-            </div>
-        )
-    }
-
     return (
         <div className="flex flex-col min-h-screen bg-background text-white">
             <Header />
@@ -281,5 +271,3 @@ export default function AdminAgendaPage() {
         </div>
     );
 }
-
-    

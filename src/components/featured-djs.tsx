@@ -91,5 +91,3 @@ export function FeaturedDjs() {
     </div>
   );
 }
-
-    
