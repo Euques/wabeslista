@@ -285,8 +285,7 @@ export default function DjProfilePage() {
     <div className="flex flex-col min-h-screen bg-background text-white">
       <Header suppressHydrationWarning />
       <main className="flex-1 container mx-auto p-4 lg:p-6 space-y-8">
-        {/* DJ Profile Header */}
-        <header className="relative -mx-4 -mt-4 sm:mx-0 sm:mt-0 sm:rounded-lg overflow-hidden">
+        <header className="relative -mx-4 -mt-4 mb-16 sm:mx-0 sm:mt-0 sm:rounded-lg overflow-hidden">
             <div className="relative h-48 sm:h-64 w-full">
                  <Image
                     src={djProfile.coverPhotoUrl || 'https://picsum.photos/seed/placeholder/1200/400'}
@@ -302,7 +301,7 @@ export default function DjProfilePage() {
                     </div>
                 )}
             </div>
-            <div className="absolute inset-x-0 bottom-0 flex flex-col items-center justify-center -mb-16">
+            <div className="absolute inset-x-0 bottom-[-4rem] flex justify-center">
                 <Avatar className="h-32 w-32 border-4 border-background shadow-lg">
                     <AvatarImage src={djProfile.profilePictureUrl} data-ai-hint="dj portrait" />
                     <AvatarFallback>{djProfile.name ? djProfile.name.substring(0, 2) : 'DJ'}</AvatarFallback>
@@ -310,7 +309,7 @@ export default function DjProfilePage() {
             </div>
         </header>
 
-        <div className="pt-16 text-center space-y-3">
+        <div className="pt-4 text-center space-y-3">
              <h1 className="text-3xl sm:text-4xl font-bold text-white flex items-center justify-center gap-2">
                 {djProfile.name || 'DJ sem nome'}
                  {djProfile.verified && (
@@ -371,3 +370,5 @@ export default function DjProfilePage() {
     </div>
   );
 }
+
+    
