@@ -1,28 +1,37 @@
-import { firebaseConfig } from '@/firebase/config';
-import { initializeApp, getApps, getApp, FirebaseApp, FirebaseOptions } from 'firebase/app';
-import { getFirestore } from 'firebase/firestore';
-import { getStorage } from 'firebase/storage';
+import { getApps, initializeApp, cert, App } from 'firebase-admin/app';
+import { getFirestore } from 'firebase-admin/firestore';
+import { getStorage } from 'firebase-admin/storage';
 
 // This function initializes Firebase for server-side usage.
 // It ensures that only one instance of the app is initialized.
-function initializeAdminApp() {
+function initializeAdminApp(): App {
   if (getApps().length) {
-    return getApp();
+    return getApps()[0];
   }
 
-  let firebaseApp;
+  // This environment variable is automatically set by App Hosting.
+  // It contains the JSON credentials for the service account.
+  const credentialJson = process.env.GOOGLE_APPLICATION_CREDENTIALS;
+  
+  if (!credentialJson) {
+      console.warn("GOOGLE_APPLICATION_CREDENTIALS environment variable not set. Using default credentials for local development.");
+      // This will use Application Default Credentials (ADC) if available,
+      // which is common in local `gcloud` authenticated environments.
+      return initializeApp();
+  }
+
   try {
-    // Attempt to initialize via Firebase App Hosting environment variables
-    firebaseApp = initializeApp();
-  } catch (e) {
-    if (!Object.keys(firebaseConfig).length) {
-        console.error("Firebase automatic initialization failed for server, and the local firebaseConfig is empty.");
-        throw new Error("Firebase configuration is missing for server-side rendering.");
-    }
-    firebaseApp = initializeApp(firebaseConfig as FirebaseOptions, "firebase-admin-app");
+    const serviceAccount = JSON.parse(credentialJson);
+     const app = initializeApp({
+        credential: cert(serviceAccount),
+        // The storage bucket URL must be provided for Storage operations.
+        // It's not automatically inferred in all environments.
+        storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
+    });
+    return app;
+  } catch (error: any) {
+    throw new Error(`Failed to parse service account credentials or initialize app: ${error.message}`);
   }
-
-  return firebaseApp;
 }
 
 // This function provides the SDKs for server-side usage.
@@ -34,5 +43,3 @@ export function getAdminSdks() {
     storage: getStorage(app),
   };
 }
-
-    
