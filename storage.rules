@@ -1,16 +1,9 @@
 rules_version = '2';
-
 service firebase.storage {
   match /b/{bucket}/o {
-    // Permite que qualquer pessoa leia arquivos.
-    // Necessário para exibir imagens de perfil e de eventos publicamente.
-    match /{allPaths=**} {
-      allow read;
-    }
-
-    // Permite que um usuário autenticado escreva na sua própria pasta de DJ.
-    // Garante que um DJ só possa fazer upload de imagens para seu próprio perfil/eventos.
+    // Permite leitura pública de todos os arquivos de perfis de DJ
     match /djs/{userId}/{allPaths=**} {
+      allow read;
       allow write: if request.auth != null && request.auth.uid == userId;
     }
   }
