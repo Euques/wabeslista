@@ -3,7 +3,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import Image from 'next/image';
 import { Button } from './ui/button';
-import { UploadCloud, X, Loader2, Edit, Check } from 'lucide-react';
+import { UploadCloud, X, Loader2, Edit } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from './ui/dialog';
 import ReactCrop, { type Crop, type PixelCrop, centerCrop, makeAspectCrop } from 'react-image-crop';
@@ -71,7 +71,6 @@ export function ImageUploader({
 }: ImageUploaderProps) {
     const storage = useStorage();
     const [currentImageUrl, setCurrentImageUrl] = useState(initialImageUrl);
-    const [isProcessing, setIsProcessing] = useState(false);
     const [uploadProgress, setUploadProgress] = useState<number | null>(null);
     
     const [imgSrc, setImgSrc] = useState('');
@@ -112,7 +111,6 @@ export function ImageUploader({
             return;
         }
 
-        setIsProcessing(true);
         setUploadProgress(0);
         setIsCropping(false);
 
@@ -150,7 +148,6 @@ export function ImageUploader({
                         title: 'Falha no Upload',
                         description: description,
                     });
-                    setIsProcessing(false);
                     setUploadProgress(null);
                 },
                 async () => {
@@ -160,9 +157,7 @@ export function ImageUploader({
                     toast({
                         title: 'Sucesso!',
                         description: 'A imagem foi enviada.',
-                        action: <Check className="h-5 w-5 text-green-500" />,
                     });
-                    setIsProcessing(false);
                     setUploadProgress(null);
                 }
             );
@@ -174,7 +169,6 @@ export function ImageUploader({
                 title: 'Falha no Processamento',
                 description: error.message || "Não foi possível processar a imagem.",
             });
-            setIsProcessing(false);
             setUploadProgress(null);
         } finally {
             setImgSrc('');
@@ -203,8 +197,9 @@ export function ImageUploader({
         );
         setCrop(newCrop);
     }
-
-    const showUploadingState = uploadProgress !== null;
+    
+    const isUploading = uploadProgress !== null;
+    const isProcessing = isUploading || isCropping;
 
     return (
         <div className="space-y-4">
@@ -260,17 +255,15 @@ export function ImageUploader({
                     <Image src={currentImageUrl} alt="Imagem atual" fill style={{objectFit: "cover"}} unoptimized/>
                 )}
                 
-                {showUploadingState && (
+                {isUploading && (
                     <div className="absolute inset-0 bg-black/70 flex flex-col items-center justify-center gap-4 text-white z-10 p-4">
                         <Loader2 className="w-10 h-10 animate-spin" />
-                        <div className="w-full max-w-xs text-center">
-                            <p className="text-sm font-semibold">Enviando...</p>
-                            <Progress value={uploadProgress} className="h-2 mt-2 absolute bottom-4 left-4 right-4 z-20" />
-                        </div>
+                        <p className="text-sm font-semibold">Enviando...</p>
+                        <Progress value={uploadProgress} className="absolute bottom-4 left-4 right-4 h-2 z-20" />
                     </div>
                 )}
                 
-                {currentImageUrl && !showUploadingState && (
+                {currentImageUrl && !isUploading && (
                     <div 
                         className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center"
                     >
@@ -286,7 +279,7 @@ export function ImageUploader({
                     </div>
                 )}
                 
-                {!currentImageUrl && !showUploadingState && (
+                {!currentImageUrl && !isUploading && (
                     <button
                         type="button"
                         onClick={triggerFileInput}
