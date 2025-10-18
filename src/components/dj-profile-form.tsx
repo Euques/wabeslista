@@ -50,7 +50,6 @@ type ProfileFormValues = z.infer<typeof profileFormSchema>;
 
 interface DjProfileFormProps {
     user: User;
-    isEditing: boolean;
     djProfile?: DjProfile | null;
 }
 
@@ -64,10 +63,11 @@ const generateSlug = (name: string) => {
     .replace(/-+/g, '-');
 };
 
-export function DjProfileForm({ user, isEditing, djProfile }: DjProfileFormProps) {
+export function DjProfileForm({ user, djProfile }: DjProfileFormProps) {
   const { firestore } = useFirebase();
   const { toast } = useToast();
   const router = useRouter();
+  const isEditing = !!djProfile;
   
   const defaultValues: ProfileFormValues = {
     name: djProfile?.name || '',

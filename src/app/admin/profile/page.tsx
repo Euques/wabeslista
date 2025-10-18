@@ -14,12 +14,21 @@ function AdminProfileFormWrapper({ user }: { user: User }) {
     const firestore = useFirestore();
 
     const djProfileRef = useMemoFirebase(() => {
+        if (!firestore || !user?.uid) return null;
         return doc(firestore, 'djProfiles', user.uid);
     }, [firestore, user.uid]);
 
     const { data: djProfile, isLoading: isProfileLoading } = useDoc<DjProfile>(djProfileRef);
     const isEditing = !!djProfile;
 
+    if (isProfileLoading) {
+        return (
+            <div className="flex justify-center items-center py-10">
+                <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+            </div>
+        );
+    }
+    
     return (
         <div className="max-w-2xl mx-auto">
             <div className="text-center mb-8">
@@ -28,13 +37,7 @@ function AdminProfileFormWrapper({ user }: { user: User }) {
                    {isEditing ? 'Atualize suas informações para manter seus fãs informados.' : 'Preencha as informações abaixo para que todos possam te conhecer.'}
                 </p>
             </div>
-            {isProfileLoading ? (
-                 <div className="flex justify-center items-center py-10">
-                    <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-                </div>
-            ) : (
-                <DjProfileForm user={user} djProfile={djProfile} isEditing={isEditing} />
-            )}
+            <DjProfileForm user={user} djProfile={djProfile} />
         </div>
     );
 }
@@ -50,24 +53,12 @@ export default function AdminProfilePage() {
         }
     }, [user, isUserLoading, router]);
 
-     if (isUserLoading) {
+     if (isUserLoading || !user) {
         return (
             <div className="flex flex-col min-h-screen bg-background">
                 <Header />
                 <div className="flex-1 flex justify-center items-center">
                     <Loader2 className="w-12 h-12 animate-spin text-primary" />
-                </div>
-            </div>
-        );
-    }
-    
-    if (!user) {
-        return (
-            <div className="flex flex-col min-h-screen bg-background">
-                <Header />
-                <div className="flex-1 flex flex-col justify-center items-center text-center p-4">
-                    <h1 className="text-2xl font-bold text-destructive mb-4">Acesso Negado</h1>
-                    <p className="text-lg text-muted-foreground">Você precisa estar logado para acessar esta página.</p>
                 </div>
             </div>
         );
