@@ -9,7 +9,6 @@ import { z } from 'zod';
 import sharp from 'sharp';
 import { getAdminSdks } from '@/firebase/server';
 import { ProcessImageInputSchema, ProcessImageOutputSchema, type ProcessImageInput, type ProcessImageOutput } from '@/types';
-import { v4 as uuidv4 } from 'uuid';
 
 // This is required for server-side file uploads in some environments.
 // We are adding it here to ensure compatibility.
@@ -81,16 +80,12 @@ const processAndUploadImageFlow = ai.defineFlow(
           cacheControl: 'public, max-age=0, must-revalidate',
         },
       });
+      
+      // Make the file public.
+      await file.makePublic();
 
-      // Although the file is public, we generate a signed URL with a far-future
-      // expiration date. This is a common and robust pattern.
-      // We add a `v` query param with a UUID to act as a cache buster.
-       const [url] = await file.getSignedUrl({
-            action: 'read',
-            expires: '03-09-2491', // A date far in the future
-      });
-
-      return { url };
+      // Return the public URL.
+      return { url: file.publicUrl() };
 
     } catch (error: any) {
         console.error("Error in processAndUploadImage flow: ", error);

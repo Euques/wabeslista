@@ -10,7 +10,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import ReactCrop, { type Crop, type PixelCrop, centerCrop, makeAspectCrop } from 'react-image-crop';
 import 'react-image-crop/dist/ReactCrop.css';
 import { processAndUploadImage } from '@/ai/flows/process-image-flow';
-import type { StorageError } from 'firebase/storage';
 
 
 interface ImageUploaderProps {
@@ -72,23 +71,12 @@ export function ImageUploader({
         setIsCropping(false);
 
         try {
-            const naturalWidth = imgRef.current?.naturalWidth || 0;
-            const naturalHeight = imgRef.current?.naturalHeight || 0;
-
-            const scaleX = naturalWidth / (imgRef.current?.width || 1);
-            const scaleY = naturalHeight / (imgRef.current?.height || 1);
-
-            const finalCrop: PixelCrop = {
-                ...completedCrop,
-                x: completedCrop.x * scaleX,
-                y: completedCrop.y * scaleY,
-                width: completedCrop.width * scaleX,
-                height: completedCrop.height * scaleY,
-            };
-            
             const result = await processAndUploadImage({
                 imageDataUri: imgSrc,
-                crop: finalCrop,
+                crop: {
+                    ...completedCrop,
+                    unit: 'px' // Ensure unit is passed
+                },
                 storagePath,
                 fileName,
             });
@@ -101,22 +89,15 @@ export function ImageUploader({
                     description: 'A imagem foi enviada.',
                 });
             } else {
-                throw new Error("O flow não retornou uma URL.");
+                throw new Error("O servidor não retornou uma URL para a imagem.");
             }
 
         } catch (error: any) {
              console.error("Image processing/upload failed", error);
-            let description = "Não foi possível processar ou enviar a imagem. Tente novamente.";
-            // Check for specific Firebase Storage error code
-            if (error.cause && (error.cause as any).code === 'storage/unauthorized') {
-                description = "Permissão negada. Verifique as regras de segurança do Firebase Storage.";
-            } else if (error.message) {
-                description = error.message;
-            }
             toast({
                 variant: 'destructive',
                 title: 'Falha no Upload',
-                description: description,
+                description: error.message || "Não foi possível processar ou enviar a imagem. Tente novamente.",
             });
         } finally {
             setIsProcessing(false);
@@ -153,7 +134,6 @@ export function ImageUploader({
           height,
         );
         setCrop(newCrop);
-        setCompletedCrop(newCrop);
       }
 
 
@@ -186,6 +166,7 @@ export function ImageUploader({
                                     alt="Crop me"
                                     src={imgSrc}
                                     onLoad={onImageLoad}
+                                    style={{ display: 'block', maxWidth: '100%' }}
                                     className="max-h-[60vh] object-contain"
                                 />
                             </ReactCrop>
@@ -206,7 +187,7 @@ export function ImageUploader({
                     className="relative w-full rounded-md overflow-hidden border border-zinc-700 group"
                     style={{ aspectRatio: aspect }}
                 >
-                    <Image src={currentImageUrl} alt="Imagem atual" fill objectFit="cover" />
+                    <Image src={currentImageUrl} alt="Imagem atual" fill objectFit="cover" unoptimized/>
                     <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
                          <Button
                             type="button"
