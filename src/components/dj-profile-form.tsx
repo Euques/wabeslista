@@ -15,7 +15,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { useFirebase, setDocumentNonBlocking } from '@/firebase';
+import { useFirebase, setDocument } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import type { DjProfile } from '@/types';
 import { useRouter } from 'next/navigation';
@@ -127,15 +127,23 @@ export function DjProfileForm({ user, djProfile }: DjProfileFormProps) {
       coverPhotoUrl: coverPhotoUrl || `https://picsum.photos/seed/${slug}/1200/400`,
     };
 
-    setDocumentNonBlocking(profileRef, profileData, { merge: true });
+    try {
+        await setDocument(profileRef, profileData, { merge: true });
 
-    toast({
-      title: isEditing ? 'Perfil Atualizado!' : 'Perfil Criado!',
-      description: `Seu perfil de DJ foi ${isEditing ? 'atualizado' : 'criado'} com sucesso.`,
-    });
+        toast({
+          title: isEditing ? 'Perfil Atualizado!' : 'Perfil Criado!',
+          description: `Seu perfil de DJ foi ${isEditing ? 'atualizado' : 'criado'} com sucesso.`,
+        });
 
-    if (!isEditing) {
-        router.push('/admin/dashboard');
+        if (!isEditing) {
+            router.push('/admin/dashboard');
+        }
+    } catch(e) {
+        toast({
+          variant: 'destructive',
+          title: 'Falha ao salvar',
+          description: 'Não foi possível salvar seu perfil. Tente novamente.',
+        });
     }
   }
 

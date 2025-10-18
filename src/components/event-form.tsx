@@ -15,7 +15,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { useFirebase, addDocumentNonBlocking, setDocumentNonBlocking } from '@/firebase';
+import { useFirebase, addDocument, setDocument } from '@/firebase';
 import { collection, doc, Timestamp } from 'firebase/firestore';
 import type { DjProfile, Event } from '@/types';
 import { useEffect, useState } from 'react';
@@ -91,7 +91,7 @@ export function EventForm({ djProfile, eventToEdit, onFinished }: EventFormProps
     }
   }, [eventToEdit, form]);
 
-  function onSubmit(data: EventFormValues) {
+  async function onSubmit(data: EventFormValues) {
     if (!user || !firestore || !djProfile?.id || !djProfile.slug) {
       toast({
         variant: 'destructive',
@@ -116,25 +116,33 @@ export function EventForm({ djProfile, eventToEdit, onFinished }: EventFormProps
         djProfilePictureUrl: djProfile.profilePictureUrl,
     };
 
-    if (isEditing && eventToEdit?.id) {
-        const eventRef = doc(firestore, 'djProfiles', user.uid, 'agenda', eventToEdit.id);
-        setDocumentNonBlocking(eventRef, eventData, { merge: true });
+    try {
+        if (isEditing && eventToEdit?.id) {
+            const eventRef = doc(firestore, 'djProfiles', user.uid, 'agenda', eventToEdit.id);
+            await setDocument(eventRef, eventData, { merge: true });
+            toast({
+              title: 'Evento Atualizado!',
+              description: 'Seu evento foi atualizado com sucesso.',
+            });
+        } else {
+            const agendaCollectionRef = collection(firestore, 'djProfiles', user.uid, 'agenda');
+            await addDocument(agendaCollectionRef, eventData);
+            toast({
+              title: 'Evento Criado!',
+              description: 'Seu evento foi adicionado à agenda.',
+            });
+        }
+        
+        form.reset();
+        setFlyerUrl('');
+        onFinished?.();
+    } catch(e) {
         toast({
-          title: 'Evento Atualizado!',
-          description: 'Seu evento foi atualizado com sucesso.',
-        });
-    } else {
-        const agendaCollectionRef = collection(firestore, 'djProfiles', user.uid, 'agenda');
-        addDocumentNonBlocking(agendaCollectionRef, eventData);
-        toast({
-          title: 'Evento Criado!',
-          description: 'Seu evento foi adicionado à agenda.',
+            variant: 'destructive',
+            title: 'Falha ao salvar',
+            description: 'Não foi possível salvar o evento. Tente novamente.',
         });
     }
-    
-    form.reset();
-    setFlyerUrl('');
-    onFinished?.();
   }
 
   if (!djProfile?.id) {

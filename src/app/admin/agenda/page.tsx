@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemoFirebase, useCollection, deleteDocumentNonBlocking, useUser, useFirestore, useDoc } from '@/firebase';
+import { useMemoFirebase, useCollection, deleteDocument, useUser, useFirestore, useDoc } from '@/firebase';
 import { doc, collection, query, orderBy } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -70,14 +70,22 @@ export default function AdminAgendaPage() {
         setEditingEvent(null);
     }
 
-    const handleDelete = (eventId: string) => {
+    const handleDelete = async (eventId: string) => {
         if (!firestore || !user?.uid || !eventId) return;
         const eventRef = doc(firestore, 'djProfiles', user.uid, 'agenda', eventId);
-        deleteDocumentNonBlocking(eventRef);
-        toast({
-            title: "Evento Removido",
-            description: "O evento foi removido da sua agenda."
-        })
+        try {
+            await deleteDocument(eventRef);
+            toast({
+                title: "Evento Removido",
+                description: "O evento foi removido da sua agenda."
+            })
+        } catch(e) {
+            toast({
+                variant: 'destructive',
+                title: "Falha ao remover",
+                description: "Não foi possível remover o evento. Tente novamente.",
+            });
+        }
     }
 
     if (isLoading || !user) {
