@@ -1,4 +1,3 @@
-'use client';
 import type { Timestamp } from 'firebase/firestore';
 import { z } from 'zod';
 
