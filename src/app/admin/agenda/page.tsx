@@ -20,6 +20,33 @@ import {
 } from "@/components/ui/sheet"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { AdminEventItem } from '@/components/admin-event-item';
+import type { User } from 'firebase/auth';
+
+function AdminEventFormWrapper({ 
+    user, 
+    djProfile, 
+    eventToEdit,
+    onFinished
+}: { 
+    user: User, 
+    djProfile: DjProfile, 
+    eventToEdit: Event | null,
+    onFinished: () => void
+}) {
+    const firestore = useFirestore();
+
+    if (!firestore) return <Loader2 className="w-6 h-6 animate-spin" />;
+
+    return (
+        <EventForm 
+            user={user}
+            firestore={firestore}
+            djProfile={djProfile} 
+            eventToEdit={eventToEdit}
+            onFinished={onFinished}
+        />
+    )
+}
 
 export default function AdminAgendaPage() {
     const { user, isUserLoading } = useUser();
@@ -137,7 +164,8 @@ export default function AdminAgendaPage() {
                                 </SheetDescription>
                             </SheetHeader>
                             <div className="mt-6">
-                                <EventForm 
+                                <AdminEventFormWrapper 
+                                    user={user}
                                     djProfile={djProfile} 
                                     eventToEdit={editingEvent}
                                     onFinished={handleSheetClose}

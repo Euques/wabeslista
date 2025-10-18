@@ -15,8 +15,9 @@ import {
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { useFirebase, addDocument, setDocument } from '@/firebase';
-import { collection, doc, Timestamp, getDoc } from 'firebase/firestore';
+import { addDocument, setDocument } from '@/firebase';
+import { collection, doc, Timestamp, getDoc, Firestore } from 'firebase/firestore';
+import type { User } from 'firebase/auth';
 import type { DjProfile, Event } from '@/types';
 import { useEffect, useState } from 'react';
 import { ImageUploader } from './image-uploader';
@@ -38,13 +39,14 @@ const eventFormSchema = z.object({
 type EventFormValues = z.infer<typeof eventFormSchema>;
 
 interface EventFormProps {
+  user: User;
+  firestore: Firestore;
   djProfile: DjProfile;
   eventToEdit?: Event | null;
   onFinished?: () => void;
 }
 
-export function EventForm({ djProfile, eventToEdit, onFinished }: EventFormProps) {
-  const { firestore, user } = useFirebase();
+export function EventForm({ user, firestore, djProfile, eventToEdit, onFinished }: EventFormProps) {
   const { toast } = useToast();
   const isEditing = !!eventToEdit;
 
