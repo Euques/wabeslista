@@ -119,7 +119,7 @@ export function ImageUploader({
                 console.error("Image upload failed", error);
                  let description = "Não foi possível enviar a imagem. Verifique sua conexão e as permissões de armazenamento.";
                  if (error.code === 'storage/unauthorized') {
-                     description = "Permissão negada. Verifique as regras de segurança do Storage e a configuração de CORS do seu bucket.";
+                     description = "Permissão negada. Verifique as regras de segurança do Storage (CORS) e se o bucket está configurado para aceitar uploads do seu domínio.";
                  }
                 toast({
                     variant: 'destructive',
@@ -146,11 +146,11 @@ export function ImageUploader({
     const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
         if (e.target.files && e.target.files.length > 0) {
             const file = e.target.files[0];
-            setCrop(undefined); 
             
             if (!cropEnabled) {
                 uploadBlob(file);
             } else {
+                setCrop(undefined); 
                 const reader = new FileReader();
                 reader.addEventListener('load', () => {
                     setImgSrc(reader.result?.toString() || '');
@@ -229,30 +229,29 @@ export function ImageUploader({
             />
 
             {isCropping && imgSrc && (
-                <Dialog open={isCropping} onOpenChange={setIsCropping}>
+                 <Dialog open={isCropping} onOpenChange={setIsCropping}>
                     <DialogContent className="max-w-md h-[80vh] flex flex-col p-0 gap-0">
-                        <DialogHeader className="p-6 pb-4">
+                        <DialogHeader className="p-6 pb-4 border-b">
                             <DialogTitle>Recortar Imagem</DialogTitle>
                         </DialogHeader>
-                        <div className="flex-1 min-h-0 p-6 pt-0 overflow-y-auto">
+                        <div className="flex-1 min-h-0 p-6 flex items-center justify-center bg-zinc-900">
                              <ReactCrop
                                 crop={crop}
                                 onChange={(_, percentCrop) => setCrop(percentCrop)}
                                 onComplete={(c) => setCompletedCrop(c)}
                                 aspect={aspect}
-                                className="flex justify-center items-center"
+                                className="max-w-full max-h-full"
                             >
                                 <img
                                     ref={imgRef}
                                     alt="Crop me"
                                     src={imgSrc}
                                     onLoad={onImageLoad}
-                                    style={{ maxHeight: 'calc(80vh - 200px)'}}
-                                    className="object-contain"
+                                    style={{ maxHeight: 'calc(80vh - 150px)', objectFit: 'contain' }}
                                 />
                             </ReactCrop>
                         </div>
-                        <DialogFooter className="p-6 pt-4 border-t shrink-0 bg-background">
+                        <DialogFooter className="p-4 border-t shrink-0 bg-background">
                             <Button variant="outline" onClick={() => setIsCropping(false)}>Cancelar</Button>
                             <Button onClick={handleSaveCrop} disabled={!completedCrop}>
                                 Salvar Imagem
@@ -264,7 +263,7 @@ export function ImageUploader({
             
             <div 
                 className="relative w-full rounded-md overflow-hidden border border-zinc-700 group bg-zinc-900"
-                style={{ aspectRatio: aspect || (cropEnabled ? 1 : 'auto'), minHeight: cropEnabled ? '120px' : 'auto' }}
+                style={{ aspectRatio: aspect || 'auto', minHeight: '120px' }}
             >
                 {currentImageUrl && !isUploading && (
                     <div className="absolute inset-0">
@@ -283,7 +282,10 @@ export function ImageUploader({
                 )}
                 
                 {!isUploading && (
-                    <>
+                    <div 
+                        className="absolute inset-0 flex items-center justify-center"
+                        onClick={!currentImageUrl ? triggerFileInput : undefined}
+                    >
                         {currentImageUrl ? (
                              <div 
                                 className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center"
@@ -309,7 +311,7 @@ export function ImageUploader({
                                 <span className="mt-2 text-sm font-semibold">Adicionar Flyer</span>
                             </button>
                         )}
-                    </>
+                    </div>
                 )}
             </div>
         </div>

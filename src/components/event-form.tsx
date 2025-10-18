@@ -24,6 +24,7 @@ import { ImageUploader } from './image-uploader';
 import { Loader2 } from 'lucide-react';
 import { formatForInput, generateSlug } from '@/lib/utils';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Label } from '@/components/ui/label';
 
 const eventFormSchema = z.object({
   title: z.string().min(3, 'O título é muito curto').max(50, 'O título é muito longo'),
@@ -252,7 +253,7 @@ export function EventForm({ user, firestore, djProfile, eventToEdit, onFinished 
                 />
             </FormControl>
             <FormDescription>
-                Faça o upload da imagem do seu flyer.
+                Faça o upload da imagem do seu flyer. A imagem será salva no formato original.
             </FormDescription>
         </FormItem>
         
