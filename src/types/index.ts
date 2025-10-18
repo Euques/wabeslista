@@ -29,7 +29,7 @@ export interface Event {
     djSlug: string;
     djProfilePictureUrl?: string;
     title: string;
-    date: Timestamp;
+    date: Timestamp | string; // Allow string for serialized dates from server
     city: string;
     venue: string;
     description?: string;

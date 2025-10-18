@@ -31,12 +31,22 @@ async function getDjEvents(djId: string): Promise<Event[]> {
 
     const now = new Date();
     const futureEvents = snapshot.docs
-        .map(doc => ({ id: doc.id, ...doc.data() } as Event))
+        .map(doc => {
+            const data = doc.data();
+            // Convert Firestore Timestamp to serializable string
+            const eventDate = getSafeDate(data.date);
+            return {
+                id: doc.id,
+                ...data,
+                date: eventDate ? eventDate.toISOString() : new Date().toISOString(),
+            } as Event;
+        })
         .filter(event => {
             if (!event) return false;
             const eventDate = getSafeDate(event.date);
             return eventDate && eventDate >= now;
         });
+
     return futureEvents;
 }
 
