@@ -1,8 +1,16 @@
+'use client';
 import { Header } from "@/components/header";
 import { FeaturedDjs } from "@/components/featured-djs";
 import Image from 'next/image';
+import { useState, useEffect } from 'react';
 
 export default function Home() {
+  const [year, setYear] = useState<number | null>(null);
+
+  useEffect(() => {
+    setYear(new Date().getFullYear());
+  }, []);
+
   return (
     <div className="flex flex-col min-h-screen bg-background">
       <Header />
@@ -24,7 +32,7 @@ export default function Home() {
       </main>
       <footer className="py-8 text-center text-muted-foreground text-sm flex flex-col items-center justify-center gap-4">
         <Image src="/logo.png" alt="Logo GoDJ" width={100} height={33} className="brightness-0 invert" />
-        <span>© {new Date().getFullYear()} - GODJ BY WABES - TODOS OS DIREITOS RESERVADOS</span>
+        {year && <span>© {year} - GODJ BY WABES - TODOS OS DIREITOS RESERVADOS</span>}
       </footer>
     </div>
   );
