@@ -119,7 +119,6 @@ export function ImageUploader({
         setIsCropping(false);
 
         try {
-            canvasPreview(image, canvas, completedCrop);
             const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/webp', 0.8));
 
             if (!blob) {
@@ -266,7 +265,9 @@ export function ImageUploader({
                         <Loader2 className="w-10 h-10 animate-spin" />
                         <span>Enviando...</span>
                     </div>
-                    <Progress value={uploadProgress || 0} className="absolute bottom-4 left-4 right-4 h-2 z-20" />
+                    {uploadProgress !== null && (
+                        <Progress value={uploadProgress} className="absolute bottom-4 left-4 right-4 h-2 z-20" />
+                    )}
                  </div>
             )}
 
