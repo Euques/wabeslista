@@ -44,7 +44,7 @@ export default function AdminAgendaPage() {
 
     const {data: events, isLoading: areEventsLoading} = useCollection<Event>(agendaQuery);
 
-    const isLoading = isUserLoading || isProfileLoading || areEventsLoading;
+    const isLoading = isUserLoading || isProfileLoading;
 
     useEffect(() => {
         if (!isUserLoading && !user) {
@@ -80,7 +80,7 @@ export default function AdminAgendaPage() {
         })
     }
 
-    if (isLoading || !djProfile) {
+    if (isLoading || !user) {
         return (
             <div className="flex flex-col min-h-screen bg-background">
                 <Header />
@@ -90,6 +90,20 @@ export default function AdminAgendaPage() {
             </div>
         );
     }
+    
+    // This check is crucial for when the user is logged in but the profile is still being created.
+    if (!djProfile) {
+        // You can show a loader or a specific message, redirecting is handled in useEffect
+         return (
+            <div className="flex flex-col min-h-screen bg-background">
+                <Header />
+                <div className="flex-1 flex justify-center items-center">
+                    <Loader2 className="w-12 h-12 animate-spin text-primary" />
+                </div>
+            </div>
+        );
+    }
+
 
     return (
         <div className="flex flex-col min-h-screen bg-background text-white">
@@ -139,8 +153,8 @@ export default function AdminAgendaPage() {
                              <div className="flex justify-center items-center py-8"><Loader2 className="w-6 h-6 animate-spin" /></div>
                         ) : events && events.length > 0 ? (
                             <div className="space-y-3">
-                                {events.filter(Boolean).map((event, index) => (
-                                    <AdminEventItem 
+                                {events.map((event, index) => (
+                                    event && <AdminEventItem 
                                         key={event?.id || index}
                                         event={event}
                                         onEdit={handleEdit}

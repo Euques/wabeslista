@@ -150,7 +150,7 @@ function EventSection({ djProfile }: { djProfile: DjProfile }) {
                 <p className="text-muted-foreground text-center py-10">Nenhum evento futuro agendado.</p>
             )}
             <div className="space-y-3">
-                {futureEvents?.filter(Boolean).map((event, index) => <PublicEventItem key={event.id || `event-${index}`} event={event} index={index} />)}
+                {futureEvents && futureEvents.length > 0 && futureEvents.map((event, index) => event && <PublicEventItem key={event.id || `event-${index}`} event={event} index={index} />)}
             </div>
         </div>
     );
@@ -325,7 +325,7 @@ export default function DjProfilePage() {
                     </a>
                 )}
                 {djProfile.socials?.instagram && (
-                    <a href={djProfile.socials.instagram} target="_blank" rel="noopener noreferrer" className="hover:text-primary transition-colors">
+                    <a href={djProfile.socials.instagram} target="_blank" rel="noopener noreferrer" className="hovertext-primary transition-colors">
                         <Instagram className="h-6 w-6" />
                     </a>
                 )}
