@@ -28,6 +28,7 @@ async function getDjProfile(slug: string): Promise<DjProfile | null> {
 
 async function getDjEvents(djId: string): Promise<Event[]> {
     if (!firestore || !djId) return [];
+    
     const eventsQuery = query(collection(firestore, `djProfiles/${djId}/agenda`), orderBy('date', 'asc'));
     const snapshot = await getDocs(eventsQuery);
     const now = new Date();
@@ -38,21 +39,22 @@ async function getDjEvents(djId: string): Promise<Event[]> {
         ...doc.data()
     } as Event));
 
-    // 2. Filter for future events using the original Timestamp objects.
+    // 2. Filter for future events using the original Timestamp objects. This is the correct way.
     const futureEvents = allEvents.filter(event => {
         if (!event || !event.date) return false;
-        // getSafeDate handles both Timestamps and strings, but here it will be a Timestamp
+        // getSafeDate handles both Timestamps and strings. Here it will receive a Timestamp.
         const eventDate = getSafeDate(event.date);
         return eventDate && eventDate >= now;
     });
 
     // 3. Serialize the filtered future events to be client-safe.
+    // This process converts any non-plain object (like Timestamps) into a plain one (like an ISO string).
     const serializableEvents = futureEvents.map(event => {
         const serializableData: { [key: string]: any } = {};
         for (const key in event) {
-            // Check if the property belongs to the object and is a Timestamp
             if (Object.prototype.hasOwnProperty.call(event, key)) {
                 const value = (event as any)[key];
+                // Check if the value is a Firestore Timestamp and convert it
                 if (value && typeof value.toDate === 'function') {
                     serializableData[key] = value.toDate().toISOString();
                 } else {
