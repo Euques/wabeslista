@@ -1,3 +1,4 @@
+'use client';
 import type { Timestamp } from 'firebase/firestore';
 
 export interface DjProfile {
@@ -30,8 +31,8 @@ export interface Event {
     djProfilePictureUrl?: string;
     title: string;
     date: Timestamp | string; // Allow string for serialized dates from server
-    city: string;
     venue: string;
+    city: string;
     description?: string;
     address?: string;
     flyerUrl?: string;
