@@ -1,4 +1,5 @@
 
+// NOTE: This is a server-only file. It is not intended to be used in client-side code.
 import { getApps, initializeApp, App, cert } from 'firebase-admin/app';
 import { getStorage } from 'firebase-admin/storage';
 
