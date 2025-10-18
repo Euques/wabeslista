@@ -14,7 +14,7 @@ function AdminProfileFormWrapper({ user }: { user: User }) {
     const firestore = useFirestore();
 
     const djProfileRef = useMemoFirebase(() => {
-        if (!firestore || !user?.uid) return null;
+        if (!firestore) return null;
         return doc(firestore, 'djProfiles', user.uid);
     }, [firestore, user.uid]);
 
@@ -41,7 +41,6 @@ function AdminProfileFormWrapper({ user }: { user: User }) {
         </div>
     );
 }
-
 
 export default function AdminProfilePage() {
     const { user, isUserLoading } = useUser();
