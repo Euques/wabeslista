@@ -241,12 +241,6 @@ function AboutSection({ djProfile }: { djProfile: DjProfile }) {
 export default function DjProfilePage() {
   const { slug } = useParams();
   const { firestore } = useFirebase();
-  const [year, setYear] = useState<number | null>(null);
-
-  useEffect(() => {
-    setYear(new Date().getFullYear());
-  }, []);
-
 
   const djProfileQuery = useMemoFirebase(() => {
     if (!firestore || !slug) return null;
@@ -367,7 +361,7 @@ export default function DjProfilePage() {
       </main>
        <footer className="py-8 text-center text-muted-foreground text-sm flex flex-col items-center justify-center gap-4">
         <Image src="/logo.png" alt="Logo GoDJ" width={100} height={33} className="brightness-0 invert" />
-        {year && <span suppressHydrationWarning>© {year} - GODJ BY WABES - TODOS OS DIREITOS RESERVADOS</span>}
+        <span>© {new Date().getFullYear()} - GODJ BY WABES - TODOS OS DIREITOS RESERVADOS</span>
       </footer>
     </div>
   );
