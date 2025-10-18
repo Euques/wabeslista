@@ -1,264 +1,51 @@
-'use client';
+'use server';
 
-import { useParams } from 'next/navigation';
-import { collection, query, where, limit, orderBy } from 'firebase/firestore';
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection, query, where, limit, getDocs, orderBy } from 'firebase/firestore';
+import { getSdks } from '@/firebase';
 import type { DjProfile, Event } from '@/types';
 import { Header } from '@/components/header';
 import Image from 'next/image';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
-import { Instagram, Facebook, Music, Globe, Calendar, MapPin, Loader2, Link as LinkIcon, Twitter, Share2, CheckCircle, Ticket, ExternalLink, User as UserIcon, MessageCircle, Clock, Info } from 'lucide-react';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { format } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
-import React, { useState, useEffect } from 'react';
-import { Button } from '@/components/ui/button';
+import { Instagram, Facebook, Music, MapPin, Loader2, Twitter, CheckCircle } from 'lucide-react';
 import { getSafeDate } from '@/lib/utils';
-import { Separator } from '@/components/ui/separator';
+import { AboutSection } from '@/components/dj/about-section';
+import { EventSection } from '@/components/dj/event-section';
 
-const formatDayOfWeek = (date: Date) => {
-    const day = format(date, 'EEEE', { locale: ptBR });
-    const abbreviations: { [key: string]: string } = {
-        'Domingo': 'DOM',
-        'Segunda-feira': 'SEG',
-        'Terça-feira': 'TER',
-        'Quarta-feira': 'QUA',
-        'Quinta-feira': 'QUI',
-        'Sexta-feira': 'SEX',
-        'Sábado': 'SAB',
-    };
-    return abbreviations[day] || day.substring(0, 3).toUpperCase();
-};
+// This is a simulated admin-only SDK initialization for server-side fetching.
+// In a real project, this would use the Firebase Admin SDK.
+const { firestore } = getSdks();
 
-
-function PublicEventItem({ event, index }: { event: Event, index: number }) {
-    if (!event) return null;
-
-    const eventDate = getSafeDate(event.date);
-    
-    const dateParts = eventDate ? {
-        dayOfWeek: formatDayOfWeek(eventDate),
-        day: format(eventDate, 'dd'),
-        month: format(eventDate, 'MMM', { locale: ptBR }).toUpperCase(),
-    } : null;
-
-
-    return (
-        <Accordion type="single" collapsible className="w-full bg-zinc-800/50 rounded-lg hover:bg-zinc-800 transition-colors">
-            <AccordionItem value={event.id || `event-item-${index}`} className="border-b-0">
-                <AccordionTrigger className="p-4 w-full cursor-pointer hover:no-underline [&>svg]:hidden">
-                     <div className="flex items-center justify-between gap-4 flex-1 min-w-0">
-                        <div className="flex items-center gap-4 flex-1 min-w-0">
-                            {dateParts ? (
-                                <div className="font-bold text-sm text-center text-muted-foreground w-16 shrink-0 flex flex-col">
-                                    <span className="text-xs">{dateParts.dayOfWeek}</span>
-                                    <span className="text-2xl text-white font-bold tracking-tight">{dateParts.day}</span>
-                                    <span className="text-xs">{dateParts.month}</span>
-                                </div>
-                            ) : (
-                                <div className="flex items-center justify-center w-16 shrink-0">
-                                    <Calendar className="w-6 h-6 text-muted-foreground" />
-                                </div>
-                            )}
-                            
-                            <div className="border-l border-zinc-700 pl-4 min-w-0 text-left">
-                                <h3 className="font-bold text-md sm:text-lg truncate">{event.title || 'Evento sem título'}</h3>
-                                <div className="flex items-center gap-2 text-sm text-muted-foreground mt-1">
-                                    <MapPin className="w-4 h-4 shrink-0" />
-                                    <span className="truncate">{event.venue || 'Local não informado'}, {event.city || 'cidade não informada'}</span>
-                                </div>
-                            </div>
-                        </div>
-                        {event.url && (
-                            <div className="bg-primary rounded-full h-10 w-10 flex items-center justify-center shrink-0 font-bold text-sm text-primary-foreground ml-2">
-                                GO
-                            </div>
-                        )}
-                    </div>
-                </AccordionTrigger>
-                <AccordionContent className="px-4 pb-4 space-y-4">
-                    <Separator className="bg-zinc-700" />
-                    <div className="space-y-3 text-sm text-muted-foreground">
-                         {eventDate && (
-                            <div className="flex items-center gap-3">
-                                <Clock className="w-4 h-4 text-primary" />
-                                <span>{format(eventDate, "dd/MM/yyyy 'às' HH:mm'h'", { locale: ptBR })}</span>
-                            </div>
-                         )}
-                        <div className="flex items-start gap-3">
-                            <MapPin className="w-4 h-4 text-primary mt-0.5" />
-                            <span>{event.address || 'Endereço não informado'}</span>
-                        </div>
-                         {event.description && (
-                            <div className="flex items-start gap-3">
-                                <Info className="w-4 h-4 text-primary mt-0.5" />
-                                <p className="text-pretty">{event.description}</p>
-                            </div>
-                        )}
-                    </div>
-                     {event.url && (
-                        <a href={event.url} target="_blank" rel="noopener noreferrer" className="w-full">
-                            <Button className="w-full bg-red-600 hover:bg-red-700 text-white font-bold" size="lg">
-                            GO - Ir para o link
-                            <ExternalLink className="ml-2 h-4 w-4" />
-                            </Button>
-                        </a>
-                     )}
-                </AccordionContent>
-            </AccordionItem>
-        </Accordion>
-    );
+async function getDjProfile(slug: string): Promise<DjProfile | null> {
+  if (!firestore || !slug) return null;
+  const q = query(collection(firestore, 'djProfiles'), where('slug', '==', slug), limit(1));
+  const snapshot = await getDocs(q);
+  if (snapshot.empty) {
+    return null;
+  }
+  const doc = snapshot.docs[0];
+  return { id: doc.id, ...doc.data() } as DjProfile;
 }
 
-function EventSection({ djProfile }: { djProfile: DjProfile }) {
-    const firestore = useFirestore();
-    
-    const eventsQuery = useMemoFirebase(() => {
-        if (!firestore || !djProfile.id) return null;
-        return query(collection(firestore, `djProfiles/${djProfile.id}/agenda`), orderBy('date', 'asc'));
-    }, [firestore, djProfile.id]);
+async function getDjEvents(djId: string): Promise<Event[]> {
+    if (!firestore || !djId) return [];
+    const eventsQuery = query(collection(firestore, `djProfiles/${djId}/agenda`), orderBy('date', 'asc'));
+    const snapshot = await getDocs(eventsQuery);
 
-    const { data: allEvents, isLoading } = useCollection<Event>(eventsQuery);
-
-    const futureEvents = React.useMemo(() => {
-        if (!allEvents) return [];
-        const now = new Date();
-        return allEvents.filter(event => {
+    const now = new Date();
+    const futureEvents = snapshot.docs
+        .map(doc => ({ id: doc.id, ...doc.data() } as Event))
+        .filter(event => {
             if (!event) return false;
             const eventDate = getSafeDate(event.date);
             return eventDate && eventDate >= now;
         });
-    }, [allEvents]);
-
-
-    const eventCount = futureEvents?.length || 0;
-
-    return (
-        <div className="space-y-4">
-            <div className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
-                <Calendar className="w-4 h-4" />
-                <span>{eventCount} PRÓXIMO{eventCount !== 1 ? 'S' : ''} EVENTO{eventCount !== 1 ? 'S' : ''}</span>
-            </div>
-            {isLoading && (
-                <div className="flex justify-center items-center h-40">
-                    <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-                </div>
-            )}
-            {!isLoading && (!futureEvents || futureEvents.length === 0) && (
-                <p className="text-muted-foreground text-center py-10">Nenhum evento futuro agendado.</p>
-            )}
-            <div className="space-y-3">
-                {futureEvents && futureEvents.map((event, index) => event && <PublicEventItem key={event.id || `event-${index}`} event={event} index={index} />)}
-            </div>
-        </div>
-    );
+    return futureEvents;
 }
 
-function QRCode({ url }: { url: string }) {
-    const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(url)}&qzone=1&bgcolor=000000&color=FFFFFF`;
-    return (
-         <div className="bg-[#212121] p-4 rounded-lg flex justify-center">
-            <Image src={qrUrl} alt="QR Code do perfil" width={200} height={200} />
-        </div>
-    )
-}
 
-function AboutSection({ djProfile }: { djProfile: DjProfile }) {
-    const [pageUrl, setPageUrl] = useState('');
-
-    useEffect(() => {
-        if (typeof window !== 'undefined') {
-            setPageUrl(window.location.href);
-        }
-    }, []);
-
-    const handleShare = () => {
-        if (navigator.share && pageUrl) {
-            navigator.share({
-                title: `Perfil de ${djProfile.name}`,
-                text: `Confira o perfil e a agenda de ${djProfile.name} no GoDJ!`,
-                url: pageUrl,
-            }).catch((error) => console.log('Erro ao compartilhar', error));
-        }
-    };
-    
-    const canShare = typeof navigator !== 'undefined' && !!navigator.share;
-
-
-    return (
-        <Accordion type="single" collapsible defaultValue="item-1" className="w-full bg-zinc-900 rounded-lg border border-zinc-800">
-            <AccordionItem value="item-1" className="border-b-0">
-            <AccordionTrigger className="p-4 font-semibold text-md hover:no-underline">
-                <div className="flex items-center gap-2">
-                <UserIcon className="w-5 h-5"/>
-                <span>SOBRE DJ {djProfile.name?.toUpperCase() || ''}</span>
-                </div>
-            </AccordionTrigger>
-            <AccordionContent className="px-4 pb-4 space-y-6">
-                <div className="flex flex-col items-center text-center">
-                    <Avatar className="h-24 w-24 mb-4">
-                        <AvatarImage src={djProfile.profilePictureUrl} data-ai-hint="dj portrait" />
-                        <AvatarFallback>{djProfile.name ? djProfile.name.substring(0, 2) : 'DJ'}</AvatarFallback>
-                    </Avatar>
-                    {djProfile.verified && (
-                        <div className="flex items-center gap-2 text-blue-400 font-semibold mb-4">
-                            <CheckCircle className="w-5 h-5" />
-                            <span>VERIFICADO</span>
-                        </div>
-                    )}
-                    <p className="text-muted-foreground max-w-prose">{djProfile.bio || 'Biografia não disponível.'}</p>
-
-                    <div className="flex flex-wrap gap-2 mt-6 justify-center">
-                        {djProfile.tags?.filter(Boolean).map((tag) => <Badge key={tag} variant="secondary">{tag}</Badge>)}
-                    </div>
-                </div>
-
-                <div className="text-center space-y-4 pt-6 border-t border-zinc-800">
-                    <h3 className="font-semibold text-sm text-muted-foreground tracking-wider">COMPARTILHE ESTE PERFIL</h3>
-                    {pageUrl && <QRCode url={pageUrl} />}
-                    <div className="grid grid-cols-2 gap-3 max-w-sm mx-auto">
-                        {djProfile.whatsapp && (
-                            <a href={`https://wa.me/${djProfile.whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer" className="bg-zinc-800 hover:bg-zinc-700 transition-colors p-3 rounded-md flex items-center justify-center gap-2">
-                                <MessageCircle className="h-5 w-5" />
-                                <span>WhatsApp</span>
-                            </a>
-                        )}
-                        {canShare && (
-                            <button onClick={handleShare} className="bg-zinc-800 hover:bg-zinc-700 transition-colors p-3 rounded-md flex items-center justify-center gap-2">
-                                <Share2 className="h-5 w-5" /> <span>Compartilhar</span>
-                            </button>
-                        )}
-                    </div>
-                </div>
-            </AccordionContent>
-            </AccordionItem>
-        </Accordion>
-    )
-}
-
-export default function DjProfilePage() {
-  const { slug } = useParams();
-  const firestore = useFirestore();
-
-  const djProfileQuery = useMemoFirebase(() => {
-    if (!firestore || !slug) return null;
-    return query(collection(firestore, 'djProfiles'), where('slug', '==', slug as string), limit(1));
-  }, [firestore, slug]);
-  
-  const { data: djProfiles, isLoading: isProfileLoading } = useCollection<DjProfile>(djProfileQuery);
-  const djProfile = djProfiles?.[0];
-
-  if (isProfileLoading || !djProfiles) {
-    return (
-      <div className="flex flex-col min-h-screen bg-background">
-        <Header />
-        <div className="flex-1 flex justify-center items-center">
-            <Loader2 className="w-12 h-12 animate-spin text-primary" />
-        </div>
-      </div>
-    );
-  }
+export default async function DjProfilePage({ params }: { params: { slug: string } }) {
+  const { slug } = params;
+  const djProfile = await getDjProfile(slug);
 
   if (!djProfile) {
     return (
@@ -273,6 +60,7 @@ export default function DjProfilePage() {
     );
   }
 
+  const events = await getDjEvents(djProfile.id);
 
   return (
     <div className="flex flex-col min-h-screen bg-background text-white">
@@ -286,6 +74,7 @@ export default function DjProfilePage() {
                     fill
                     className="object-cover"
                     data-ai-hint="dj banner"
+                    priority
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent" />
                  {djProfile.verified && (
@@ -347,12 +136,9 @@ export default function DjProfilePage() {
         </div>
 
         <div className="space-y-8 mt-8">
-            {/* Events */}
             <section>
-                <EventSection djProfile={djProfile} />
+                <EventSection events={events} />
             </section>
-
-            {/* About Section */}
             <section>
                 <AboutSection djProfile={djProfile} />
             </section>

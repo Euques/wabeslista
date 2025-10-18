@@ -1,0 +1,125 @@
+'use client';
+
+import React from 'react';
+import { format } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
+import { Calendar, MapPin, Clock, Info, ExternalLink } from 'lucide-react';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { Button } from '@/components/ui/button';
+import { Separator } from '@/components/ui/separator';
+import type { Event } from '@/types';
+import { getSafeDate } from '@/lib/utils';
+
+
+const formatDayOfWeek = (date: Date) => {
+    const day = format(date, 'EEEE', { locale: ptBR });
+    const abbreviations: { [key: string]: string } = {
+        'Domingo': 'DOM',
+        'Segunda-feira': 'SEG',
+        'Terça-feira': 'TER',
+        'Quarta-feira': 'QUA',
+        'Quinta-feira': 'QUI',
+        'Sexta-feira': 'SEX',
+        'Sábado': 'SAB',
+    };
+    return abbreviations[day] || day.substring(0, 3).toUpperCase();
+};
+
+function PublicEventItem({ event, index }: { event: Event, index: number }) {
+    if (!event) return null;
+
+    const eventDate = getSafeDate(event.date);
+    
+    const dateParts = eventDate ? {
+        dayOfWeek: formatDayOfWeek(eventDate),
+        day: format(eventDate, 'dd'),
+        month: format(eventDate, 'MMM', { locale: ptBR }).toUpperCase(),
+    } : null;
+
+
+    return (
+        <Accordion type="single" collapsible className="w-full bg-zinc-800/50 rounded-lg hover:bg-zinc-800 transition-colors">
+            <AccordionItem value={event.id || `event-item-${index}`} className="border-b-0">
+                <AccordionTrigger className="p-4 w-full cursor-pointer hover:no-underline [&>svg]:hidden">
+                     <div className="flex items-center justify-between gap-4 flex-1 min-w-0">
+                        <div className="flex items-center gap-4 flex-1 min-w-0">
+                            {dateParts ? (
+                                <div className="font-bold text-sm text-center text-muted-foreground w-16 shrink-0 flex flex-col">
+                                    <span className="text-xs">{dateParts.dayOfWeek}</span>
+                                    <span className="text-2xl text-white font-bold tracking-tight">{dateParts.day}</span>
+                                    <span className="text-xs">{dateParts.month}</span>
+                                </div>
+                            ) : (
+                                <div className="flex items-center justify-center w-16 shrink-0">
+                                    <Calendar className="w-6 h-6 text-muted-foreground" />
+                                </div>
+                            )}
+                            
+                            <div className="border-l border-zinc-700 pl-4 min-w-0 text-left">
+                                <h3 className="font-bold text-md sm:text-lg truncate">{event.title || 'Evento sem título'}</h3>
+                                <div className="flex items-center gap-2 text-sm text-muted-foreground mt-1">
+                                    <MapPin className="w-4 h-4 shrink-0" />
+                                    <span className="truncate">{event.venue || 'Local não informado'}, {event.city || 'cidade não informada'}</span>
+                                </div>
+                            </div>
+                        </div>
+                        {event.url && (
+                            <div className="bg-primary rounded-full h-10 w-10 flex items-center justify-center shrink-0 font-bold text-sm text-primary-foreground ml-2">
+                                GO
+                            </div>
+                        )}
+                    </div>
+                </AccordionTrigger>
+                <AccordionContent className="px-4 pb-4 space-y-4">
+                    <Separator className="bg-zinc-700" />
+                    <div className="space-y-3 text-sm text-muted-foreground">
+                         {eventDate && (
+                            <div className="flex items-center gap-3">
+                                <Clock className="w-4 h-4 text-primary" />
+                                <span>{format(eventDate, "dd/MM/yyyy 'às' HH:mm'h'", { locale: ptBR })}</span>
+                            </div>
+                         )}
+                        <div className="flex items-start gap-3">
+                            <MapPin className="w-4 h-4 text-primary mt-0.5" />
+                            <span>{event.address || 'Endereço não informado'}</span>
+                        </div>
+                         {event.description && (
+                            <div className="flex items-start gap-3">
+                                <Info className="w-4 h-4 text-primary mt-0.5" />
+                                <p className="text-pretty">{event.description}</p>
+                            </div>
+                        )}
+                    </div>
+                     {event.url && (
+                        <a href={event.url} target="_blank" rel="noopener noreferrer" className="w-full">
+                            <Button className="w-full bg-red-600 hover:bg-red-700 text-white font-bold" size="lg">
+                            GO - Ir para o link
+                            <ExternalLink className="ml-2 h-4 w-4" />
+                            </Button>
+                        </a>
+                     )}
+                </AccordionContent>
+            </AccordionItem>
+        </Accordion>
+    );
+}
+
+export function EventSection({ events }: { events: Event[] }) {
+    const eventCount = events?.length || 0;
+
+    return (
+        <div className="space-y-4">
+            <div className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
+                <Calendar className="w-4 h-4" />
+                <span>{eventCount} PRÓXIMO{eventCount !== 1 ? 'S' : ''} EVENTO{eventCount !== 1 ? 'S' : ''}</span>
+            </div>
+            {!events || events.length === 0 ? (
+                 <p className="text-muted-foreground text-center py-10">Nenhum evento futuro agendado.</p>
+            ): (
+                <div className="space-y-3">
+                    {events.map((event, index) => <PublicEventItem key={event.id || `event-${index}`} event={event} index={index} />)}
+                </div>
+            )}
+        </div>
+    );
+}
