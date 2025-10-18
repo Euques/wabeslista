@@ -7,19 +7,9 @@
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 import sharp from 'sharp';
-import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-import { getApp, getApps, initializeApp } from 'firebase/app';
-import { firebaseConfig } from '@/firebase/config';
-import { ProcessImageInputSchema, ProcessImageOutputSchema, type ProcessImageInput, type ProcessImageOutput, type PixelCrop } from '@/types';
-
-
-// Initialize Firebase App for server-side usage
-function getFirebaseApp() {
-  if (getApps().length) {
-    return getApp();
-  }
-  return initializeApp(firebaseConfig);
-}
+import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { getAdminSdks } from '@/firebase/server';
+import { ProcessImageInputSchema, ProcessImageOutputSchema, type ProcessImageInput, type ProcessImageOutput } from '@/types';
 
 async function processImage(input: ProcessImageInput): Promise<Buffer> {
   const { imageDataUri, crop } = input;
@@ -56,9 +46,7 @@ const processAndUploadImageFlow = ai.defineFlow(
   async (input) => {
     try {
       const processedImageBuffer = await processImage(input);
-
-      const app = getFirebaseApp();
-      const storage = getStorage(app);
+      const { storage } = getAdminSdks();
       const imageRef = ref(storage, `${input.storagePath}${input.fileName}`);
       
       const snapshot = await uploadBytes(imageRef, processedImageBuffer, {
@@ -84,3 +72,5 @@ const processAndUploadImageFlow = ai.defineFlow(
 export async function processAndUploadImage(input: ProcessImageInput): Promise<ProcessImageOutput> {
   return processAndUploadImageFlow(input);
 }
+
+    

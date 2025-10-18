@@ -1,6 +1,7 @@
 import { firebaseConfig } from '@/firebase/config';
 import { initializeApp, getApps, getApp, FirebaseApp, FirebaseOptions } from 'firebase/app';
 import { getFirestore } from 'firebase/firestore';
+import { getStorage } from 'firebase/storage';
 
 // This function initializes Firebase for server-side usage.
 // It ensures that only one instance of the app is initialized.
@@ -30,5 +31,8 @@ export function getAdminSdks() {
   const app = initializeAdminApp();
   return {
     firestore: getFirestore(app),
+    storage: getStorage(app),
   };
 }
+
+    
