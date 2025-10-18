@@ -8,19 +8,41 @@ import { Loader2 } from 'lucide-react';
 import { Header } from '@/components/header';
 import type { DjProfile } from '@/types';
 import { DjProfileForm } from '@/components/dj-profile-form';
+import type { User } from 'firebase/auth';
 
-export default function AdminProfilePage() {
-    const { user, isUserLoading } = useUser();
+function AdminProfileFormWrapper({ user }: { user: User }) {
     const firestore = useFirestore();
-    const router = useRouter();
 
     const djProfileRef = useMemoFirebase(() => {
-        if (!user || !firestore) return null;
         return doc(firestore, 'djProfiles', user.uid);
-    }, [user, firestore]);
+    }, [firestore, user.uid]);
 
     const { data: djProfile, isLoading: isProfileLoading } = useDoc<DjProfile>(djProfileRef);
     const isEditing = !!djProfile;
+
+    return (
+        <div className="max-w-2xl mx-auto">
+            <div className="text-center mb-8">
+                <h1 className="text-3xl font-bold">{isEditing ? 'Editar Perfil' : 'Criar seu Perfil de DJ'}</h1>
+                <p className="text-muted-foreground mt-2">
+                   {isEditing ? 'Atualize suas informações para manter seus fãs informados.' : 'Preencha as informações abaixo para que todos possam te conhecer.'}
+                </p>
+            </div>
+            {isProfileLoading ? (
+                 <div className="flex justify-center items-center py-10">
+                    <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+                </div>
+            ) : (
+                <DjProfileForm user={user} djProfile={djProfile} isEditing={isEditing} />
+            )}
+        </div>
+    );
+}
+
+
+export default function AdminProfilePage() {
+    const { user, isUserLoading } = useUser();
+    const router = useRouter();
 
     useEffect(() => {
         if (!isUserLoading && !user) {
@@ -55,21 +77,7 @@ export default function AdminProfilePage() {
         <div className="flex flex-col min-h-screen bg-background text-white">
             <Header />
             <main className="flex-1 container mx-auto p-4 lg:p-6 space-y-8">
-                 <div className="max-w-2xl mx-auto">
-                    <div className="text-center mb-8">
-                        <h1 className="text-3xl font-bold">{isEditing ? 'Editar Perfil' : 'Criar seu Perfil de DJ'}</h1>
-                        <p className="text-muted-foreground mt-2">
-                           {isEditing ? 'Atualize suas informações para manter seus fãs informados.' : 'Preencha as informações abaixo para que todos possam te conhecer.'}
-                        </p>
-                    </div>
-                    {isProfileLoading && isEditing ? (
-                         <div className="flex justify-center items-center py-10">
-                            <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-                        </div>
-                    ) : (
-                        <DjProfileForm isEditing={isEditing} djProfile={djProfile} />
-                    )}
-                </div>
+                <AdminProfileFormWrapper user={user} />
             </main>
         </div>
     );

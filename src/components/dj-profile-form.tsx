@@ -21,6 +21,7 @@ import type { DjProfile } from '@/types';
 import { useRouter } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import { ImageUploader } from './image-uploader';
+import type { User } from 'firebase/auth';
 
 const profileFormSchema = z.object({
   name: z
@@ -48,6 +49,7 @@ const profileFormSchema = z.object({
 type ProfileFormValues = z.infer<typeof profileFormSchema>;
 
 interface DjProfileFormProps {
+    user: User;
     isEditing: boolean;
     djProfile?: DjProfile | null;
 }
@@ -62,15 +64,15 @@ const generateSlug = (name: string) => {
     .replace(/-+/g, '-');
 };
 
-export function DjProfileForm({ isEditing, djProfile }: DjProfileFormProps) {
-  const { firestore, user } = useFirebase();
+export function DjProfileForm({ user, isEditing, djProfile }: DjProfileFormProps) {
+  const { firestore } = useFirebase();
   const { toast } = useToast();
   const router = useRouter();
   
   const defaultValues: ProfileFormValues = {
     name: djProfile?.name || '',
     bio: djProfile?.bio || '',
-    tags: djProfile?.tags ? djProfile.tags.join(', ') : '',
+    tags: djProfile?.tags?.join(', ') || '',
     location: djProfile?.location || '',
     whatsapp: djProfile?.whatsapp || '',
     instagram: djProfile?.socials?.instagram || '',
@@ -149,7 +151,7 @@ export function DjProfileForm({ isEditing, djProfile }: DjProfileFormProps) {
               <FormControl>
                 <ImageUploader 
                   onUploadComplete={onChange} 
-                  storagePath={`djs/${user?.uid}/images/`}
+                  storagePath={`djs/${user.uid}/images/`}
                   fileName="profile.webp"
                   initialImageUrl={value}
                   aspect={1}
@@ -172,7 +174,7 @@ export function DjProfileForm({ isEditing, djProfile }: DjProfileFormProps) {
               <FormControl>
                 <ImageUploader 
                   onUploadComplete={onChange} 
-                  storagePath={`djs/${user?.uid}/images/`}
+                  storagePath={`djs/${user.uid}/images/`}
                   fileName="cover.webp"
                   initialImageUrl={value}
                   aspect={16 / 9}
