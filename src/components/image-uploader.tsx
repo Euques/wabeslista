@@ -12,6 +12,8 @@ import { UploadCloud, X, Loader2, Edit } from 'lucide-react';
 import { useStorage } from '@/firebase';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import 'react-image-crop/dist/ReactCrop.css';
+import { useToast } from '@/hooks/use-toast';
+
 
 interface ImageUploaderProps {
     onUploadComplete: (url: string) => void;
@@ -61,6 +63,8 @@ export function ImageUploader({
     const imgRef = useRef<HTMLImageElement>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const storage = useStorage();
+    const { toast } = useToast();
+
 
      useEffect(() => {
         setCurrentImageUrl(initialImageUrl);
@@ -107,29 +111,46 @@ export function ImageUploader({
     )
     
     const handleUpload = async () => {
-        if (!previewCanvasRef.current) {
+        const canvas = previewCanvasRef.current;
+        if (!canvas) {
+            toast({
+                variant: 'destructive',
+                title: 'Erro',
+                description: 'Ocorreu um erro ao preparar a imagem.',
+            });
             return;
         }
+
         setIsUploading(true);
-        previewCanvasRef.current.toBlob(async (blob) => {
+
+        try {
+            const blob = await new Promise<Blob | null>((resolve) => {
+                canvas.toBlob(resolve, 'image/webp', 0.75);
+            });
+
             if (!blob) {
-                setIsUploading(false);
-                return;
+                throw new Error('Não foi possível criar a imagem para upload.');
             }
-            try {
-                const imageRef = ref(storage, `${storagePath}${fileName}`);
-                const result = await uploadBytes(imageRef, blob);
-                const url = await getDownloadURL(result.ref);
-                onUploadComplete(url);
-                setCurrentImageUrl(url);
-                setIsCropping(false);
-                setImgSrc('');
-            } catch (error) {
-                console.error("Upload failed", error);
-            } finally {
-                setIsUploading(false);
-            }
-        }, 'image/webp', 0.75); // Compress to webp with 75% quality
+
+            const imageRef = ref(storage, `${storagePath}${fileName}`);
+            const result = await uploadBytes(imageRef, blob);
+            const url = await getDownloadURL(result.ref);
+
+            onUploadComplete(url);
+            setCurrentImageUrl(url);
+            setIsCropping(false);
+            setImgSrc('');
+            
+        } catch (error) {
+            console.error("Upload failed", error);
+            toast({
+                variant: 'destructive',
+                title: 'Falha no Upload',
+                description: 'Não foi possível enviar a imagem. Verifique sua conexão ou as permissões de armazenamento.',
+            });
+        } finally {
+            setIsUploading(false);
+        }
     };
 
     const handleRemoveImage = () => {
