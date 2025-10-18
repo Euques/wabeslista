@@ -1,3 +1,4 @@
+
 'use server';
 
 import { collection, query, where, limit, getDocs, orderBy } from 'firebase/firestore';
@@ -33,12 +34,20 @@ async function getDjEvents(djId: string): Promise<Event[]> {
     const futureEvents = snapshot.docs
         .map(doc => {
             const data = doc.data();
-            // Convert Firestore Timestamp to serializable string
-            const eventDate = getSafeDate(data.date);
+            
+            // Serialize all timestamp fields to strings
+            const serializableData: { [key: string]: any } = {};
+            for (const key in data) {
+                if (data[key] && typeof data[key].toDate === 'function') {
+                    serializableData[key] = data[key].toDate().toISOString();
+                } else {
+                    serializableData[key] = data[key];
+                }
+            }
+            
             return {
                 id: doc.id,
-                ...data,
-                date: eventDate ? eventDate.toISOString() : new Date().toISOString(),
+                ...serializableData,
             } as Event;
         })
         .filter(event => {
@@ -159,3 +168,5 @@ export default async function DjProfilePage({ params }: { params: { slug: string
     </div>
   );
 }
+
+    
