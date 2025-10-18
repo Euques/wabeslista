@@ -76,7 +76,7 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
                     
                     {event.flyerUrl && (
                         <div className="mt-4">
-                            <Image
+                             <Image
                                 src={event.flyerUrl}
                                 alt={`Flyer for ${event.title}`}
                                 width={600}
@@ -107,7 +107,7 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
                     </div>
 
                      {event.url && (
-                        <a href={event.url} target="_blank" rel="noopener noreferrer" className="w-full">
+                        <a href={event.url} target="_blank" rel="noopener noreferrer" className="block w-full pt-4">
                             <Button className="w-full bg-red-600 hover:bg-red-700 text-white font-bold" size="lg">
                             GO - Ir para o link
                             <ExternalLink className="ml-2 h-4 w-4" />
