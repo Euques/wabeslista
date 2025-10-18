@@ -135,7 +135,7 @@ function EventSection({ djProfile }: { djProfile: DjProfile }) {
         if (!allEvents) return [];
         const now = new Date();
         return allEvents
-            .filter(Boolean) // GARANTE QUE NENHUM EVENTO UNDEFINED OU NULL PROSSIGA
+            .filter(Boolean) 
             .filter(event => {
                 const eventDate = getSafeDate(event.date);
                 return eventDate && eventDate >= now;
