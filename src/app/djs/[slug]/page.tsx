@@ -2,7 +2,7 @@
 
 import { useParams } from 'next/navigation';
 import { collection, query, where, limit, orderBy } from 'firebase/firestore';
-import { useCollection, useFirebase, useMemoFirebase } from '@/firebase';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import type { DjProfile, Event } from '@/types';
 import { Header } from '@/components/header';
 import Image from 'next/image';
@@ -112,7 +112,7 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
 }
 
 function EventSection({ djProfile }: { djProfile: DjProfile }) {
-    const { firestore } = useFirebase();
+    const firestore = useFirestore();
     
     const eventsQuery = useMemoFirebase(() => {
         if (!firestore || !djProfile.id) return null;
@@ -239,7 +239,7 @@ function AboutSection({ djProfile }: { djProfile: DjProfile }) {
 
 export default function DjProfilePage() {
   const { slug } = useParams();
-  const { firestore } = useFirebase();
+  const firestore = useFirestore();
 
   const djProfileQuery = useMemoFirebase(() => {
     if (!firestore || !slug) return null;

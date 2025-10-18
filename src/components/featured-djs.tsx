@@ -1,7 +1,7 @@
 'use client';
 import { Card, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { useCollection, useFirebase, useMemoFirebase } from '@/firebase';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection, query, limit } from 'firebase/firestore';
 import type { DjProfile } from '@/types';
 import { Loader2, MapPin } from 'lucide-react';
@@ -12,16 +12,16 @@ import { CheckCircle } from 'lucide-react';
 
 
 export function FeaturedDjs() {
-  const { firestore, isUserLoading } = useFirebase();
+  const firestore = useFirestore();
 
   const djsCollectionRef = useMemoFirebase(() => {
-    if (!firestore || isUserLoading) return null;
+    if (!firestore) return null;
     return query(collection(firestore, 'djProfiles'), limit(12));
-  }, [firestore, isUserLoading]);
+  }, [firestore]);
 
   const { data: djs, isLoading: isDjsLoading } = useCollection<DjProfile>(djsCollectionRef);
 
-  const showLoading = isUserLoading || isDjsLoading;
+  const showLoading = isDjsLoading;
 
   return (
     <div className="space-y-4">

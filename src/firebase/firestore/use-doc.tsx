@@ -29,7 +29,7 @@ export interface UseDocResult<T> {
  * Handles nullable references.
  * 
  * IMPORTANT! YOU MUST MEMOIZE the inputted memoizedDocRef or BAD THINGS WILL HAPPEN
- * use useMemo to memoize it per React guidence. Also make sure that its dependencies are stable
+ * use useMemoFirebase to memoize it per React guidence. Also make sure that its dependencies are stable
  * references
  *
  *

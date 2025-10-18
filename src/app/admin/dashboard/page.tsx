@@ -32,24 +32,12 @@ export default function DashboardPage() {
         }
     }, [user, isUserLoading, djProfile, isLoading, router]);
 
-    if (isLoading) {
+    if (isLoading || !user) {
         return (
             <div className="flex flex-col min-h-screen bg-background">
                 <Header />
                 <div className="flex-1 flex justify-center items-center">
                     <Loader2 className="w-12 h-12 animate-spin text-primary" />
-                </div>
-            </div>
-        );
-    }
-    
-    if (!user) {
-         return (
-            <div className="flex flex-col min-h-screen bg-background">
-                <Header />
-                <div className="flex-1 flex flex-col justify-center items-center text-center p-4">
-                    <h1 className="text-2xl font-bold text-destructive mb-4">Acesso Negado</h1>
-                    <p className="text-lg text-muted-foreground">Você precisa estar logado para acessar esta página.</p>
                 </div>
             </div>
         );
@@ -114,5 +102,3 @@ export default function DashboardPage() {
         </div>
     );
 }
-
-    
