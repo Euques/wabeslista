@@ -18,7 +18,6 @@ import { useToast } from '@/hooks/use-toast';
 import { useFirebase, setDocumentNonBlocking } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import type { DjProfile } from '@/types';
-import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import { User } from 'firebase/auth';
@@ -68,41 +67,25 @@ export function DjProfileForm({ user, djProfile, isProfileLoading }: DjProfileFo
   const router = useRouter();
   const isEditing = !!djProfile;
 
+  const defaultValues = {
+      name: djProfile?.name || '',
+      bio: djProfile?.bio || '',
+      tags: djProfile?.tags?.join(', ') || '',
+      location: djProfile?.location || '',
+      whatsapp: djProfile?.whatsapp || '',
+      instagram: djProfile?.socials?.instagram || '',
+      facebook: djProfile?.socials?.facebook || '',
+      tiktok: djProfile?.socials?.tiktok || '',
+      spotify: djProfile?.socials?.spotify || '',
+      soundcloud: djProfile?.socials?.soundcloud || '',
+      twitter: djProfile?.socials?.twitter || '',
+  }
+
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileFormSchema),
-    defaultValues: {
-      name: '',
-      bio: '',
-      tags: '',
-      location: '',
-      whatsapp: '',
-      instagram: '',
-      facebook: '',
-      tiktok: '',
-      spotify: '',
-      soundcloud: '',
-      twitter: ''
-    },
+    defaultValues: defaultValues,
     mode: 'onChange',
   });
-
-  useEffect(() => {
-    if (djProfile) {
-        form.reset({
-            name: djProfile.name || '',
-            bio: djProfile.bio || '',
-            tags: djProfile.tags?.join(', ') || '',
-            location: djProfile.location || '',
-            whatsapp: djProfile.whatsapp || '',
-            instagram: djProfile.socials?.instagram || '',
-            facebook: djProfile.socials?.facebook || '',
-            tiktok: djProfile.socials?.tiktok || '',
-            spotify: djProfile.socials?.spotify || '',
-            soundcloud: djProfile.socials?.soundcloud || '',
-            twitter: djProfile.socials?.twitter || '',
-        });
-    }
-  }, [djProfile, form]);
 
   async function onSubmit(data: ProfileFormValues) {
     if (!user || !firestore) {
