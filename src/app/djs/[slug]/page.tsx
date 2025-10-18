@@ -1,19 +1,17 @@
 'use server';
 
 import { collection, query, where, limit, getDocs, orderBy } from 'firebase/firestore';
-import { getSdks } from '@/firebase';
+import { getAdminSdks } from '@/firebase/server';
 import type { DjProfile, Event } from '@/types';
 import { Header } from '@/components/header';
 import Image from 'next/image';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
-import { Instagram, Facebook, Music, MapPin, Loader2, Twitter, CheckCircle } from 'lucide-react';
+import { Instagram, Facebook, Music, MapPin, Twitter, CheckCircle } from 'lucide-react';
 import { getSafeDate } from '@/lib/utils';
 import { AboutSection } from '@/components/dj/about-section';
 import { EventSection } from '@/components/dj/event-section';
 
-// This is a simulated admin-only SDK initialization for server-side fetching.
-// In a real project, this would use the Firebase Admin SDK.
-const { firestore } = getSdks();
+const { firestore } = getAdminSdks();
 
 async function getDjProfile(slug: string): Promise<DjProfile | null> {
   if (!firestore || !slug) return null;
