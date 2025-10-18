@@ -1,29 +1,23 @@
 import { getApps, initializeApp, App, cert } from 'firebase-admin/app';
-import { getFirestore } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
-import 'firebase-admin/firestore';
 import 'firebase-admin/storage';
 import { config } from 'dotenv';
 
-// Carrega as variáveis de ambiente do arquivo .env
 config();
 
-// Esta função inicializa o Firebase para uso no lado do servidor.
-// Garante que apenas uma instância do aplicativo seja inicializada.
 function initializeAdminApp(): App {
-  // Verifica se o aplicativo já foi inicializado para evitar reinicialização.
   if (getApps().length) {
     return getApps()[0];
   }
   
   const serviceAccountString = process.env.FIREBASE_CONFIG;
   if (!serviceAccountString) {
-    throw new Error("CRITICAL: FIREBASE_CONFIG environment variable not set. This should contain the JSON of your service account key.");
+    throw new Error("CRITICAL: A variável de ambiente FIREBASE_CONFIG não está definida no seu arquivo .env. Ela deve conter o JSON da sua chave de conta de serviço.");
   }
   
   const storageBucket = process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
   if (!storageBucket) {
-      throw new Error("CRITICAL: NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET environment variable not set. This is required for Firebase Storage server-side operations.");
+      throw new Error("CRITICAL: A variável de ambiente NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET não está definida. Isso é necessário para as operações de armazenamento no servidor.");
   }
 
   try {
@@ -34,15 +28,13 @@ function initializeAdminApp(): App {
     });
     return app;
   } catch (error: any) {
-     throw new Error(`Failed to parse FIREBASE_CONFIG or initialize Firebase Admin: ${error.message}`);
+     throw new Error(`Falha ao analisar FIREBASE_CONFIG ou inicializar o Firebase Admin: ${error.message}`);
   }
 }
 
-// Esta função fornece os SDKs inicializados para uso no lado do servidor.
 export function getAdminSdks() {
   const app = initializeAdminApp();
   return {
-    firestore: getFirestore(app),
     storage: getStorage(app),
   };
 }
