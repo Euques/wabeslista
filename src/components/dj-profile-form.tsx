@@ -1,5 +1,5 @@
 'use client';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { Button } from '@/components/ui/button';
@@ -21,6 +21,7 @@ import type { DjProfile } from '@/types';
 import { useRouter } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import { User } from 'firebase/auth';
+import { ImageUploader } from './image-uploader';
 
 const generateSlug = (name: string) => {
   if (!name) return '';
@@ -51,6 +52,8 @@ const profileFormSchema = z.object({
   spotify: z.string().url({ message: "URL do Spotify inválida." }).optional().or(z.literal('')),
   soundcloud: z.string().url({ message: "URL do SoundCloud inválida." }).optional().or(z.literal('')),
   twitter: z.string().url({ message: "URL do Twitter/X inválida." }).optional().or(z.literal('')),
+  profilePictureUrl: z.string().url("URL da foto de perfil inválida.").optional().or(z.literal('')),
+  coverPhotoUrl: z.string().url("URL da foto de capa inválida.").optional().or(z.literal('')),
 });
 
 type ProfileFormValues = z.infer<typeof profileFormSchema>;
@@ -78,6 +81,8 @@ export function DjProfileForm({ user, djProfile }: DjProfileFormProps) {
       spotify: djProfile && djProfile.socials ? djProfile.socials.spotify || '' : '',
       soundcloud: djProfile && djProfile.socials ? djProfile.socials.soundcloud || '' : '',
       twitter: djProfile && djProfile.socials ? djProfile.socials.twitter || '' : '',
+      profilePictureUrl: djProfile?.profilePictureUrl || '',
+      coverPhotoUrl: djProfile?.coverPhotoUrl || '',
   };
 
   const form = useForm<ProfileFormValues>({
@@ -118,8 +123,8 @@ export function DjProfileForm({ user, djProfile }: DjProfileFormProps) {
         soundcloud: data.soundcloud || '',
         twitter: data.twitter || '',
       },
-      profilePictureUrl: djProfile?.profilePictureUrl ?? `https://avatar.vercel.sh/${slug}.png`,
-      coverPhotoUrl: djProfile?.coverPhotoUrl ?? `https://picsum.photos/seed/${slug}/1200/400`,
+      profilePictureUrl: data.profilePictureUrl || djProfile?.profilePictureUrl || `https://avatar.vercel.sh/${slug}.png`,
+      coverPhotoUrl: data.coverPhotoUrl || djProfile?.coverPhotoUrl || `https://picsum.photos/seed/${slug}/1200/400`,
     };
 
     setDocumentNonBlocking(profileRef, profileData, { merge: true });
@@ -137,6 +142,52 @@ export function DjProfileForm({ user, djProfile }: DjProfileFormProps) {
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+        <Controller
+          control={form.control}
+          name="profilePictureUrl"
+          render={({ field: { onChange, value } }) => (
+            <FormItem>
+              <FormLabel>Foto de Perfil</FormLabel>
+              <FormControl>
+                <ImageUploader 
+                  onUploadComplete={onChange} 
+                  storagePath={`djs/${user.uid}/images/`}
+                  fileName="profile.webp"
+                  initialImageUrl={value}
+                  aspect={1}
+                />
+              </FormControl>
+              <FormDescription>
+                Sua foto de perfil. Recomendamos uma imagem quadrada.
+              </FormDescription>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <Controller
+          control={form.control}
+          name="coverPhotoUrl"
+          render={({ field: { onChange, value } }) => (
+            <FormItem>
+              <FormLabel>Foto de Capa</FormLabel>
+              <FormControl>
+                <ImageUploader 
+                  onUploadComplete={onChange} 
+                  storagePath={`djs/${user.uid}/images/`}
+                  fileName="cover.webp"
+                  initialImageUrl={value}
+                  aspect={16 / 9}
+                />
+              </FormControl>
+              <FormDescription>
+                Sua imagem de capa. Recomendamos 16:9 (ex: 1600x900px).
+              </FormDescription>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        
         <FormField
           control={form.control}
           name="name"

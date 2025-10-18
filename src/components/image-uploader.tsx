@@ -8,7 +8,7 @@ import { useDebounceEffect } from './useDebounceEffect';
 import { canvasPreview } from './canvasPreview';
 import { Button } from './ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from './ui/dialog';
-import { UploadCloud, X, Loader2 } from 'lucide-react';
+import { UploadCloud, X, Loader2, Edit } from 'lucide-react';
 import { useStorage } from '@/firebase';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import 'react-image-crop/dist/ReactCrop.css';
@@ -47,7 +47,7 @@ export function ImageUploader({
     storagePath,
     fileName,
     initialImageUrl,
-    aspect = 1080 / 1350,
+    aspect = 1,
 }: ImageUploaderProps) {
     const [imgSrc, setImgSrc] = useState('');
     const [crop, setCrop] = useState<Crop>();
@@ -142,6 +142,8 @@ export function ImageUploader({
         }
     };
 
+    const triggerFileInput = () => fileInputRef.current?.click();
+
     return (
         <div className="space-y-4">
             <input
@@ -153,41 +155,41 @@ export function ImageUploader({
             />
             {currentImageUrl ? (
                 <div 
-                    className="relative w-full rounded-md overflow-hidden border border-zinc-700"
+                    className="relative w-full rounded-md overflow-hidden border border-zinc-700 group"
                     style={{ aspectRatio: aspect }}
                 >
-                    <Image src={currentImageUrl} alt="Flyer atual" layout="fill" objectFit="cover" />
-                    <div className="absolute top-2 right-2 flex gap-2">
+                    <Image src={currentImageUrl} alt="Imagem atual" layout="fill" objectFit="cover" />
+                    <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
                          <Button
                             type="button"
                             variant="destructive"
                             size="icon"
                             onClick={handleRemoveImage}
                             disabled={isRemoving}
-                            className="w-8 h-8 rounded-full"
+                            className="w-10 h-10 rounded-full"
                         >
-                            {isRemoving ? <Loader2 className="animate-spin" /> : <X className="w-4 h-4" />}
+                            {isRemoving ? <Loader2 className="animate-spin" /> : <X />}
                         </Button>
                         <Button
                             type="button"
                             variant="secondary"
                             size="icon"
-                            onClick={() => fileInputRef.current?.click()}
-                            className="w-8 h-8 rounded-full"
+                            onClick={triggerFileInput}
+                            className="w-10 h-10 rounded-full"
                         >
-                            <UploadCloud className="w-4 h-4" />
+                            <Edit />
                         </Button>
                     </div>
                 </div>
             ) : (
                 <button
                     type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    className="w-full border-2 border-dashed border-zinc-700 rounded-md flex flex-col items-center justify-center text-muted-foreground hover:bg-zinc-800/50 transition-colors"
+                    onClick={triggerFileInput}
+                    className="w-full border-2 border-dashed border-zinc-700 rounded-md flex flex-col items-center justify-center text-muted-foreground hover:bg-zinc-800/50 hover:border-zinc-600 transition-colors"
                     style={{ aspectRatio: aspect }}
                 >
                     <UploadCloud className="w-10 h-10 mb-2" />
-                    <span>Clique para enviar o flyer</span>
+                    <span>Clique para enviar</span>
                 </button>
             )}
 
@@ -218,7 +220,7 @@ export function ImageUploader({
                         <Button variant="outline" onClick={() => setIsCropping(false)}>Cancelar</Button>
                         <Button onClick={handleUpload} disabled={isUploading}>
                             {isUploading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                            Salvar Flyer
+                            Salvar Imagem
                         </Button>
                     </DialogFooter>
                 </DialogContent>
