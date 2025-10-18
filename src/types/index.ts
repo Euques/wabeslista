@@ -1,3 +1,5 @@
+import type { Timestamp } from 'firebase/firestore';
+
 export interface DjProfile {
     id: string;
     slug: string;
@@ -27,7 +29,7 @@ export interface Event {
     djSlug: string;
     djProfilePictureUrl?: string;
     title: string;
-    date: any; // Can be a string, a Date object, or a Firebase Timestamp
+    date: Timestamp;
     city: string;
     venue: string;
     description?: string;

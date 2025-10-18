@@ -19,7 +19,7 @@ function AdminProfileFormWrapper({ user }: { user: User }) {
     }, [firestore, user.uid]);
 
     const { data: djProfile, isLoading: isProfileLoading } = useDoc<DjProfile>(djProfileRef);
-    const isEditing = !!djProfile;
+    
 
     if (isProfileLoading) {
         return (
@@ -29,6 +29,8 @@ function AdminProfileFormWrapper({ user }: { user: User }) {
         );
     }
     
+    const isEditing = !!djProfile;
+
     return (
         <div className="max-w-2xl mx-auto">
             <div className="text-center mb-8">

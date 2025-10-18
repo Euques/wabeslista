@@ -16,7 +16,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { useFirebase, addDocumentNonBlocking, setDocumentNonBlocking } from '@/firebase';
-import { collection, doc } from 'firebase/firestore';
+import { collection, doc, Timestamp } from 'firebase/firestore';
 import type { DjProfile, Event } from '@/types';
 import { useEffect } from 'react';
 import { ImageUploader } from './image-uploader';
@@ -102,7 +102,7 @@ export function EventForm({ djProfile, eventToEdit, onFinished }: EventFormProps
 
     const eventData: Omit<Event, 'id'> = {
         title: data.title || '',
-        date: new Date(data.date),
+        date: Timestamp.fromDate(new Date(data.date)),
         venue: data.venue || '',
         city: data.city || '',
         address: data.address || '',
@@ -274,5 +274,3 @@ export function EventForm({ djProfile, eventToEdit, onFinished }: EventFormProps
     </Form>
   );
 }
-
-    

@@ -324,8 +324,7 @@ export function DjProfileForm({ user, djProfile }: DjProfileFormProps) {
           name="soundcloud"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>SoundCloud URL</FormLabel>
-              <FormControl>
+              <FormLabel>SoundCloud URL</FormLabel>              <FormControl>
                 <Input placeholder="https://soundcloud.com/seudj" {...field} />
               </FormControl>
               <FormMessage />
