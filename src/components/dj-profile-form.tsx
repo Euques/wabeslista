@@ -117,6 +117,10 @@ export function DjProfileForm({ user, djProfile, isProfileLoading }: DjProfileFo
     const profileRef = doc(firestore, 'djProfiles', user.uid);
     const slug = generateSlug(data.name);
 
+    const tagsArray = Array.isArray(data.tags)
+      ? data.tags
+      : (data.tags || '').split(',').map(tag => tag.trim()).filter(Boolean);
+
     const profileData: DjProfile = {
       id: user.uid,
       email: user.email,
@@ -124,7 +128,7 @@ export function DjProfileForm({ user, djProfile, isProfileLoading }: DjProfileFo
       slug: slug,
       bio: data.bio || '',
       location: data.location || '',
-      tags: (data.tags || '').split(',').map(tag => tag.trim()).filter(Boolean),
+      tags: tagsArray,
       whatsapp: data.whatsapp || '',
       socials: {
         instagram: data.instagram || '',
