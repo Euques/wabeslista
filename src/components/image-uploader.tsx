@@ -97,7 +97,7 @@ export function ImageUploader({
             toast({
                 variant: 'destructive',
                 title: 'Falha no Upload',
-                description: error.message || "Não foi possível processar ou enviar a imagem. Tente novamente.",
+                description: error.cause?.message || error.message || "Não foi possível processar ou enviar a imagem. Tente novamente.",
             });
         } finally {
             setIsProcessing(false);
