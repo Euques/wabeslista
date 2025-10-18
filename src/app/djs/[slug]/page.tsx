@@ -1,7 +1,8 @@
 
+
 'use server';
 
-import { collection, query, where, limit, getDocs, orderBy } from 'firebase/firestore';
+import { collection, query, where, limit, getDocs, orderBy, Timestamp } from 'firebase/firestore';
 import { getAdminSdks } from '@/firebase/server';
 import type { DjProfile, Event } from '@/types';
 import { Header } from '@/components/header';
@@ -29,33 +30,40 @@ async function getDjEvents(djId: string): Promise<Event[]> {
     if (!firestore || !djId) return [];
     const eventsQuery = query(collection(firestore, `djProfiles/${djId}/agenda`), orderBy('date', 'asc'));
     const snapshot = await getDocs(eventsQuery);
-
     const now = new Date();
-    const futureEvents = snapshot.docs
-        .map(doc => {
-            const data = doc.data();
-            
-            const serializableData: { [key: string]: any } = {};
-            for (const key in data) {
-                if (data[key] && typeof data[key].toDate === 'function') {
-                    serializableData[key] = data[key].toDate().toISOString();
+
+    // 1. First, map docs to raw event data with ID.
+    const allEvents = snapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data()
+    } as Event));
+
+    // 2. Filter for future events using the original Timestamp objects.
+    const futureEvents = allEvents.filter(event => {
+        if (!event || !event.date) return false;
+        // getSafeDate handles both Timestamps and strings, but here it will be a Timestamp
+        const eventDate = getSafeDate(event.date);
+        return eventDate && eventDate >= now;
+    });
+
+    // 3. Serialize the filtered future events to be client-safe.
+    const serializableEvents = futureEvents.map(event => {
+        const serializableData: { [key: string]: any } = {};
+        for (const key in event) {
+            // Check if the property belongs to the object and is a Timestamp
+            if (Object.prototype.hasOwnProperty.call(event, key)) {
+                const value = (event as any)[key];
+                if (value && typeof value.toDate === 'function') {
+                    serializableData[key] = value.toDate().toISOString();
                 } else {
-                    serializableData[key] = data[key];
+                    serializableData[key] = value;
                 }
             }
-            
-            return {
-                id: doc.id,
-                ...serializableData,
-            } as Event;
-        })
-        .filter(event => {
-            if (!event) return false;
-            const eventDate = getSafeDate(event.date);
-            return eventDate && eventDate >= now;
-        });
-
-    return futureEvents;
+        }
+        return serializableData as Event;
+    });
+    
+    return serializableEvents;
 }
 
 
