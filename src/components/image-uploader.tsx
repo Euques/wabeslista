@@ -209,7 +209,7 @@ export function ImageUploader({
         setCrop(newCrop);
     }
 
-    const showUploadingState = isProcessing || uploadProgress !== null;
+    const showUploadingState = uploadProgress !== null;
 
     return (
         <div className="space-y-4">
@@ -258,15 +258,16 @@ export function ImageUploader({
             )}
             
             {showUploadingState && (
-                 <div className="relative w-full border-2 border-dashed border-zinc-700 rounded-md flex flex-col items-center justify-center p-4" style={{ aspectRatio: aspect }}>
+                <div 
+                    className="relative w-full border-2 border-dashed border-zinc-700 rounded-md flex flex-col items-center justify-center p-4"
+                    style={{ aspectRatio: aspect }}
+                >
                     <div className="absolute inset-0 bg-black/70 flex flex-col items-center justify-center gap-2 text-white z-10">
                         <Loader2 className="w-10 h-10 animate-spin" />
                         <span>Enviando...</span>
                     </div>
-                    {uploadProgress !== null && (
-                        <Progress value={uploadProgress} className="absolute bottom-4 left-4 right-4 h-2 z-20" />
-                    )}
-                 </div>
+                    <Progress value={uploadProgress} className="absolute bottom-4 left-4 right-4 h-2 z-20" />
+                </div>
             )}
 
             {!showUploadingState && currentImageUrl && (
