@@ -117,6 +117,9 @@ export function DjProfileForm({ user, djProfile, isProfileLoading }: DjProfileFo
     const profileRef = doc(firestore, 'djProfiles', user.uid);
     const slug = generateSlug(data.name);
 
+    // This is the definitive fix. It handles two cases for `data.tags`:
+    // 1. If the user didn't change the input, react-hook-form might return the original array.
+    // 2. If the user did change the input, it will be a string.
     const tagsArray = Array.isArray(data.tags)
       ? data.tags
       : (data.tags || '').split(',').map((tag:string) => tag.trim()).filter(Boolean);
