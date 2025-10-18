@@ -1,82 +1,111 @@
 'use client';
 
 import React, { DependencyList, createContext, useContext, ReactNode, useMemo, useState, useEffect } from 'react';
-import { FirebaseApp } from 'firebase/app';
-import { Firestore } from 'firebase/firestore';
-import { Auth, User, onAuthStateChanged } from 'firebase/auth';
-import { FirebaseStorage } from 'firebase/storage';
+import { FirebaseApp, getApps, getApp, initializeApp, FirebaseOptions } from 'firebase/app';
+import { Firestore, getFirestore } from 'firebase/firestore';
+import { Auth, User, onAuthStateChanged, getAuth } from 'firebase/auth';
+import { FirebaseStorage, getStorage } from 'firebase/storage';
+import { firebaseConfig } from '@/firebase/config';
 import { FirebaseErrorListener } from '@/components/FirebaseErrorListener';
 import { Loader2 } from 'lucide-react';
 
 interface FirebaseProviderProps {
   children: ReactNode;
+}
+
+// SDK services
+interface FirebaseServices {
   firebaseApp: FirebaseApp;
   firestore: Firestore;
   auth: Auth;
   storage: FirebaseStorage;
 }
 
-// Internal state for user authentication
+// User auth state
 interface UserAuthState {
   user: User | null;
   isUserLoading: boolean;
   userError: Error | null;
 }
 
-// Combined state for the Firebase context
-export interface FirebaseContextState {
-  areServicesAvailable: boolean;
-  firebaseApp: FirebaseApp | null;
-  firestore: Firestore | null;
-  auth: Auth | null;
-  storage: FirebaseStorage | null;
-  user: User | null;
-  isUserLoading: boolean;
-  userError: Error | null;
+// Combined context state
+export interface FirebaseContextState extends UserAuthState {
+  services: FirebaseServices | null;
+  isInitializing: boolean;
 }
 
 // Return type for useFirebase()
-export interface FirebaseServicesAndUser {
-  firebaseApp: FirebaseApp;
-  firestore: Firestore;
-  auth: Auth;
-  storage: FirebaseStorage;
-  user: User | null;
-  isUserLoading: boolean;
-  userError: Error | null;
+export interface FirebaseServicesAndUser extends UserAuthState {
+  services: FirebaseServices;
 }
 
 // Return type for useUser()
-export interface UserHookResult {
-  user: User | null;
-  isUserLoading: boolean;
-  userError: Error | null;
+export interface UserHookResult extends UserAuthState {}
+
+// --- Initialization Logic ---
+
+function initializeFirebase(): FirebaseServices {
+  if (getApps().length) {
+    const app = getApp();
+    return {
+      firebaseApp: app,
+      auth: getAuth(app),
+      firestore: getFirestore(app),
+      storage: getStorage(app),
+    };
+  }
+  
+  let firebaseApp;
+  try {
+    firebaseApp = initializeApp();
+  } catch (e) {
+    if (!Object.keys(firebaseConfig).length) {
+      console.error("Firebase automatic initialization failed, and the local firebaseConfig is empty. Please ensure your app is properly configured.", e);
+      throw new Error("Firebase configuration is missing.");
+    }
+    firebaseApp = initializeApp(firebaseConfig as FirebaseOptions);
+  }
+  
+  return {
+    firebaseApp,
+    auth: getAuth(firebaseApp),
+    firestore: getFirestore(firebaseApp),
+    storage: getStorage(firebaseApp),
+  };
 }
 
 // React Context
 export const FirebaseContext = createContext<FirebaseContextState | undefined>(undefined);
 
-export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
-  children,
-  firebaseApp,
-  firestore,
-  auth,
-  storage,
-}) => {
+export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({ children }) => {
   const [userAuthState, setUserAuthState] = useState<UserAuthState>({
-    user: auth.currentUser, // Initialize with current user if available
-    isUserLoading: true, // Start loading until first auth event
+    user: null,
+    isUserLoading: true,
     userError: null,
   });
 
+  // Memoize Firebase services to ensure they are initialized only once.
+  const services = useMemo<FirebaseServices | null>(() => {
+    try {
+      return initializeFirebase();
+    } catch (e) {
+      console.error("Failed to initialize Firebase", e);
+      return null;
+    }
+  }, []);
+
+  const isInitializing = !services;
+
   useEffect(() => {
-    if (!auth) {
-      setUserAuthState({ user: null, isUserLoading: false, userError: new Error("Auth service not provided.") });
+    if (isInitializing || !services?.auth) {
+      if (!isInitializing) {
+         setUserAuthState({ user: null, isUserLoading: false, userError: new Error("Auth service not available.") });
+      }
       return;
     }
   
     const unsubscribe = onAuthStateChanged(
-      auth,
+      services.auth,
       (firebaseUser) => {
         setUserAuthState({ user: firebaseUser, isUserLoading: false, userError: null });
       },
@@ -87,23 +116,15 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
     );
   
     return () => unsubscribe();
-  }, [auth]);
+  }, [isInitializing, services]);
 
-  const contextValue = useMemo((): FirebaseContextState => {
-    const servicesAvailable = !!(firebaseApp && firestore && auth && storage);
-    return {
-      areServicesAvailable: servicesAvailable,
-      firebaseApp: servicesAvailable ? firebaseApp : null,
-      firestore: servicesAvailable ? firestore : null,
-      auth: servicesAvailable ? auth : null,
-      storage: servicesAvailable ? storage : null,
-      user: userAuthState.user,
-      isUserLoading: userAuthState.isUserLoading,
-      userError: userAuthState.userError,
-    };
-  }, [firebaseApp, firestore, auth, storage, userAuthState]);
+  const contextValue = useMemo((): FirebaseContextState => ({
+    services,
+    isInitializing,
+    ...userAuthState,
+  }), [services, isInitializing, userAuthState]);
 
-  if (contextValue.isUserLoading) {
+  if (isInitializing || userAuthState.isUserLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-background text-foreground">
         <div className="flex flex-col items-center gap-4">
@@ -122,56 +143,36 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
   );
 };
 
+// --- Hooks ---
+
 export const useFirebase = (): FirebaseServicesAndUser => {
   const context = useContext(FirebaseContext);
 
   if (context === undefined) {
     throw new Error('useFirebase must be used within a FirebaseProvider.');
   }
-
-  if (!context.areServicesAvailable || !context.firebaseApp || !context.firestore || !context.auth || !context.storage) {
-    // This should theoretically not be reached due to the loading gate in the provider
-    throw new Error('Firebase core services not available. Check FirebaseProvider setup.');
+  if (!context.services) {
+    throw new Error('Firebase services not available. Check FirebaseProvider setup.');
   }
 
   return {
-    firebaseApp: context.firebaseApp,
-    firestore: context.firestore,
-    auth: context.auth,
-    storage: context.storage,
+    services: context.services,
     user: context.user,
     isUserLoading: context.isUserLoading,
     userError: context.userError,
   };
 };
 
-export const useAuth = (): Auth => {
-  const { auth } = useFirebase();
-  return auth;
+export const useAuth = (): Auth => useFirebase().services.auth;
+export const useFirestore = (): Firestore => useFirebase().services.firestore;
+export const useFirebaseApp = (): FirebaseApp => useFirebase().services.firebaseApp;
+export const useStorage = (): FirebaseStorage => useFirebase().services.storage;
+export const useUser = (): UserHookResult => {
+    const { user, isUserLoading, userError } = useFirebase();
+    return { user, isUserLoading, userError };
 };
-
-export const useFirestore = (): Firestore => {
-  const { firestore } = useFirebase();
-  return firestore;
-};
-
-export const useFirebaseApp = (): FirebaseApp => {
-  const { firebaseApp } = useFirebase();
-  return firebaseApp;
-};
-
 
 export function useMemoFirebase<T>(factory: () => T, deps: DependencyList): T {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   return useMemo(factory, deps);
 }
-
-export const useUser = (): UserHookResult => {
-  const { user, isUserLoading, userError } = useFirebase();
-  return { user, isUserLoading, userError };
-};
-
-export const useStorage = (): FirebaseStorage => {
-    const { storage } = useFirebase();
-    return storage;
-};
