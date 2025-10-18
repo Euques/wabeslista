@@ -72,7 +72,22 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
                     </div>
                 </AccordionTrigger>
                 <AccordionContent className="px-4 pb-4 space-y-4">
-                    <div className="space-y-3 text-sm text-muted-foreground">
+                    {event.flyerUrl && (
+                        <>
+                            <Separator className="bg-zinc-700" />
+                            <div className="relative aspect-[4/5] w-full max-w-sm mx-auto mt-4">
+                                <Image
+                                    src={event.flyerUrl}
+                                    alt={`Flyer for ${event.title}`}
+                                    fill
+                                    className="object-contain rounded-lg"
+                                    unoptimized
+                                />
+                            </div>
+                        </>
+                    )}
+                    
+                    <div className="space-y-3 text-sm text-muted-foreground pt-4">
                          {eventDate && (
                             <div className="flex items-center gap-3">
                                 <Clock className="w-4 h-4 text-primary" />
@@ -90,21 +105,6 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
                             </div>
                         )}
                     </div>
-
-                    {event.flyerUrl && (
-                        <>
-                            <Separator className="bg-zinc-700" />
-                            <div className="relative aspect-[4/5] w-full max-w-sm mx-auto mt-4">
-                                <Image
-                                    src={event.flyerUrl}
-                                    alt={`Flyer for ${event.title}`}
-                                    fill
-                                    className="object-contain rounded-lg"
-                                    unoptimized
-                                />
-                            </div>
-                        </>
-                    )}
 
                      {event.url && (
                         <a href={event.url} target="_blank" rel="noopener noreferrer" className="w-full">
