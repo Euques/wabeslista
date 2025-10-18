@@ -4,7 +4,7 @@ export const firebaseConfig = {
   "apiKey": "AIzaSyCeAIIA6HCkGFnfuqszsLve9Gk2AWIsX6I",
   "authDomain": "studio-5669116883-ca230.firebaseapp.com",
   "projectId": "studio-5669116883-ca230",
-  "storageBucket": "studio-5669116883-ca230.appspot.com",
+  "storageBucket": "studio-5669116883-ca230.firebasestorage.app",
   "messagingSenderId": "473188531141",
   "appId": "1:473188531141:web:e0921a221b6a7a7a7a7a7a"
 };
