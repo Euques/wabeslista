@@ -265,25 +265,26 @@ export function ImageUploader({
                         <Loader2 className="w-10 h-10 animate-spin" />
                         <div className="w-full max-w-xs text-center">
                             <p className="text-sm font-semibold">Enviando...</p>
-                            <Progress value={uploadProgress} className="h-2 mt-2" />
+                            <Progress value={uploadProgress} className="h-2 mt-2 absolute bottom-4 left-4 right-4 z-20" />
                         </div>
                     </div>
                 )}
                 
-                <div 
-                    className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center"
-                    hidden={showUploadingState}
-                >
-                    <Button
-                        type="button"
-                        variant="secondary"
-                        size="icon"
-                        onClick={triggerFileInput}
-                        className="w-12 h-12 rounded-full"
+                {currentImageUrl && !showUploadingState && (
+                    <div 
+                        className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center"
                     >
-                        <Edit />
-                    </Button>
-                </div>
+                        <Button
+                            type="button"
+                            variant="secondary"
+                            size="icon"
+                            onClick={triggerFileInput}
+                            className="w-12 h-12 rounded-full"
+                        >
+                            <Edit />
+                        </Button>
+                    </div>
+                )}
                 
                 {!currentImageUrl && !showUploadingState && (
                     <button
@@ -293,6 +294,7 @@ export function ImageUploader({
                         className="w-full h-full border-2 border-dashed border-zinc-700 rounded-md flex flex-col items-center justify-center text-muted-foreground hover:bg-zinc-800/50 hover:border-zinc-600 transition-colors disabled:opacity-50 disabled:cursor-wait"
                     >
                         <UploadCloud className="w-10 h-10" />
+                        <span className="mt-2 text-sm font-semibold">Adicionar Flyer</span>
                     </button>
                 )}
             </div>
