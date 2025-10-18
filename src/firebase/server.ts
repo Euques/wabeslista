@@ -3,6 +3,9 @@ import { getApps, initializeApp, App, cert } from 'firebase-admin/app';
 import { getStorage } from 'firebase-admin/storage';
 import { config } from 'dotenv';
 
+// Carrega as variáveis de ambiente do arquivo .env
+config();
+
 // Variável para armazenar a instância do app e evitar reinicialização
 let adminApp: App | null = null;
 
@@ -12,9 +15,6 @@ function initializeAdminApp(): App {
     return adminApp;
   }
 
-  // Carrega as variáveis de ambiente do arquivo .env
-  config();
-
   const serviceAccountString = process.env.FIREBASE_CONFIG;
   if (!serviceAccountString) {
     throw new Error("CRITICAL: A variável de ambiente FIREBASE_CONFIG não está definida no seu arquivo .env. Ela deve conter o JSON da sua chave de conta de serviço.");
@@ -22,7 +22,7 @@ function initializeAdminApp(): App {
   
   const storageBucket = process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
   if (!storageBucket) {
-      throw new Error("CRITICAL: A variável de ambiente NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET não está definida. Isso é necessário para as operações de armazenamento no servidor.");
+      throw new Error("CRITICAL: A variável de ambiente NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET não está definida no seu arquivo .env.");
   }
 
   // Evita reinicializar o app se já existir uma instância (HMR do Next.js)
