@@ -3,7 +3,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import Image from 'next/image';
 import { Button } from './ui/button';
-import { UploadCloud, X, Loader2, Edit } from 'lucide-react';
+import { UploadCloud, Edit } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from './ui/dialog';
 import ReactCrop, { type Crop, type PixelCrop, centerCrop, makeAspectCrop } from 'react-image-crop';
@@ -11,6 +11,7 @@ import 'react-image-crop/dist/ReactCrop.css';
 import { useStorage } from '@/firebase';
 import { ref as storageRef, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import { Progress } from './ui/progress';
+import { Loader2 } from 'lucide-react';
 
 interface ImageUploaderProps {
     onUploadComplete: (url: string) => void;
@@ -67,7 +68,7 @@ export function ImageUploader({
     storagePath,
     fileName,
     initialImageUrl,
-    aspect = 1,
+    aspect,
 }: ImageUploaderProps) {
     const storage = useStorage();
     const [currentImageUrl, setCurrentImageUrl] = useState(initialImageUrl);
@@ -181,6 +182,7 @@ export function ImageUploader({
     const triggerFileInput = () => fileInputRef.current?.click();
 
     function onImageLoad(e: React.SyntheticEvent<HTMLImageElement>) {
+      if (aspect) {
         const { width, height } = e.currentTarget;
         const newCrop = centerCrop(
           makeAspectCrop(
@@ -196,6 +198,7 @@ export function ImageUploader({
           height,
         );
         setCrop(newCrop);
+      }
     }
     
     const isUploading = uploadProgress !== null;
@@ -218,7 +221,7 @@ export function ImageUploader({
                         <DialogHeader className="p-6 pb-0 shrink-0">
                             <DialogTitle>Recortar Imagem</DialogTitle>
                         </DialogHeader>
-                        <div className="flex-1 overflow-y-auto p-6">
+                        <div className="flex-1 overflow-auto p-6">
                             <ReactCrop
                                 crop={crop}
                                 onChange={(_, percentCrop) => setCrop(percentCrop)}
@@ -248,18 +251,23 @@ export function ImageUploader({
             
             <div 
                 className="relative w-full rounded-md overflow-hidden border border-zinc-700 group bg-zinc-900"
-                style={{ aspectRatio: aspect }}
+                style={{ aspectRatio: aspect || 16 / 9 }}
             >
+              <div className="absolute inset-0">
                 {currentImageUrl && (
                     <Image src={currentImageUrl} alt="Imagem atual" fill style={{objectFit: "cover"}} unoptimized/>
                 )}
+              </div>
+                
                 
                 {isUploading && (
-                    <div className="absolute inset-0 bg-black/70 flex flex-col items-center justify-center gap-4 text-white z-10 p-4">
-                        <Loader2 className="w-10 h-10 animate-spin" />
+                  <div className="absolute inset-0 bg-black/70 flex flex-col items-center justify-center gap-4 text-white z-10 p-4">
+                    <div className="flex flex-col items-center gap-2">
+                        <Loader2 className="w-8 h-8 animate-spin" />
                         <p className="text-sm font-semibold">Enviando...</p>
-                        <Progress value={uploadProgress} className="absolute bottom-4 left-4 right-4 h-2 z-20" />
                     </div>
+                    <Progress value={uploadProgress} className="absolute bottom-4 left-4 right-4 h-2 z-20" />
+                  </div>
                 )}
                 
                 {!isUploading && (

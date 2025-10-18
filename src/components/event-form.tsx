@@ -23,6 +23,7 @@ import { useEffect, useState } from 'react';
 import { ImageUploader } from './image-uploader';
 import { Loader2 } from 'lucide-react';
 import { formatForInput, generateSlug } from '@/lib/utils';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 
 const eventFormSchema = z.object({
   title: z.string().min(3, 'O título é muito curto').max(50, 'O título é muito longo'),
@@ -51,6 +52,8 @@ export function EventForm({ user, firestore, djProfile, eventToEdit, onFinished 
   const isEditing = !!eventToEdit;
 
   const [flyerUrl, setFlyerUrl] = useState(eventToEdit?.flyerUrl || '');
+  const [flyerAspect, setFlyerAspect] = useState<number | undefined>(1);
+
 
   const form = useForm<EventFormValues>({
     resolver: zodResolver(eventFormSchema),
@@ -242,17 +245,39 @@ export function EventForm({ user, firestore, djProfile, eventToEdit, onFinished 
        
         <FormItem>
             <FormLabel>Flyer do Evento (Opcional)</FormLabel>
+            <RadioGroup 
+              defaultValue="1" 
+              onValueChange={(value) => setFlyerAspect(value ? parseFloat(value) : undefined)} 
+              className="grid grid-cols-4 gap-2 mb-4"
+            >
+              <FormItem>
+                <RadioGroupItem value="1" id="aspect-1-1" className="sr-only" />
+                <FormLabel htmlFor="aspect-1-1" className="cursor-pointer text-center block p-2 rounded-md border text-sm" data-state={flyerAspect === 1 ? 'checked' : 'unchecked'}>1:1</FormLabel>
+              </FormItem>
+              <FormItem>
+                <RadioGroupItem value={String(4/5)} id="aspect-4-5" className="sr-only" />
+                <FormLabel htmlFor="aspect-4-5" className="cursor-pointer text-center block p-2 rounded-md border text-sm" data-state={flyerAspect === 4/5 ? 'checked' : 'unchecked'}>4:5</FormLabel>
+              </FormItem>
+              <FormItem>
+                <RadioGroupItem value={String(9/16)} id="aspect-9-16" className="sr-only" />
+                <FormLabel htmlFor="aspect-9-16" className="cursor-pointer text-center block p-2 rounded-md border text-sm" data-state={flyerAspect === 9/16 ? 'checked' : 'unchecked'}>9:16</FormLabel>
+              </FormItem>
+              <FormItem>
+                <RadioGroupItem value="" id="aspect-free" className="sr-only" />
+                <FormLabel htmlFor="aspect-free" className="cursor-pointer text-center block p-2 rounded-md border text-sm" data-state={flyerAspect === undefined ? 'checked' : 'unchecked'}>Livre</FormLabel>
+              </FormItem>
+            </RadioGroup>
             <FormControl>
                 <ImageUploader 
                     onUploadComplete={setFlyerUrl} 
                     storagePath={`djs/${djProfile.id}/events/${eventToEdit?.id || 'new_event'}/`}
                     fileName="flyer.webp"
                     initialImageUrl={flyerUrl}
-                    aspect={1}
+                    aspect={flyerAspect}
                 />
             </FormControl>
             <FormDescription>
-                Faça o upload da imagem do flyer.
+                Escolha a proporção e faça o upload da imagem.
             </FormDescription>
         </FormItem>
         

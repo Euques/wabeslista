@@ -60,3 +60,13 @@
     text-shadow: 0 2px 4px rgba(0,0,0,0.4);
   }
 }
+
+@layer components {
+    /* Custom styles for RadioGroup labels to act like buttons */
+    label[data-state='checked'] {
+        @apply bg-primary text-primary-foreground border-primary;
+    }
+    label[data-state='unchecked'] {
+        @apply bg-secondary text-secondary-foreground border-transparent;
+    }
+}
