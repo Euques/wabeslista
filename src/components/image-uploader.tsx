@@ -17,48 +17,6 @@ interface ImageUploaderProps {
     aspect?: number; 
 }
 
-const IMAGE_QUALITY = 0.75;
-const MAX_WIDTH = 1080;
-
-async function resizeAndConvertToWebp(file: File): Promise<Blob> {
-    return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.readAsDataURL(file);
-        reader.onload = (event) => {
-            const img = document.createElement('img');
-            img.src = event.target?.result as string;
-            img.onload = () => {
-                const canvas = document.createElement('canvas');
-                
-                const scale = img.width > MAX_WIDTH ? MAX_WIDTH / img.width : 1;
-
-                canvas.width = img.width * scale;
-                canvas.height = img.height * scale;
-
-                const ctx = canvas.getContext('2d');
-                if (!ctx) {
-                    return reject(new Error('Could not get canvas context'));
-                }
-                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-
-                canvas.toBlob(
-                    (blob) => {
-                        if (!blob) {
-                            return reject(new Error('Canvas to Blob conversion failed'));
-                        }
-                        resolve(blob);
-                    },
-                    'image/webp',
-                    IMAGE_QUALITY
-                );
-            };
-            img.onerror = (error) => reject(error);
-        };
-        reader.onerror = (error) => reject(error);
-    });
-}
-
-
 export function ImageUploader({
     onUploadComplete,
     storagePath,
@@ -68,18 +26,24 @@ export function ImageUploader({
 }: ImageUploaderProps) {
     const [currentImageUrl, setCurrentImageUrl] = useState(initialImageUrl);
     const [isUploading, setIsUploading] = useState(false);
-    const [isRemoving, setIsRemoving] = useState(false);
-
+    
     const fileInputRef = useRef<HTMLInputElement>(null);
     const storage = useStorage();
     const { toast } = useToast();
-
 
      useEffect(() => {
         setCurrentImageUrl(initialImageUrl);
     }, [initialImageUrl]);
 
     const handleUpload = async (file: File) => {
+        if (!storage) {
+            toast({
+                variant: 'destructive',
+                title: 'Erro de Serviço',
+                description: 'O serviço de armazenamento não está disponível.',
+            });
+            return;
+        }
         if (!file) return;
 
         if (!file.type.startsWith('image/')) {
@@ -94,16 +58,19 @@ export function ImageUploader({
         setIsUploading(true);
 
         try {
-            const imageBlob = await resizeAndConvertToWebp(file);
+            // Path in Firebase Storage, e.g., 'djs/userId/images/profile.webp'
             const imageRef = ref(storage, `${storagePath}${fileName}`);
-            const result = await uploadBytes(imageRef, imageBlob);
+            
+            // Upload the original file directly without client-side processing
+            const result = await uploadBytes(imageRef, file, { contentType: file.type });
             const url = await getDownloadURL(result.ref);
 
             onUploadComplete(url);
             setCurrentImageUrl(url);
+            
             toast({
                 title: 'Sucesso!',
-                description: 'A imagem foi enviada e otimizada.',
+                description: 'A imagem foi enviada.',
             });
 
         } catch (error) {
@@ -129,10 +96,8 @@ export function ImageUploader({
     };
     
     const handleRemoveImage = () => {
-        setIsRemoving(true);
         onUploadComplete('');
         setCurrentImageUrl(null);
-        setIsRemoving(false);
         if (fileInputRef.current) {
             fileInputRef.current.value = '';
         }
@@ -162,10 +127,9 @@ export function ImageUploader({
                             variant="destructive"
                             size="icon"
                             onClick={handleRemoveImage}
-                            disabled={isRemoving}
                             className="w-10 h-10 rounded-full"
                         >
-                            {isRemoving ? <Loader2 className="animate-spin" /> : <X />}
+                            <X />
                         </Button>
                         <Button
                             type="button"
@@ -189,7 +153,7 @@ export function ImageUploader({
                     {isUploading ? (
                         <>
                             <Loader2 className="w-10 h-10 mb-2 animate-spin" />
-                            <span>Otimizando imagem...</span>
+                            <span>Enviando imagem...</span>
                         </>
                     ) : (
                         <>
