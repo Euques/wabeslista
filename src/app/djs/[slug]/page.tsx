@@ -1,7 +1,6 @@
 'use server';
 
 import { collection, query, where, limit, getDocs, orderBy, Timestamp } from 'firebase/firestore';
-import { getAdminSdks as getAdminFirebaseSdks } from '@/firebase/server';
 import { initializeApp, getApps } from 'firebase/app';
 import { getFirestore } from 'firebase/firestore';
 import { firebaseConfig } from '@/firebase/config';

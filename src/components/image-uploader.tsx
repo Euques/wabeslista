@@ -4,12 +4,14 @@
 import React, { useState, useRef, useEffect } from 'react';
 import Image from 'next/image';
 import { Button } from './ui/button';
-import { UploadCloud, X, Loader2, Edit } from 'lucide-react';
+import { UploadCloud, X, Loader2, Edit, Check } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from './ui/dialog';
 import ReactCrop, { type Crop, type PixelCrop, centerCrop, makeAspectCrop } from 'react-image-crop';
 import 'react-image-crop/dist/ReactCrop.css';
-import { getSignedUploadUrl } from '@/firebase/storage';
+import { useStorage } from '@/firebase';
+import { ref as storageRef, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
+import { Progress } from './ui/progress';
 
 interface ImageUploaderProps {
     onUploadComplete: (url: string) => void;
@@ -19,7 +21,6 @@ interface ImageUploaderProps {
     aspect?: number;
 }
 
-// Helper to draw cropped image on canvas
 function canvasPreview(
   image: HTMLImageElement,
   canvas: HTMLCanvasElement,
@@ -69,8 +70,10 @@ export function ImageUploader({
     initialImageUrl,
     aspect = 1,
 }: ImageUploaderProps) {
+    const storage = useStorage();
     const [currentImageUrl, setCurrentImageUrl] = useState(initialImageUrl);
     const [isProcessing, setIsProcessing] = useState(false);
+    const [uploadProgress, setUploadProgress] = useState<number | null>(null);
     
     const [imgSrc, setImgSrc] = useState('');
     const [crop, setCrop] = useState<Crop>();
@@ -111,6 +114,7 @@ export function ImageUploader({
         }
 
         setIsProcessing(true);
+        setUploadProgress(0);
         setIsCropping(false);
 
         try {
@@ -122,37 +126,52 @@ export function ImageUploader({
             }
             
             const filePath = `${storagePath}${fileName}`;
-            const { uploadUrl, publicUrl } = await getSignedUploadUrl({ filePath, contentType: 'image/webp' });
+            const fileRef = storageRef(storage, filePath);
+            const uploadTask = uploadBytesResumable(fileRef, blob, { contentType: 'image/webp' });
 
-            const response = await fetch(uploadUrl, {
-                method: 'PUT',
-                body: blob,
-                headers: {
-                    'Content-Type': 'image/webp',
+            uploadTask.on('state_changed',
+                (snapshot) => {
+                    const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+                    setUploadProgress(progress);
                 },
-            });
-
-            if (!response.ok) {
-                const errorText = await response.text();
-                throw new Error(`Falha no upload para o Storage: ${errorText}`);
-            }
-
-            onUploadComplete(publicUrl);
-            setCurrentImageUrl(publicUrl);
-            toast({
-                title: 'Sucesso!',
-                description: 'A imagem foi enviada.',
-            });
+                (error) => {
+                    console.error("Image upload failed", error);
+                    let description = "Não foi possível enviar a imagem. Tente novamente.";
+                    if (error.code === 'storage/unauthorized') {
+                        description = "Permissão negada. Verifique se você está logado e se as regras de segurança permitem o upload."
+                    }
+                     toast({
+                        variant: 'destructive',
+                        title: 'Falha no Upload',
+                        description: description,
+                    });
+                    setIsProcessing(false);
+                    setUploadProgress(null);
+                },
+                async () => {
+                    const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
+                    onUploadComplete(downloadURL);
+                    setCurrentImageUrl(downloadURL);
+                    toast({
+                        title: 'Sucesso!',
+                        description: 'A imagem foi enviada.',
+                        action: <Check className="h-5 w-5 text-green-500" />,
+                    });
+                    setIsProcessing(false);
+                    setUploadProgress(null);
+                }
+            );
 
         } catch (error: any) {
             console.error("Image processing/upload failed", error);
             toast({
                 variant: 'destructive',
-                title: 'Falha no Upload',
-                description: error.message || "Não foi possível processar ou enviar a imagem.",
+                title: 'Falha no Processamento',
+                description: error.message || "Não foi possível processar a imagem.",
             });
-        } finally {
             setIsProcessing(false);
+            setUploadProgress(null);
+        } finally {
             setImgSrc('');
             if (fileInputRef.current) {
                 fileInputRef.current.value = '';
@@ -233,8 +252,16 @@ export function ImageUploader({
                     </DialogContent>
                 </Dialog>
             )}
+            
+            {uploadProgress !== null && (
+                 <div className="w-full border-2 border-dashed border-zinc-700 rounded-md flex flex-col items-center justify-center p-4" style={{ aspectRatio: aspect }}>
+                    <Loader2 className="w-10 h-10 mb-2 animate-spin" />
+                    <span>Enviando...</span>
+                    <Progress value={uploadProgress} className="w-full mt-2" />
+                 </div>
+            )}
 
-            {currentImageUrl && !isProcessing ? (
+            {!isProcessing && currentImageUrl && (
                 <div 
                     className="relative w-full rounded-md overflow-hidden border border-zinc-700 group"
                     style={{ aspectRatio: aspect }}
@@ -261,7 +288,9 @@ export function ImageUploader({
                         </Button>
                     </div>
                 </div>
-            ) : (
+            )}
+            
+            {!isProcessing && !currentImageUrl && (
                  <button
                     type="button"
                     onClick={triggerFileInput}
@@ -269,17 +298,8 @@ export function ImageUploader({
                     className="w-full border-2 border-dashed border-zinc-700 rounded-md flex flex-col items-center justify-center text-muted-foreground hover:bg-zinc-800/50 hover:border-zinc-600 transition-colors disabled:opacity-50 disabled:cursor-wait"
                     style={{ aspectRatio: aspect }}
                 >
-                    {isProcessing ? (
-                        <>
-                            <Loader2 className="w-10 h-10 mb-2 animate-spin" />
-                            <span>Processando...</span>
-                        </>
-                    ) : (
-                        <>
-                            <UploadCloud className="w-10 h-10 mb-2" />
-                            <span>Clique para enviar</span>
-                        </>
-                    )}
+                    <UploadCloud className="w-10 h-10 mb-2" />
+                    <span>Clique para enviar</span>
                 </button>
             )}
         </div>
