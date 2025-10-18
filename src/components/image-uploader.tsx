@@ -129,7 +129,7 @@ export function ImageUploader({
             } finally {
                 setIsUploading(false);
             }
-        }, 'image/webp', 0.8); // Compress to webp
+        }, 'image/webp', 0.75); // Compress to webp with 75% quality
     };
 
     const handleRemoveImage = () => {

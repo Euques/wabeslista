@@ -2,6 +2,7 @@
 import { PixelCrop } from 'react-image-crop'
 
 const TO_RADIANS = Math.PI / 180
+const MAX_WIDTH = 1080;
 
 export async function canvasPreview(
   image: HTMLImageElement,
@@ -20,8 +21,17 @@ export async function canvasPreview(
   const scaleY = image.naturalHeight / image.height
   const pixelRatio = window.devicePixelRatio
 
-  canvas.width = Math.floor(crop.width * scaleX * pixelRatio)
-  canvas.height = Math.floor(crop.height * scaleY * pixelRatio)
+  let targetWidth = crop.width;
+  let targetHeight = crop.height;
+
+  if (targetWidth > MAX_WIDTH) {
+    const aspectRatio = targetWidth / targetHeight;
+    targetWidth = MAX_WIDTH;
+    targetHeight = targetWidth / aspectRatio;
+  }
+  
+  canvas.width = Math.floor(targetWidth * scaleX * pixelRatio)
+  canvas.height = Math.floor(targetHeight * scaleY * pixelRatio)
 
   ctx.scale(pixelRatio, pixelRatio)
   ctx.imageSmoothingQuality = 'high'
