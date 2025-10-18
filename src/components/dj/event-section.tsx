@@ -73,7 +73,7 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
                 </AccordionTrigger>
                 <AccordionContent className="px-4 pb-4 space-y-4">
                     {event.flyerUrl && (
-                        <div className="relative aspect-[4/5] w-full max-w-sm mx-auto rounded-lg overflow-hidden mt-2">
+                        <div className="relative aspect-w-1 aspect-h-1 w-full max-w-sm mx-auto rounded-lg overflow-hidden mt-2">
                              <Image
                                 src={event.flyerUrl}
                                 alt={`Flyer for ${event.title}`}
