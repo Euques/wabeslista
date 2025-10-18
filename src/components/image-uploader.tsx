@@ -19,6 +19,7 @@ interface ImageUploaderProps {
     fileName: string;
     initialImageUrl?: string | null;
     aspect?: number;
+    cropEnabled?: boolean;
 }
 
 function canvasPreview(
@@ -63,12 +64,19 @@ function canvasPreview(
   ctx.restore();
 }
 
+async function getCroppedBlob(image: HTMLImageElement, crop: PixelCrop): Promise<Blob | null> {
+    const canvas = document.createElement('canvas');
+    canvasPreview(image, canvas, crop);
+    return new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/webp', 0.8));
+}
+
 export function ImageUploader({
     onUploadComplete,
     storagePath,
     fileName,
     initialImageUrl,
     aspect,
+    cropEnabled = true,
 }: ImageUploaderProps) {
     const storage = useStorage();
     const [currentImageUrl, setCurrentImageUrl] = useState(initialImageUrl);
@@ -81,29 +89,85 @@ export function ImageUploader({
     
     const imgRef = useRef<HTMLImageElement>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
-    const previewCanvasRef = useRef<HTMLCanvasElement>(null);
     const { toast } = useToast();
 
     useEffect(() => {
         setCurrentImageUrl(initialImageUrl);
     }, [initialImageUrl]);
 
+    const uploadBlob = (blob: Blob) => {
+        if (!storage) {
+            toast({
+                variant: 'destructive',
+                title: 'Erro de Configuração',
+                description: 'Serviço de storage não está pronto.',
+            });
+            return;
+        }
+
+        const filePath = `${storagePath}${fileName}`;
+        const fileRef = storageRef(storage, filePath);
+        const uploadTask = uploadBytesResumable(fileRef, blob, { contentType: 'image/webp' });
+
+        uploadTask.on('state_changed',
+            (snapshot) => {
+                const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+                setUploadProgress(progress);
+            },
+            (error) => {
+                console.error("Image upload failed", error);
+                let description = "Não foi possível enviar a imagem. Tente novamente.";
+                if (error.code === 'storage/unauthorized') {
+                    description = "Permissão negada. Verifique se você está logado e se as regras de segurança do Storage estão corretas."
+                }
+                if (error.code === 'storage/object-not-found' || error.code === 'storage/canceled' || (error as any).serverResponse?.includes('CORS')) {
+                   description = "Erro de CORS. O seu domínio precisa ser autorizado nas configurações do Google Cloud Storage."
+                }
+                 toast({
+                    variant: 'destructive',
+                    title: 'Falha no Upload',
+                    description: description,
+                });
+                setUploadProgress(null);
+            },
+            async () => {
+                const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
+                onUploadComplete(downloadURL);
+                setCurrentImageUrl(downloadURL);
+                toast({
+                    title: 'Sucesso!',
+                    description: 'A imagem foi enviada.',
+                });
+                setUploadProgress(null);
+            }
+        );
+    };
+
     const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
         if (e.target.files && e.target.files.length > 0) {
-            setCrop(undefined);
-            const reader = new FileReader();
-            reader.addEventListener('load', () => {
-                setImgSrc(reader.result?.toString() || '');
-                setIsCropping(true);
-            });
-            reader.readAsDataURL(e.target.files[0]);
+            const file = e.target.files[0];
+            setCrop(undefined); // Reset crop
+            
+            if (!cropEnabled) {
+                setUploadProgress(0);
+                uploadBlob(file);
+            } else {
+                const reader = new FileReader();
+                reader.addEventListener('load', () => {
+                    setImgSrc(reader.result?.toString() || '');
+                    setIsCropping(true);
+                });
+                reader.readAsDataURL(file);
+            }
+        }
+         if (fileInputRef.current) {
+            fileInputRef.current.value = '';
         }
     };
 
     const handleSaveCrop = async () => {
         const image = imgRef.current;
-        const canvas = previewCanvasRef.current;
-        if (!image || !canvas || !completedCrop) {
+        if (!image || !completedCrop) {
             toast({
                 variant: 'destructive',
                 title: 'Erro de Corte',
@@ -116,53 +180,9 @@ export function ImageUploader({
         setIsCropping(false);
 
         try {
-            const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/webp', 0.8));
-
-            if (!blob) {
-                throw new Error('Falha ao criar blob da imagem.');
-            }
-            
-            if (!storage) {
-              throw new Error('Serviço de storage não está pronto.');
-            }
-
-            const filePath = `${storagePath}${fileName}`;
-            const fileRef = storageRef(storage, filePath);
-            const uploadTask = uploadBytesResumable(fileRef, blob, { contentType: 'image/webp' });
-
-            uploadTask.on('state_changed',
-                (snapshot) => {
-                    const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-                    setUploadProgress(progress);
-                },
-                (error) => {
-                    console.error("Image upload failed", error);
-                    let description = "Não foi possível enviar a imagem. Tente novamente.";
-                    if (error.code === 'storage/unauthorized') {
-                        description = "Permissão negada. Verifique se você está logado e se as regras de segurança do Storage estão corretas."
-                    }
-                    if (error.code === 'storage/object-not-found' || error.code === 'storage/canceled' || (error as any).serverResponse?.includes('CORS')) {
-                       description = "Erro de CORS. Verifique as configurações de CORS do seu bucket no Google Cloud Storage. O seu domínio precisa ser autorizado."
-                    }
-                     toast({
-                        variant: 'destructive',
-                        title: 'Falha no Upload',
-                        description: description,
-                    });
-                    setUploadProgress(null);
-                },
-                async () => {
-                    const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
-                    onUploadComplete(downloadURL);
-                    setCurrentImageUrl(downloadURL);
-                    toast({
-                        title: 'Sucesso!',
-                        description: 'A imagem foi enviada.',
-                    });
-                    setUploadProgress(null);
-                }
-            );
-
+            const blob = await getCroppedBlob(image, completedCrop);
+            if (!blob) throw new Error('Falha ao criar blob da imagem.');
+            uploadBlob(blob);
         } catch (error: any) {
             console.error("Image processing/upload failed", error);
             toast({
@@ -173,9 +193,6 @@ export function ImageUploader({
             setUploadProgress(null);
         } finally {
             setImgSrc('');
-            if (fileInputRef.current) {
-                fileInputRef.current.value = '';
-            }
         }
     };
     
@@ -205,7 +222,6 @@ export function ImageUploader({
 
     return (
         <div className="space-y-4">
-            <canvas ref={previewCanvasRef} className="hidden" />
             <input
                 type="file"
                 accept="image/*"
@@ -261,12 +277,12 @@ export function ImageUploader({
                 
                 
                 {isUploading && (
-                  <div className="absolute inset-0 bg-black/70 flex flex-col items-center justify-center gap-4 text-white z-10 p-4">
-                    <div className="flex flex-col items-center gap-2">
+                  <div className="absolute inset-0 bg-black/70 flex flex-col items-center justify-center z-10 p-4">
+                    <div className="flex flex-col items-center gap-2 text-white">
                         <Loader2 className="w-8 h-8 animate-spin" />
-                        <p className="text-sm font-semibold">Enviando...</p>
+                        <p className="text-sm font-semibold mt-2">Enviando...</p>
                     </div>
-                    <Progress value={uploadProgress} className="w-full" />
+                    <Progress value={uploadProgress} className="w-4/5 absolute bottom-4" />
                   </div>
                 )}
                 
