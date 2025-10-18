@@ -16,7 +16,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { useFirebase, addDocument, setDocument } from '@/firebase';
-import { collection, doc, Timestamp } from 'firebase/firestore';
+import { collection, doc, Timestamp, getDoc } from 'firebase/firestore';
 import type { DjProfile, Event } from '@/types';
 import { useEffect, useState } from 'react';
 import { ImageUploader } from './image-uploader';
@@ -91,24 +91,30 @@ export function EventForm({ djProfile, eventToEdit, onFinished }: EventFormProps
   }, [eventToEdit, form]);
 
   async function onSubmit(data: EventFormValues) {
-    if (!user || !firestore || !djProfile?.id) {
+    if (!user || !firestore) {
       toast({
         variant: 'destructive',
-        title: 'Não autenticado ou perfil incompleto',
-        description: 'Você precisa estar logado e ter um perfil completo para gerenciar eventos.',
+        title: 'Não autenticado',
+        description: 'Você precisa estar logado para gerenciar eventos.',
       });
       return;
     }
     
-    const slug = djProfile.slug || generateSlug(djProfile.name);
-    if (!slug) {
-         toast({
+    // Fetch the latest profile data directly on submit to ensure it's up-to-date
+    const profileRef = doc(firestore, 'djProfiles', user.uid);
+    const freshDjProfileSnap = await getDoc(profileRef);
+
+    if (!freshDjProfileSnap.exists() || !freshDjProfileSnap.data()?.name) {
+        toast({
             variant: 'destructive',
-            title: 'Perfil Incompleto',
-            description: 'Seu perfil precisa de um nome para criar um evento.',
+            title: 'Perfil incompleto',
+            description: 'Seu perfil precisa ter um nome antes de criar eventos.',
         });
         return;
     }
+
+    const freshDjProfile = freshDjProfileSnap.data() as DjProfile;
+    const slug = freshDjProfile.slug || generateSlug(freshDjProfile.name);
 
     const eventData: Omit<Event, 'id'> = {
         title: data.title || '',
@@ -119,10 +125,10 @@ export function EventForm({ djProfile, eventToEdit, onFinished }: EventFormProps
         description: data.description || '',
         flyerUrl: flyerUrl || '',
         url: data.url || '',
-        djProfileId: djProfile.id,
-        djName: djProfile.name,
+        djProfileId: user.uid,
+        djName: freshDjProfile.name,
         djSlug: slug,
-        djProfilePictureUrl: djProfile.profilePictureUrl,
+        djProfilePictureUrl: freshDjProfile.profilePictureUrl,
     };
 
     try {
@@ -237,9 +243,10 @@ export function EventForm({ djProfile, eventToEdit, onFinished }: EventFormProps
             <FormControl>
                 <ImageUploader 
                     onUploadComplete={setFlyerUrl} 
-                    storagePath={`djs/${djProfile.id}/events/${eventToEdit?.id || 'new'}/`}
+                    storagePath={`djs/${djProfile.id}/events/${eventToEdit?.id || Date.now()}/`}
                     fileName="flyer.webp"
                     initialImageUrl={flyerUrl}
+                    aspect={1}
                 />
             </FormControl>
             <FormDescription>
