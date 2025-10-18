@@ -283,9 +283,9 @@ export default function DjProfilePage() {
 
   return (
     <div className="flex flex-col min-h-screen bg-background text-white">
-      <Header suppressHydrationWarning />
-      <main className="flex-1 container mx-auto p-4 lg:p-6 space-y-8">
-        <header className="relative -mx-4 -mt-4 mb-16 sm:mx-0 sm:mt-0 sm:rounded-lg overflow-hidden">
+      <Header />
+      <main className="flex-1 container mx-auto p-4 lg:p-6">
+        <header className="relative -mx-4 -mt-4 sm:mx-0 sm:mt-0 sm:rounded-lg overflow-hidden h-64 sm:h-80 mb-16">
             <div className="relative h-48 sm:h-64 w-full">
                  <Image
                     src={djProfile.coverPhotoUrl || 'https://picsum.photos/seed/placeholder/1200/400'}
@@ -301,7 +301,7 @@ export default function DjProfilePage() {
                     </div>
                 )}
             </div>
-            <div className="absolute inset-x-0 bottom-[-4rem] flex justify-center">
+            <div className="absolute inset-x-0 bottom-0 flex justify-center">
                 <Avatar className="h-32 w-32 border-4 border-background shadow-lg">
                     <AvatarImage src={djProfile.profilePictureUrl} data-ai-hint="dj portrait" />
                     <AvatarFallback>{djProfile.name ? djProfile.name.substring(0, 2) : 'DJ'}</AvatarFallback>
@@ -353,15 +353,17 @@ export default function DjProfilePage() {
             </div>
         </div>
 
-        {/* Events */}
-        <section>
-            <EventSection djProfile={djProfile} />
-        </section>
+        <div className="space-y-8 mt-8">
+            {/* Events */}
+            <section>
+                <EventSection djProfile={djProfile} />
+            </section>
 
-        {/* About Section */}
-        <section>
-             <AboutSection djProfile={djProfile} />
-        </section>
+            {/* About Section */}
+            <section>
+                <AboutSection djProfile={djProfile} />
+            </section>
+        </div>
       </main>
        <footer className="py-8 text-center text-muted-foreground text-sm flex flex-col items-center justify-center gap-4">
         <Image src="/logo.png" alt="Logo GoDJ" width={100} height={33} className="brightness-0 invert" />
@@ -370,5 +372,3 @@ export default function DjProfilePage() {
     </div>
   );
 }
-
-    
