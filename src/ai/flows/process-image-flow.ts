@@ -67,9 +67,9 @@ async function processImage(input: ProcessImageInput): Promise<Buffer> {
     .toBuffer();
 }
 
-export const processAndUploadImage = ai.defineFlow(
+const processAndUploadImageFlow = ai.defineFlow(
   {
-    name: 'processAndUploadImage',
+    name: 'processAndUploadImageFlow',
     inputSchema: ProcessImageInputSchema,
     outputSchema: ProcessImageOutputSchema,
   },
@@ -100,3 +100,8 @@ export const processAndUploadImage = ai.defineFlow(
     }
   }
 );
+
+
+export async function processAndUploadImage(input: ProcessImageInput): Promise<ProcessImageOutput> {
+  return processAndUploadImageFlow(input);
+}
