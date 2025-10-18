@@ -11,6 +11,7 @@ import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Instagram, Facebook, Music, MapPin, Twitter, CheckCircle } from 'lucide-react';
 import { AboutSection } from '@/components/dj/about-section';
 import { EventSection } from '@/components/dj/event-section';
+import { Card, CardContent } from '@/components/ui/card';
 
 // Helper para inicializar o Firebase no servidor de forma segura
 const getFirestoreInstance = () => {
@@ -131,49 +132,51 @@ export default async function DjProfilePage({ params }: { params: { slug: string
             </div>
         </header>
 
-        <div className="pt-4 text-center space-y-3">
-             <h1 className="text-3xl sm:text-4xl font-bold text-white flex items-center justify-center gap-2">
-                {djProfile.name || 'DJ sem nome'}
-                 {djProfile.verified && (
-                    <CheckCircle className="w-7 h-7 text-blue-500" />
-                )}
-            </h1>
-             <p className="text-md sm:text-lg text-muted-foreground font-medium flex items-center justify-center gap-2">
-                <MapPin className="w-4 h-4" /> {djProfile.location || 'Localização não informada'}
-            </p>
-            <div className="flex justify-center items-center gap-4 text-muted-foreground">
-                 {djProfile.socials?.facebook && (
-                    <a href={djProfile.socials.facebook} target="_blank" rel="noopener noreferrer" className="hover:text-primary transition-colors">
-                        <Facebook className="h-6 w-6" />
-                    </a>
-                )}
-                {djProfile.socials?.tiktok && (
-                    <a href={djProfile.socials.tiktok} target="_blank" rel="noopener noreferrer" className="hover:text-primary transition-colors">
-                        <Music className="h-6 w-6" />
-                    </a>
-                )}
-                {djProfile.socials?.instagram && (
-                    <a href={djProfile.socials.instagram} target="_blank" rel="noopener noreferrer" className="hovertext-primary transition-colors">
-                        <Instagram className="h-6 w-6" />
-                    </a>
-                )}
-                 {djProfile.socials?.spotify && (
-                    <a href={djProfile.socials.spotify} target="_blank" rel="noopener noreferrer" className="hover:text-primary transition-colors">
-                        <svg className="h-6 w-6" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.46 17.438c-.19.308-.577.41-.885.22-.2A7.195 7.195 0 0 1 12 13.912c-.287 0-1.85.1-1.85.1a.502.502 0 0 1-.44-.225c-.2-.304-.1-.7.204-.903a8.173 8.173 0 0 1 5.34-1.742c.41 0 .6.4.404.802l-.003.003zm1.12-2.572c-.22.36-.7.46-1.06.24a9.61 9.61 0 0 0-6.02-2.06c-2.3 0-4.39.92-4.39.92a.598.598 0 0 1-.58-.32C3.25 12.36 3.39 11.8 3.85 11.5c.04-.03.08-.06.12-.08a10.6 10.6 0 0 1 7.4-2.58c3.21 0 5.5.9 5.5.9.46.22.6.76.38 1.22l-.002.002zM12 4.026c-4.418 0-8 3.582-8 8s3.582 8 8 8 8-3.582 8-8-3.582-8-8-8zm0 1.31c3.69 0 6.69 3 6.69 6.69s-3 6.69-6.69-6.69-6.69-3-6.69-6.69 3-6.69 6.69-6.69zm3.52 3.122c-2.5-.2-5.01-.2-7.52 0-.58.05-1.05.5-1.05 1.08v.02c0 .48.33.9.8.98.5.1 1 .15 1.5.2 2.1.1 4.2.1 6.3 0 .4-.05.7-.4.7-.85v-.05c0-.55-.45-1-1-1.08z"/></svg>
-                    </a>
-                )}
-                {djProfile.socials?.soundcloud && (
-                    <a href={djProfile.socials.soundcloud} target="_blank" rel="noopener noreferrer" className="hover:text-primary transition-colors">
-                        <svg className="h-6 w-6" viewBox="0 0 24 24" fill="currentColor"><path d="M7 17.935c-2.762 0-5-2.238-5-5s2.238-5 5-5h10V4.54C17 2.033 14.967 0 12.46 0H7C3.134 0 0 3.134 0 7s3.134 7 7 7h1v3.935zM24 9c-3.866 0-7 3.134-7 7s3.134 7 7 7h-1V9.065c2.762 0 5 2.238 5 5s-2.238 5-5 5H7v3.395C7 21.832 9.168 24 11.54 24h5.002C20.87 24 24 20.866 24 17s-3.13-8-7-8z"/></svg>
-                    </a>
-                )}
-                {djProfile.socials?.twitter && (
-                    <a href={djProfile.socials.twitter} target="_blank" rel="noopener noreferrer" className="hover:text-primary transition-colors">
-                        <Twitter className="h-6 w-6" />
-                    </a>
-                )}
-            </div>
-        </div>
+        <Card className="bg-zinc-900 border-zinc-800 -mt-8 pt-12">
+            <CardContent className="text-center space-y-3">
+                <h1 className="text-3xl sm:text-4xl font-bold text-white flex items-center justify-center gap-2">
+                    {djProfile.name || 'DJ sem nome'}
+                    {djProfile.verified && (
+                        <CheckCircle className="w-7 h-7 text-blue-500" />
+                    )}
+                </h1>
+                <p className="text-md sm:text-lg text-muted-foreground font-medium flex items-center justify-center gap-2">
+                    <MapPin className="w-4 h-4" /> {djProfile.location || 'Localização não informada'}
+                </p>
+                <div className="flex justify-center items-center gap-4 text-muted-foreground pt-2">
+                    {djProfile.socials?.facebook && (
+                        <a href={djProfile.socials.facebook} target="_blank" rel="noopener noreferrer" className="hover:text-primary transition-colors">
+                            <Facebook className="h-6 w-6" />
+                        </a>
+                    )}
+                    {djProfile.socials?.tiktok && (
+                        <a href={djProfile.socials.tiktok} target="_blank" rel="noopener noreferrer" className="hover:text-primary transition-colors">
+                            <Music className="h-6 w-6" />
+                        </a>
+                    )}
+                    {djProfile.socials?.instagram && (
+                        <a href={djProfile.socials.instagram} target="_blank" rel="noopener noreferrer" className="hovertext-primary transition-colors">
+                            <Instagram className="h-6 w-6" />
+                        </a>
+                    )}
+                    {djProfile.socials?.spotify && (
+                        <a href={djProfile.socials.spotify} target="_blank" rel="noopener noreferrer" className="hover:text-primary transition-colors">
+                            <svg className="h-6 w-6" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.46 17.438c-.19.308-.577.41-.885.22-.2A7.195 7.195 0 0 1 12 13.912c-.287 0-1.85.1-1.85.1a.502.502 0 0 1-.44-.225c-.2-.304-.1-.7.204-.903a8.173 8.173 0 0 1 5.34-1.742c.41 0 .6.4.404.802l-.003.003zm1.12-2.572c-.22.36-.7.46-1.06.24a9.61 9.61 0 0 0-6.02-2.06c-2.3 0-4.39.92-4.39.92a.598.598 0 0 1-.58-.32C3.25 12.36 3.39 11.8 3.85 11.5c.04-.03.08-.06.12-.08a10.6 10.6 0 0 1 7.4-2.58c3.21 0 5.5.9 5.5.9.46.22.6.76.38 1.22l-.002.002zM12 4.026c-4.418 0-8 3.582-8 8s3.582 8 8 8 8-3.582 8-8-3.582-8-8-8zm0 1.31c3.69 0 6.69 3 6.69 6.69s-3 6.69-6.69-6.69-6.69-3-6.69-6.69 3-6.69 6.69-6.69zm3.52 3.122c-2.5-.2-5.01-.2-7.52 0-.58.05-1.05.5-1.05 1.08v.02c0 .48.33.9.8.98.5.1 1 .15 1.5.2 2.1.1 4.2.1 6.3 0 .4-.05.7-.4.7-.85v-.05c0-.55-.45-1-1-1.08z"/></svg>
+                        </a>
+                    )}
+                    {djProfile.socials?.soundcloud && (
+                        <a href={djProfile.socials.soundcloud} target="_blank" rel="noopener noreferrer" className="hover:text-primary transition-colors">
+                            <svg className="h-6 w-6" viewBox="0 0 24 24" fill="currentColor"><path d="M7 17.935c-2.762 0-5-2.238-5-5s2.238-5 5-5h10V4.54C17 2.033 14.967 0 12.46 0H7C3.134 0 0 3.134 0 7s3.134 7 7 7h1v3.935zM24 9c-3.866 0-7 3.134-7 7s3.134 7 7 7h-1V9.065c2.762 0 5 2.238 5 5s-2.238 5-5 5H7v3.395C7 21.832 9.168 24 11.54 24h5.002C20.87 24 24 20.866 24 17s-3.13-8-7-8z"/></svg>
+                        </a>
+                    )}
+                    {djProfile.socials?.twitter && (
+                        <a href={djProfile.socials.twitter} target="_blank" rel="noopener noreferrer" className="hover:text-primary transition-colors">
+                            <Twitter className="h-6 w-6" />
+                        </a>
+                    )}
+                </div>
+            </CardContent>
+        </Card>
 
         <div className="space-y-8 mt-8">
             <section>
