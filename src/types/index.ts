@@ -32,7 +32,6 @@ export interface Event {
     venue: string;
     description?: string;
     address?: string;
-    genre?: string;
     flyerUrl?: string;
     url?: string;
 }

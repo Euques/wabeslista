@@ -5,7 +5,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useCollection, useFirebase, useMemoFirebase } from '@/firebase';
 import { collection, query, orderBy, limit } from 'firebase/firestore';
 import type { Event, DjProfile } from '@/types';
-import { Calendar, Loader2, MapPin, Music } from 'lucide-react';
+import { Calendar, Loader2, MapPin } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import Link from 'next/link';
@@ -111,10 +111,6 @@ function DJEvents({ dj }: { dj: DjProfile }) {
                                 <div className="flex items-center gap-2">
                                     <MapPin className="w-4 h-4" />
                                     <span>{event.venue}, {event.city}</span>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                    <Music className="w-4 h-4" />
-                                    <span>{event.genre}</span>
                                 </div>
                             </div>
 

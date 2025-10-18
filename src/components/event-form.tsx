@@ -31,7 +31,6 @@ const eventFormSchema = z.object({
   venue: z.string().min(3, 'O nome do local é muito curto'),
   city: z.string().min(3, 'O nome da cidade é muito curto'),
   address: z.string().min(5, 'O endereço é muito curto'),
-  genre: z.string().min(2, 'O gênero é muito curto'),
   description: z.string().max(500, 'A descrição é muito longa').optional().or(z.literal('')),
   flyerUrl: z.string().url("URL do flyer inválida").optional().or(z.literal('')),
   url: z.string().url("URL do evento inválida").optional().or(z.literal('')),
@@ -58,7 +57,6 @@ export function EventForm({ djProfile, eventToEdit, onFinished }: EventFormProps
       venue: '',
       city: '',
       address: '',
-      genre: '',
       description: '',
       flyerUrl: '',
       url: '',
@@ -74,7 +72,6 @@ export function EventForm({ djProfile, eventToEdit, onFinished }: EventFormProps
         venue: eventToEdit.venue || '',
         city: eventToEdit.city || '',
         address: eventToEdit.address || '',
-        genre: eventToEdit.genre || '',
         description: eventToEdit.description || '',
         flyerUrl: eventToEdit.flyerUrl || '',
         url: eventToEdit.url || '',
@@ -86,7 +83,6 @@ export function EventForm({ djProfile, eventToEdit, onFinished }: EventFormProps
           venue: '',
           city: '',
           address: '',
-          genre: '',
           description: '',
           flyerUrl: '',
           url: '',
@@ -110,7 +106,6 @@ export function EventForm({ djProfile, eventToEdit, onFinished }: EventFormProps
         venue: data.venue || '',
         city: data.city || '',
         address: data.address || '',
-        genre: data.genre || '',
         description: data.description || '',
         flyerUrl: data.flyerUrl || '',
         url: data.url || '',
@@ -217,20 +212,7 @@ export function EventForm({ djProfile, eventToEdit, onFinished }: EventFormProps
             </FormItem>
           )}
         />
-        <FormField
-          control={form.control}
-          name="genre"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Gênero Musical Principal</FormLabel>
-              <FormControl>
-                <Input placeholder="House, Techno, Hip Hop" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
+       
         <Controller
             control={form.control}
             name="flyerUrl"
