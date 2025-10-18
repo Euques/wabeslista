@@ -20,7 +20,13 @@ function initializeAdminApp(): App {
   
   const serviceAccountString = process.env.FIREBASE_CONFIG;
   if (!serviceAccountString) {
-    throw new Error("CRITICAL: A variável de ambiente FIREBASE_CONFIG não está definida no seu arquivo .env. Ela deve conter o JSON da sua chave de conta de serviço.");
+    // This is no longer a critical error for the primary upload flow.
+    // We can allow the server to initialize without it if only client-side operations are needed.
+    console.warn("A variável de ambiente FIREBASE_CONFIG não está definida. Funções de admin do servidor não funcionarão.");
+    // We still need to return a valid object, so we'll try to initialize without credentials
+    // which works in some GCP environments.
+    adminApp = initializeApp();
+    return adminApp;
   }
   
   const storageBucket = process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;

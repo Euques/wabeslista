@@ -10,7 +10,8 @@ import ReactCrop, { type Crop, type PixelCrop, centerCrop, makeAspectCrop } from
 import 'react-image-crop/dist/ReactCrop.css';
 import { Progress } from './ui/progress';
 import { Loader2 } from 'lucide-react';
-import { getSignedUploadUrl } from '@/firebase/storage';
+import { useStorage } from '@/firebase';
+import { ref as storageRef, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 
 interface ImageUploaderProps {
     onUploadComplete: (url: string) => void;
@@ -77,6 +78,7 @@ export function ImageUploader({
     aspect,
     cropEnabled = true,
 }: ImageUploaderProps) {
+    const storage = useStorage();
     const [currentImageUrl, setCurrentImageUrl] = useState(initialImageUrl);
     const [uploadProgress, setUploadProgress] = useState<number | null>(null);
     
@@ -93,49 +95,31 @@ export function ImageUploader({
         setCurrentImageUrl(initialImageUrl);
     }, [initialImageUrl]);
 
-    const uploadBlob = async (blob: Blob) => {
+    const uploadBlob = (blob: Blob) => {
+        if (!storage) {
+            toast({
+                variant: 'destructive',
+                title: 'Erro',
+                description: 'Serviço de armazenamento não disponível.',
+            });
+            return;
+        }
+
         setUploadProgress(0);
         const filePath = `${storagePath}${fileName}`;
+        const fileRef = storageRef(storage, filePath);
+        const uploadTask = uploadBytesResumable(fileRef, blob, { contentType: blob.type });
 
-        try {
-            // 1. Get signed URL from our server action
-            const { uploadUrl, publicUrl } = await getSignedUploadUrl({
-                filePath,
-                contentType: blob.type,
-            });
-
-            // 2. Upload the file to the signed URL using fetch
-            const xhr = new XMLHttpRequest();
-            xhr.open('PUT', uploadUrl, true);
-            xhr.setRequestHeader('Content-Type', blob.type);
-
-            xhr.upload.onprogress = (event) => {
-                if (event.lengthComputable) {
-                    const progress = (event.loaded / event.total) * 100;
-                    setUploadProgress(progress);
-                }
-            };
-            
-            xhr.onload = () => {
-                if (xhr.status === 200) {
-                    onUploadComplete(publicUrl);
-                    setCurrentImageUrl(publicUrl);
-                    toast({
-                        title: 'Sucesso!',
-                        description: 'A imagem foi enviada.',
-                    });
-                } else {
-                    throw new Error(`Falha no upload: status ${xhr.status}`);
-                }
-                 setUploadProgress(null);
-            };
-
-            xhr.onerror = () => {
-                 let description = "Não foi possível enviar a imagem. Verifique sua conexão.";
-                 if (!navigator.onLine) {
-                     description = "Você parece estar offline. Verifique sua conexão com a internet.";
-                 } else if (xhr.status === 0) {
-                     description = "Erro de CORS. O domínio do ambiente precisa ser autorizado na configuração do Google Cloud Storage."
+        uploadTask.on('state_changed',
+            (snapshot) => {
+                const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+                setUploadProgress(progress);
+            },
+            (error) => {
+                console.error("Image upload failed", error);
+                 let description = "Não foi possível enviar a imagem. Verifique sua conexão e as permissões de armazenamento.";
+                 if (error.code === 'storage/unauthorized') {
+                     description = "Permissão negada. Verifique as regras de segurança do Storage e a configuração de CORS do seu bucket.";
                  }
                 toast({
                     variant: 'destructive',
@@ -143,19 +127,19 @@ export function ImageUploader({
                     description: description,
                 });
                 setUploadProgress(null);
-            };
-
-            xhr.send(blob);
-
-        } catch (error: any) {
-            console.error("Image upload failed", error);
-            toast({
-                variant: 'destructive',
-                title: 'Falha no Upload',
-                description: error.message || 'Não foi possível preparar o upload.',
-            });
-            setUploadProgress(null);
-        }
+            },
+            () => {
+                getDownloadURL(uploadTask.snapshot.ref).then((downloadURL) => {
+                    onUploadComplete(downloadURL);
+                    setCurrentImageUrl(downloadURL);
+                    toast({
+                        title: 'Sucesso!',
+                        description: 'A imagem foi enviada.',
+                    });
+                    setUploadProgress(null);
+                });
+            }
+        );
     };
 
 
@@ -250,8 +234,8 @@ export function ImageUploader({
                         <DialogHeader className="p-6 pb-4">
                             <DialogTitle>Recortar Imagem</DialogTitle>
                         </DialogHeader>
-                        <div className="flex-1 min-h-0 overflow-y-auto p-6 pt-0">
-                            <ReactCrop
+                        <div className="flex-1 min-h-0 p-6 pt-0 overflow-y-auto">
+                             <ReactCrop
                                 crop={crop}
                                 onChange={(_, percentCrop) => setCrop(percentCrop)}
                                 onComplete={(c) => setCompletedCrop(c)}
@@ -263,7 +247,7 @@ export function ImageUploader({
                                     alt="Crop me"
                                     src={imgSrc}
                                     onLoad={onImageLoad}
-                                    style={{ maxHeight: 'calc(80vh - 150px)' }}
+                                    style={{ maxHeight: 'calc(80vh - 200px)'}}
                                     className="object-contain"
                                 />
                             </ReactCrop>

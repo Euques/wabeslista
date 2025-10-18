@@ -12,6 +12,8 @@ interface SignedUrlResponse {
     publicUrl: string;
 }
 
+// This function is kept for potential future server-side use, but is no longer
+// used by the client-side ImageUploader component.
 export async function getSignedUploadUrl({ filePath, contentType }: GetSignedUrlProps): Promise<SignedUrlResponse> {
     try {
         const { storage } = getAdminSdks();
