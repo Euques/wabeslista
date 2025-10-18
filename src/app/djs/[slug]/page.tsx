@@ -1,7 +1,7 @@
 'use client';
 
 import { useParams } from 'next/navigation';
-import { collection, query, where, limit } from 'firebase/firestore';
+import { collection, query, where, limit, orderBy } from 'firebase/firestore';
 import { useCollection, useFirebase, useMemoFirebase } from '@/firebase';
 import type { DjProfile, Event } from '@/types';
 import { Header } from '@/components/header';
@@ -32,7 +32,7 @@ const formatDayOfWeek = (date: Date) => {
 };
 
 
-function EventItem({ event }: { event: Event }) {
+function EventItem({ event, index }: { event: Event, index: number }) {
     if (!event) return null;
 
     const eventDate = getSafeDate(event.date);
@@ -46,7 +46,7 @@ function EventItem({ event }: { event: Event }) {
 
     return (
         <Accordion type="single" collapsible className="w-full bg-zinc-800/50 rounded-lg hover:bg-zinc-800 transition-colors">
-            <AccordionItem value={event.id} className="border-b-0">
+            <AccordionItem value={event.id || `event-item-${index}`} className="border-b-0">
                 <AccordionTrigger className="p-4 w-full cursor-pointer hover:no-underline [&>svg]:hidden">
                      <div className="flex items-center justify-between gap-4 flex-1 min-w-0">
                         <div className="flex items-center gap-4 flex-1 min-w-0">
@@ -116,7 +116,7 @@ function EventSection({ djProfile }: { djProfile: DjProfile }) {
     
     const eventsQuery = useMemoFirebase(() => {
         if (!firestore || !djProfile.id) return null;
-        return query(collection(firestore, `djProfiles/${djProfile.id}/agenda`));
+        return query(collection(firestore, `djProfiles/${djProfile.id}/agenda`), orderBy('date', 'asc'));
     }, [firestore, djProfile.id]);
 
     const { data: allEvents, isLoading } = useCollection<Event>(eventsQuery);
@@ -129,12 +129,6 @@ function EventSection({ djProfile }: { djProfile: DjProfile }) {
             .filter(event => {
                 const eventDate = getSafeDate(event.date);
                 return eventDate && eventDate >= now;
-            })
-            .sort((a, b) => {
-                const dateA = getSafeDate(a.date);
-                const dateB = getSafeDate(b.date);
-                if (!dateA || !dateB) return 0;
-                return dateA.getTime() - dateB.getTime();
             });
     }, [allEvents]);
 
@@ -156,7 +150,7 @@ function EventSection({ djProfile }: { djProfile: DjProfile }) {
                 <p className="text-muted-foreground text-center py-10">Nenhum evento futuro agendado.</p>
             )}
             <div className="space-y-3">
-                {futureEvents?.filter(Boolean).map((event) => <EventItem key={event.id} event={event} />)}
+                {futureEvents?.filter(Boolean).map((event, index) => <EventItem key={event.id || `event-${index}`} event={event} index={index} />)}
             </div>
         </div>
     );
@@ -289,7 +283,7 @@ export default function DjProfilePage() {
 
   return (
     <div className="flex flex-col min-h-screen bg-background text-white">
-      <Header />
+      <Header suppressHydrationWarning />
       <main className="flex-1 container mx-auto p-4 lg:p-6 space-y-8">
         {/* DJ Profile Header */}
         <header className="relative -mx-4 -mt-4 sm:mx-0 sm:mt-0 sm:rounded-lg overflow-hidden">
@@ -372,10 +366,8 @@ export default function DjProfilePage() {
       </main>
        <footer className="py-8 text-center text-muted-foreground text-sm flex flex-col items-center justify-center gap-4">
         <Image src="/logo.png" alt="Logo GoDJ" width={100} height={33} className="brightness-0 invert" />
-        {year && <span>© {year} - GODJ BY WABES - TODOS OS DIREITOS RESERVADOS</span>}
+        {year && <span suppressHydrationWarning>© {year} - GODJ BY WABES - TODOS OS DIREITOS RESERVADOS</span>}
       </footer>
     </div>
   );
 }
-
-    

@@ -32,7 +32,7 @@ export default function Home() {
       </main>
       <footer className="py-8 text-center text-muted-foreground text-sm flex flex-col items-center justify-center gap-4">
         <Image src="/logo.png" alt="Logo GoDJ" width={100} height={33} className="brightness-0 invert" />
-        {year && <span>© {year} - GODJ BY WABES - TODOS OS DIREITOS RESERVADOS</span>}
+        {year && <span suppressHydrationWarning>© {year} - GODJ BY WABES - TODOS OS DIREITOS RESERVADOS</span>}
       </footer>
     </div>
   );

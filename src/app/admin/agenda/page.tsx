@@ -75,7 +75,7 @@ function AgendaManager({djProfile}: {djProfile: DjProfile}) {
     }
 
     const handleDelete = (eventId: string) => {
-        if (!firestore || !djProfile.id) return;
+        if (!firestore || !djProfile.id || !eventId) return;
         const eventRef = doc(firestore, 'djProfiles', djProfile.id, 'agenda', eventId);
         deleteDocumentNonBlocking(eventRef);
         toast({
@@ -109,7 +109,7 @@ function AgendaManager({djProfile}: {djProfile: DjProfile}) {
                 <h3 className="text-2xl font-semibold mb-6 text-center md:text-left">Minha Agenda</h3>
                 {events && events.length > 0 ? (
                     <div className="space-y-3">
-                        {events.filter(Boolean).map(event => {
+                        {events.filter(Boolean).map((event, index) => {
                              const eventDate = getSafeDate(event.date);
                              const dateParts = eventDate ? {
                                 dayOfWeek: formatDayOfWeek(eventDate),
@@ -118,9 +118,9 @@ function AgendaManager({djProfile}: {djProfile: DjProfile}) {
                             } : null;
 
                             return (
-                                <div key={event.id} className="flex items-stretch gap-1">
+                                <div key={event.id || `event-${index}`} className="flex items-stretch gap-1">
                                     <Accordion type="single" collapsible className="w-full bg-zinc-800/50 rounded-lg hover:bg-zinc-800 transition-colors flex-1">
-                                        <AccordionItem value={event.id} className="border-b-0">
+                                        <AccordionItem value={event.id || `event-item-${index}`} className="border-b-0">
                                             <AccordionTrigger className="p-4 w-full cursor-pointer hover:no-underline [&>svg]:hidden">
                                                 <div className="flex items-center justify-between gap-4 flex-1 min-w-0">
                                                     <div className="flex items-center gap-4 flex-1 min-w-0">
@@ -185,7 +185,7 @@ function AgendaManager({djProfile}: {djProfile: DjProfile}) {
                                         </Button>
                                         <AlertDialog>
                                             <AlertDialogTrigger asChild>
-                                                <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive hover:bg-destructive/10 shrink-0 h-9 w-9">
+                                                <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive hover:bg-destructive/10 shrink-0 h-9 w-9" disabled={!event.id}>
                                                     <Trash2 className="w-4 h-4" />
                                                 </Button>
                                             </AlertDialogTrigger>
@@ -276,5 +276,3 @@ export default function AdminAgendaPage() {
         </div>
     );
 }
-
-    
