@@ -43,7 +43,7 @@ const profileFormSchema = z.object({
       message: 'O nome de exibição não deve ter mais de 50 caracteres.',
     }),
   bio: z.string().max(500, "A biografia é muito longa.").optional().or(z.literal('')),
-  tags: z.string().optional().or(z.literal('')),
+  tags: z.any().optional(),
   location: z.string().optional().or(z.literal('')),
   whatsapp: z.string().optional().or(z.literal('')),
   instagram: z.string().url({ message: "URL do Instagram inválida." }).optional().or(z.literal('')),
@@ -119,7 +119,7 @@ export function DjProfileForm({ user, djProfile, isProfileLoading }: DjProfileFo
 
     const tagsArray = Array.isArray(data.tags)
       ? data.tags
-      : (data.tags || '').split(',').map(tag => tag.trim()).filter(Boolean);
+      : (data.tags || '').split(',').map((tag:string) => tag.trim()).filter(Boolean);
 
     const profileData: DjProfile = {
       id: user.uid,

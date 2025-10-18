@@ -36,7 +36,7 @@ function AllEventsList() {
 
     return (
         <div className="space-y-4">
-            {djs.map(dj => (
+            {djs.filter(Boolean).map(dj => (
                 <DJEvents key={dj.id} dj={dj} />
             ))}
         </div>
@@ -59,7 +59,7 @@ function DJEvents({ dj }: { dj: DjProfile }) {
     const futureEvents = React.useMemo(() => {
         if (!allEvents) return [];
         const now = new Date();
-        return allEvents.filter(event => {
+        return allEvents.filter(Boolean).filter(event => {
             const eventDate = getSafeDate(event.date);
             return eventDate && eventDate >= now;
         });

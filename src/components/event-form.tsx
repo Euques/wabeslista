@@ -105,8 +105,15 @@ export function EventForm({ djProfile, eventToEdit, onFinished }: EventFormProps
     }
 
     const eventData: Omit<Event, 'id'> = {
-        ...data,
+        title: data.title || '',
         date: new Date(data.date),
+        venue: data.venue || '',
+        city: data.city || '',
+        address: data.address || '',
+        genre: data.genre || '',
+        description: data.description || '',
+        flyerUrl: data.flyerUrl || '',
+        url: data.url || '',
         djProfileId: djProfile.id,
         djName: djProfile.name,
         djSlug: djProfile.slug,
