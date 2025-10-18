@@ -5,13 +5,13 @@ import 'firebase-admin/firestore';
 import 'firebase-admin/storage';
 import { config } from 'dotenv';
 
-// Load environment variables from .env file
+// Carrega as variáveis de ambiente do arquivo .env
 config();
 
-// This function initializes Firebase for server-side usage.
-// It ensures that only one instance of the app is initialized.
+// Esta função inicializa o Firebase para uso no lado do servidor.
+// Garante que apenas uma instância do aplicativo seja inicializada.
 function initializeAdminApp(): App {
-  // Check if the app is already initialized to prevent re-initialization.
+  // Verifica se o aplicativo já foi inicializado para evitar reinicialização.
   if (getApps().length) {
     return getApps()[0];
   }
@@ -38,7 +38,7 @@ function initializeAdminApp(): App {
   }
 }
 
-// This function provides the initialized SDKs for server-side usage.
+// Esta função fornece os SDKs inicializados para uso no lado do servidor.
 export function getAdminSdks() {
   const app = initializeAdminApp();
   return {
