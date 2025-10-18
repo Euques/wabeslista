@@ -20,7 +20,6 @@ export default function AdminProfilePage() {
     }, [user, firestore]);
 
     const { data: djProfile, isLoading: isProfileLoading } = useDoc<DjProfile>(djProfileRef);
-    const isLoading = isUserLoading || isProfileLoading;
     const isEditing = !!djProfile;
 
     useEffect(() => {
@@ -29,7 +28,7 @@ export default function AdminProfilePage() {
         }
     }, [user, isUserLoading, router]);
 
-     if (isLoading && !djProfile && isUserLoading) {
+     if (isUserLoading) {
         return (
             <div className="flex flex-col min-h-screen bg-background">
                 <Header />
@@ -63,7 +62,7 @@ export default function AdminProfilePage() {
                            {isEditing ? 'Atualize suas informações para manter seus fãs informados.' : 'Preencha as informações abaixo para que todos possam te conhecer.'}
                         </p>
                     </div>
-                    {isUserLoading ? (
+                    {isUserLoading || (isProfileLoading && isEditing) ? (
                          <div className="flex justify-center items-center py-10">
                             <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
                         </div>

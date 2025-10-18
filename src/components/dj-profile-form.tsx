@@ -135,7 +135,7 @@ export function DjProfileForm({ user, djProfile, isProfileLoading }: DjProfileFo
     }
   }
   
-  if (isProfileLoading && !djProfile) {
+  if (isProfileLoading && !isEditing) {
     return <div className="flex justify-center items-center py-10"><Loader2 className="w-8 h-8 animate-spin" /></div>;
   }
 
