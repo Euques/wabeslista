@@ -7,7 +7,8 @@
           "type": "string"
         },
         "email": {
-          "type": "string"
+          "type": "string",
+          "format": "email"
         },
         "name": {
           "type": "string"
@@ -34,32 +35,44 @@
           "type": "object",
           "properties": {
             "instagram": {
-              "type": "string"
+              "type": "string",
+              "format": "uri"
             },
             "facebook": {
-              "type": "string"
+              "type": "string",
+              "format": "uri"
             },
             "tiktok": {
-              "type": "string"
+              "type": "string",
+              "format": "uri"
             },
             "spotify": {
-              "type": "string"
+              "type": "string",
+              "format": "uri"
             },
             "soundcloud": {
-              "type": "string"
+              "type": "string",
+              "format": "uri"
             },
             "twitter": {
-              "type": "string"
+              "type": "string",
+              "format": "uri"
             }
           }
         },
         "profilePictureUrl": {
-          "type": "string"
+          "type": "string",
+          "format": "uri"
         },
         "coverPhotoUrl": {
-          "type": "string"
+          "type": "string",
+          "format": "uri"
+        },
+        "verified": {
+            "type": "boolean"
         }
-      }
+      },
+      "required": ["id", "email", "name", "slug"]
     },
     "Event": {
       "type": "object",

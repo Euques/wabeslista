@@ -58,10 +58,9 @@ type ProfileFormValues = z.infer<typeof profileFormSchema>;
 interface DjProfileFormProps {
     user: User;
     djProfile?: DjProfile | null;
-    isProfileLoading: boolean;
 }
 
-export function DjProfileForm({ user, djProfile, isProfileLoading }: DjProfileFormProps) {
+export function DjProfileForm({ user, djProfile }: DjProfileFormProps) {
   const { firestore } = useFirebase();
   const { toast } = useToast();
   const router = useRouter();
@@ -133,10 +132,6 @@ export function DjProfileForm({ user, djProfile, isProfileLoading }: DjProfileFo
     if (!isEditing) {
         router.push('/admin/dashboard');
     }
-  }
-  
-  if (isProfileLoading && !isEditing) {
-    return <div className="flex justify-center items-center py-10"><Loader2 className="w-8 h-8 animate-spin" /></div>;
   }
 
   return (

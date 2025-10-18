@@ -67,7 +67,7 @@ export default function AdminProfilePage() {
                             <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
                         </div>
                     ) : (
-                        <DjProfileForm user={user} djProfile={djProfile} isProfileLoading={isProfileLoading} />
+                        <DjProfileForm user={user} djProfile={djProfile} />
                     )}
                 </div>
             </main>
