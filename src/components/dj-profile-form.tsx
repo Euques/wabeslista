@@ -22,16 +22,6 @@ import { useRouter } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import { ImageUploader } from './image-uploader';
 
-const generateSlug = (name: string) => {
-  if (!name) return '';
-  return name
-    .toLowerCase()
-    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9\s-]/g, '')
-    .replace(/\s+/g, '-')
-    .replace(/-+/g, '-');
-};
-
 const profileFormSchema = z.object({
   name: z
     .string()
@@ -62,25 +52,35 @@ interface DjProfileFormProps {
     djProfile?: DjProfile | null;
 }
 
+const generateSlug = (name: string) => {
+  if (!name) return '';
+  return name
+    .toLowerCase()
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9\s-]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-');
+};
+
 export function DjProfileForm({ isEditing, djProfile }: DjProfileFormProps) {
   const { firestore, user } = useFirebase();
   const { toast } = useToast();
   const router = useRouter();
-
+  
   const defaultValues: ProfileFormValues = {
-      name: djProfile?.name || '',
-      bio: djProfile?.bio || '',
-      tags: djProfile?.tags ? djProfile.tags.join(', ') : '',
-      location: djProfile?.location || '',
-      whatsapp: djProfile?.whatsapp || '',
-      instagram: djProfile?.socials?.instagram || '',
-      facebook: djProfile?.socials?.facebook || '',
-      tiktok: djProfile?.socials?.tiktok || '',
-      spotify: djProfile?.socials?.spotify || '',
-      soundcloud: djProfile?.socials?.soundcloud || '',
-      twitter: djProfile?.socials?.twitter || '',
-      profilePictureUrl: djProfile?.profilePictureUrl || '',
-      coverPhotoUrl: djProfile?.coverPhotoUrl || '',
+    name: djProfile?.name || '',
+    bio: djProfile?.bio || '',
+    tags: djProfile?.tags ? djProfile.tags.join(', ') : '',
+    location: djProfile?.location || '',
+    whatsapp: djProfile?.whatsapp || '',
+    instagram: djProfile?.socials?.instagram || '',
+    facebook: djProfile?.socials?.facebook || '',
+    tiktok: djProfile?.socials?.tiktok || '',
+    spotify: djProfile?.socials?.spotify || '',
+    soundcloud: djProfile?.socials?.soundcloud || '',
+    twitter: djProfile?.socials?.twitter || '',
+    profilePictureUrl: djProfile?.profilePictureUrl || '',
+    coverPhotoUrl: djProfile?.coverPhotoUrl || '',
   };
 
   const form = useForm<ProfileFormValues>({
@@ -149,7 +149,7 @@ export function DjProfileForm({ isEditing, djProfile }: DjProfileFormProps) {
               <FormControl>
                 <ImageUploader 
                   onUploadComplete={onChange} 
-                  storagePath={`djs/${user.uid}/images/`}
+                  storagePath={`djs/${user?.uid}/images/`}
                   fileName="profile.webp"
                   initialImageUrl={value}
                   aspect={1}
@@ -172,7 +172,7 @@ export function DjProfileForm({ isEditing, djProfile }: DjProfileFormProps) {
               <FormControl>
                 <ImageUploader 
                   onUploadComplete={onChange} 
-                  storagePath={`djs/${user.uid}/images/`}
+                  storagePath={`djs/${user?.uid}/images/`}
                   fileName="cover.webp"
                   initialImageUrl={value}
                   aspect={16 / 9}
