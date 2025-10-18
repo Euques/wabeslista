@@ -8,23 +8,14 @@ import { Header } from '@/components/header';
 import Image from 'next/image';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { Instagram, Facebook, Music, Globe, Calendar, MapPin, Loader2, Link as LinkIcon, Twitter, Share2, CheckCircle, Ticket, ExternalLink, User as UserIcon, MessageCircle } from 'lucide-react';
+import { Instagram, Facebook, Music, Globe, Calendar, MapPin, Loader2, Link as LinkIcon, Twitter, Share2, CheckCircle, Ticket, ExternalLink, User as UserIcon, MessageCircle, Clock, Info } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import React, { useState, useEffect } from 'react';
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-  SheetFooter,
-  SheetClose,
-} from "@/components/ui/sheet"
 import { Button } from '@/components/ui/button';
 import { getSafeDate } from '@/lib/utils';
+import { Separator } from '@/components/ui/separator';
 
 const formatDayOfWeek = (date: Date) => {
     const day = format(date, 'EEEE', { locale: ptBR });
@@ -54,70 +45,69 @@ function EventItem({ event }: { event: Event }) {
 
 
     return (
-      <Sheet>
-        <SheetTrigger asChild>
-          <div className="bg-zinc-800/50 rounded-lg p-4 flex items-center justify-between gap-4 cursor-pointer hover:bg-zinc-800 transition-colors">
-              <div className="flex items-center gap-4 flex-1 min-w-0">
-                  {dateParts ? (
-                      <div className="font-bold text-sm text-center text-muted-foreground w-16 shrink-0 flex flex-col">
-                        <span className="text-xs">{dateParts.dayOfWeek}</span>
-                        <span className="text-2xl text-white font-bold tracking-tight">{dateParts.day}</span>
-                        <span className="text-xs">{dateParts.month}</span>
-                      </div>
-                  ) : (
-                      <div className="flex items-center justify-center w-16 shrink-0">
-                          <Calendar className="w-6 h-6 text-muted-foreground" />
-                      </div>
-                  )}
-                  
-                  <div className="border-l border-zinc-700 pl-4 min-w-0">
-                      <h3 className="font-bold text-md sm:text-lg truncate">{event.title || 'Evento sem título'}</h3>
-                      <div className="flex items-center gap-2 text-sm text-muted-foreground mt-1">
-                          <MapPin className="w-4 h-4 shrink-0" />
-                          <span className="truncate">{event.venue || 'Local não informado'}, {event.city || 'cidade não informada'}</span>
-                      </div>
-                  </div>
-              </div>
-              {event.url && (
-                  <div className="bg-primary rounded-full h-10 w-10 flex items-center justify-center shrink-0 font-bold text-sm text-primary-foreground">
-                      GO
-                  </div>
-              )}
-          </div>
-        </SheetTrigger>
-        <SheetContent side="bottom" className="bg-zinc-900/95 backdrop-blur-sm border-t border-zinc-800 text-white overflow-y-auto h-auto rounded-t-2xl pb-8">
-             <SheetClose className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-secondary text-white" />
-            <div className="w-full flex justify-center pt-2 pb-4">
-                <div className="w-12 h-1.5 bg-zinc-700 rounded-full" />
-            </div>
-          <SheetHeader className="text-center">
-            <SheetTitle className="text-xl font-bold">{event.title || 'Evento sem título'}</SheetTitle>
-            <SheetDescription className="text-muted-foreground">
-              {event.venue || 'Local não informado'}, {event.city || 'cidade não informada'}
-            </SheetDescription>
-          </SheetHeader>
-          <div className="py-6 space-y-4 max-w-sm mx-auto">
-            <div className="flex items-center justify-center gap-3">
-              <Calendar className="w-5 h-5 text-primary"/>
-                {eventDate ? (
-                  <p className="text-muted-foreground">{format(eventDate, "dd/MM/yyyy 'às' HH:mm'h'", { locale: ptBR })}</p>
-                ) : (
-                  <p className="text-muted-foreground">Data não especificada</p>
-                )}
-            </div>
-          </div>
-          {event.url && (
-            <SheetFooter className="max-w-sm mx-auto w-full">
-              <a href={event.url} target="_blank" rel="noopener noreferrer" className="w-full">
-                <Button className="w-full bg-red-600 hover:bg-red-700 text-white font-bold" size="lg">
-                  GO - Ir para o link
-                  <ExternalLink className="ml-2 h-4 w-4" />
-                </Button>
-              </a>
-            </SheetFooter>
-          )}
-        </SheetContent>
-      </Sheet>
+        <Accordion type="single" collapsible className="w-full bg-zinc-800/50 rounded-lg hover:bg-zinc-800 transition-colors">
+            <AccordionItem value={event.id} className="border-b-0">
+                <AccordionTrigger className="p-4 w-full cursor-pointer hover:no-underline [&>svg]:hidden">
+                     <div className="flex items-center justify-between gap-4 flex-1 min-w-0">
+                        <div className="flex items-center gap-4 flex-1 min-w-0">
+                            {dateParts ? (
+                                <div className="font-bold text-sm text-center text-muted-foreground w-16 shrink-0 flex flex-col">
+                                    <span className="text-xs">{dateParts.dayOfWeek}</span>
+                                    <span className="text-2xl text-white font-bold tracking-tight">{dateParts.day}</span>
+                                    <span className="text-xs">{dateParts.month}</span>
+                                </div>
+                            ) : (
+                                <div className="flex items-center justify-center w-16 shrink-0">
+                                    <Calendar className="w-6 h-6 text-muted-foreground" />
+                                </div>
+                            )}
+                            
+                            <div className="border-l border-zinc-700 pl-4 min-w-0 text-left">
+                                <h3 className="font-bold text-md sm:text-lg truncate">{event.title || 'Evento sem título'}</h3>
+                                <div className="flex items-center gap-2 text-sm text-muted-foreground mt-1">
+                                    <MapPin className="w-4 h-4 shrink-0" />
+                                    <span className="truncate">{event.venue || 'Local não informado'}, {event.city || 'cidade não informada'}</span>
+                                </div>
+                            </div>
+                        </div>
+                        {event.url && (
+                            <div className="bg-primary rounded-full h-10 w-10 flex items-center justify-center shrink-0 font-bold text-sm text-primary-foreground ml-2">
+                                GO
+                            </div>
+                        )}
+                    </div>
+                </AccordionTrigger>
+                <AccordionContent className="px-4 pb-4 space-y-4">
+                    <Separator className="bg-zinc-700" />
+                    <div className="space-y-3 text-sm text-muted-foreground">
+                         {eventDate && (
+                            <div className="flex items-center gap-3">
+                                <Clock className="w-4 h-4 text-primary" />
+                                <span>{format(eventDate, "dd/MM/yyyy 'às' HH:mm'h'", { locale: ptBR })}</span>
+                            </div>
+                         )}
+                        <div className="flex items-start gap-3">
+                            <MapPin className="w-4 h-4 text-primary mt-0.5" />
+                            <span>{event.address || 'Endereço não informado'}</span>
+                        </div>
+                         {event.description && (
+                            <div className="flex items-start gap-3">
+                                <Info className="w-4 h-4 text-primary mt-0.5" />
+                                <p className="text-pretty">{event.description}</p>
+                            </div>
+                        )}
+                    </div>
+                     {event.url && (
+                        <a href={event.url} target="_blank" rel="noopener noreferrer" className="w-full">
+                            <Button className="w-full bg-red-600 hover:bg-red-700 text-white font-bold" size="lg">
+                            GO - Ir para o link
+                            <ExternalLink className="ml-2 h-4 w-4" />
+                            </Button>
+                        </a>
+                     )}
+                </AccordionContent>
+            </AccordionItem>
+        </Accordion>
     );
 }
 
