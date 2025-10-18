@@ -1,10 +1,9 @@
 'use server';
 /**
- * @fileOverview A Genkit flow for processing and uploading images.
+ * @fileOverview A server action for processing and uploading images.
  * - processAndUploadImage: Crops, resizes, converts to WebP, and uploads an image to Firebase Storage.
  */
 
-import { ai } from '@/ai/genkit';
 import { z } from 'zod';
 import sharp from 'sharp';
 import { getAdminSdks } from '@/firebase/server';
@@ -57,47 +56,37 @@ async function processImage(input: ProcessImageInput): Promise<Buffer> {
     .toBuffer();
 }
 
-const processAndUploadImageFlow = ai.defineFlow(
-  {
-    name: 'processAndUploadImageFlow',
-    inputSchema: ProcessImageInputSchema,
-    outputSchema: ProcessImageOutputSchema,
-  },
-  async (input) => {
+export async function processAndUploadImage(input: ProcessImageInput): Promise<ProcessImageOutput> {
     try {
-      const processedImageBuffer = await processImage(input);
-      
-      const { storage } = getAdminSdks();
-      const bucket = storage.bucket();
-      const filePath = `${input.storagePath}${input.fileName}`;
-      const file = bucket.file(filePath);
+        const validatedInput = ProcessImageInputSchema.parse(input);
+        const processedImageBuffer = await processImage(validatedInput);
+        
+        const { storage } = getAdminSdks();
+        const bucket = storage.bucket();
+        const filePath = `${validatedInput.storagePath}${validatedInput.fileName}`;
+        const file = bucket.file(filePath);
 
-      // Upload the file to the bucket.
-      await file.save(processedImageBuffer, {
-        metadata: {
-          contentType: 'image/webp',
-          // Add a cache-control header to ensure the browser fetches the latest image
-          cacheControl: 'public, max-age=0, must-revalidate',
-        },
-      });
-      
-      // Make the file public.
-      await file.makePublic();
+        // Upload the file to the bucket.
+        await file.save(processedImageBuffer, {
+            metadata: {
+            contentType: 'image/webp',
+            // Add a cache-control header to ensure the browser fetches the latest image
+            cacheControl: 'public, max-age=0, must-revalidate',
+            },
+        });
+        
+        // Make the file public.
+        await file.makePublic();
 
-      // Return the public URL.
-      return { url: file.publicUrl() };
+        // Return the public URL.
+        const output = { url: file.publicUrl() };
+        return ProcessImageOutputSchema.parse(output);
 
     } catch (error: any) {
-        console.error("Error in processAndUploadImage flow: ", error);
+        console.error("Error in processAndUploadImage server action: ", error);
         if (error.code === 403) {
              throw new Error(`Storage Permission Denied: ${error.message}. Ensure the service account has 'Storage Admin' role.`);
         }
         throw new Error(`Image processing/upload failed on the server: ${error.message}`, { cause: error });
     }
-  }
-);
-
-
-export async function processAndUploadImage(input: ProcessImageInput): Promise<ProcessImageOutput> {
-  return processAndUploadImageFlow(input);
 }
