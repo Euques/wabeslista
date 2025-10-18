@@ -228,10 +228,10 @@ export default function AdminAgendaPage() {
         if (!isUserLoading && !user) {
             router.push('/');
         }
-         if (!isLoading && user && !djProfile) {
+         if (!isUserLoading && user && !isProfileLoading && !djProfile) {
             router.push('/admin/profile');
         }
-    }, [user, isUserLoading, djProfile, isLoading, router]);
+    }, [user, isUserLoading, djProfile, isProfileLoading, router]);
 
      if (isLoading || !djProfile) {
         return (

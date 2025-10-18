@@ -133,6 +133,7 @@ function EventSection({ djProfile }: { djProfile: DjProfile }) {
         if (!allEvents) return [];
         const now = new Date();
         return allEvents
+            .filter(Boolean)
             .filter(event => {
                 const eventDate = getSafeDate(event.date);
                 return eventDate && eventDate >= now;
@@ -373,10 +374,8 @@ export default function DjProfilePage() {
       </main>
        <footer className="py-8 text-center text-muted-foreground text-sm flex flex-col items-center justify-center gap-4">
         <Image src="/logo.png" alt="Logo GoDJ" width={100} height={33} className="brightness-0 invert" />
-        <span>© {new Date().getFullYear()} - GODJ BY WABES - TODOS OS DIREITOS RESERVADOS</span>
+        <span>© {new Date().getFullYear()} - GODJ BY WABES - TODOS OS DIREITOS RESERVados</span>
       </footer>
     </div>
   );
 }
-
-    
