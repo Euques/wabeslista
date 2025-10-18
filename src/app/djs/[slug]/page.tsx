@@ -42,6 +42,8 @@ const formatDayOfWeek = (date: Date) => {
 
 
 function EventItem({ event }: { event: Event }) {
+    if (!event) return null;
+
     const eventDate = getSafeDate(event.date);
     
     const dateParts = eventDate ? {
@@ -133,7 +135,7 @@ function EventSection({ djProfile }: { djProfile: DjProfile }) {
         if (!allEvents) return [];
         const now = new Date();
         return allEvents
-            .filter(Boolean)
+            .filter(Boolean) // GARANTE QUE NENHUM EVENTO UNDEFINED OU NULL PROSSIGA
             .filter(event => {
                 const eventDate = getSafeDate(event.date);
                 return eventDate && eventDate >= now;
@@ -164,7 +166,7 @@ function EventSection({ djProfile }: { djProfile: DjProfile }) {
                 <p className="text-muted-foreground text-center py-10">Nenhum evento futuro agendado.</p>
             )}
             <div className="space-y-3">
-                {futureEvents?.filter(Boolean).map((event) => <EventItem key={event.id} event={event} />)}
+                {futureEvents?.map((event) => <EventItem key={event.id} event={event} />)}
             </div>
         </div>
     );
