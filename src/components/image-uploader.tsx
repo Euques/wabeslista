@@ -142,6 +142,9 @@ export function ImageUploader({
                     if (error.code === 'storage/unauthorized') {
                         description = "Permissão negada. Verifique se você está logado e se as regras de segurança permitem o upload."
                     }
+                    if (error.code === 'storage/object-not-found' || error.code === 'storage/canceled' || (error as any).serverResponse?.includes('Cors')) {
+                       description = "Erro de configuração do Storage (CORS). Verifique o console do navegador e as configurações do bucket."
+                    }
                      toast({
                         variant: 'destructive',
                         title: 'Falha no Upload',
@@ -181,14 +184,6 @@ export function ImageUploader({
         }
     };
     
-    const handleRemoveImage = () => {
-        onUploadComplete('');
-        setCurrentImageUrl(null);
-        if (fileInputRef.current) {
-            fileInputRef.current.value = '';
-        }
-    };
-
     const triggerFileInput = () => fileInputRef.current?.click();
 
     function onImageLoad(e: React.SyntheticEvent<HTMLImageElement>) {
@@ -209,7 +204,7 @@ export function ImageUploader({
         setCrop(newCrop);
     }
 
-    const isUploading = uploadProgress !== null;
+    const showUploadingState = uploadProgress !== null && isProcessing;
 
     return (
         <div className="space-y-4">
@@ -264,8 +259,9 @@ export function ImageUploader({
                 {currentImageUrl && (
                     <Image src={currentImageUrl} alt="Imagem atual" fill style={{objectFit: "cover"}} unoptimized/>
                 )}
-
-                {isUploading && (
+                
+                {/* Overlay for uploading state */}
+                {showUploadingState && (
                     <div className="absolute inset-0 bg-black/70 flex flex-col items-center justify-center gap-4 text-white z-10 p-4">
                         <Loader2 className="w-10 h-10 animate-spin" />
                         <div className="w-full max-w-xs text-center">
@@ -275,38 +271,30 @@ export function ImageUploader({
                     </div>
                 )}
                 
-                {!isUploading && (
-                    <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                        <Button
-                            type="button"
-                            variant="destructive"
-                            size="icon"
-                            onClick={handleRemoveImage}
-                            className="w-10 h-10 rounded-full"
-                        >
-                            <X />
-                        </Button>
-                        <Button
-                            type="button"
-                            variant="secondary"
-                            size="icon"
-                            onClick={triggerFileInput}
-                            className="w-10 h-10 rounded-full"
-                        >
-                            <Edit />
-                        </Button>
-                    </div>
-                )}
+                {/* Overlay for interaction (edit icon) */}
+                <div 
+                    className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center"
+                    hidden={showUploadingState}
+                >
+                    <Button
+                        type="button"
+                        variant="secondary"
+                        size="icon"
+                        onClick={triggerFileInput}
+                        className="w-12 h-12 rounded-full"
+                    >
+                        <Edit />
+                    </Button>
+                </div>
                 
-                {!currentImageUrl && !isUploading && (
+                {!currentImageUrl && !showUploadingState && (
                     <button
                         type="button"
                         onClick={triggerFileInput}
                         disabled={isProcessing}
                         className="w-full h-full border-2 border-dashed border-zinc-700 rounded-md flex flex-col items-center justify-center text-muted-foreground hover:bg-zinc-800/50 hover:border-zinc-600 transition-colors disabled:opacity-50 disabled:cursor-wait"
                     >
-                        <UploadCloud className="w-10 h-10 mb-2" />
-                        <span>Clique para enviar</span>
+                        <UploadCloud className="w-10 h-10" />
                     </button>
                 )}
             </div>
