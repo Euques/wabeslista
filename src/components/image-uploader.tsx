@@ -9,15 +9,57 @@ import { useToast } from '@/hooks/use-toast';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from './ui/dialog';
 import ReactCrop, { type Crop, type PixelCrop, centerCrop, makeAspectCrop } from 'react-image-crop';
 import 'react-image-crop/dist/ReactCrop.css';
-import { processAndUploadImage } from '@/ai/flows/process-image-flow';
-
+import { getSignedUploadUrl } from '@/firebase/storage';
 
 interface ImageUploaderProps {
     onUploadComplete: (url: string) => void;
     storagePath: string;
     fileName: string;
     initialImageUrl?: string | null;
-    aspect?: number; 
+    aspect?: number;
+}
+
+// Helper to draw cropped image on canvas
+function canvasPreview(
+  image: HTMLImageElement,
+  canvas: HTMLCanvasElement,
+  crop: PixelCrop
+) {
+  const ctx = canvas.getContext('2d');
+
+  if (!ctx) {
+    throw new Error('No 2d context');
+  }
+
+  const scaleX = image.naturalWidth / image.width;
+  const scaleY = image.naturalHeight / image.height;
+  const pixelRatio = window.devicePixelRatio || 1;
+
+  canvas.width = Math.floor(crop.width * scaleX * pixelRatio);
+  canvas.height = Math.floor(crop.height * scaleY * pixelRatio);
+
+  ctx.scale(pixelRatio, pixelRatio);
+  ctx.imageSmoothingQuality = 'high';
+
+  const cropX = crop.x * scaleX;
+  const cropY = crop.y * scaleY;
+
+  const centerX = image.naturalWidth / 2;
+  const centerY = image.naturalHeight / 2;
+
+  ctx.save();
+  ctx.translate(-cropX, -cropY);
+  ctx.translate(centerX, centerY);
+  ctx.translate(-centerX, -centerY);
+  ctx.drawImage(
+    image,
+    0,
+    0,
+    image.naturalWidth,
+    image.naturalHeight,
+  );
+
+  ctx.restore();
 }
 
 export function ImageUploader({
@@ -30,7 +72,6 @@ export function ImageUploader({
     const [currentImageUrl, setCurrentImageUrl] = useState(initialImageUrl);
     const [isProcessing, setIsProcessing] = useState(false);
     
-    // States for cropping
     const [imgSrc, setImgSrc] = useState('');
     const [crop, setCrop] = useState<Crop>();
     const [completedCrop, setCompletedCrop] = useState<PixelCrop>();
@@ -38,16 +79,16 @@ export function ImageUploader({
     
     const imgRef = useRef<HTMLImageElement>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const previewCanvasRef = useRef<HTMLCanvasElement>(null);
     const { toast } = useToast();
 
-     useEffect(() => {
+    useEffect(() => {
         setCurrentImageUrl(initialImageUrl);
     }, [initialImageUrl]);
 
-
     const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
         if (e.target.files && e.target.files.length > 0) {
-            setCrop(undefined) // Makes crop preview update between images.
+            setCrop(undefined);
             const reader = new FileReader();
             reader.addEventListener('load', () => {
                 setImgSrc(reader.result?.toString() || '');
@@ -58,11 +99,13 @@ export function ImageUploader({
     };
 
     const handleSaveCrop = async () => {
-        if (!completedCrop || !imgSrc) {
+        const image = imgRef.current;
+        const canvas = previewCanvasRef.current;
+        if (!image || !canvas || !completedCrop) {
             toast({
                 variant: 'destructive',
-                title: 'Erro',
-                description: 'Nenhuma área de corte selecionada.',
+                title: 'Erro de Corte',
+                description: 'Não foi possível processar a área de corte da imagem.',
             });
             return;
         }
@@ -71,33 +114,42 @@ export function ImageUploader({
         setIsCropping(false);
 
         try {
-            const result = await processAndUploadImage({
-                imageDataUri: imgSrc,
-                crop: {
-                    ...completedCrop,
-                    unit: 'px' // Ensure unit is passed
+            canvasPreview(image, canvas, completedCrop);
+            const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/webp', 0.8));
+
+            if (!blob) {
+                throw new Error('Falha ao criar blob da imagem.');
+            }
+            
+            const filePath = `${storagePath}${fileName}`;
+            const { uploadUrl, publicUrl } = await getSignedUploadUrl({ filePath, contentType: 'image/webp' });
+
+            const response = await fetch(uploadUrl, {
+                method: 'PUT',
+                body: blob,
+                headers: {
+                    'Content-Type': 'image/webp',
                 },
-                storagePath,
-                fileName,
             });
 
-            if (result.url) {
-                onUploadComplete(result.url);
-                setCurrentImageUrl(result.url);
-                toast({
-                    title: 'Sucesso!',
-                    description: 'A imagem foi enviada.',
-                });
-            } else {
-                throw new Error("O servidor não retornou uma URL para a imagem.");
+            if (!response.ok) {
+                const errorText = await response.text();
+                throw new Error(`Falha no upload para o Storage: ${errorText}`);
             }
 
+            onUploadComplete(publicUrl);
+            setCurrentImageUrl(publicUrl);
+            toast({
+                title: 'Sucesso!',
+                description: 'A imagem foi enviada.',
+            });
+
         } catch (error: any) {
-             console.error("Image processing/upload failed", error);
+            console.error("Image processing/upload failed", error);
             toast({
                 variant: 'destructive',
                 title: 'Falha no Upload',
-                description: error.cause?.message || error.message || "Não foi possível processar ou enviar a imagem. Tente novamente.",
+                description: error.message || "Não foi possível processar ou enviar a imagem.",
             });
         } finally {
             setIsProcessing(false);
@@ -134,11 +186,11 @@ export function ImageUploader({
           height,
         );
         setCrop(newCrop);
-      }
-
+    }
 
     return (
         <div className="space-y-4">
+            <canvas ref={previewCanvasRef} className="hidden" />
             <input
                 type="file"
                 accept="image/*"
