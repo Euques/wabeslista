@@ -1,5 +1,5 @@
 'use client';
-import { useForm, Controller } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { Button } from '@/components/ui/button';
@@ -18,7 +18,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useFirebase, addDocumentNonBlocking, setDocumentNonBlocking } from '@/firebase';
 import { collection, doc, Timestamp } from 'firebase/firestore';
 import type { DjProfile, Event } from '@/types';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { ImageUploader } from './image-uploader';
 import { Loader2 } from 'lucide-react';
 import { formatForInput } from '@/lib/utils';
@@ -32,7 +32,6 @@ const eventFormSchema = z.object({
   city: z.string().min(3, 'O nome da cidade é muito curto'),
   address: z.string().min(5, 'O endereço é muito curto'),
   description: z.string().max(500, 'A descrição é muito longa').optional().or(z.literal('')),
-  flyerUrl: z.string().url("URL do flyer inválida").optional().or(z.literal('')),
   url: z.string().url("URL do evento inválida").optional().or(z.literal('')),
 });
 
@@ -49,6 +48,8 @@ export function EventForm({ djProfile, eventToEdit, onFinished }: EventFormProps
   const { toast } = useToast();
   const isEditing = !!eventToEdit;
 
+  const [flyerUrl, setFlyerUrl] = useState(eventToEdit?.flyerUrl || '');
+
   const form = useForm<EventFormValues>({
     resolver: zodResolver(eventFormSchema),
     defaultValues: {
@@ -58,13 +59,15 @@ export function EventForm({ djProfile, eventToEdit, onFinished }: EventFormProps
       city: '',
       address: '',
       description: '',
-      flyerUrl: '',
       url: '',
     },
     mode: 'onChange',
   });
 
   useEffect(() => {
+    const initialFlyerUrl = eventToEdit?.flyerUrl || '';
+    setFlyerUrl(initialFlyerUrl);
+    
     if (eventToEdit) {
       form.reset({
         title: eventToEdit.title || '',
@@ -73,7 +76,6 @@ export function EventForm({ djProfile, eventToEdit, onFinished }: EventFormProps
         city: eventToEdit.city || '',
         address: eventToEdit.address || '',
         description: eventToEdit.description || '',
-        flyerUrl: eventToEdit.flyerUrl || '',
         url: eventToEdit.url || '',
       });
     } else {
@@ -84,7 +86,6 @@ export function EventForm({ djProfile, eventToEdit, onFinished }: EventFormProps
           city: '',
           address: '',
           description: '',
-          flyerUrl: '',
           url: '',
         });
     }
@@ -107,7 +108,7 @@ export function EventForm({ djProfile, eventToEdit, onFinished }: EventFormProps
         city: data.city || '',
         address: data.address || '',
         description: data.description || '',
-        flyerUrl: data.flyerUrl || '',
+        flyerUrl: flyerUrl,
         url: data.url || '',
         djProfileId: djProfile.id,
         djName: djProfile.name,
@@ -132,6 +133,7 @@ export function EventForm({ djProfile, eventToEdit, onFinished }: EventFormProps
     }
     
     form.reset();
+    setFlyerUrl('');
     onFinished?.();
   }
 
@@ -213,27 +215,21 @@ export function EventForm({ djProfile, eventToEdit, onFinished }: EventFormProps
           )}
         />
        
-        <Controller
-            control={form.control}
-            name="flyerUrl"
-            render={({ field: { onChange, value } }) => (
-                <FormItem>
-                    <FormLabel>Flyer do Evento</FormLabel>
-                    <FormControl>
-                        <ImageUploader 
-                            onUploadComplete={onChange} 
-                            storagePath={`djs/${djProfile.id}/flyers/`}
-                            fileName="flyer.webp"
-                            initialImageUrl={value}
-                        />
-                    </FormControl>
-                    <FormDescription>
-                        Faça o upload da imagem do flyer. Recomendamos 1080x1350px.
-                    </FormDescription>
-                    <FormMessage />
-                </FormItem>
-            )}
-        />
+        <FormItem>
+            <FormLabel>Flyer do Evento</FormLabel>
+            <FormControl>
+                <ImageUploader 
+                    onUploadComplete={setFlyerUrl} 
+                    storagePath={`djs/${djProfile.id}/flyers/`}
+                    fileName={`${new Date().getTime()}.webp`}
+                    initialImageUrl={flyerUrl}
+                />
+            </FormControl>
+            <FormDescription>
+                Faça o upload da imagem do flyer. Recomendamos 1080x1350px.
+            </FormDescription>
+            <FormMessage />
+        </FormItem>
         
         <FormField
           control={form.control}

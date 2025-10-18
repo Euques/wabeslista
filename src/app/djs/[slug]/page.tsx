@@ -124,12 +124,11 @@ function EventSection({ djProfile }: { djProfile: DjProfile }) {
     const futureEvents = React.useMemo(() => {
         if (!allEvents) return [];
         const now = new Date();
-        return allEvents
-            .filter(Boolean) 
-            .filter(event => {
-                const eventDate = getSafeDate(event.date);
-                return eventDate && eventDate >= now;
-            });
+        return allEvents.filter(event => {
+            if (!event) return false;
+            const eventDate = getSafeDate(event.date);
+            return eventDate && eventDate >= now;
+        });
     }, [allEvents]);
 
 
@@ -150,7 +149,7 @@ function EventSection({ djProfile }: { djProfile: DjProfile }) {
                 <p className="text-muted-foreground text-center py-10">Nenhum evento futuro agendado.</p>
             )}
             <div className="space-y-3">
-                {futureEvents && futureEvents.length > 0 && futureEvents.map((event, index) => event && <PublicEventItem key={event.id || `event-${index}`} event={event} index={index} />)}
+                {futureEvents && futureEvents.map((event, index) => event && <PublicEventItem key={event.id || `event-${index}`} event={event} index={index} />)}
             </div>
         </div>
     );

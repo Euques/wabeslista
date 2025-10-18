@@ -1,5 +1,5 @@
 'use client';
-import { useForm, Controller } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { Button } from '@/components/ui/button';
@@ -22,6 +22,7 @@ import { useRouter } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import { ImageUploader } from './image-uploader';
 import type { User } from 'firebase/auth';
+import { useState } from 'react';
 
 const profileFormSchema = z.object({
   name: z
@@ -42,15 +43,13 @@ const profileFormSchema = z.object({
   spotify: z.string().url({ message: "URL do Spotify inválida." }).optional().or(z.literal('')),
   soundcloud: z.string().url({ message: "URL do SoundCloud inválida." }).optional().or(z.literal('')),
   twitter: z.string().url({ message: "URL do Twitter/X inválida." }).optional().or(z.literal('')),
-  profilePictureUrl: z.string().url("URL da foto de perfil inválida.").optional().or(z.literal('')),
-  coverPhotoUrl: z.string().url("URL da foto de capa inválida.").optional().or(z.literal('')),
 });
 
 type ProfileFormValues = z.infer<typeof profileFormSchema>;
 
 interface DjProfileFormProps {
     user: User;
-    djProfile?: DjProfile | null;
+    djProfile: DjProfile | null;
 }
 
 const generateSlug = (name: string) => {
@@ -69,7 +68,10 @@ export function DjProfileForm({ user, djProfile }: DjProfileFormProps) {
   const router = useRouter();
   const isEditing = !!djProfile;
   
-  const defaultValues: ProfileFormValues = {
+  const [profilePictureUrl, setProfilePictureUrl] = useState(djProfile?.profilePictureUrl || '');
+  const [coverPhotoUrl, setCoverPhotoUrl] = useState(djProfile?.coverPhotoUrl || '');
+
+  const defaultValues: Partial<ProfileFormValues> = {
     name: djProfile?.name || '',
     bio: djProfile?.bio || '',
     tags: djProfile?.tags?.join(', ') || '',
@@ -81,8 +83,6 @@ export function DjProfileForm({ user, djProfile }: DjProfileFormProps) {
     spotify: djProfile?.socials?.spotify || '',
     soundcloud: djProfile?.socials?.soundcloud || '',
     twitter: djProfile?.socials?.twitter || '',
-    profilePictureUrl: djProfile?.profilePictureUrl || '',
-    coverPhotoUrl: djProfile?.coverPhotoUrl || '',
   };
 
   const form = useForm<ProfileFormValues>({
@@ -92,11 +92,11 @@ export function DjProfileForm({ user, djProfile }: DjProfileFormProps) {
   });
 
   async function onSubmit(data: ProfileFormValues) {
-    if (!user || !firestore) {
+    if (!firestore) {
       toast({
         variant: 'destructive',
-        title: 'Não autenticado',
-        description: 'Você deve estar logado para gerenciar seu perfil.',
+        title: 'Erro',
+        description: 'Serviço de banco de dados indisponível.',
       });
       return;
     }
@@ -123,8 +123,8 @@ export function DjProfileForm({ user, djProfile }: DjProfileFormProps) {
         soundcloud: data.soundcloud || '',
         twitter: data.twitter || '',
       },
-      profilePictureUrl: data.profilePictureUrl || djProfile?.profilePictureUrl || `https://avatar.vercel.sh/${slug}.png`,
-      coverPhotoUrl: data.coverPhotoUrl || djProfile?.coverPhotoUrl || `https://picsum.photos/seed/${slug}/1200/400`,
+      profilePictureUrl: profilePictureUrl || `https://avatar.vercel.sh/${slug}.png`,
+      coverPhotoUrl: coverPhotoUrl || `https://picsum.photos/seed/${slug}/1200/400`,
     };
 
     setDocumentNonBlocking(profileRef, profileData, { merge: true });
@@ -142,18 +142,14 @@ export function DjProfileForm({ user, djProfile }: DjProfileFormProps) {
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-        <Controller
-          control={form.control}
-          name="profilePictureUrl"
-          render={({ field: { onChange, value } }) => (
-            <FormItem>
+         <FormItem>
               <FormLabel>Foto de Perfil</FormLabel>
               <FormControl>
                 <ImageUploader 
-                  onUploadComplete={onChange} 
+                  onUploadComplete={setProfilePictureUrl} 
                   storagePath={`djs/${user.uid}/images/`}
                   fileName="profile.webp"
-                  initialImageUrl={value}
+                  initialImageUrl={profilePictureUrl}
                   aspect={1}
                 />
               </FormControl>
@@ -161,22 +157,16 @@ export function DjProfileForm({ user, djProfile }: DjProfileFormProps) {
                 Sua foto de perfil. Recomendamos uma imagem quadrada.
               </FormDescription>
               <FormMessage />
-            </FormItem>
-          )}
-        />
+        </FormItem>
 
-        <Controller
-          control={form.control}
-          name="coverPhotoUrl"
-          render={({ field: { onChange, value } }) => (
-            <FormItem>
+        <FormItem>
               <FormLabel>Foto de Capa</FormLabel>
               <FormControl>
                 <ImageUploader 
-                  onUploadComplete={onChange} 
+                  onUploadComplete={setCoverPhotoUrl} 
                   storagePath={`djs/${user.uid}/images/`}
                   fileName="cover.webp"
-                  initialImageUrl={value}
+                  initialImageUrl={coverPhotoUrl}
                   aspect={16 / 9}
                 />
               </FormControl>
@@ -184,9 +174,7 @@ export function DjProfileForm({ user, djProfile }: DjProfileFormProps) {
                 Sua imagem de capa. Recomendamos 16:9 (ex: 1600x900px).
               </FormDescription>
               <FormMessage />
-            </FormItem>
-          )}
-        />
+        </FormItem>
         
         <FormField
           control={form.control}
