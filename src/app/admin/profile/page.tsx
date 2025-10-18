@@ -20,7 +20,6 @@ function AdminProfileFormWrapper({ user }: { user: User }) {
 
     const { data: djProfile, isLoading: isProfileLoading } = useDoc<DjProfile>(djProfileRef);
     
-
     if (isProfileLoading) {
         return (
             <div className="flex justify-center items-center py-10">

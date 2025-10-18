@@ -1,6 +1,7 @@
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
-import { format } from 'date-fns';
+import { format, toDate } from 'date-fns';
+import { Timestamp } from 'firebase/firestore';
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
@@ -20,13 +21,14 @@ export function formatTime(seconds: number): string {
 export const getSafeDate = (date: any): Date | null => {
     if (!date) return null;
     try {
-        // Handle Firestore Timestamps
-        if (date && typeof date.toDate === 'function') {
+        if (date instanceof Timestamp) {
             return date.toDate();
         }
-        // Handle ISO strings or other string formats, and Date objects
-        const d = new Date(date);
-        if (d instanceof Date && !isNaN(d.getTime())) {
+        if (typeof date.toDate === 'function') {
+            return date.toDate();
+        }
+        const d = toDate(new Date(date));
+        if (!isNaN(d.getTime())) {
             return d;
         }
         return null;

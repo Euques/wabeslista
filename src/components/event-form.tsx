@@ -65,9 +65,6 @@ export function EventForm({ djProfile, eventToEdit, onFinished }: EventFormProps
   });
 
   useEffect(() => {
-    const initialFlyerUrl = eventToEdit?.flyerUrl || '';
-    setFlyerUrl(initialFlyerUrl);
-    
     if (eventToEdit) {
       form.reset({
         title: eventToEdit.title || '',
@@ -78,6 +75,7 @@ export function EventForm({ djProfile, eventToEdit, onFinished }: EventFormProps
         description: eventToEdit.description || '',
         url: eventToEdit.url || '',
       });
+      setFlyerUrl(eventToEdit.flyerUrl || '');
     } else {
         form.reset({
           title: '',
@@ -88,6 +86,7 @@ export function EventForm({ djProfile, eventToEdit, onFinished }: EventFormProps
           description: '',
           url: '',
         });
+        setFlyerUrl('');
     }
   }, [eventToEdit, form]);
 
@@ -108,7 +107,7 @@ export function EventForm({ djProfile, eventToEdit, onFinished }: EventFormProps
         city: data.city || '',
         address: data.address || '',
         description: data.description || '',
-        flyerUrl: flyerUrl,
+        flyerUrl: flyerUrl || '',
         url: data.url || '',
         djProfileId: djProfile.id,
         djName: djProfile.name,
@@ -236,7 +235,6 @@ export function EventForm({ djProfile, eventToEdit, onFinished }: EventFormProps
             <FormDescription>
                 Faça o upload da imagem do flyer. Recomendamos 1080x1350px.
             </FormDescription>
-            <FormMessage />
         </FormItem>
         
         <FormField

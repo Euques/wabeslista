@@ -28,9 +28,8 @@ export interface UseDocResult<T> {
  * React hook to subscribe to a single Firestore document in real-time.
  * Handles nullable references.
  * 
- * IMPORTANT! YOU MUST MEMOIZE the inputted docRef or BAD THINGS WILL HAPPEN
- * use useMemoFirebase to memoize it per React guidence. Also make sure that its dependencies are stable
- * references
+ * IMPORTANT! YOU MUST MEMOIZE the inputted docRef.
+ * use useMemoFirebase to memoize it per React guidence.
  *
  *
  * @template T Optional type for document data. Defaults to any.
@@ -55,6 +54,12 @@ export function useDoc<T = any>(
       return;
     }
 
+     if (!(docRef as any).__memo) {
+      console.warn(
+        'useDoc: The document reference you passed was not created with useMemoFirebase. This can lead to infinite loops. Please wrap your reference creation in useMemoFirebase.',
+      );
+    }
+
     setIsLoading(true);
     setError(null);
 
@@ -64,10 +69,9 @@ export function useDoc<T = any>(
         if (snapshot.exists()) {
           setData({ ...(snapshot.data() as T), id: snapshot.id });
         } else {
-          // Document does not exist
           setData(null);
         }
-        setError(null); // Clear any previous error on successful snapshot (even if doc doesn't exist)
+        setError(null);
         setIsLoading(false);
       },
       (error: FirestoreError) => {
@@ -80,13 +84,12 @@ export function useDoc<T = any>(
         setData(null)
         setIsLoading(false)
 
-        // trigger global error propagation
         errorEmitter.emit('permission-error', contextualError);
       }
     );
 
     return () => unsubscribe();
-  }, [docRef]); // Re-run if the docRef changes.
+  }, [docRef]);
 
   return { data, isLoading, error };
 }

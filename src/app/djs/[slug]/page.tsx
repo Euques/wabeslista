@@ -1,15 +1,12 @@
-
-
 'use server';
 
-import { collection, query, where, limit, getDocs, orderBy, Timestamp } from 'firebase/firestore';
+import { collection, query, where, limit, getDocs, orderBy } from 'firebase/firestore';
 import { getAdminSdks } from '@/firebase/server';
 import type { DjProfile, Event } from '@/types';
 import { Header } from '@/components/header';
 import Image from 'next/image';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Instagram, Facebook, Music, MapPin, Twitter, CheckCircle } from 'lucide-react';
-import { getSafeDate } from '@/lib/utils';
 import { AboutSection } from '@/components/dj/about-section';
 import { EventSection } from '@/components/dj/event-section';
 
@@ -33,28 +30,22 @@ async function getDjEvents(djId: string): Promise<Event[]> {
     const snapshot = await getDocs(eventsQuery);
     const now = new Date();
 
-    // 1. First, map docs to raw event data with ID.
     const allEvents = snapshot.docs.map(doc => ({
         id: doc.id,
         ...doc.data()
     } as Event));
 
-    // 2. Filter for future events using the original Timestamp objects. This is the correct way.
     const futureEvents = allEvents.filter(event => {
-        if (!event || !event.date) return false;
-        // getSafeDate handles both Timestamps and strings. Here it will receive a Timestamp.
-        const eventDate = getSafeDate(event.date);
-        return eventDate && eventDate >= now;
+        if (!event || !event.date || typeof (event.date as any).toDate !== 'function') return false;
+        const eventDate = (event.date as any).toDate();
+        return eventDate >= now;
     });
 
-    // 3. Serialize the filtered future events to be client-safe.
-    // This process converts any non-plain object (like Timestamps) into a plain one (like an ISO string).
     const serializableEvents = futureEvents.map(event => {
         const serializableData: { [key: string]: any } = {};
         for (const key in event) {
             if (Object.prototype.hasOwnProperty.call(event, key)) {
                 const value = (event as any)[key];
-                // Check if the value is a Firestore Timestamp and convert it
                 if (value && typeof value.toDate === 'function') {
                     serializableData[key] = value.toDate().toISOString();
                 } else {

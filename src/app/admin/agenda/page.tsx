@@ -99,9 +99,7 @@ export default function AdminAgendaPage() {
         );
     }
     
-    // This check is crucial for when the user is logged in but the profile is still being created.
     if (!djProfile) {
-        // You can show a loader or a specific message, redirecting is handled in useEffect
          return (
             <div className="flex flex-col min-h-screen bg-background">
                 <Header />

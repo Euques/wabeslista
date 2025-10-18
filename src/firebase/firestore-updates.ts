@@ -13,9 +13,9 @@ import { errorEmitter } from '@/firebase/error-emitter';
 import {FirestorePermissionError} from '@/firebase/errors';
 
 /**
- * Performs a setDoc operation for a document reference and awaits the result.
+ * Performs a setDoc operation. It now returns a promise that resolves on completion.
  */
-export async function setDocument(docRef: DocumentReference, data: any, options: SetOptions) {
+export async function setDocument(docRef: DocumentReference, data: any, options: SetOptions): Promise<void> {
   try {
     await setDoc(docRef, data, options);
   } catch (error) {
@@ -27,15 +27,14 @@ export async function setDocument(docRef: DocumentReference, data: any, options:
         requestResourceData: data,
       })
     );
-    // Re-throw the error to be caught by the caller
     throw error;
   }
 }
 
 /**
- * Performs an addDoc operation for a collection reference and awaits the result.
+ * Performs an addDoc operation. It now returns a promise that resolves with the new DocumentReference.
  */
-export async function addDocument(colRef: CollectionReference, data: any) {
+export async function addDocument(colRef: CollectionReference, data: any): Promise<DocumentReference> {
   try {
     const docRef = await addDoc(colRef, data);
     return docRef;
@@ -53,9 +52,9 @@ export async function addDocument(colRef: CollectionReference, data: any) {
 }
 
 /**
- * Performs an updateDoc operation for a document reference and awaits the result.
+ * Performs an updateDoc operation. It now returns a promise that resolves on completion.
  */
-export async function updateDocument(docRef: DocumentReference, data: any) {
+export async function updateDocument(docRef: DocumentReference, data: any): Promise<void> {
   try {
     await updateDoc(docRef, data);
   } catch (error) {
@@ -72,9 +71,9 @@ export async function updateDocument(docRef: DocumentReference, data: any) {
 }
 
 /**
- * Performs a deleteDoc operation for a document reference and awaits the result.
+ * Performs a deleteDoc operation. It now returns a promise that resolves on completion.
  */
-export async function deleteDocument(docRef: DocumentReference) {
+export async function deleteDocument(docRef: DocumentReference): Promise<void> {
   try {
     await deleteDoc(docRef);
   } catch (error) {

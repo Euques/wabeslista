@@ -10,18 +10,8 @@ const spaceGrotesk = Space_Grotesk({
   variable: '--font-space-grotesk',
 });
 
-// Metadata can be defined here, but since we are using 'use client', 
-// it's better to manage it within the component if it needs to be dynamic.
-// For static metadata, it's often better to keep the layout as a Server Component.
-// However, to solve the hydration issue with getFullYear, we make adjustments.
-
-// export const metadata: Metadata = {
-//   title: 'Agenda de DJs',
-//   description: 'A plataforma para encontrar os próximos eventos dos seus DJs favoritos.',
-//   icons: {
-//     icon: '/favicon.png',
-//   },
-// };
+// Metadata cannot be defined in a client component layout.
+// We handle title and meta tags directly in the <head> element.
 
 export default function RootLayout({
   children,

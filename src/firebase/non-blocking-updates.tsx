@@ -1,1 +1,0 @@
-// This file is obsolete and will be removed. Its content has been moved and refactored into src/firebase/firestore-updates.ts
