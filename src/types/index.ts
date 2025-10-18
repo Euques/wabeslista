@@ -1,5 +1,7 @@
 'use client';
 import type { Timestamp } from 'firebase/firestore';
+import { z } from 'zod';
+
 
 export interface DjProfile {
     id: string;
@@ -38,3 +40,27 @@ export interface Event {
     flyerUrl?: string;
     url?: string;
 }
+
+export const PixelCropSchema = z.object({
+  x: z.number(),
+  y: z.number(),
+  width: z.number(),
+  height: z.number(),
+  unit: z.string(),
+});
+export type PixelCrop = z.infer<typeof PixelCropSchema>;
+
+
+export const ProcessImageInputSchema = z.object({
+  imageDataUri: z.string().describe("The source image as a data URI."),
+  crop: PixelCropSchema.describe("The crop parameters for the image."),
+  storagePath: z.string().describe("The base path in Firebase Storage to save the image."),
+  fileName: z.string().describe("The name of the file to save in Storage."),
+});
+export type ProcessImageInput = z.infer<typeof ProcessImageInputSchema>;
+
+
+export const ProcessImageOutputSchema = z.object({
+  url: z.string().describe("The public URL of the uploaded image."),
+});
+export type ProcessImageOutput = z.infer<typeof ProcessImageOutputSchema>;

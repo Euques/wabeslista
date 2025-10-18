@@ -10,6 +10,8 @@ import sharp from 'sharp';
 import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { getApp, getApps, initializeApp } from 'firebase/app';
 import { firebaseConfig } from '@/firebase/config';
+import { ProcessImageInputSchema, ProcessImageOutputSchema, type ProcessImageInput, type ProcessImageOutput, type PixelCrop } from '@/types';
+
 
 // Initialize Firebase App for server-side usage
 function getFirebaseApp() {
@@ -18,28 +20,6 @@ function getFirebaseApp() {
   }
   return initializeApp(firebaseConfig);
 }
-
-const PixelCropSchema = z.object({
-  x: z.number(),
-  y: z.number(),
-  width: z.number(),
-  height: z.number(),
-  unit: z.string(),
-});
-
-export const ProcessImageInputSchema = z.object({
-  imageDataUri: z.string().describe("The source image as a data URI."),
-  crop: PixelCropSchema.describe("The crop parameters for the image."),
-  storagePath: z.string().describe("The base path in Firebase Storage to save the image."),
-  fileName: z.string().describe("The name of the file to save in Storage."),
-});
-
-export const ProcessImageOutputSchema = z.object({
-  url: z.string().describe("The public URL of the uploaded image."),
-});
-
-export type ProcessImageInput = z.infer<typeof ProcessImageInputSchema>;
-export type ProcessImageOutput = z.infer<typeof ProcessImageOutputSchema>;
 
 async function processImage(input: ProcessImageInput): Promise<Buffer> {
   const { imageDataUri, crop } = input;
@@ -100,7 +80,6 @@ const processAndUploadImageFlow = ai.defineFlow(
     }
   }
 );
-
 
 export async function processAndUploadImage(input: ProcessImageInput): Promise<ProcessImageOutput> {
   return processAndUploadImageFlow(input);
