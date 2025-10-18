@@ -107,9 +107,9 @@ export default async function DjProfilePage({ params }: { params: { slug: string
     <div className="flex flex-col min-h-screen bg-background text-white">
       <Header />
       <main className="flex-1 container mx-auto p-4 lg:p-6">
-        <header className="relative -mx-4 -mt-4 sm:mx-0 sm:mt-0 sm:rounded-lg overflow-hidden h-64 sm:h-80 mb-16">
+        <Card className="bg-zinc-900 border-zinc-800 overflow-hidden">
             <div className="relative h-48 sm:h-64 w-full">
-                 <Image
+                <Image
                     src={djProfile.coverPhotoUrl || 'https://picsum.photos/seed/placeholder/1200/400'}
                     alt={`Foto de capa de ${djProfile.name || 'DJ'}`}
                     fill
@@ -123,17 +123,15 @@ export default async function DjProfilePage({ params }: { params: { slug: string
                         <CheckCircle className="w-6 h-6 text-white" />
                     </div>
                 )}
+                <div className="absolute inset-x-0 -bottom-16 flex justify-center">
+                    <Avatar className="h-32 w-32 border-4 border-zinc-900 shadow-lg">
+                        <AvatarImage src={djProfile.profilePictureUrl} data-ai-hint="dj portrait" />
+                        <AvatarFallback>{djProfile.name ? djProfile.name.substring(0, 2) : 'DJ'}</AvatarFallback>
+                    </Avatar>
+                </div>
             </div>
-            <div className="absolute inset-x-0 bottom-0 flex justify-center">
-                <Avatar className="h-32 w-32 border-4 border-background shadow-lg">
-                    <AvatarImage src={djProfile.profilePictureUrl} data-ai-hint="dj portrait" />
-                    <AvatarFallback>{djProfile.name ? djProfile.name.substring(0, 2) : 'DJ'}</AvatarFallback>
-                </Avatar>
-            </div>
-        </header>
-
-        <Card className="bg-zinc-900 border-zinc-800 -mt-8 pt-12">
-            <CardContent className="text-center space-y-3">
+            
+            <CardContent className="text-center space-y-3 pt-20">
                 <h1 className="text-3xl sm:text-4xl font-bold text-white flex items-center justify-center gap-2">
                     {djProfile.name || 'DJ sem nome'}
                     {djProfile.verified && (
