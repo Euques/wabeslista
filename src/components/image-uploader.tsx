@@ -140,10 +140,10 @@ export function ImageUploader({
                     console.error("Image upload failed", error);
                     let description = "Não foi possível enviar a imagem. Tente novamente.";
                     if (error.code === 'storage/unauthorized') {
-                        description = "Permissão negada. Verifique se você está logado e se as regras de segurança permitem o upload."
+                        description = "Permissão negada. Verifique se você está logado e se as regras de segurança do Storage estão corretas."
                     }
-                    if (error.code === 'storage/object-not-found' || error.code === 'storage/canceled' || (error as any).serverResponse?.includes('Cors')) {
-                       description = "Erro de configuração do Storage (CORS). Verifique o console do navegador e as configurações do bucket."
+                    if (error.code === 'storage/object-not-found' || error.code === 'storage/canceled' || (error as any).serverResponse?.includes('CORS')) {
+                       description = "Erro de CORS. Verifique as configurações de CORS do seu bucket no Google Cloud Storage. O seu domínio precisa ser autorizado."
                     }
                      toast({
                         variant: 'destructive',
@@ -204,7 +204,7 @@ export function ImageUploader({
         setCrop(newCrop);
     }
 
-    const showUploadingState = uploadProgress !== null && isProcessing;
+    const showUploadingState = uploadProgress !== null;
 
     return (
         <div className="space-y-4">
@@ -260,7 +260,6 @@ export function ImageUploader({
                     <Image src={currentImageUrl} alt="Imagem atual" fill style={{objectFit: "cover"}} unoptimized/>
                 )}
                 
-                {/* Overlay for uploading state */}
                 {showUploadingState && (
                     <div className="absolute inset-0 bg-black/70 flex flex-col items-center justify-center gap-4 text-white z-10 p-4">
                         <Loader2 className="w-10 h-10 animate-spin" />
@@ -271,7 +270,6 @@ export function ImageUploader({
                     </div>
                 )}
                 
-                {/* Overlay for interaction (edit icon) */}
                 <div 
                     className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center"
                     hidden={showUploadingState}
