@@ -95,7 +95,7 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
                                     unoptimized
                                 />
                                  <div className={cn(
-                                    "absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-zinc-900 to-transparent",
+                                    "absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-zinc-900 to-transparent",
                                     isFlyerOpen && "hidden"
                                 )}/>
                             </div>
