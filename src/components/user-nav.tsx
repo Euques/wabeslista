@@ -78,10 +78,10 @@ export function UserNav() {
         </DropdownMenuLabel>
         
         <DropdownMenuGroup>
-          <Link href="/admin/dashboard">
+          <Link href="/admin/painel-de-controle">
             <DropdownMenuItem>
               <LayoutDashboard className="mr-2 h-4 w-4" />
-              <span>Dashboard</span>
+              <span>Painel de Controle</span>
             </DropdownMenuItem>
           </Link>
           <Link href="/admin/profile">

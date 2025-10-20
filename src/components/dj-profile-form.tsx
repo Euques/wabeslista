@@ -136,7 +136,7 @@ export function DjProfileForm({ user, djProfile }: DjProfileFormProps) {
         });
 
         if (!isEditing) {
-            router.push('/admin/dashboard');
+            router.push('/admin/painel-de-controle');
         }
     } catch(e) {
         toast({
