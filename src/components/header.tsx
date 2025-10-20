@@ -5,7 +5,7 @@ import { UserNav } from '@/components/user-nav';
 
 export function Header() {
   return (
-    <header className="flex items-center justify-between p-4 border-b border-zinc-800/50 sticky top-0 z-50 bg-background/80 backdrop-blur-sm">
+    <header className="flex items-center justify-between p-4 border-b border-zinc-800/50 bg-background">
       <Link href="/" className="flex items-center gap-3">
         <Image 
             src="/logo.png" 
