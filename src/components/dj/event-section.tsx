@@ -10,6 +10,7 @@ import { Separator } from '@/components/ui/separator';
 import type { Event } from '@/types';
 import { getSafeDate } from '@/lib/utils';
 import Image from 'next/image';
+import { cn } from '@/lib/utils';
 
 
 const formatDayOfWeek = (date: Date) => {
@@ -110,24 +111,29 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
                         )}
                     </div>
                     
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-4">
-                         {event.address && (
-                            <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.address)}`} target="_blank" rel="noopener noreferrer">
-                                <Button variant="ghost" className="w-full">
-                                <MapPin className="mr-2 h-4 w-4" />
-                                Como Chegar
-                                </Button>
-                            </a>
-                         )}
-                         {event.url && (
-                            <a href={event.url} target="_blank" rel="noopener noreferrer">
-                                <Button className="w-full bg-red-600 hover:bg-red-700 text-white font-bold">
-                                GO - Ir para o link
-                                <ExternalLink className="ml-2 h-4 w-4" />
-                                </Button>
-                            </a>
-                         )}
-                    </div>
+                    {(event.address || event.url) && (
+                        <div className={cn(
+                            "grid gap-2 pt-4",
+                            event.address && event.url ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1"
+                        )}>
+                            {event.address && (
+                                <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.address)}`} target="_blank" rel="noopener noreferrer">
+                                    <Button variant="ghost" className="w-full">
+                                    <MapPin className="mr-2 h-4 w-4" />
+                                    Como Chegar
+                                    </Button>
+                                </a>
+                            )}
+                            {event.url && (
+                                <a href={event.url} target="_blank" rel="noopener noreferrer">
+                                    <Button className="w-full bg-red-600 hover:bg-red-700 text-white font-bold">
+                                    GO - Ir para o link
+                                    <ExternalLink className="ml-2 h-4 w-4" />
+                                    </Button>
+                                </a>
+                            )}
+                        </div>
+                    )}
                 </AccordionContent>
             </AccordionItem>
         </Accordion>
