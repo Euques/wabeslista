@@ -24,7 +24,7 @@ import { ImageUploader } from './image-uploader';
 import type { User } from 'firebase/auth';
 import { useState, useEffect, useCallback } from 'react';
 import { generateSlug, cn } from '@/lib/utils';
-import { useDebounceEffect } from './useDebounceEffect';
+import { useDebounceEffect } from '@/components/useDebounceEffect';
 
 
 const createProfileFormSchema = (firestore: Firestore, userId: string) => z.object({
@@ -75,11 +75,8 @@ export function DjProfileForm({ user, djProfile, firestore }: DjProfileFormProps
   const [isSlugManuallyEdited, setIsSlugManuallyEdited] = useState(isEditing);
 
   useEffect(() => {
-    if (djProfile) {
-        setProfilePictureUrl(djProfile.profilePictureUrl || '');
-        setCoverPhotoUrl(djProfile.coverPhotoUrl || '');
-    }
-  }, [djProfile]);
+    setCurrentImageUrl(initialImageUrl);
+}, [initialImageUrl]);
 
   const defaultValues: Partial<ProfileFormValues> = {
     name: djProfile?.name || '',
@@ -225,7 +222,8 @@ export function DjProfileForm({ user, djProfile, firestore }: DjProfileFormProps
                             {...field}
                             onChange={(e) => {
                                 setIsSlugManuallyEdited(true);
-                                field.onChange(e);
+                                const value = e.target.value.replace(/\s/g, '-');
+                                field.onChange(value);
                             }}
                             className="pl-28"
                         />
