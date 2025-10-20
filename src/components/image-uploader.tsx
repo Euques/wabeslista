@@ -12,6 +12,8 @@ import { Progress } from './ui/progress';
 import { Loader2 } from 'lucide-react';
 import { useStorage } from '@/firebase';
 import { ref as storageRef, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
+import { cn } from '@/lib/utils';
+import { Label } from './ui/label';
 
 interface ImageUploaderProps {
     onUploadComplete: (url: string) => void;
@@ -88,7 +90,7 @@ export function ImageUploader({
     const [isCropping, setIsCropping] = useState(false);
     
     const imgRef = useRef<HTMLImageElement>(null);
-    const fileInputRef = useRef<HTMLInputElement>(null);
+    const fileInputId = useRef(`file-input-${Math.random().toString(36).substring(2, 9)}`).current;
     const { toast } = useToast();
 
     useEffect(() => {
@@ -144,8 +146,9 @@ export function ImageUploader({
 
 
     const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-        if (e.target.files && e.target.files.length > 0) {
-            const file = e.target.files[0];
+        const input = e.target;
+        if (input.files && input.files.length > 0) {
+            const file = input.files[0];
             
             if (!cropEnabled) {
                 uploadBlob(file);
@@ -159,9 +162,8 @@ export function ImageUploader({
                 reader.readAsDataURL(file);
             }
         }
-         if (fileInputRef.current) {
-            fileInputRef.current.value = '';
-        }
+        // Reset the input value to allow re-uploading the same file
+        input.value = '';
     };
 
     const handleSaveCrop = async () => {
@@ -193,7 +195,6 @@ export function ImageUploader({
         }
     };
     
-    const triggerFileInput = () => fileInputRef.current?.click();
 
     function onImageLoad(e: React.SyntheticEvent<HTMLImageElement>) {
       if (aspect) {
@@ -221,9 +222,9 @@ export function ImageUploader({
         <div className="space-y-4">
             <input
                 type="file"
+                id={fileInputId}
                 accept="image/*"
                 onChange={handleFileSelect}
-                ref={fileInputRef}
                 className="hidden"
                 disabled={isUploading}
             />
@@ -261,8 +262,12 @@ export function ImageUploader({
                 </Dialog>
             )}
             
-            <div 
-                className="relative w-full rounded-md overflow-hidden border border-zinc-700 group bg-zinc-900"
+            <Label 
+                htmlFor={fileInputId}
+                className={cn(
+                  "relative block w-full rounded-md overflow-hidden border border-zinc-700 group bg-zinc-900 cursor-pointer",
+                  isUploading && "cursor-wait"
+                )}
                 style={{ aspectRatio: aspect || 'auto', minHeight: '120px' }}
             >
                 {currentImageUrl && !isUploading && (
@@ -284,36 +289,28 @@ export function ImageUploader({
                 {!isUploading && (
                     <div 
                         className="absolute inset-0 flex items-center justify-center"
-                        onClick={!currentImageUrl ? triggerFileInput : undefined}
                     >
                         {currentImageUrl ? (
                              <div 
                                 className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center"
                             >
-                                <Button
-                                    type="button"
-                                    variant="secondary"
-                                    size="icon"
-                                    onClick={triggerFileInput}
-                                    className="w-12 h-12 rounded-full"
+                                <div
+                                    className="flex items-center justify-center w-12 h-12 rounded-full bg-secondary text-secondary-foreground"
                                 >
                                     <Edit />
-                                </Button>
+                                </div>
                             </div>
                         ) : (
-                             <button
-                                type="button"
-                                onClick={triggerFileInput}
-                                disabled={isUploading}
-                                className="w-full h-full border-2 border-dashed border-zinc-700 rounded-md flex flex-col items-center justify-center text-muted-foreground hover:bg-zinc-800/50 hover:border-zinc-600 transition-colors disabled:opacity-50 disabled:cursor-wait p-4"
+                             <div
+                                className="w-full h-full border-2 border-dashed border-zinc-700 rounded-md flex flex-col items-center justify-center text-muted-foreground hover:bg-zinc-800/50 hover:border-zinc-600 transition-colors p-4"
                             >
                                 <UploadCloud className="w-10 h-10" />
-                                <span className="mt-2 text-sm font-semibold">Adicionar Flyer</span>
-                            </button>
+                                <span className="mt-2 text-sm font-semibold text-center">Clique para adicionar imagem</span>
+                            </div>
                         )}
                     </div>
                 )}
-            </div>
+            </Label>
         </div>
     );
 }
