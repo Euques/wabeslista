@@ -1,16 +1,16 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { format, isToday } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { Calendar, Clock, Info, ExternalLink, MapPin } from 'lucide-react';
+import { Calendar, Clock, Info, ExternalLink, MapPin, ChevronDown } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
 import type { Event } from '@/types';
 import { getSafeDate } from '@/lib/utils';
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 
 
 const formatDayOfWeek = (date: Date) => {
@@ -39,6 +39,8 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
         month: format(eventDate, 'MMM', { locale: ptBR }).toUpperCase(),
     } : null;
 
+    const [isFlyerOpen, setIsFlyerOpen] = useState(false);
+
 
     return (
         <Accordion type="single" collapsible className="w-full bg-zinc-800/50 rounded-lg hover:bg-zinc-800 transition-colors">
@@ -64,7 +66,7 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
                                 <h3 className="font-bold text-md sm:text-lg">{event.title || 'Evento sem título'}</h3>
                                 <div className="text-xs text-muted-foreground mt-1">
                                     <div className="uppercase">{event.venue || 'Local não informado'}</div>
-                                    <div>{event.city || 'cidade não informada'}</div>
+                                    <div className="text-xs">{event.city || 'cidade não informada'}</div>
                                 </div>
                             </div>
                         </div>
@@ -77,17 +79,28 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
                 </AccordionTrigger>
                 <AccordionContent className="px-4 pb-4 space-y-4">
                     
-                    {event.flyerUrl && (
-                        <div className="mt-4">
-                             <Image
-                                src={event.flyerUrl}
-                                alt={`Flyer for ${event.title}`}
-                                width={600}
-                                height={800}
-                                className="object-contain rounded-lg w-full h-auto"
-                                unoptimized
-                            />
-                        </div>
+                     {event.flyerUrl && (
+                        <Collapsible open={isFlyerOpen} onOpenChange={setIsFlyerOpen}>
+                            <div className="relative overflow-hidden rounded-lg">
+                                <CollapsibleContent className="relative w-full h-auto max-h-[400px] overflow-hidden transition-all duration-300 ease-in-out data-[state=closed]:max-h-[250px]">
+                                    <Image
+                                        src={event.flyerUrl}
+                                        alt={`Flyer for ${event.title}`}
+                                        width={600}
+                                        height={800}
+                                        className="object-top object-contain w-full h-auto"
+                                        unoptimized
+                                    />
+                                     <div className="absolute bottom-0 left-0 right-0 h-16 bg-gradient-to-t from-zinc-800/80 to-transparent data-[state=open]:hidden" />
+                                </CollapsibleContent>
+                                <CollapsibleTrigger asChild>
+                                    <button className="absolute bottom-2 left-1/2 -translate-x-1/2 bg-black/50 backdrop-blur-sm text-white text-xs font-semibold py-1.5 px-4 rounded-full flex items-center gap-1.5 transition-opacity hover:bg-black/70">
+                                        <span>{isFlyerOpen ? 'Ocultar Flyer' : 'Ver Flyer Completo'}</span>
+                                        <ChevronDown className={cn("w-4 h-4 transition-transform", isFlyerOpen && "rotate-180")} />
+                                    </button>
+                                </CollapsibleTrigger>
+                            </div>
+                        </Collapsible>
                     )}
                     
                     <div className="space-y-3 text-sm text-muted-foreground pt-4">
