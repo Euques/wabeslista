@@ -40,10 +40,11 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
     } : null;
 
     const [isFlyerOpen, setIsFlyerOpen] = useState(false);
+    const [isAccordionOpen, setIsAccordionOpen] = useState(false);
 
 
     return (
-        <Accordion type="single" collapsible className="w-full bg-zinc-800/50 rounded-lg data-[state=open]:bg-zinc-800">
+        <Accordion type="single" collapsible onValueChange={(value) => setIsAccordionOpen(!!value)} className="w-full bg-zinc-800/50 rounded-lg data-[state=open]:bg-zinc-800">
             <AccordionItem value={event.id || `event-item-${index}`} className="border-b-0">
                 <AccordionTrigger className="p-4 w-full cursor-pointer hover:no-underline [&>svg]:hidden">
                      <div className="flex justify-between items-start gap-3 flex-1 min-w-0">
@@ -94,7 +95,8 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
                                     unoptimized
                                 />
                                  <div className={cn(
-                                    "absolute inset-0 bg-gradient-to-t from-zinc-800 to-transparent",
+                                    "absolute inset-0 bg-gradient-to-t to-transparent",
+                                    !isAccordionOpen && !isFlyerOpen ? 'from-zinc-800/50' : 'from-zinc-800',
                                     isFlyerOpen && "hidden"
                                 )}/>
                             </div>
