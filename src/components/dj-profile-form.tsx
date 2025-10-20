@@ -74,10 +74,6 @@ export function DjProfileForm({ user, djProfile, firestore }: DjProfileFormProps
   const [coverPhotoUrl, setCoverPhotoUrl] = useState(djProfile?.coverPhotoUrl || '');
   const [isSlugManuallyEdited, setIsSlugManuallyEdited] = useState(isEditing);
 
-  useEffect(() => {
-    setCurrentImageUrl(initialImageUrl);
-}, [initialImageUrl]);
-
   const defaultValues: Partial<ProfileFormValues> = {
     name: djProfile?.name || '',
     slug: djProfile?.slug || '',
@@ -103,6 +99,8 @@ export function DjProfileForm({ user, djProfile, firestore }: DjProfileFormProps
   
   useEffect(() => {
     form.reset(defaultValues);
+    setProfilePictureUrl(djProfile?.profilePictureUrl || '');
+    setCoverPhotoUrl(djProfile?.coverPhotoUrl || '');
     setIsSlugManuallyEdited(!!djProfile?.slug);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [djProfile]);
@@ -114,7 +112,7 @@ export function DjProfileForm({ user, djProfile, firestore }: DjProfileFormProps
         const newSlug = generateSlug(nameValue);
         form.setValue('slug', newSlug, { shouldValidate: true });
     }
-  }, 500, [nameValue, isSlugManuallyEdited, form.setValue]);
+  }, 500, [nameValue, isSlugManuallyEdited, form]);
 
 
   async function onSubmit(data: ProfileFormValues) {
@@ -163,6 +161,15 @@ export function DjProfileForm({ user, djProfile, firestore }: DjProfileFormProps
           description: 'Não foi possível salvar seu perfil. Tente novamente.',
         });
     }
+  }
+
+  if (!firestore) {
+    return (
+        <div className="flex justify-center items-center py-10">
+            <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+            <p className="ml-4 text-muted-foreground">Conectando ao banco de dados...</p>
+        </div>
+    );
   }
 
   return (
