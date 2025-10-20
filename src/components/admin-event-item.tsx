@@ -28,8 +28,24 @@ export function AdminEventItem({ event, onEdit, onDelete }: AdminEventItemProps)
     if (!event) return null;
     
     const eventDate = getSafeDate(event.date);
+    const now = new Date();
     const isEventToday = eventDate ? isToday(eventDate) : false;
+
+    const eventEndTime = eventDate ? new Date(eventDate.getTime() + 6 * 60 * 60 * 1000) : null;
+    const isHappeningNow = eventDate && now >= eventDate && now <= eventEndTime;
+    
     const formattedDate = eventDate ? format(eventDate, "dd/MM/yy 'às' HH:mm", { locale: ptBR }) : 'Data inválida';
+
+    const getDateLabel = () => {
+        if (isHappeningNow) {
+            return `AGORA - ${formattedDate}`;
+        }
+        if (isEventToday) {
+            return `HOJE - ${formattedDate}`;
+        }
+        return formattedDate;
+    };
+
 
     return (
         <div className="flex items-start gap-3 p-3 rounded-lg bg-zinc-800/50 transition-colors">
@@ -57,8 +73,8 @@ export function AdminEventItem({ event, onEdit, onDelete }: AdminEventItemProps)
                     </div>
                      <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-1">
                         <Calendar className="w-4 h-4 shrink-0" />
-                        <span className={isEventToday ? 'font-bold text-red-500' : ''}>
-                           {isEventToday ? `HOJE - ${formattedDate}` : formattedDate}
+                        <span className={(isEventToday || isHappeningNow) ? 'font-bold text-red-500' : ''}>
+                           {getDateLabel()}
                         </span>
                     </div>
                 </div>

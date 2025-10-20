@@ -32,7 +32,11 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
     if (!event) return null;
 
     const eventDate = getSafeDate(event.date);
+    const now = new Date();
     const isEventToday = eventDate ? isToday(eventDate) : false;
+
+    const eventEndTime = eventDate ? new Date(eventDate.getTime() + 6 * 60 * 60 * 1000) : null;
+    const isHappeningNow = eventDate && now >= eventDate && now <= eventEndTime;
     
     const dateParts = eventDate ? {
         dayOfWeek: formatDayOfWeek(eventDate),
@@ -43,6 +47,17 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
     const [isFlyerOpen, setIsFlyerOpen] = useState(false);
     const [isAccordionOpen, setIsAccordionOpen] = useState(false);
 
+    const dayLabel = () => {
+        if (!dateParts) return null;
+        if (isHappeningNow) {
+            return 'AGORA';
+        }
+        if (isEventToday) {
+            return 'HOJE';
+        }
+        return dateParts.dayOfWeek;
+    };
+
 
     return (
         <Accordion type="single" collapsible onValueChange={(value) => setIsAccordionOpen(!!value)} className="w-full bg-card rounded-lg data-[state=open]:bg-card">
@@ -52,8 +67,8 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
                         <div className="flex items-center gap-4 flex-1">
                              {dateParts ? (
                                 <div className="font-bold text-sm text-center text-muted-foreground w-12 shrink-0 flex flex-col">
-                                    <span className={isEventToday ? "text-xs font-bold text-red-500" : "text-xs"}>
-                                        {isEventToday ? 'HOJE' : dateParts.dayOfWeek}
+                                    <span className={(isEventToday || isHappeningNow) ? "text-xs font-bold text-red-500" : "text-xs"}>
+                                        {dayLabel()}
                                     </span>
                                     <span className="text-2xl text-white font-bold tracking-tight">{dateParts.day}</span>
                                     <span className="text-xs">{dateParts.month}</span>
