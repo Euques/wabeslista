@@ -61,8 +61,9 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
                             
                             <div className="border-l border-zinc-700 pl-3 min-w-0 text-left">
                                 <h3 className="font-bold text-md sm:text-lg">{event.title || 'Evento sem título'}</h3>
-                                <div className="flex items-center text-sm text-muted-foreground mt-1">
-                                    <span>{event.venue || 'Local não informado'}, {event.city || 'cidade não informada'}</span>
+                                <div className="text-sm text-muted-foreground mt-1">
+                                    <div>{event.venue || 'Local não informado'}</div>
+                                    <div>{event.city || 'cidade não informada'}</div>
                                 </div>
                             </div>
                         </div>
