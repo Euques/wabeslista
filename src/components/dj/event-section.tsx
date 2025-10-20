@@ -44,9 +44,9 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
             <AccordionItem value={event.id || `event-item-${index}`} className="border-b-0">
                 <AccordionTrigger className="p-4 w-full cursor-pointer hover:no-underline [&>svg]:hidden">
                      <div className="flex justify-between gap-3 flex-1 min-w-0">
-                        <div className="flex items-start gap-4 flex-1">
+                        <div className="flex items-start gap-4 flex-1 min-w-0">
                              {dateParts ? (
-                                <div className="font-bold text-sm text-center text-muted-foreground w-12 shrink-0 flex flex-col">
+                                <div className="font-bold text-sm text-center text-muted-foreground w-10 shrink-0 flex flex-col">
                                     <span className={isEventToday ? "text-xs font-bold text-red-500" : "text-xs"}>
                                         {isEventToday ? 'HOJE' : dateParts.dayOfWeek}
                                     </span>
@@ -54,7 +54,7 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
                                     <span className="text-xs">{dateParts.month}</span>
                                 </div>
                             ) : (
-                                <div className="flex items-center justify-center w-12 shrink-0">
+                                <div className="flex items-center justify-center w-10 shrink-0">
                                     <Calendar className="w-6 h-6 text-muted-foreground" />
                                 </div>
                             )}
@@ -62,10 +62,7 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
                             <div className="border-l border-zinc-700 pl-4 text-left flex-1 min-w-0">
                                 <h3 className="font-bold text-md sm:text-lg">{event.title || 'Evento sem título'}</h3>
                                 <div className="text-sm text-muted-foreground mt-1">
-                                    <div className="flex items-center gap-1.5">
-                                        <MapPin className="w-4 h-4 shrink-0" />
-                                        <span>{event.venue || 'Local não informado'}</span>
-                                    </div>
+                                    <span className="uppercase">{event.venue || 'Local não informado'}</span>
                                     <div>{event.city || 'cidade não informada'}</div>
                                 </div>
                             </div>
