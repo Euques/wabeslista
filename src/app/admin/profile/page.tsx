@@ -9,6 +9,7 @@ import { Header } from '@/components/header';
 import type { DjProfile } from '@/types';
 import { DjProfileForm } from '@/components/dj-profile-form';
 import type { User } from 'firebase/auth';
+import Image from 'next/image';
 
 function AdminProfileFormWrapper({ user }: { user: User }) {
     const firestore = useFirestore();
@@ -70,6 +71,17 @@ export default function AdminProfilePage() {
             <main className="flex-1 container mx-auto p-4 lg:p-6 space-y-8">
                 <AdminProfileFormWrapper user={user} />
             </main>
+            <footer className="py-8 text-center flex flex-col items-center justify-center gap-4">
+                <Image src="/logo.png" alt="Logo GoDJ" width={100} height={33} className="brightness-0 invert" />
+                <a 
+                  href="https://wabes.com.br" 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  className="text-[10px] text-muted-foreground/60 hover:text-muted-foreground transition-colors"
+                >
+                  © {new Date().getFullYear()} - GODJ BY WABES - TODOS OS DIREITOS RESERVADOS
+                </a>
+            </footer>
         </div>
     );
 }

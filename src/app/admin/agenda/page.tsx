@@ -22,6 +22,7 @@ import { AdminEventItem } from '@/components/admin-event-item';
 import type { User } from 'firebase/auth';
 import { getSafeDate } from '@/lib/utils';
 import { Separator } from '@/components/ui/separator';
+import Image from 'next/image';
 
 function AdminEventFormWrapper({ 
     user, 
@@ -75,6 +76,7 @@ export default function AdminAgendaPage() {
     const { upcomingEvents, pastEvents } = useMemo(() => {
         if (!allEvents) return { upcomingEvents: [], pastEvents: [] };
         const now = new Date();
+        now.setHours(0, 0, 0, 0); // Considerar o início do dia
         const upcoming: Event[] = [];
         const past: Event[] = [];
         allEvents.forEach(event => {
@@ -225,7 +227,7 @@ export default function AdminAgendaPage() {
                 </div>
 
                 {pastEvents && pastEvents.length > 0 && (
-                    <div className="space-y-4 pt-8">
+                     <div className="space-y-4 pt-8">
                          <div className="flex items-center gap-4">
                             <Separator className="flex-1 bg-zinc-700" />
                             <h3 className="text-center font-semibold text-muted-foreground tracking-widest text-sm">EVENTOS PASSADOS</h3>
@@ -244,8 +246,17 @@ export default function AdminAgendaPage() {
                     </div>
                 )}
             </main>
+             <footer className="py-8 text-center flex flex-col items-center justify-center gap-4">
+                <Image src="/logo.png" alt="Logo GoDJ" width={100} height={33} className="brightness-0 invert" />
+                <a 
+                  href="https://wabes.com.br" 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  className="text-[10px] text-muted-foreground/60 hover:text-muted-foreground transition-colors"
+                >
+                  © {new Date().getFullYear()} - GODJ BY WABES - TODOS OS DIREITOS RESERVADOS
+                </a>
+              </footer>
         </div>
     );
 }
-
-    
