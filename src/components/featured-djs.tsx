@@ -43,7 +43,7 @@ export function FeaturedDjs() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {djs?.filter(Boolean).map((dj) => (
             <Link key={dj.id} href={`/djs/${dj.slug}`} className="block group">
-              <Card className="overflow-hidden bg-zinc-900 border-zinc-800 h-full transition-all duration-300 group-hover:shadow-2xl group-hover:shadow-primary/10">
+              <Card className="overflow-hidden bg-zinc-900 border-zinc-800 h-full transition-all duration-300">
                   <div className="relative">
                       <div className="relative h-40 w-full">
                           <Image
@@ -61,7 +61,7 @@ export function FeaturedDjs() {
                           )}
                       </div>
                       <div className="absolute inset-x-0 -bottom-12 flex justify-center">
-                          <Avatar className="h-24 w-24 border-4 border-zinc-900 shadow-lg transition-transform duration-300 group-hover:scale-110">
+                          <Avatar className="h-28 w-28 border-4 border-zinc-900 shadow-lg transition-transform duration-300 group-hover:scale-110">
                               <AvatarImage src={dj.profilePictureUrl} data-ai-hint="dj portrait" />
                               <AvatarFallback>{dj.name ? dj.name.substring(0, 2) : 'DJ'}</AvatarFallback>
                           </Avatar>

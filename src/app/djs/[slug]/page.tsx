@@ -123,15 +123,15 @@ export default async function DjProfilePage({ params }: { params: { slug: string
                         <CheckCircle className="w-6 h-6 text-white" />
                     </div>
                 )}
-                <div className="absolute inset-x-0 -bottom-16 flex justify-center">
-                    <Avatar className="h-32 w-32 border-4 border-zinc-900 shadow-lg">
+                <div className="absolute inset-x-0 -bottom-20 flex justify-center">
+                    <Avatar className="h-40 w-40 border-4 border-zinc-900 shadow-lg">
                         <AvatarImage src={djProfile.profilePictureUrl} data-ai-hint="dj portrait" />
                         <AvatarFallback>{djProfile.name ? djProfile.name.substring(0, 2) : 'DJ'}</AvatarFallback>
                     </Avatar>
                 </div>
             </div>
             
-            <CardContent className="text-center space-y-3 pt-20">
+            <CardContent className="text-center space-y-3 pt-24">
                 <h1 className="text-3xl sm:text-4xl font-bold text-white flex items-center justify-center gap-2">
                     {djProfile.name || 'DJ sem nome'}
                     {djProfile.verified && (
