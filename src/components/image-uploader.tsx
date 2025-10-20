@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { Button } from './ui/button';
 import { UploadCloud, Edit } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from './ui/dialog';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetFooter } from './ui/sheet';
 import ReactCrop, { type Crop, type PixelCrop, centerCrop, makeAspectCrop } from 'react-image-crop';
 import 'react-image-crop/dist/ReactCrop.css';
 import { Loader2 } from 'lucide-react';
@@ -57,7 +57,6 @@ export function ImageUploader({
     const [isCropping, setIsCropping] = useState(false);
     
     const imgRef = useRef<HTMLImageElement>(null);
-    const previewCanvasRef = useRef<HTMLCanvasElement>(null);
     const fileInputId = useRef(`file-input-${Math.random().toString(36).substring(2, 9)}`).current;
     const { toast } = useToast();
 
@@ -77,7 +76,6 @@ export function ImageUploader({
                 if (cropEnabled) {
                     setIsCropping(true);
                 } else {
-                    // Directly use the image data URI without cropping dialog
                     handleUpload(result);
                 }
             });
@@ -117,7 +115,6 @@ export function ImageUploader({
                 );
                 imageBlob = await canvasToBlob(canvas, 'image/webp', 0.8);
             } else {
-                 // data:image/jpeg;base64,...
                 const imageType = imageDataUri.substring(imageDataUri.indexOf(':') + 1, imageDataUri.indexOf(';'));
                 const base64Data = imageDataUri.split(',')[1];
                 const byteCharacters = atob(base64Data);
@@ -199,12 +196,12 @@ export function ImageUploader({
             />
 
             {isCropping && imgSrc && (
-                 <Dialog open={isCropping} onOpenChange={(open) => !open && setIsCropping(false)}>
-                    <DialogContent className="max-w-md h-[80vh] flex flex-col p-0 gap-0">
-                        <DialogHeader className="p-6 pb-4 border-b">
-                            <DialogTitle>Recortar Imagem</DialogTitle>
-                        </DialogHeader>
-                        <div className="flex-1 min-h-0 flex items-center justify-center bg-zinc-900 p-6">
+                 <Sheet open={isCropping} onOpenChange={(open) => !open && setIsCropping(false)}>
+                    <SheetContent className="w-full sm:max-w-lg flex flex-col p-0" side="right">
+                        <SheetHeader className="p-6 pb-4 border-b">
+                            <SheetTitle>Recortar Imagem</SheetTitle>
+                        </SheetHeader>
+                        <div className="flex-1 min-h-0 flex items-center justify-center p-6 bg-zinc-900/50">
                              <ReactCrop
                                 crop={crop}
                                 onChange={(_, percentCrop) => setCrop(percentCrop)}
@@ -217,26 +214,26 @@ export function ImageUploader({
                                     alt="Crop me"
                                     src={imgSrc}
                                     onLoad={onImageLoad}
-                                    className="max-h-[calc(80vh-200px)]"
+                                    className="max-h-[calc(100vh-220px)]"
                                     style={{ objectFit: 'contain' }}
                                 />
                             </ReactCrop>
                         </div>
-                        <DialogFooter className="p-4 border-t shrink-0 bg-background">
+                        <SheetFooter className="p-4 border-t bg-background">
                             <Button variant="outline" onClick={() => setIsCropping(false)}>Cancelar</Button>
                             <Button onClick={handleSaveCrop} disabled={!completedCrop || isUploading}>
                                 {isUploading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                                 Salvar Imagem
                             </Button>
-                        </DialogFooter>
-                    </DialogContent>
-                </Dialog>
+                        </SheetFooter>
+                    </SheetContent>
+                </Sheet>
             )}
             
             <Label 
                 htmlFor={fileInputId}
                 className={cn(
-                  "relative block w-full h-full rounded-md overflow-hidden border border-zinc-700 group bg-zinc-900",
+                  "relative block w-full h-full rounded-md overflow-hidden border-2 border-dashed border-zinc-700 group bg-zinc-900/50",
                   (isUploading || isCropping) ? "cursor-wait" : "cursor-pointer"
                 )}
                 style={{ aspectRatio: aspect || 'auto' }}
@@ -265,7 +262,7 @@ export function ImageUploader({
                                 </div>
                             </div>
                         ) : (
-                             <div className="w-full h-full border-2 border-dashed border-zinc-700 rounded-md flex flex-col items-center justify-center text-muted-foreground hover:bg-zinc-800/50 hover:border-zinc-600 transition-colors p-4">
+                             <div className="w-full h-full rounded-md flex flex-col items-center justify-center text-muted-foreground hover:bg-zinc-800/50 hover:border-zinc-600 transition-colors p-4">
                                 <UploadCloud className="w-10 h-10" />
                                 <span className="mt-2 text-sm font-semibold text-center">Clique para adicionar imagem</span>
                             </div>
