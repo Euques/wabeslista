@@ -97,10 +97,12 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
                                 <span>{format(eventDate, "dd/MM/yyyy 'às' HH:mm'h'", { locale: ptBR })}</span>
                             </div>
                          )}
-                        <div className="flex items-start gap-3">
-                            <MapPin className="w-4 h-4 text-primary mt-0.5" />
-                            <span>{event.address || 'Endereço não informado'}</span>
-                        </div>
+                        {event.address && (
+                            <div className="flex items-start gap-3">
+                                <MapPin className="w-4 h-4 text-primary mt-0.5" />
+                                <span>{event.address}</span>
+                            </div>
+                        )}
                          {event.description && (
                             <div className="flex items-start gap-3">
                                 <Info className="w-4 h-4 text-primary mt-0.5" />
