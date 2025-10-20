@@ -121,11 +121,6 @@ export default async function DjProfilePage({ params }: { params: { slug: string
                     priority
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-card to-transparent" />
-                 {djProfile.verified && (
-                    <div className="absolute top-4 left-4 bg-blue-500/80 backdrop-blur-sm rounded-full p-1">
-                        <ShieldCheck className="w-6 h-6 text-white" />
-                    </div>
-                )}
                 <div className="absolute inset-x-0 -bottom-20 flex justify-center">
                     <Avatar className="h-40 w-40 border-4 border-white/50 shadow-lg">
                         <AvatarImage src={djProfile.profilePictureUrl} data-ai-hint="dj portrait" />
