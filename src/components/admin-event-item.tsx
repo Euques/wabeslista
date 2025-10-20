@@ -63,7 +63,7 @@ export function AdminEventItem({ event, onEdit, onDelete }: AdminEventItemProps)
                     </div>
                 </div>
 
-                <div className="flex items-center justify-between w-full sm:w-auto mt-2 sm:mt-0 sm:ml-2">
+                <div className="flex items-center justify-between w-full sm:w-auto mt-2 sm:mt-0 sm:ml-4">
                     <AlertDialog>
                         <AlertDialogTrigger asChild>
                             <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive hover:bg-destructive/10 shrink-0 h-8 w-8" disabled={!event.id}>
