@@ -27,10 +27,9 @@ export default function Home() {
                 <Link href="/signup" className="w-full sm:w-auto">
                     <Button variant="secondary" size="lg" className="w-full">Cadastrar</Button>
                 </Link>
-                <Link href="#featured-djs" className="w-full sm:w-auto">
-                  <Button variant="outline" size="lg" className="w-full">
+                <Link href="/djs" className="w-full sm:w-auto">
+                  <Button variant="outline" size="lg" className="w-full sm:w-auto">
                     Encontrar DJs
-                    <ArrowDown className="ml-2 h-4 w-4" />
                   </Button>
                 </Link>
             </div>
