@@ -152,50 +152,50 @@ export function DjProfileForm({ user, djProfile }: DjProfileFormProps) {
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
         
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-start">
-            <FormItem className="md:col-span-1">
-                <FormLabel>Foto de Perfil</FormLabel>
-                 <div className="w-40 h-40 mx-auto md:mx-0">
-                    <ImageUploader 
-                    onUploadComplete={setProfilePictureUrl} 
-                    storagePath={`djs/${user.uid}/images/`}
-                    fileName="profile.webp"
-                    initialImageUrl={profilePictureUrl}
-                    aspect={1}
-                    className="rounded-full"
-                    />
-                </div>
-                <FormDescription className="text-center md:text-left mt-2">Clique para alterar.</FormDescription>
-            </FormItem>
-            <FormItem className="md:col-span-2">
-                <FormLabel>Foto de Capa</FormLabel>
-                <ImageUploader 
-                    onUploadComplete={setCoverPhotoUrl} 
-                    storagePath={`djs/${user.uid}/images/`}
-                    fileName="cover.webp"
-                    initialImageUrl={coverPhotoUrl}
-                    aspect={16 / 9}
-                />
-                 <FormDescription className="mt-2">Clique para alterar a foto de capa.</FormDescription>
-            </FormItem>
+        <FormItem>
+          <div className="relative mb-[-70px]">
+            <FormLabel>Foto de Capa</FormLabel>
+            <ImageUploader 
+                onUploadComplete={setCoverPhotoUrl} 
+                storagePath={`djs/${user.uid}/images/`}
+                fileName="cover.webp"
+                initialImageUrl={coverPhotoUrl}
+                aspect={16 / 9}
+            />
+          </div>
+          <div className="relative flex justify-center">
+            <div className="w-36 h-36">
+              <FormLabel className="sr-only">Foto de Perfil</FormLabel>
+              <ImageUploader
+                onUploadComplete={setProfilePictureUrl}
+                storagePath={`djs/${user.uid}/images/`}
+                fileName="profile.webp"
+                initialImageUrl={profilePictureUrl}
+                aspect={1}
+                className="rounded-full border-4 border-background"
+              />
+            </div>
+          </div>
+        </FormItem>
+
+        <div className="pt-8">
+          <FormField
+            control={form.control}
+            name="name"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Nome Artístico</FormLabel>
+                <FormControl>
+                  <Input placeholder="DJ Sparkle" {...field} />
+                </FormControl>
+                <FormDescription>
+                  Este é o seu nome de exibição público.
+                </FormDescription>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
         </div>
-        
-        <FormField
-          control={form.control}
-          name="name"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Nome Artístico</FormLabel>
-              <FormControl>
-                <Input placeholder="DJ Sparkle" {...field} />
-              </FormControl>
-              <FormDescription>
-                Este é o seu nome de exibição público.
-              </FormDescription>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
         <FormField
           control={form.control}
           name="bio"
