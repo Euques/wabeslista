@@ -24,7 +24,7 @@ import { ImageUploader } from './image-uploader';
 import type { User } from 'firebase/auth';
 import { useState, useEffect, useCallback } from 'react';
 import { generateSlug, cn } from '@/lib/utils';
-import { useDebounceEffect } from '../useDebounceEffect';
+import { useDebounceEffect } from './useDebounceEffect';
 
 
 const createProfileFormSchema = (firestore: Firestore, userId: string) => z.object({
@@ -166,15 +166,6 @@ export function DjProfileForm({ user, djProfile, firestore }: DjProfileFormProps
           description: 'Não foi possível salvar seu perfil. Tente novamente.',
         });
     }
-  }
-
-  if (!firestore) {
-    return (
-        <div className="flex justify-center items-center py-10">
-            <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-            <p className="ml-4 text-muted-foreground">Conectando ao banco de dados...</p>
-        </div>
-    );
   }
 
   return (
