@@ -249,6 +249,7 @@ export function EventForm({ user, firestore, djProfile, eventToEdit, onFinished 
                     storagePath={`djs/${djProfile.id}/events/${eventToEdit?.id || 'new_event'}/`}
                     fileName="flyer.webp"
                     initialImageUrl={flyerUrl}
+                    cropEnabled={false}
                 />
             </FormControl>
             <FormDescription>
