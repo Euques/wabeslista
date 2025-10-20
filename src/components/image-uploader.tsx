@@ -233,45 +233,34 @@ export function ImageUploader({
                 </Drawer>
             )}
             
-            <Label 
+            <Label
                 htmlFor={fileInputId}
                 className={cn(
-                  "relative block w-full h-full rounded-md overflow-hidden border-2 border-dashed border-zinc-700 group bg-zinc-900/50",
-                  (isUploading || isCropping) ? "cursor-wait" : "cursor-pointer",
-                  "hover:bg-zinc-800/50 hover:border-zinc-600 transition-colors"
+                    "group relative flex items-center justify-center w-full h-full min-h-[200px] rounded-md overflow-hidden border-2 border-dashed border-zinc-700 bg-zinc-900/50 transition-colors",
+                    (isUploading || isCropping) ? "cursor-wait" : "cursor-pointer hover:bg-zinc-800/50 hover:border-zinc-600"
                 )}
-                style={{ aspectRatio: aspect || 'auto' }}
+                style={{ aspectRatio: currentImageUrl ? undefined : (aspect || 'auto') }}
             >
-                <div className="absolute inset-0 z-0">
-                    {currentImageUrl && !isUploading && (
-                        <Image src={currentImageUrl} alt="Imagem atual" layout="fill" objectFit="cover" unoptimized/>
-                    )}
-                </div>
-                
+                {currentImageUrl && !isUploading && (
+                    <>
+                        <Image src={currentImageUrl} alt="Imagem atual" layout="fill" objectFit="cover" unoptimized />
+                        <div className="absolute inset-0 z-10 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                            <div className="flex items-center justify-center w-12 h-12 rounded-full bg-zinc-800 text-white border-2 border-white">
+                                <Edit />
+                            </div>
+                        </div>
+                    </>
+                )}
+
                 {isUploading && (
-                  <div className="absolute inset-0 bg-black/70 flex flex-col items-center justify-center z-30 p-4 gap-4">
-                    <div className="flex flex-col items-center gap-2 text-white">
+                    <div className="absolute inset-0 bg-black/70 flex flex-col items-center justify-center z-30 p-4 gap-4 text-white">
                         <Loader2 className="w-8 h-8 animate-spin" />
                         <p className="text-sm font-semibold mt-2">Processando...</p>
                     </div>
-                  </div>
                 )}
                 
-                {/* Overlay for "Edit" icon */}
-                {currentImageUrl && !(isUploading || isCropping) && (
-                     <div className="absolute inset-0 z-20 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                        <div className="flex items-center justify-center w-12 h-12 rounded-full bg-zinc-800 text-white border-2 border-white">
-                            <Edit />
-                        </div>
-                    </div>
-                )}
-                
-                {/* Upload prompt - always on top if no image */}
-                {!(isUploading || isCropping) && (
-                     <div className={cn(
-                        "absolute inset-0 z-10 flex flex-col items-center justify-center text-muted-foreground p-4 transition-opacity",
-                        currentImageUrl ? 'opacity-0 group-hover:opacity-0' : 'opacity-100'
-                     )}>
+                {!currentImageUrl && !isUploading && (
+                    <div className="flex flex-col items-center justify-center text-muted-foreground p-4">
                         <UploadCloud className="w-10 h-10" />
                         <span className="mt-2 text-sm font-semibold text-center">Clique para adicionar imagem</span>
                     </div>
