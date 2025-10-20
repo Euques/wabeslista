@@ -31,12 +31,18 @@ export function AboutSection({ djProfile }: { djProfile: DjProfile }) {
     useEffect(() => {
         function checkClamp() {
             if (bioRef.current) {
+                // Temporarily un-clamp to measure full height
+                bioRef.current.classList.remove('line-clamp-3');
                 const hasOverflow = bioRef.current.scrollHeight > bioRef.current.clientHeight;
                 setIsClamped(hasOverflow);
+                // Re-clamp if not expanded
+                if (!isBioExpanded) {
+                    bioRef.current.classList.add('line-clamp-3');
+                }
             }
         }
         
-        // Timeout to allow DOM to render and calculate heights properly
+        // We need a timeout to let the browser render and calculate the correct heights
         const timeoutId = setTimeout(checkClamp, 100);
         
         window.addEventListener('resize', checkClamp);
@@ -45,7 +51,7 @@ export function AboutSection({ djProfile }: { djProfile: DjProfile }) {
             clearTimeout(timeoutId);
             window.removeEventListener('resize', checkClamp);
         };
-    }, [bioText]);
+    }, [bioText, isBioExpanded]);
 
 
     const handleShare = () => {
