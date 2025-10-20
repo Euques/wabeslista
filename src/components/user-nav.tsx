@@ -19,7 +19,7 @@ import {
 import { useAuth, useUser, useFirestore, useMemoFirebase, useDoc } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import type { DjProfile } from '@/types';
-import { LayoutDashboard, User as UserIcon, Calendar, LogOut, Loader2 } from 'lucide-react';
+import { LayoutDashboard, User as UserIcon, Calendar, LogOut, Loader2, ChevronDown } from 'lucide-react';
 import { AuthForm } from './auth-form';
 import {
   Sheet,
@@ -74,11 +74,13 @@ export function UserNav() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="relative h-8 w-8 rounded-full">
+        <Button variant="ghost" className="flex items-center gap-2 p-1 pr-2 rounded-full h-auto">
           <Avatar className="h-8 w-8">
             <AvatarImage src={djProfile?.profilePictureUrl} alt={djProfile?.name} />
             <AvatarFallback>{djProfile?.name ? djProfile.name.substring(0, 2) : 'DJ'}</AvatarFallback>
           </Avatar>
+          {djProfile?.name && <span className="text-sm font-medium hidden sm:block">{djProfile.name}</span>}
+          <ChevronDown className="w-4 h-4 text-muted-foreground" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-56" align="end" forceMount>
