@@ -23,6 +23,8 @@ import {
 } from 'firebase/auth';
 import { Separator } from './ui/separator';
 import Link from 'next/link';
+import { useState } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
 
 const formSchema = z.object({
   email: z.string().email({ message: 'Endereço de e-mail inválido.' }),
@@ -67,6 +69,8 @@ interface AuthFormProps {
 export function AuthForm({ authType }: AuthFormProps) {
   const auth = useAuth();
   const { toast } = useToast();
+  const [showPassword, setShowPassword] = useState(false);
+
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -163,10 +167,21 @@ export function AuthForm({ authType }: AuthFormProps) {
                     name="password"
                     render={({ field }) => (
                         <FormItem>
-                        <FormLabel>Senha</FormLabel>
-                        <FormControl>
-                            <Input type="password" placeholder="••••••••" {...field} />
-                        </FormControl>
+                          <FormLabel>Senha</FormLabel>
+                          <div className="relative">
+                            <FormControl>
+                                <Input type={showPassword ? 'text' : 'password'} placeholder="••••••••" {...field} />
+                            </FormControl>
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="absolute inset-y-0 right-0 h-full w-10 text-muted-foreground hover:bg-transparent"
+                                onClick={() => setShowPassword((prev) => !prev)}
+                            >
+                                {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                            </Button>
+                          </div>
                         <FormMessage />
                         </FormItem>
                     )}
