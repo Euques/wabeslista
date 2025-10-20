@@ -19,7 +19,7 @@ import {
 import { useAuth, useUser, useFirestore, useMemoFirebase, useDoc } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import type { DjProfile } from '@/types';
-import { LayoutDashboard, User as UserIcon, Calendar, LogOut, Loader2, ChevronDown, Menu } from 'lucide-react';
+import { LayoutDashboard, User as UserIcon, Calendar, LogOut, Loader2, ChevronDown, Menu, Eye } from 'lucide-react';
 
 
 export function UserNav() {
@@ -77,6 +77,17 @@ export function UserNav() {
           </div>
         </DropdownMenuLabel>
         
+        <DropdownMenuSeparator />
+
+        {djProfile?.slug && (
+            <Link href={`/djs/${djProfile.slug}`}>
+                <DropdownMenuItem>
+                    <Eye className="mr-2 h-4 w-4" />
+                    <span>Visualizar perfil</span>
+                </DropdownMenuItem>
+            </Link>
+        )}
+
         <DropdownMenuGroup>
           <Link href="/admin/painel-de-controle">
             <DropdownMenuItem>
@@ -98,6 +109,8 @@ export function UserNav() {
           </Link>
         </DropdownMenuGroup>
         
+        <DropdownMenuSeparator />
+
         <DropdownMenuItem onClick={handleLogout}>
           <LogOut className="mr-2 h-4 w-4" />
           <span>Sair</span>
