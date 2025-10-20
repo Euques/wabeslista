@@ -75,7 +75,7 @@ export function UserNav() {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" className="flex items-center gap-2 p-2 rounded-full h-auto focus-visible:ring-0 focus-visible:ring-offset-0">
-          {djProfile?.name && <span className="text-sm font-medium">{djProfile.name}</span>}
+          <span className="text-sm font-medium">{djProfile?.name}</span>
           <Avatar className="h-8 w-8">
             <AvatarImage src={djProfile?.profilePictureUrl} alt={djProfile?.name} />
             <AvatarFallback>{djProfile?.name ? djProfile.name.substring(0, 2) : 'DJ'}</AvatarFallback>
@@ -92,7 +92,7 @@ export function UserNav() {
             </p>
           </div>
         </DropdownMenuLabel>
-        <DropdownMenuSeparator />
+        
         <DropdownMenuGroup>
           <Link href="/admin/dashboard">
             <DropdownMenuItem>
@@ -113,7 +113,7 @@ export function UserNav() {
             </DropdownMenuItem>
           </Link>
         </DropdownMenuGroup>
-        <DropdownMenuSeparator />
+        
         <DropdownMenuItem onClick={handleLogout}>
           <LogOut className="mr-2 h-4 w-4" />
           <span>Sair</span>
