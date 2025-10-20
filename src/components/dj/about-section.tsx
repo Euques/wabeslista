@@ -24,7 +24,7 @@ function QRCode({ url }: { url: string }) {
 export function AboutSection({ djProfile }: { djProfile: DjProfile }) {
     const [pageUrl, setPageUrl] = useState('');
     const [isBioExpanded, setIsBioExpanded] = useState(false);
-    const [isBioClamped, setIsBioClamped] = useState(false);
+    const [isClamped, setIsClamped] = useState(false);
     const bioRef = useRef<HTMLParagraphElement>(null);
     
     const bioText = djProfile.bio || 'Biografia não disponível.';
@@ -35,29 +35,19 @@ export function AboutSection({ djProfile }: { djProfile: DjProfile }) {
         }
     }, []);
     
-    useEffect(() => {
+     useEffect(() => {
         const checkClamp = () => {
             if (bioRef.current) {
-                // Temporarily unclamp to measure full height
-                bioRef.current.classList.remove('line-clamp-3');
-                const isClamped = bioRef.current.scrollHeight > bioRef.current.clientHeight;
-                setIsBioClamped(isClamped);
-                 // Re-apply clamp if not expanded
-                if (!isBioExpanded) {
-                    bioRef.current.classList.add('line-clamp-3');
-                }
+                const hasOverflow = bioRef.current.scrollHeight > bioRef.current.clientHeight;
+                setIsClamped(hasOverflow);
             }
-        }
-        
-        // This is a bit of a hack, but we need to wait for rendering to be complete
-        const timeoutId = setTimeout(checkClamp, 100);
-        window.addEventListener('resize', checkClamp);
-
-        return () => {
-            clearTimeout(timeoutId);
-            window.removeEventListener('resize', checkClamp);
         };
-    }, [bioText, isBioExpanded]);
+
+        // Check initially and on window resize
+        checkClamp();
+        window.addEventListener('resize', checkClamp);
+        return () => window.removeEventListener('resize', checkClamp);
+    }, [bioText]);
 
 
     const handleShare = () => {
@@ -106,7 +96,7 @@ export function AboutSection({ djProfile }: { djProfile: DjProfile }) {
                         >
                           {bioText}
                         </p>
-                        {isBioClamped && (
+                        {isClamped && (
                              <Button
                                 variant="link"
                                 onClick={() => setIsBioExpanded(!isBioExpanded)}
