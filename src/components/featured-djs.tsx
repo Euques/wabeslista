@@ -60,14 +60,14 @@ export function FeaturedDjs() {
                               </div>
                           )}
                       </div>
-                      <div className="absolute inset-x-0 -bottom-12 flex justify-center">
-                          <Avatar className="h-28 w-28 border-4 border-zinc-900 shadow-lg transition-transform duration-300 group-hover:scale-110">
+                      <div className="absolute inset-x-0 -bottom-16 flex justify-center">
+                          <Avatar className="h-32 w-32 border-4 border-zinc-900 shadow-lg transition-transform duration-300 group-hover:scale-110">
                               <AvatarImage src={dj.profilePictureUrl} data-ai-hint="dj portrait" />
                               <AvatarFallback>{dj.name ? dj.name.substring(0, 2) : 'DJ'}</AvatarFallback>
                           </Avatar>
                       </div>
                   </div>
-                <CardContent className="p-4 pt-16 text-center">
+                <CardContent className="p-4 pt-20 text-center">
                   <h3 className="text-xl font-bold truncate text-white">{dj.name || 'DJ sem nome'}</h3>
                   {dj.location && (
                       <div className="flex items-center justify-center gap-1.5 text-sm text-muted-foreground mt-1">
@@ -78,7 +78,7 @@ export function FeaturedDjs() {
                   
                   {dj.tags && dj.tags.length > 0 && (
                       <div className="flex flex-wrap gap-2 mt-4 h-6 justify-center overflow-hidden">
-                          {dj.tags.slice(0, 2).map((tag) => (
+                          {dj.tags.slice(0, 3).map((tag) => (
                               <Badge key={tag} variant="secondary" className="text-xs">{tag}</Badge>
                           ))}
                       </div>
