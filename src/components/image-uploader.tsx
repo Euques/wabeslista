@@ -238,18 +238,18 @@ export function ImageUploader({
                 className={cn(
                   "relative block w-full h-full rounded-md overflow-hidden border-2 border-dashed border-zinc-700 group bg-zinc-900/50",
                   (isUploading || isCropping) ? "cursor-wait" : "cursor-pointer",
-                  !currentImageUrl && "hover:bg-zinc-800/50 hover:border-zinc-600 transition-colors"
+                  "hover:bg-zinc-800/50 hover:border-zinc-600 transition-colors"
                 )}
                 style={{ aspectRatio: aspect || 'auto' }}
             >
-                {currentImageUrl && !isUploading && (
-                    <div className="absolute inset-0">
+                <div className="absolute inset-0 z-0">
+                    {currentImageUrl && !isUploading && (
                         <Image src={currentImageUrl} alt="Imagem atual" layout="fill" objectFit="cover" unoptimized/>
-                    </div>
-                )}
+                    )}
+                </div>
                 
                 {isUploading && (
-                  <div className="absolute inset-0 bg-black/70 flex flex-col items-center justify-center z-10 p-4 gap-4">
+                  <div className="absolute inset-0 bg-black/70 flex flex-col items-center justify-center z-20 p-4 gap-4">
                     <div className="flex flex-col items-center gap-2 text-white">
                         <Loader2 className="w-8 h-8 animate-spin" />
                         <p className="text-sm font-semibold mt-2">Processando...</p>
@@ -257,7 +257,7 @@ export function ImageUploader({
                   </div>
                 )}
                 
-                <div className="absolute inset-0 flex items-center justify-center">
+                <div className="absolute inset-0 z-10 flex items-center justify-center">
                     {currentImageUrl && !(isUploading || isCropping) ? (
                          <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                             <div className="flex items-center justify-center w-12 h-12 rounded-full bg-zinc-800 text-white border-2 border-white">
