@@ -241,7 +241,8 @@ export function DjProfileForm({ user, djProfile, firestore }: DjProfileFormProps
                             }}
                             className={cn(
                                 "pl-28 pr-10",
-                                isSlugValid && "border-green-500 focus-visible:ring-green-500"
+                                isSlugValid && "border-green-500 focus-visible:ring-green-500",
+                                formState.errors.slug && "border-destructive focus-visible:ring-destructive"
                             )}
                         />
                          <div className="absolute inset-y-0 right-0 flex items-center pr-3">
