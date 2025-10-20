@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import Image from 'next/image';
 import { Button } from './ui/button';
 import { UploadCloud, Edit } from 'lucide-react';
@@ -8,12 +8,11 @@ import { useToast } from '@/hooks/use-toast';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from './ui/dialog';
 import ReactCrop, { type Crop, type PixelCrop, centerCrop, makeAspectCrop } from 'react-image-crop';
 import 'react-image-crop/dist/ReactCrop.css';
-import { Progress } from './ui/progress';
 import { Loader2 } from 'lucide-react';
-import { useStorage } from '@/firebase';
-import { ref as storageRef, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import { cn } from '@/lib/utils';
 import { Label } from './ui/label';
+import { processImage } from '@/ai/flows/process-image-flow';
+import type { ProcessImageInput } from '@/types';
 
 interface ImageUploaderProps {
     onUploadComplete: (url: string) => void;
@@ -24,54 +23,6 @@ interface ImageUploaderProps {
     cropEnabled?: boolean;
 }
 
-function canvasPreview(
-  image: HTMLImageElement,
-  canvas: HTMLCanvasElement,
-  crop: PixelCrop
-) {
-  const ctx = canvas.getContext('2d');
-
-  if (!ctx) {
-    throw new Error('No 2d context');
-  }
-
-  const scaleX = image.naturalWidth / image.width;
-  const scaleY = image.naturalHeight / image.height;
-  const pixelRatio = window.devicePixelRatio || 1;
-
-  canvas.width = Math.floor(crop.width * scaleX * pixelRatio);
-  canvas.height = Math.floor(crop.height * scaleY * pixelRatio);
-
-  ctx.scale(pixelRatio, pixelRatio);
-  ctx.imageSmoothingQuality = 'high';
-
-  const cropX = crop.x * scaleX;
-  const cropY = crop.y * scaleY;
-
-  const centerX = image.naturalWidth / 2;
-  const centerY = image.naturalHeight / 2;
-
-  ctx.save();
-  ctx.translate(-cropX, -cropY);
-  ctx.translate(centerX, centerY);
-  ctx.translate(-centerX, -centerY);
-  ctx.drawImage(
-    image,
-    0,
-    0,
-    image.naturalWidth,
-    image.naturalHeight,
-  );
-
-  ctx.restore();
-}
-
-async function getCroppedBlob(image: HTMLImageElement, crop: PixelCrop): Promise<Blob | null> {
-    const canvas = document.createElement('canvas');
-    canvasPreview(image, canvas, crop);
-    return new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/webp', 0.8));
-}
-
 export function ImageUploader({
     onUploadComplete,
     storagePath,
@@ -80,9 +31,8 @@ export function ImageUploader({
     aspect,
     cropEnabled = true,
 }: ImageUploaderProps) {
-    const storage = useStorage();
     const [currentImageUrl, setCurrentImageUrl] = useState(initialImageUrl);
-    const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+    const [isUploading, setIsUploading] = useState(false);
     
     const [imgSrc, setImgSrc] = useState('');
     const [crop, setCrop] = useState<Crop>();
@@ -97,102 +47,75 @@ export function ImageUploader({
         setCurrentImageUrl(initialImageUrl);
     }, [initialImageUrl]);
 
-    const uploadBlob = (blob: Blob) => {
-        if (!storage) {
-            toast({
-                variant: 'destructive',
-                title: 'Erro',
-                description: 'Serviço de armazenamento não disponível.',
-            });
-            return;
-        }
-
-        setUploadProgress(0);
-        const filePath = `${storagePath}${fileName}`;
-        const fileRef = storageRef(storage, filePath);
-        const uploadTask = uploadBytesResumable(fileRef, blob, { contentType: blob.type });
-
-        uploadTask.on('state_changed',
-            (snapshot) => {
-                const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-                setUploadProgress(progress);
-            },
-            (error) => {
-                console.error("Image upload failed", error);
-                 let description = "Não foi possível enviar a imagem. Verifique sua conexão e as permissões de armazenamento.";
-                 if (error.code === 'storage/unauthorized') {
-                     description = "Permissão negada. Verifique as regras de segurança do Storage (CORS) e se o bucket está configurado para aceitar uploads do seu domínio.";
-                 }
-                toast({
-                    variant: 'destructive',
-                    title: 'Falha no Upload',
-                    description: description,
-                });
-                setUploadProgress(null);
-            },
-            () => {
-                getDownloadURL(uploadTask.snapshot.ref).then((downloadURL) => {
-                    onUploadComplete(downloadURL);
-                    setCurrentImageUrl(downloadURL);
-                    toast({
-                        title: 'Sucesso!',
-                        description: 'A imagem foi enviada.',
-                    });
-                    setUploadProgress(null);
-                });
-            }
-        );
-    };
-
-
     const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
         const input = e.target;
         if (input.files && input.files.length > 0) {
             const file = input.files[0];
-            
-            if (!cropEnabled) {
-                uploadBlob(file);
-            } else {
-                setCrop(undefined); 
-                const reader = new FileReader();
-                reader.addEventListener('load', () => {
-                    setImgSrc(reader.result?.toString() || '');
+            setCrop(undefined); 
+            const reader = new FileReader();
+            reader.addEventListener('load', () => {
+                const result = reader.result?.toString() || '';
+                if (cropEnabled) {
+                    setImgSrc(result);
                     setIsCropping(true);
-                });
-                reader.readAsDataURL(file);
-            }
+                } else {
+                    // If crop is disabled, upload directly
+                    handleUpload(result, { x:0, y:0, width:0, height:0, unit: 'px' });
+                }
+            });
+            reader.readAsDataURL(file);
         }
-        // Reset the input value to allow re-uploading the same file
         input.value = '';
     };
 
-    const handleSaveCrop = async () => {
-        const image = imgRef.current;
-        if (!image || !completedCrop) {
-            toast({
-                variant: 'destructive',
-                title: 'Erro de Corte',
-                description: 'Não foi possível processar a área de corte da imagem.',
-            });
-            return;
-        }
-        
+    const handleUpload = useCallback(async (imageDataUri: string, cropData: PixelCrop) => {
+        setIsUploading(true);
         setIsCropping(false);
+        setImgSrc('');
+
+        const input: ProcessImageInput = {
+            imageDataUri,
+            crop: cropData,
+            storagePath,
+            fileName,
+            cropEnabled: cropEnabled,
+        };
 
         try {
-            const blob = await getCroppedBlob(image, completedCrop);
-            if (!blob) throw new Error('Falha ao criar blob da imagem.');
-            uploadBlob(blob);
+            const result = await processImage(input);
+            if (result.url) {
+                onUploadComplete(result.url);
+                setCurrentImageUrl(result.url);
+                toast({
+                    title: 'Sucesso!',
+                    description: 'A imagem foi enviada.',
+                });
+            } else {
+                throw new Error('O URL da imagem não foi retornado.');
+            }
         } catch (error: any) {
             console.error("Image processing/upload failed", error);
             toast({
                 variant: 'destructive',
-                title: 'Falha no Processamento',
-                description: error.message || "Não foi possível processar a imagem.",
+                title: 'Falha no Upload',
+                description: error.message || "Não foi possível processar e enviar a imagem.",
             });
         } finally {
-            setImgSrc('');
+            setIsUploading(false);
         }
+    }, [storagePath, fileName, cropEnabled, onUploadComplete, toast]);
+    
+
+    const handleSaveCrop = async () => {
+        if (!imgSrc || !completedCrop) {
+            toast({
+                variant: 'destructive',
+                title: 'Erro de Corte',
+                description: 'Nenhuma área de corte foi selecionada.',
+            });
+            return;
+        }
+        await handleUpload(imgSrc, completedCrop);
     };
     
 
@@ -215,8 +138,6 @@ export function ImageUploader({
         setCrop(newCrop);
       }
     }
-    
-    const isUploading = uploadProgress !== null;
 
     return (
         <div className="space-y-4">
@@ -226,11 +147,11 @@ export function ImageUploader({
                 accept="image/*"
                 onChange={handleFileSelect}
                 className="hidden"
-                disabled={isUploading}
+                disabled={isUploading || isCropping}
             />
 
             {isCropping && imgSrc && (
-                 <Dialog open={isCropping} onOpenChange={setIsCropping}>
+                 <Dialog open={isCropping} onOpenChange={(open) => !open && setIsCropping(false)}>
                     <DialogContent className="max-w-md h-[80vh] flex flex-col p-0 gap-0">
                         <DialogHeader className="p-6 pb-4 border-b">
                             <DialogTitle>Recortar Imagem</DialogTitle>
@@ -254,7 +175,8 @@ export function ImageUploader({
                         </div>
                         <DialogFooter className="p-4 border-t shrink-0 bg-background">
                             <Button variant="outline" onClick={() => setIsCropping(false)}>Cancelar</Button>
-                            <Button onClick={handleSaveCrop} disabled={!completedCrop}>
+                            <Button onClick={handleSaveCrop} disabled={!completedCrop || isUploading}>
+                                {isUploading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                                 Salvar Imagem
                             </Button>
                         </DialogFooter>
@@ -265,8 +187,8 @@ export function ImageUploader({
             <Label 
                 htmlFor={fileInputId}
                 className={cn(
-                  "relative block w-full rounded-md overflow-hidden border border-zinc-700 group bg-zinc-900 cursor-pointer",
-                  isUploading && "cursor-wait"
+                  "relative block w-full rounded-md overflow-hidden border border-zinc-700 group bg-zinc-900",
+                  (isUploading || isCropping) ? "cursor-wait" : "cursor-pointer"
                 )}
                 style={{ aspectRatio: aspect || 'auto', minHeight: '120px' }}
             >
@@ -280,30 +202,21 @@ export function ImageUploader({
                   <div className="absolute inset-0 bg-black/70 flex flex-col items-center justify-center z-10 p-4 gap-4">
                     <div className="flex flex-col items-center gap-2 text-white">
                         <Loader2 className="w-8 h-8 animate-spin" />
-                        <p className="text-sm font-semibold mt-2">Enviando...</p>
+                        <p className="text-sm font-semibold mt-2">Processando...</p>
                     </div>
-                    <Progress value={uploadProgress} className="w-4/5" />
                   </div>
                 )}
                 
-                {!isUploading && (
-                    <div 
-                        className="absolute inset-0 flex items-center justify-center"
-                    >
+                {!(isUploading || isCropping) && (
+                    <div className="absolute inset-0 flex items-center justify-center">
                         {currentImageUrl ? (
-                             <div 
-                                className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center"
-                            >
-                                <div
-                                    className="flex items-center justify-center w-12 h-12 rounded-full bg-secondary text-secondary-foreground"
-                                >
+                             <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                <div className="flex items-center justify-center w-12 h-12 rounded-full bg-secondary text-secondary-foreground">
                                     <Edit />
                                 </div>
                             </div>
                         ) : (
-                             <div
-                                className="w-full h-full border-2 border-dashed border-zinc-700 rounded-md flex flex-col items-center justify-center text-muted-foreground hover:bg-zinc-800/50 hover:border-zinc-600 transition-colors p-4"
-                            >
+                             <div className="w-full h-full border-2 border-dashed border-zinc-700 rounded-md flex flex-col items-center justify-center text-muted-foreground hover:bg-zinc-800/50 hover:border-zinc-600 transition-colors p-4">
                                 <UploadCloud className="w-10 h-10" />
                                 <span className="mt-2 text-sm font-semibold text-center">Clique para adicionar imagem</span>
                             </div>

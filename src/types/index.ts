@@ -56,6 +56,7 @@ export const ProcessImageInputSchema = z.object({
   crop: PixelCropSchema.describe("The crop parameters for the image."),
   storagePath: z.string().describe("The base path in Firebase Storage to save the image."),
   fileName: z.string().describe("The name of the file to save in Storage."),
+  cropEnabled: z.boolean().describe("Whether cropping should be applied."),
 });
 export type ProcessImageInput = z.infer<typeof ProcessImageInputSchema>;
 
