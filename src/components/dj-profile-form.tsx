@@ -23,6 +23,7 @@ import { Loader2 } from 'lucide-react';
 import { ImageUploader } from './image-uploader';
 import type { User } from 'firebase/auth';
 import { useState } from 'react';
+import { cn } from '@/lib/utils';
 
 const profileFormSchema = z.object({
   name: z
@@ -150,38 +151,32 @@ export function DjProfileForm({ user, djProfile }: DjProfileFormProps) {
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-         <FormItem>
-              <FormLabel>Foto de Perfil</FormLabel>
-              <FormControl>
+        <FormItem>
+          <FormLabel>Imagens do Perfil</FormLabel>
+          <div className="relative pt-4">
+              <ImageUploader 
+                onUploadComplete={setCoverPhotoUrl} 
+                storagePath={`djs/${user.uid}/images/`}
+                fileName="cover.webp"
+                initialImageUrl={coverPhotoUrl}
+                aspect={16 / 9}
+              />
+            <div className="absolute inset-x-0 -bottom-12 flex justify-center">
+              <div className="w-32 h-32">
                 <ImageUploader 
                   onUploadComplete={setProfilePictureUrl} 
                   storagePath={`djs/${user.uid}/images/`}
                   fileName="profile.webp"
                   initialImageUrl={profilePictureUrl}
                   aspect={1}
+                  className="rounded-full border-4 border-background"
                 />
-              </FormControl>
-              <FormDescription>
-                Sua foto de perfil. Recomendamos uma imagem quadrada.
+              </div>
+            </div>
+          </div>
+           <FormDescription className="pt-16 text-center">
+                Clique na foto de capa ou de perfil para alterá-las.
               </FormDescription>
-              <FormMessage />
-        </FormItem>
-
-        <FormItem>
-              <FormLabel>Foto de Capa</FormLabel>
-              <FormControl>
-                <ImageUploader 
-                  onUploadComplete={setCoverPhotoUrl} 
-                  storagePath={`djs/${user.uid}/images/`}
-                  fileName="cover.webp"
-                  initialImageUrl={coverPhotoUrl}
-                  aspect={16 / 9}
-                />
-              </FormControl>
-              <FormDescription>
-                Sua imagem de capa. Recomendamos 16:9 (ex: 1600x900px).
-              </FormDescription>
-              <FormMessage />
         </FormItem>
         
         <FormField

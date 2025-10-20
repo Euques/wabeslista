@@ -22,6 +22,7 @@ interface ImageUploaderProps {
     initialImageUrl?: string | null;
     aspect?: number;
     cropEnabled?: boolean;
+    className?: string;
 }
 
 async function canvasToBlob(canvas: HTMLCanvasElement, type?: string, quality?: number): Promise<Blob> {
@@ -44,6 +45,7 @@ export function ImageUploader({
     initialImageUrl,
     aspect,
     cropEnabled = true,
+    className
 }: ImageUploaderProps) {
     const storage = useStorage();
     const [currentImageUrl, setCurrentImageUrl] = useState(initialImageUrl);
@@ -199,7 +201,7 @@ export function ImageUploader({
     }
 
     return (
-        <div className="space-y-4">
+        <div className={cn("space-y-4", className)}>
             <input
                 type="file"
                 id={fileInputId}
@@ -246,10 +248,10 @@ export function ImageUploader({
             <Label 
                 htmlFor={fileInputId}
                 className={cn(
-                  "relative block w-full rounded-md overflow-hidden border border-zinc-700 group bg-zinc-900",
+                  "relative block w-full h-full rounded-md overflow-hidden border border-zinc-700 group bg-zinc-900",
                   (isUploading || isCropping) ? "cursor-wait" : "cursor-pointer"
                 )}
-                style={{ aspectRatio: aspect || 'auto', minHeight: '120px' }}
+                style={{ aspectRatio: aspect || 'auto' }}
             >
                 {currentImageUrl && !isUploading && (
                     <div className="absolute inset-0">
