@@ -18,7 +18,6 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet"
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { AdminEventItem } from '@/components/admin-event-item';
 import type { User } from 'firebase/auth';
 
@@ -175,32 +174,37 @@ export default function AdminAgendaPage() {
                     </Sheet>
                 </div>
                 
-                <Card className="bg-zinc-900 border-zinc-800">
-                    <CardHeader>
-                        <CardTitle>Minha Agenda</CardTitle>
-                        <CardDescription>
+                <div className="space-y-4">
+                     <div className="text-left">
+                        <h2 className="text-2xl font-bold">Minha Agenda</h2>
+                        <p className="text-muted-foreground mt-1 text-sm">
                             {events && events.length > 0 ? `Você tem ${events.length} evento(s) cadastrado(s).` : "Nenhum evento cadastrado."}
-                        </CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        {areEventsLoading ? (
-                             <div className="flex justify-center items-center py-8"><Loader2 className="w-6 h-6 animate-spin" /></div>
-                        ) : events && events.length > 0 ? (
-                            <div className="space-y-3">
-                                {events.map((event, index) => (
-                                    event && <AdminEventItem 
-                                        key={event?.id || index}
-                                        event={event}
-                                        onEdit={handleEdit}
-                                        onDelete={handleDelete}
-                                    />
-                                ))}
-                            </div>
-                        ) : (
-                            <p className="text-center text-muted-foreground py-10">Nenhum evento na sua agenda.</p>
-                        )}
-                    </CardContent>
-                </Card>
+                        </p>
+                    </div>
+                    
+                    {areEventsLoading ? (
+                         <div className="flex justify-center items-center py-8"><Loader2 className="w-6 h-6 animate-spin" /></div>
+                    ) : events && events.length > 0 ? (
+                        <div className="space-y-3">
+                            {events.map((event, index) => (
+                                event && <AdminEventItem 
+                                    key={event?.id || index}
+                                    event={event}
+                                    onEdit={handleEdit}
+                                    onDelete={handleDelete}
+                                />
+                            ))}
+                        </div>
+                    ) : (
+                        <div className="text-center text-muted-foreground py-10 px-4 rounded-lg bg-zinc-900 border border-zinc-800">
+                          <p>Nenhum evento na sua agenda.</p>
+                          <Button onClick={handleAddNew} size="sm" className="mt-4">
+                            <PlusCircle className="mr-2 h-4 w-4" />
+                            Adicionar primeiro evento
+                          </Button>
+                        </div>
+                    )}
+                </div>
             </main>
         </div>
     );
