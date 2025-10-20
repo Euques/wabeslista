@@ -2,6 +2,32 @@
 import { Header } from "@/components/header";
 import { FeaturedDjs } from "@/components/featured-djs";
 import Image from 'next/image';
+import { Button } from "@/components/ui/button";
+import Link from 'next/link';
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { AuthForm } from "@/components/auth-form";
+import { ArrowDown } from "lucide-react";
+
+
+function AuthSheetTrigger({ children }: { children: React.ReactNode }) {
+  return (
+    <Sheet>
+      <SheetTrigger asChild>
+        {children}
+      </SheetTrigger>
+      <SheetContent className="bg-background/90 backdrop-blur-sm w-full sm:max-w-lg overflow-y-auto">
+        <SheetHeader>
+          <SheetTitle>Acesso Restrito</SheetTitle>
+          <SheetDescription>
+            Faça login ou crie sua conta para gerenciar seu perfil de DJ.
+          </SheetDescription>
+        </SheetHeader>
+        <AuthForm />
+      </SheetContent>
+    </Sheet>
+  );
+}
+
 
 export default function Home() {
   return (
@@ -16,6 +42,17 @@ export default function Home() {
             <p className="mt-4 max-w-2xl mx-auto text-lg leading-8 text-muted-foreground">
               Encontre os eventos, descubra novos talentos e conecte-se com a comunidade. Sua agenda de DJs, em um só lugar.
             </p>
+            <div className="mt-10 flex items-center justify-center gap-x-6">
+                <AuthSheetTrigger>
+                  <Button size="lg">Área do DJ</Button>
+                </AuthSheetTrigger>
+                <Link href="#featured-djs">
+                  <Button variant="outline" size="lg">
+                    Encontrar DJs
+                    <ArrowDown className="ml-2 h-4 w-4" />
+                  </Button>
+                </Link>
+            </div>
           </div>
         </section>
 
