@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { format, isToday } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { Calendar, Clock, Info, ExternalLink, MapPin, ChevronDown, Maximize, Minimize } from 'lucide-react';
+import { Calendar, Clock, Info, ExternalLink, MapPin, Maximize, Minimize } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
 import type { Event } from '@/types';
