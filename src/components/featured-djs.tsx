@@ -59,7 +59,7 @@ function DjCard({ dj }: { dj: DjProfile }) {
                     )}
                     {dj.tags && dj.tags.length > 0 && (
                         <div className="flex flex-wrap gap-2 mt-4 h-6 justify-center overflow-hidden">
-                            {dj.tags.slice(0, 4).map((tag) => (
+                            {dj.tags.slice(0, 3).map((tag) => (
                                 <Badge key={tag} variant="secondary" className="text-xs">{tag}</Badge>
                             ))}
                         </div>
@@ -69,6 +69,7 @@ function DjCard({ dj }: { dj: DjProfile }) {
         </Link>
     );
 }
+
 
 export function FeaturedDjs() {
     const firestore = useFirestore();
@@ -104,7 +105,6 @@ export function FeaturedDjs() {
                 })
             );
 
-            // Ordena os DJs com base na contagem de eventos, do maior para o menor
             djsWithEventCounts.sort((a, b) => (b.events?.length || 0) - (a.events?.length || 0));
             
             setDjsWithEvents(djsWithEventCounts);
@@ -115,7 +115,7 @@ export function FeaturedDjs() {
     }, [djs, isDjsLoading, firestore]);
     
     const showLoading = isLoading || isDjsLoading;
-
+    
     return (
         <div className="space-y-8">
             <div className="text-center">
@@ -134,7 +134,7 @@ export function FeaturedDjs() {
                 <p className="text-muted-foreground text-center py-10">Nenhum DJ encontrado. Seja o primeiro a se cadastrar!</p>
             )}
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {djsWithEvents.map((dj) => (dj && <DjCard key={dj.id} dj={dj} />))}
             </div>
         </div>
