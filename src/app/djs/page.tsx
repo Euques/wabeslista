@@ -22,7 +22,7 @@ function DjCard({ dj }: { dj: DjProfile }) {
         <Link href={`/djs/${dj.slug}`} className="block group">
             <Card className="overflow-hidden bg-card border-none h-full transition-all duration-300 hover:bg-zinc-800/50 hover:border-zinc-700 border">
                 <div className="relative">
-                    <div className="relative h-48 w-full">
+                    <div className="relative h-40 w-full">
                         <Image
                             src={dj.coverPhotoUrl || 'https://picsum.photos/seed/placeholder-lg/800/400'}
                             alt={dj.name || 'Capa do DJ'}

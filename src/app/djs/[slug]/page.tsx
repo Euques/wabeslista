@@ -111,7 +111,7 @@ export default async function DjProfilePage({ params }: { params: { slug: string
       <Header />
       <main className="flex-1 container mx-auto p-4 lg:p-6">
         <Card className="bg-card overflow-hidden rounded-lg border-none">
-            <div className="relative h-48 sm:h-64 w-full">
+            <div className="relative h-40 sm:h-56 w-full">
                 <Image
                     src={djProfile.coverPhotoUrl || 'https://picsum.photos/seed/placeholder/1200/400'}
                     alt={`Foto de capa de ${djProfile.name || 'DJ'}`}

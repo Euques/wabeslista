@@ -189,6 +189,7 @@ export function DjProfileForm({ user, djProfile, firestore }: DjProfileFormProps
                   fileName="cover.webp"
                   initialImageUrl={coverPhotoUrl}
                   aspect={16 / 9}
+                  className="min-h-[140px]"
               />
           </FormItem>
           <FormItem className="flex flex-col items-center">
