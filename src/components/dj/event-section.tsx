@@ -3,7 +3,7 @@
 import React from 'react';
 import { format, isToday } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { Calendar, Clock, Info, ExternalLink } from 'lucide-react';
+import { Calendar, Clock, Info, ExternalLink, MapPin } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
@@ -46,7 +46,7 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
                      <div className="flex items-center justify-between gap-3 flex-1 min-w-0">
                         <div className="flex items-center gap-3 flex-1 min-w-0">
                              {dateParts ? (
-                                <div className="font-bold text-sm text-center text-muted-foreground w-12 shrink-0 flex flex-col">
+                                <div className="font-bold text-sm text-center text-muted-foreground w-10 shrink-0 flex flex-col">
                                     <span className={isEventToday ? "text-xs font-bold text-red-500" : "text-xs"}>
                                         {isEventToday ? 'HOJE' : dateParts.dayOfWeek}
                                     </span>
@@ -54,7 +54,7 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
                                     <span className="text-xs">{dateParts.month}</span>
                                 </div>
                             ) : (
-                                <div className="flex items-center justify-center w-12 shrink-0">
+                                <div className="flex items-center justify-center w-10 shrink-0">
                                     <Calendar className="w-6 h-6 text-muted-foreground" />
                                 </div>
                             )}
@@ -67,7 +67,7 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
                             </div>
                         </div>
                         {event.url && (
-                            <div className="bg-primary rounded-full h-8 w-8 flex items-center justify-center shrink-0 font-bold text-xs text-primary-foreground ml-2">
+                            <div className="bg-primary rounded-full h-7 w-7 flex items-center justify-center shrink-0 font-bold text-xs text-primary-foreground ml-2">
                                 GO
                             </div>
                         )}
@@ -92,32 +92,42 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
                     <div className="space-y-3 text-sm text-muted-foreground pt-4">
                          {eventDate && (
                             <div className="flex items-center gap-3">
-                                <Clock className="w-4 h-4 text-primary" />
+                                <Clock className="w-4 h-4 text-primary shrink-0" />
                                 <span>{format(eventDate, "dd/MM/yyyy 'às' HH:mm'h'", { locale: ptBR })}</span>
                             </div>
                          )}
                         {event.address && (
                             <div className="flex items-start gap-3">
-                                <span className="w-4 h-4 text-primary mt-0.5" />
+                                <MapPin className="w-4 h-4 text-primary mt-0.5 shrink-0" />
                                 <span>{event.address}</span>
                             </div>
                         )}
                          {event.description && (
                             <div className="flex items-start gap-3">
-                                <Info className="w-4 h-4 text-primary mt-0.5" />
+                                <Info className="w-4 h-4 text-primary mt-0.5 shrink-0" />
                                 <p className="text-pretty">{event.description}</p>
                             </div>
                         )}
                     </div>
-
-                     {event.url && (
-                        <a href={event.url} target="_blank" rel="noopener noreferrer" className="block w-full pt-4">
-                            <Button className="w-full bg-red-600 hover:bg-red-700 text-white font-bold" size="lg">
-                            GO - Ir para o link
-                            <ExternalLink className="ml-2 h-4 w-4" />
-                            </Button>
-                        </a>
-                     )}
+                    
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-4">
+                         {event.address && (
+                            <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.address)}`} target="_blank" rel="noopener noreferrer">
+                                <Button variant="secondary" className="w-full">
+                                <MapPin className="mr-2 h-4 w-4" />
+                                Como Chegar
+                                </Button>
+                            </a>
+                         )}
+                         {event.url && (
+                            <a href={event.url} target="_blank" rel="noopener noreferrer">
+                                <Button className="w-full bg-red-600 hover:bg-red-700 text-white font-bold">
+                                GO - Ir para o link
+                                <ExternalLink className="ml-2 h-4 w-4" />
+                                </Button>
+                            </a>
+                         )}
+                    </div>
                 </AccordionContent>
             </AccordionItem>
         </Accordion>
