@@ -46,9 +46,9 @@ const createProfileFormSchema = (firestore: Firestore, userId: string) => z.obje
         return snapshot.empty || snapshot.docs[0].id === userId;
     }, 'Este endereço já está em uso. Tente outro.'),
   bio: z.string().max(500, "A biografia é muito longa.").optional().or(z.literal('')),
-  tags: z.string().optional().or(z.literal('')),
-  location: z.string().optional().or(z.literal('')),
-  whatsapp: z.string().optional().or(z.literal('')),
+  tags: z.string().min(1, 'Você precisa adicionar pelo menos uma tag.'),
+  location: z.string().min(1, 'A cidade é obrigatória.'),
+  whatsapp: z.string().min(10, 'O número do WhatsApp é obrigatório e deve ter pelo menos 10 dígitos.'),
   instagram: z.string().url({ message: "URL do Instagram inválida." }).optional().or(z.literal('')),
   facebook: z.string().url({ message: "URL do Facebook inválida." }).optional().or(z.literal('')),
   tiktok: z.string().url({ message: "URL do TikTok inválida." }).optional().or(z.literal('')),
@@ -241,7 +241,7 @@ export function DjProfileForm({ user, djProfile, firestore }: DjProfileFormProps
                             }}
                             className={cn(
                                 "pl-28 pr-10",
-                                isSlugValid && "border-green-500 focus-visible:ring-green-500",
+                                isSlugValid && "border-green-500",
                                 formState.errors.slug && "border-destructive focus-visible:ring-destructive"
                             )}
                         />
@@ -285,7 +285,7 @@ export function DjProfileForm({ user, djProfile, firestore }: DjProfileFormProps
           name="location"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Sua Cidade (Opcional)</FormLabel>
+              <FormLabel>Sua Cidade</FormLabel>
               <FormControl>
                 <Input placeholder="São Paulo, SP" {...field} />
               </FormControl>
@@ -298,7 +298,7 @@ export function DjProfileForm({ user, djProfile, firestore }: DjProfileFormProps
           name="tags"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Gêneros / Tags (Opcional)</FormLabel>
+              <FormLabel>Gêneros / Tags</FormLabel>
               <FormControl>
                 <Input placeholder="Techno, House, Hip Hop" {...field} />
               </FormControl>
