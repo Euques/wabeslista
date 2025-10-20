@@ -11,8 +11,7 @@ import { getSafeDate } from '@/lib/utils';
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
 import { Collapsible, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
-import Link from 'next/link';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 
 const formatDayOfWeek = (date: Date) => {
@@ -160,17 +159,18 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
 }
 
 const weekDays = [
-    { label: 'DOM', value: 0 },
-    { label: 'SEG', value: 1 },
-    { label: 'TER', value: 2 },
-    { label: 'QUA', value: 3 },
-    { label: 'QUI', value: 4 },
-    { label: 'SEX', value: 5 },
-    { label: 'SAB', value: 6 },
+    { label: 'DOM', mobileLabel: 'D', value: 0 },
+    { label: 'SEG', mobileLabel: 'S', value: 1 },
+    { label: 'TER', mobileLabel: 'T', value: 2 },
+    { label: 'QUA', mobileLabel: 'Q', value: 3 },
+    { label: 'QUI', mobileLabel: 'Q', value: 4 },
+    { label: 'SEX', mobileLabel: 'S', value: 5 },
+    { label: 'SAB', mobileLabel: 'S', value: 6 },
 ];
 
 export function EventSection({ events }: { events: Event[] }) {
     const [selectedDay, setSelectedDay] = useState<number | null>(null);
+    const isMobile = useIsMobile();
 
     const filteredEvents = useMemo(() => {
         if (selectedDay === null) {
@@ -208,9 +208,9 @@ export function EventSection({ events }: { events: Event[] }) {
                             onClick={() => setSelectedDay(day.value)}
                             variant={selectedDay === day.value ? 'default' : 'secondary'}
                             size="sm"
-                            className="rounded-full px-3 text-xs h-7"
+                            className={cn("rounded-full text-xs h-7", isMobile ? 'w-7 px-0' : 'px-3')}
                         >
-                            {day.label}
+                            {isMobile ? day.mobileLabel : day.label}
                         </Button>
                     ))}
                 </div>
