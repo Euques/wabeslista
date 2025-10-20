@@ -15,8 +15,8 @@ import {
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { useFirebase, setDocument } from '@/firebase';
-import { doc } from 'firebase/firestore';
+import { setDocument } from '@/firebase';
+import { doc, type Firestore } from 'firebase/firestore';
 import type { DjProfile } from '@/types';
 import { useRouter } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
@@ -50,6 +50,7 @@ type ProfileFormValues = z.infer<typeof profileFormSchema>;
 
 interface DjProfileFormProps {
     user: User;
+    firestore: Firestore;
     djProfile: DjProfile | null;
 }
 
@@ -63,8 +64,7 @@ const generateSlug = (name: string) => {
     .replace(/-+/g, '-');
 };
 
-export function DjProfileForm({ user, djProfile }: DjProfileFormProps) {
-  const { firestore } = useFirebase();
+export function DjProfileForm({ user, djProfile, firestore }: DjProfileFormProps) {
   const { toast } = useToast();
   const router = useRouter();
   const isEditing = !!djProfile;
@@ -93,15 +93,6 @@ export function DjProfileForm({ user, djProfile }: DjProfileFormProps) {
   });
 
   async function onSubmit(data: ProfileFormValues) {
-    if (!firestore) {
-      toast({
-        variant: 'destructive',
-        title: 'Erro',
-        description: 'Serviço de banco de dados indisponível.',
-      });
-      return;
-    }
-
     const profileRef = doc(firestore, 'djProfiles', user.uid);
     const slug = generateSlug(data.name);
 
@@ -146,15 +137,6 @@ export function DjProfileForm({ user, djProfile }: DjProfileFormProps) {
           description: 'Não foi possível salvar seu perfil. Tente novamente.',
         });
     }
-  }
-
-  if (!firestore) {
-    return (
-        <div className="flex justify-center items-center py-10">
-            <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-            <p className="ml-4 text-muted-foreground">Conectando ao banco de dados...</p>
-        </div>
-    );
   }
 
   return (

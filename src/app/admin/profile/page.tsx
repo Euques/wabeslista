@@ -21,10 +21,11 @@ function AdminProfileFormWrapper({ user }: { user: User }) {
 
     const { data: djProfile, isLoading: isProfileLoading } = useDoc<DjProfile>(djProfileRef);
     
-    if (isProfileLoading) {
+    if (isProfileLoading || !firestore) {
         return (
             <div className="flex justify-center items-center py-10">
                 <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+                 <p className="ml-4 text-muted-foreground">Conectando ao banco de dados...</p>
             </div>
         );
     }
@@ -39,7 +40,7 @@ function AdminProfileFormWrapper({ user }: { user: User }) {
                    {isEditing ? 'Atualize suas informações para manter seus fãs informados.' : 'Preencha as informações abaixo para que todos possam te conhecer.'}
                 </p>
             </div>
-            <DjProfileForm user={user} djProfile={djProfile} />
+            <DjProfileForm user={user} djProfile={djProfile} firestore={firestore} />
         </div>
     );
 }
