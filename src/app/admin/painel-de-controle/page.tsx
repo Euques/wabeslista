@@ -62,7 +62,7 @@ export default function DashboardPage() {
             <main className="flex-1 container mx-auto p-4 lg:p-6 space-y-8">
                 <Card className="bg-card border-border">
                     <CardHeader>
-                        <CardTitle className="text-3xl">Bem-vindo(a) ao seu painel, {djProfile.name || 'DJ'}!</CardTitle>
+                        <CardTitle className="text-2xl">Bem-vindo(a) ao seu painel, {djProfile.name || 'DJ'}!</CardTitle>
                         <CardDescription>
                             Aqui você pode gerenciar seu perfil, agenda e muito mais. Este é o seu espaço para controlar todas as informações que seus fãs veem. Mantenha tudo atualizado!
                         </CardDescription>
