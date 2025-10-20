@@ -197,8 +197,8 @@ export function EventSection({ events }: { events: Event[] }) {
                     <Button 
                         onClick={() => setSelectedDay(null)}
                         variant={selectedDay === null ? 'default' : 'secondary'}
-                        size="default"
-                        className="rounded-full px-4 text-sm h-10"
+                        size="sm"
+                        className="rounded-full px-3 text-sm h-9"
                     >
                         Todos
                     </Button>
@@ -207,8 +207,8 @@ export function EventSection({ events }: { events: Event[] }) {
                             key={day.value}
                             onClick={() => setSelectedDay(day.value)}
                             variant={selectedDay === day.value ? 'default' : 'secondary'}
-                            size="default"
-                            className={cn("rounded-full text-sm h-10", isMobile ? 'w-10 px-0' : 'px-4')}
+                            size="sm"
+                            className={cn("rounded-full text-sm h-9", isMobile ? 'w-9 px-0' : 'px-3')}
                         >
                             {isMobile ? day.mobileLabel : day.label}
                         </Button>
