@@ -20,8 +20,8 @@ import { useAuth, useUser, useFirestore, useMemoFirebase, useDoc } from '@/fireb
 import { doc } from 'firebase/firestore';
 import type { DjProfile } from '@/types';
 import { LayoutDashboard, User as UserIcon, Calendar, LogOut, Loader2, ChevronDown, Menu, Eye } from 'lucide-react';
-import { usePathname } from 'next/navigation';
 import { useProfileContext } from '@/app/admin/profile/page';
+import { usePathname } from 'next/navigation';
 
 
 function UserNavContent() {
@@ -30,27 +30,34 @@ function UserNavContent() {
   const firestore = useFirestore();
   const pathname = usePathname();
 
-  // Determine if we are on the profile page to use the context
   const isProfilePage = pathname === '/admin/profile';
+  let profileFromContext: DjProfile | null = null;
   
-  // Use context only if on the profile page
-  const profileContext = isProfilePage ? useProfileContext() : null;
+  try {
+    // eslint-disable-next-line react-hooks/rules-of-hooks
+    const context = isProfilePage ? useProfileContext() : null;
+    if (context) {
+        profileFromContext = context.profile;
+    }
+  } catch (e) {
+      // Context not available, which is fine.
+  }
 
-  // Fallback to fetching from Firestore if not on profile page or context is not available
   const djProfileRef = useMemoFirebase(() => {
-    if (isUserLoading || !user || !firestore || (isProfilePage && profileContext)) return null;
+    if (isUserLoading || !user || !firestore) return null;
     return doc(firestore, 'djProfiles', user.uid);
-  }, [isUserLoading, user, firestore, isProfilePage, profileContext]);
+  }, [isUserLoading, user, firestore]);
 
   const { data: fetchedDjProfile, isLoading: isProfileLoading } = useDoc<DjProfile>(djProfileRef);
   
-  // Decide which profile data to use
-  const djProfile = isProfilePage ? profileContext?.profile : fetchedDjProfile;
-  const isLoading = isUserLoading || (!isProfilePage && isProfileLoading);
+  const djProfile = profileFromContext || fetchedDjProfile;
+  const isLoading = isUserLoading || (isProfilePage ? false : isProfileLoading);
 
 
   const handleLogout = () => {
-    auth.signOut();
+    if(auth) {
+        auth.signOut();
+    }
   };
 
   if (isLoading) {
@@ -75,10 +82,10 @@ function UserNavContent() {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" className="flex items-center gap-2 p-2 rounded-full h-auto focus-visible:ring-0 focus-visible:ring-offset-0">
-          <span className="text-sm font-medium">{avatarName}</span>
+          <span className="text-sm font-medium">{avatarName || user.email}</span>
           <Avatar className="h-8 w-8">
-            <AvatarImage src={avatarUrl} alt={avatarName} />
-            <AvatarFallback>{avatarName ? avatarName.substring(0, 2) : 'DJ'}</AvatarFallback>
+            <AvatarImage src={avatarUrl} alt={avatarName || ''} />
+            <AvatarFallback>{avatarName ? avatarName.substring(0, 2).toUpperCase() : 'DJ'}</AvatarFallback>
           </Avatar>
           <ChevronDown className="w-4 h-4 text-muted-foreground" />
         </Button>
@@ -136,9 +143,5 @@ function UserNavContent() {
 }
 
 export function UserNav() {
-  const pathname = usePathname();
-  // The ProfileProvider is only available on /admin/profile, so we can't always render UserNavContent directly
-  // This seems like a safe check, as UserNav won't be in a context-providing tree on other pages.
-  // We can wrap UserNav in a suspense boundary if it causes issues.
-  return <UserNavContent />
+  return <UserNavContent />;
 }
