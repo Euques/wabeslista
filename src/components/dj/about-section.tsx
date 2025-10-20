@@ -104,7 +104,7 @@ export function AboutSection({ djProfile }: { djProfile: DjProfile }) {
                                 onClick={() => setIsBioExpanded(!isBioExpanded)}
                                 className="text-red-500 hover:text-red-600 p-0 h-auto mt-1"
                             >
-                                {isBioExpanded ? 'Leia menos' : 'Leia mais'}
+                                {isBioExpanded ? 'Leia menos' : 'Continuar lendo'}
                             </Button>
                         )}
                     </div>
