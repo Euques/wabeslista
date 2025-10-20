@@ -32,7 +32,7 @@ export function AdminEventItem({ event, onEdit, onDelete }: AdminEventItemProps)
     const formattedDate = eventDate ? format(eventDate, "dd/MM/yy 'às' HH:mm", { locale: ptBR }) : 'Data inválida';
 
     return (
-        <div className="flex items-start gap-3 p-3 rounded-lg bg-zinc-800/50 hover:bg-zinc-800 transition-colors">
+        <div className="flex items-start gap-3 p-3 rounded-lg bg-zinc-800/50 transition-colors">
             {event.flyerUrl ? (
                 <div className="relative h-16 w-16 shrink-0 rounded-md overflow-hidden">
                     <Image

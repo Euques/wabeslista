@@ -16,7 +16,7 @@ function FeaturedDjCard({ dj }: { dj: DjProfile }) {
     const eventCount = dj.events?.length || 0;
     return (
         <Link href={`/djs/${dj.slug}`} className="block group">
-            <Card className="overflow-hidden bg-card border-border h-full transition-all duration-300">
+            <Card className="overflow-hidden bg-card border-border h-full">
                 <div className="relative">
                     <div className="relative h-56 w-full">
                         <Image
@@ -72,7 +72,7 @@ function FeaturedDjCard({ dj }: { dj: DjProfile }) {
 function OtherDjItem({ dj }: { dj: DjProfile }) {
     const eventCount = dj.events?.length || 0;
     return (
-        <Card className="bg-card border-border hover:bg-zinc-800/50 transition-colors">
+        <Card className="bg-card border-border hover:bg-zinc-800/50">
             <Link href={`/djs/${dj.slug}`} className="block group p-3">
                 <div className="flex items-center gap-4">
                     <Avatar className="h-14 w-14 border-2 border-zinc-700">
