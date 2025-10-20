@@ -38,16 +38,13 @@ export function AboutSection({ djProfile }: { djProfile: DjProfile }) {
      useEffect(() => {
         const checkClamp = () => {
             if (bioRef.current) {
-                // For line-clamp to work, we need to temporarily un-clamp it to measure scrollHeight
-                // then re-clamp if necessary. But an easier way is to just check if scrollHeight > clientHeight
                 const hasOverflow = bioRef.current.scrollHeight > bioRef.current.clientHeight;
                 setIsClamped(hasOverflow);
             }
         };
 
-        // Check initially and on window resize
-        checkClamp();
-        const timeoutId = setTimeout(checkClamp, 100); // Check again after a slight delay for rendering
+        // Check initially and on window resize. A timeout helps ensure the DOM has settled.
+        const timeoutId = setTimeout(checkClamp, 50);
         window.addEventListener('resize', checkClamp);
         
         return () => {
