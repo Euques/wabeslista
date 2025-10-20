@@ -67,12 +67,12 @@ export function AdminEventItem({ event, onEdit, onDelete }: AdminEventItemProps)
                      <AlertDialog>
                         <AlertDialogTrigger asChild>
                             <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive hover:bg-destructive/10 shrink-0 h-8 px-2" disabled={!event.id}>
-                                <Trash2 className="w-4 h-4 mr-1" /> Excluir
+                                Excluir
                             </Button>
                         </AlertDialogTrigger>
                          <AlertDialogContent>
                             <AlertDialogHeader>
-                            <AlertDialogTitle>Você tem certeza?</AlertDialogTitle>
+                            <AlertDialogTitle>Você tem certeza que deseja excluir {`"${event.title}"`}?</AlertDialogTitle>
                             <AlertDialogDescription>
                                 Essa ação não pode ser desfeita. Isso excluirá permanentemente o evento da sua agenda.
                             </AlertDialogDescription>
