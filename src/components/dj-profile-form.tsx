@@ -148,36 +148,43 @@ export function DjProfileForm({ user, djProfile }: DjProfileFormProps) {
     }
   }
 
+  if (!firestore) {
+    return (
+        <div className="flex justify-center items-center py-10">
+            <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+            <p className="ml-4 text-muted-foreground">Conectando ao banco de dados...</p>
+        </div>
+    );
+  }
+
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
         
         <div className="space-y-4">
-            <div className="relative">
-                <div className="space-y-2">
-                    <FormLabel>Foto de Capa</FormLabel>
-                    <ImageUploader 
-                        onUploadComplete={setCoverPhotoUrl} 
-                        storagePath={`djs/${user.uid}/images/`}
-                        fileName="cover.webp"
-                        initialImageUrl={coverPhotoUrl}
-                        aspect={16 / 9}
-                    />
-                </div>
-            </div>
-            <div className="flex justify-center -mt-12">
-                 <div className="w-36 h-36">
-                    <FormLabel className="sr-only">Foto de Perfil</FormLabel>
-                    <ImageUploader
-                        onUploadComplete={setProfilePictureUrl}
-                        storagePath={`djs/${user.uid}/images/`}
-                        fileName="profile.webp"
-                        initialImageUrl={profilePictureUrl}
-                        aspect={1}
-                        className="rounded-full border-4 border-background"
-                    />
-                </div>
-            </div>
+          <FormItem>
+              <FormLabel>Foto de Capa</FormLabel>
+              <ImageUploader 
+                  onUploadComplete={setCoverPhotoUrl} 
+                  storagePath={`djs/${user.uid}/images/`}
+                  fileName="cover.webp"
+                  initialImageUrl={coverPhotoUrl}
+                  aspect={16 / 9}
+              />
+          </FormItem>
+          <FormItem className="flex flex-col items-center">
+              <FormLabel>Foto de Perfil</FormLabel>
+              <div className="w-36 h-36">
+                  <ImageUploader
+                      onUploadComplete={setProfilePictureUrl}
+                      storagePath={`djs/${user.uid}/images/`}
+                      fileName="profile.webp"
+                      initialImageUrl={profilePictureUrl}
+                      aspect={1}
+                      className="rounded-full"
+                  />
+              </div>
+          </FormItem>
         </div>
 
         <div className="pt-8">
