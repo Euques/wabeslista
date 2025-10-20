@@ -20,15 +20,7 @@ import { useAuth, useUser, useFirestore, useMemoFirebase, useDoc } from '@/fireb
 import { doc } from 'firebase/firestore';
 import type { DjProfile } from '@/types';
 import { LayoutDashboard, User as UserIcon, Calendar, LogOut, Loader2, ChevronDown } from 'lucide-react';
-import { AuthForm } from './auth-form';
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from '@/components/ui/sheet';
+
 
 export function UserNav() {
   const { user, isUserLoading } = useUser();
@@ -54,20 +46,9 @@ export function UserNav() {
 
   if (!user) {
     return (
-       <Sheet>
-        <SheetTrigger asChild>
-            <Button variant="ghost">Área do DJ</Button>
-        </SheetTrigger>
-        <SheetContent className="bg-background/90 backdrop-blur-sm w-full sm:max-w-lg overflow-y-auto">
-             <SheetHeader>
-              <SheetTitle>Acesso Restrito</SheetTitle>
-              <SheetDescription>
-                Faça login ou crie sua conta para gerenciar seu perfil de DJ.
-              </SheetDescription>
-            </SheetHeader>
-            <AuthForm />
-        </SheetContent>
-       </Sheet>
+       <Link href="/login">
+         <Button variant="ghost">Área do DJ</Button>
+       </Link>
     );
   }
 

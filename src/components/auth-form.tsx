@@ -21,8 +21,8 @@ import {
   GoogleAuthProvider,
   signInWithPopup,
 } from 'firebase/auth';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Separator } from './ui/separator';
+import Link from 'next/link';
 
 const formSchema = z.object({
   email: z.string().email({ message: 'Endereço de e-mail inválido.' }),
@@ -60,7 +60,11 @@ function GoogleIcon(props: React.SVGProps<SVGSVGElement>) {
     );
 }
 
-export function AuthForm() {
+interface AuthFormProps {
+  authType: 'login' | 'signup';
+}
+
+export function AuthForm({ authType }: AuthFormProps) {
   const auth = useAuth();
   const { toast } = useToast();
 
@@ -124,6 +128,8 @@ export function AuthForm() {
     }
   };
 
+  const isLogin = authType === 'login';
+
   return (
     <div className="mt-6">
        <Button variant="outline" className="w-full" onClick={handleGoogleSignIn}>
@@ -137,14 +143,8 @@ export function AuthForm() {
             <div className="flex-grow border-t border-muted" />
         </div>
 
-        <Tabs defaultValue="signin" className="w-full">
-        <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="signin">Entrar</TabsTrigger>
-            <TabsTrigger value="signup">Cadastrar</TabsTrigger>
-        </TabsList>
-        <TabsContent value="signin">
-            <Form {...form}>
-            <form onSubmit={form.handleSubmit(handleSignIn)} className="space-y-4 pt-4">
+        <Form {...form}>
+            <form onSubmit={form.handleSubmit(isLogin ? handleSignIn : handleSignUp)} className="space-y-4 pt-4">
                 <FormField
                     control={form.control}
                     name="email"
@@ -171,44 +171,26 @@ export function AuthForm() {
                         </FormItem>
                     )}
                     />
-                <Button type="submit" className="w-full">Entrar</Button>
+                <Button type="submit" className="w-full">{isLogin ? 'Entrar' : 'Criar Conta'}</Button>
             </form>
-            </Form>
-        </TabsContent>
-        <TabsContent value="signup">
-            <Form {...form}>
-             <form onSubmit={form.handleSubmit(handleSignUp)} className="space-y-4 pt-4">
-                <FormField
-                    control={form.control}
-                    name="email"
-                    render={({ field }) => (
-                        <FormItem>
-                        <FormLabel>Email</FormLabel>
-                        <FormControl>
-                            <Input placeholder="dj@example.com" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                        </FormItem>
-                    )}
-                    />
-                <FormField
-                    control={form.control}
-                    name="password"
-                    render={({ field }) => (
-                        <FormItem>
-                        <FormLabel>Senha</FormLabel>
-                        <FormControl>
-                            <Input type="password" placeholder="••••••••" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                        </FormItem>
-                    )}
-                    />
-                <Button type="submit" className="w-full">Criar Conta</Button>
-            </form>
-            </Form>
-        </TabsContent>
-        </Tabs>
+        </Form>
+        <div className="mt-4 text-center text-sm">
+            {isLogin ? (
+                <>
+                    Não tem uma conta?{' '}
+                    <Link href="/signup" className="underline">
+                        Cadastre-se
+                    </Link>
+                </>
+            ) : (
+                <>
+                    Já tem uma conta?{' '}
+                    <Link href="/login" className="underline">
+                        Faça login
+                    </Link>
+                </>
+            )}
+        </div>
     </div>
   );
 }
