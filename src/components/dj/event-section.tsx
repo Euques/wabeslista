@@ -188,7 +188,7 @@ export function EventSection({ events }: { events: Event[] }) {
     return (
         <div className="space-y-4">
             <div className="flex flex-col justify-center items-center gap-4">
-                <div className="flex flex-wrap items-center justify-center gap-2">
+                <div className="flex items-center justify-center gap-2">
                     <Button 
                         onClick={() => setSelectedDay(null)}
                         variant={selectedDay === null ? 'default' : 'secondary'}
