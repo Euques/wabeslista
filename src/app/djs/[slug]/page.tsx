@@ -127,7 +127,7 @@ export default async function DjProfilePage({ params }: { params: { slug: string
                     </div>
                 )}
                 <div className="absolute inset-x-0 -bottom-20 flex justify-center">
-                    <Avatar className="h-40 w-40 border-2 border-white shadow-lg">
+                    <Avatar className="h-40 w-40 border-4 border-white/50 shadow-lg">
                         <AvatarImage src={djProfile.profilePictureUrl} data-ai-hint="dj portrait" />
                         <AvatarFallback>{djProfile.name ? djProfile.name.substring(0, 2) : 'DJ'}</AvatarFallback>
                     </Avatar>
