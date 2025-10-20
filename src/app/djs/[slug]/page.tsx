@@ -117,7 +117,7 @@ export default async function DjProfilePage({ params }: { params: { slug: string
                     data-ai-hint="dj banner"
                     priority
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-zinc-900 to-transparent" />
                  {djProfile.verified && (
                     <div className="absolute top-4 left-4 bg-blue-500/80 backdrop-blur-sm rounded-full p-1">
                         <CheckCircle className="w-6 h-6 text-white" />

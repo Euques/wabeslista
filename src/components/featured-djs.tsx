@@ -53,7 +53,7 @@ export function FeaturedDjs() {
                               className="object-cover"
                               data-ai-hint="dj banner"
                           />
-                          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
+                          <div className="absolute inset-0 bg-gradient-to-t from-zinc-900 to-transparent" />
                           {dj.verified && (
                               <div className="absolute top-2 left-2">
                                   <CheckCircle className="w-6 h-6 text-white bg-blue-500 rounded-full p-0.5" />
