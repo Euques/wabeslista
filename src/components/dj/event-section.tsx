@@ -159,13 +159,13 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
 }
 
 const weekDays = [
-    { label: 'DOM', mobileLabel: 'D', value: 0 },
-    { label: 'SEG', mobileLabel: 'S', value: 1 },
-    { label: 'TER', mobileLabel: 'T', value: 2 },
-    { label: 'QUA', mobileLabel: 'Q', value: 3 },
-    { label: 'QUI', mobileLabel: 'Q', value: 4 },
-    { label: 'SEX', mobileLabel: 'S', value: 5 },
-    { label: 'SAB', mobileLabel: 'S', value: 6 },
+    { label: 'DOM', mobileLabel: 'D', value: 0, fullName: 'DOMINGO' },
+    { label: 'SEG', mobileLabel: 'S', value: 1, fullName: 'SEGUNDA' },
+    { label: 'TER', mobileLabel: 'T', value: 2, fullName: 'TERÇA' },
+    { label: 'QUA', mobileLabel: 'Q', value: 3, fullName: 'QUARTA' },
+    { label: 'QUI', mobileLabel: 'Q', value: 4, fullName: 'QUINTA' },
+    { label: 'SEX', mobileLabel: 'S', value: 5, fullName: 'SEXTA' },
+    { label: 'SAB', mobileLabel: 'S', value: 6, fullName: 'SÁBADO' },
 ];
 
 export function EventSection({ events }: { events: Event[] }) {
@@ -185,6 +185,16 @@ export function EventSection({ events }: { events: Event[] }) {
 
     const eventCount = filteredEvents?.length || 0;
     
+     const eventCountText = useMemo(() => {
+        if (selectedDay !== null) {
+            const dayName = weekDays.find(d => d.value === selectedDay)?.fullName || '';
+            const eventLabel = eventCount === 1 ? 'EVENTO' : 'EVENTOS';
+            return `${eventCount} ${eventLabel} NA ${dayName}`;
+        }
+        const eventLabel = eventCount === 1 ? 'EVENTO AGENDADO' : 'EVENTOS AGENDADOS';
+        return `${eventCount} ${eventLabel}`;
+    }, [eventCount, selectedDay]);
+
     return (
         <div className="space-y-4">
             <div className="flex flex-col justify-center items-center gap-4">
@@ -218,7 +228,7 @@ export function EventSection({ events }: { events: Event[] }) {
                 </div>
                 <div className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
                     <Calendar className="w-4 h-4" />
-                    <span>{eventCount} PRÓXIMO{eventCount !== 1 ? 'S' : ''} EVENTO{eventCount !== 1 ? 'S' : ''}</span>
+                    <span>{eventCountText}</span>
                 </div>
             </div>
 
