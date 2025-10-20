@@ -69,7 +69,7 @@ export function AdminEventItem({ event, onEdit, onDelete }: AdminEventItemProps)
             
             {dateParts ? (
                 <div className="font-bold text-sm text-center text-muted-foreground w-12 shrink-0 flex flex-col">
-                    <span className={isEventToday ? "text-red-500" : "text-xs"}>
+                    <span className={isEventToday ? "text-xs font-bold text-red-500" : "text-xs"}>
                         {isEventToday ? 'HOJE' : dateParts.dayOfWeek}
                     </span>
                     <span className="text-xl text-white font-bold tracking-tight">{dateParts.day}</span>
