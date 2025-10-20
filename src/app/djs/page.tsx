@@ -14,6 +14,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import Link from 'next/link';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
+import { Separator } from '@/components/ui/separator';
 
 function DjCard({ dj }: { dj: DjProfile }) {
     const eventCount = dj.events?.length || 0;
@@ -295,10 +296,17 @@ export default function DjsPage() {
                     ))}
                 </div>
                  {otherDjs.length > 0 && (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-6">
-                       {!showLoading && otherDjs.map((dj) => (
-                            dj && <CompactDjCard key={dj.id} dj={dj} />
-                        ))}
+                    <div className="space-y-4 pt-8">
+                        <div className="flex items-center gap-4">
+                            <Separator className="flex-1 bg-zinc-700" />
+                            <h3 className="text-center font-semibold text-muted-foreground tracking-widest text-sm">OUTROS DEEJAYS</h3>
+                            <Separator className="flex-1 bg-zinc-700" />
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+                           {!showLoading && otherDjs.map((dj) => (
+                                dj && <CompactDjCard key={dj.id} dj={dj} />
+                            ))}
+                        </div>
                     </div>
                 )}
                 
