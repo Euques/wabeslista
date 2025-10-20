@@ -12,6 +12,7 @@ import { Instagram, Facebook, Music, MapPin, Twitter, ShieldCheck } from 'lucide
 import { AboutSection } from '@/components/dj/about-section';
 import { EventSection } from '@/components/dj/event-section';
 import { Card, CardContent } from '@/components/ui/card';
+import Link from 'next/link';
 
 // Helper para inicializar o Firebase no servidor de forma segura
 const getFirestoreInstance = () => {
@@ -185,9 +186,16 @@ export default async function DjProfilePage({ params }: { params: { slug: string
             </section>
         </div>
       </main>
-       <footer className="py-8 text-center text-muted-foreground text-sm flex flex-col items-center justify-center gap-4">
+       <footer className="py-8 text-center flex flex-col items-center justify-center gap-4">
         <Image src="/logo.png" alt="Logo GoDJ" width={100} height={33} className="brightness-0 invert" />
-        <span>© {new Date().getFullYear()} - GODJ BY WABES - TODOS OS DIREITOS RESERVADOS</span>
+        <a 
+          href="https://wabes.com.br" 
+          target="_blank" 
+          rel="noopener noreferrer"
+          className="text-xs text-muted-foreground/80 hover:text-muted-foreground transition-colors"
+        >
+          © {new Date().getFullYear()} - GODJ BY WABES - TODOS OS DIREITOS RESERVADOS
+        </a>
       </footer>
     </div>
   );
