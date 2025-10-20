@@ -3,14 +3,14 @@
 import React, { useState } from 'react';
 import { format, isToday } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { Calendar, Clock, Info, ExternalLink, MapPin, ChevronDown } from 'lucide-react';
+import { Calendar, Clock, Info, ExternalLink, MapPin, ChevronDown, Maximize, Minimize } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
 import type { Event } from '@/types';
 import { getSafeDate } from '@/lib/utils';
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { Collapsible, CollapsibleTrigger } from '@/components/ui/collapsible';
 
 
 const formatDayOfWeek = (date: Date) => {
@@ -94,14 +94,13 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
                                     unoptimized
                                 />
                                 <div className={cn(
-                                    "absolute bottom-0 left-0 right-0 h-16 bg-gradient-to-t from-zinc-800 to-transparent",
+                                    "absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-zinc-800 to-transparent",
                                     isFlyerOpen && "hidden"
                                 )} />
                             </div>
                             <CollapsibleTrigger asChild>
-                                <button className="absolute bottom-2 left-1/2 -translate-x-1/2 bg-black/50 backdrop-blur-sm text-white text-xs font-semibold py-1.5 px-4 rounded-full flex items-center gap-1.5 transition-opacity hover:bg-black/70">
-                                    <span>{isFlyerOpen ? 'Ocultar Flyer' : 'Ver Flyer Completo'}</span>
-                                    <ChevronDown className={cn("w-4 h-4 transition-transform", isFlyerOpen && "rotate-180")} />
+                                 <button className="absolute bottom-2 right-2 bg-black/50 backdrop-blur-sm text-white h-8 w-8 rounded-full flex items-center justify-center transition-opacity hover:bg-black/70">
+                                    {isFlyerOpen ? <Minimize className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}
                                 </button>
                             </CollapsibleTrigger>
                         </Collapsible>
