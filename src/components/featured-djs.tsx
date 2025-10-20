@@ -77,7 +77,7 @@ export function FeaturedDjs() {
                   )}
                   
                   {dj.tags && dj.tags.length > 0 && (
-                      <div className="flex flex-wrap gap-2 mt-4 h-6 justify-center overflow-hidden opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                      <div className="flex flex-wrap gap-2 mt-4 h-6 justify-center overflow-hidden">
                           {dj.tags.slice(0, 2).map((tag) => (
                               <Badge key={tag} variant="secondary" className="text-xs">{tag}</Badge>
                           ))}
