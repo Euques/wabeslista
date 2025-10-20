@@ -22,7 +22,6 @@ function QRCode({ url }: { url: string }) {
 }
 
 export function AboutSection({ djProfile }: { djProfile: DjProfile }) {
-    const [pageUrl, setPageUrl] = useState('');
     const [isBioExpanded, setIsBioExpanded] = useState(false);
     const [isClamped, setIsClamped] = useState(false);
     const bioRef = useRef<HTMLParagraphElement>(null);
@@ -30,20 +29,28 @@ export function AboutSection({ djProfile }: { djProfile: DjProfile }) {
     const bioText = djProfile.bio || 'Biografia não disponível.';
 
     useEffect(() => {
-        if (typeof window !== 'undefined') {
-            setPageUrl(window.location.href);
-        }
-    }, []);
-    
-     useEffect(() => {
-        const checkClamp = () => {
+        function checkClamp() {
             if (bioRef.current) {
+                // For a line-clamp-3, we can't just check scrollHeight > clientHeight on initial render
+                // because the element might not be fully clamped yet.
+                // A reliable way is to remove the clamp, measure, and then decide.
+                const wasClamped = bioRef.current.classList.contains('line-clamp-3');
+                if (wasClamped) {
+                     bioRef.current.classList.remove('line-clamp-3');
+                }
+               
                 const hasOverflow = bioRef.current.scrollHeight > bioRef.current.clientHeight;
                 setIsClamped(hasOverflow);
-            }
-        };
 
-        const timeoutId = setTimeout(checkClamp, 50);
+                if (wasClamped) {
+                    bioRef.current.classList.add('line-clamp-3');
+                }
+            }
+        }
+
+        // We need to wait for the DOM to be painted.
+        const timeoutId = setTimeout(checkClamp, 100);
+        
         window.addEventListener('resize', checkClamp);
         
         return () => {
@@ -54,11 +61,12 @@ export function AboutSection({ djProfile }: { djProfile: DjProfile }) {
 
 
     const handleShare = () => {
-        if (navigator.share && pageUrl) {
+        const productionUrl = `https://godj.com.br/djs/${djProfile.slug}`;
+        if (navigator.share && productionUrl) {
             navigator.share({
                 title: `Perfil de ${djProfile.name}`,
                 text: `Confira o perfil e a agenda de ${djProfile.name} no GoDJ!`,
-                url: pageUrl,
+                url: productionUrl,
             }).catch((error) => console.log('Erro ao compartilhar', error));
         }
     };
@@ -99,7 +107,7 @@ export function AboutSection({ djProfile }: { djProfile: DjProfile }) {
                         >
                           {bioText}
                         </p>
-                        {(isClamped || isBioExpanded) && (
+                        {(isClamped || isBioExpanded) && bioText !== 'Biografia não disponível.' && (
                              <Button
                                 variant="link"
                                 onClick={() => setIsBioExpanded(!isBioExpanded)}
