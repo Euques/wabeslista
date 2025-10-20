@@ -26,7 +26,7 @@ function FeaturedDjCard({ dj }: { dj: DjProfile }) {
                             className="object-cover"
                             data-ai-hint="dj banner"
                         />
-                         <div className="absolute inset-0 bg-gradient-to-t from-card via-card/50 to-transparent" />
+                         <div className="absolute inset-0 bg-gradient-to-t from-card to-transparent" />
                         <div className="absolute top-3 right-3 flex items-center gap-2">
                              {dj.verified && (
                                 <div className="flex items-center justify-center bg-blue-500/80 backdrop-blur-sm text-white font-bold text-xs p-1.5 rounded-full">
