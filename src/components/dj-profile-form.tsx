@@ -16,16 +16,27 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { setDocument } from '@/firebase';
-import { doc, type Firestore } from 'firebase/firestore';
+import { collection, doc, getDocs, query, where, type Firestore } from 'firebase/firestore';
 import type { DjProfile } from '@/types';
 import { useRouter } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import { ImageUploader } from './image-uploader';
 import type { User } from 'firebase/auth';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { cn } from '@/lib/utils';
 
-const profileFormSchema = z.object({
+
+const generateSlug = (name: string) => {
+  if (!name) return '';
+  return name
+    .toLowerCase()
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9\s-]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-');
+};
+
+const createProfileFormSchema = (firestore: Firestore, userId: string) => z.object({
   name: z
     .string()
     .min(2, {
@@ -33,7 +44,13 @@ const profileFormSchema = z.object({
     })
     .max(50, {
       message: 'O nome de exibição não deve ter mais de 50 caracteres.',
-    }),
+    })
+    .refine(async (name) => {
+        const slug = generateSlug(name);
+        const q = query(collection(firestore, 'djProfiles'), where('slug', '==', slug), where('id', '!=', userId));
+        const snapshot = await getDocs(q);
+        return snapshot.empty;
+    }, 'Este nome artístico já está em uso. Tente outro.'),
   bio: z.string().max(500, "A biografia é muito longa.").optional().or(z.literal('')),
   tags: z.string().optional().or(z.literal('')),
   location: z.string().optional().or(z.literal('')),
@@ -46,7 +63,8 @@ const profileFormSchema = z.object({
   twitter: z.string().url({ message: "URL do Twitter/X inválida." }).optional().or(z.literal('')),
 });
 
-type ProfileFormValues = z.infer<typeof profileFormSchema>;
+
+type ProfileFormValues = z.infer<ReturnType<typeof createProfileFormSchema>>;
 
 interface DjProfileFormProps {
     user: User;
@@ -54,15 +72,6 @@ interface DjProfileFormProps {
     djProfile: DjProfile | null;
 }
 
-const generateSlug = (name: string) => {
-  if (!name) return '';
-  return name
-    .toLowerCase()
-    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9\s-]/g, '')
-    .replace(/\s+/g, '-')
-    .replace(/-+/g, '-');
-};
 
 export function DjProfileForm({ user, djProfile, firestore }: DjProfileFormProps) {
   const { toast } = useToast();
@@ -85,12 +94,22 @@ export function DjProfileForm({ user, djProfile, firestore }: DjProfileFormProps
     soundcloud: djProfile?.socials?.soundcloud || '',
     twitter: djProfile?.socials?.twitter || '',
   };
+  
+  const profileFormSchema = createProfileFormSchema(firestore, user.uid);
 
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileFormSchema),
     defaultValues,
     mode: 'onChange',
   });
+  
+  useEffect(() => {
+    setProfilePictureUrl(djProfile?.profilePictureUrl || '');
+    setCoverPhotoUrl(djProfile?.coverPhotoUrl || '');
+    form.reset(defaultValues);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [djProfile, form.reset]);
+
 
   async function onSubmit(data: ProfileFormValues) {
     const profileRef = doc(firestore, 'djProfiles', user.uid);
@@ -117,6 +136,7 @@ export function DjProfileForm({ user, djProfile, firestore }: DjProfileFormProps
       },
       profilePictureUrl: profilePictureUrl || `https://avatar.vercel.sh/${slug}.png`,
       coverPhotoUrl: coverPhotoUrl || `https://picsum.photos/seed/${slug}/1200/400`,
+      verified: djProfile?.verified || false
     };
 
     try {
@@ -137,6 +157,15 @@ export function DjProfileForm({ user, djProfile, firestore }: DjProfileFormProps
           description: 'Não foi possível salvar seu perfil. Tente novamente.',
         });
     }
+  }
+
+  if (!firestore) {
+    return (
+      <div className="flex justify-center items-center py-10">
+        <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+        <p className="ml-4 text-muted-foreground">Conectando ao banco de dados...</p>
+      </div>
+    );
   }
 
   return (
@@ -180,7 +209,7 @@ export function DjProfileForm({ user, djProfile, firestore }: DjProfileFormProps
                   <Input placeholder="DJ Sparkle" {...field} />
                 </FormControl>
                 <FormDescription>
-                  Este é o seu nome de exibição público.
+                  Este é o seu nome de exibição público. A URL do seu perfil será gerada a partir dele.
                 </FormDescription>
                 <FormMessage />
               </FormItem>
