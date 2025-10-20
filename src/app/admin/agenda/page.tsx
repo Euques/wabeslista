@@ -3,7 +3,7 @@
 import { useMemoFirebase, useCollection, deleteDocument, useUser, useFirestore, useDoc } from '@/firebase';
 import { doc, collection, query, orderBy } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { Loader2, PlusCircle } from 'lucide-react';
 import { Header } from '@/components/header';
 import type { DjProfile, Event } from '@/types';
