@@ -93,7 +93,11 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
                                     className="object-top object-contain w-full h-auto"
                                     unoptimized
                                 />
-                                <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-zinc-800 to-transparent group-data-[state=closed]:from-zinc-800/50" />
+                                <div className={cn(
+                                    "absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t to-transparent",
+                                    "from-zinc-800/50 group-data-[state=open]:from-zinc-800",
+                                    isFlyerOpen && "hidden"
+                                )}/>
                             </div>
                             <CollapsibleTrigger asChild>
                                  <button className="absolute bottom-2 right-2 bg-black/50 backdrop-blur-sm text-white h-8 w-8 rounded-full flex items-center justify-center transition-opacity hover:bg-black/70">
