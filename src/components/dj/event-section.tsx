@@ -114,7 +114,7 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-4">
                          {event.address && (
                             <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.address)}`} target="_blank" rel="noopener noreferrer">
-                                <Button variant="outline" className="w-full">
+                                <Button variant="ghost" className="w-full">
                                 <MapPin className="mr-2 h-4 w-4" />
                                 Como Chegar
                                 </Button>
