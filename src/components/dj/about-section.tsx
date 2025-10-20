@@ -38,27 +38,19 @@ export function AboutSection({ djProfile }: { djProfile: DjProfile }) {
      useEffect(() => {
         const checkClamp = () => {
             if (bioRef.current) {
-                // For a line-clamp to work, we need to temporarily unclamp it to measure
-                const hadClamp = bioRef.current.classList.contains('line-clamp-3');
-                if (hadClamp) bioRef.current.classList.remove('line-clamp-3');
-
                 const hasOverflow = bioRef.current.scrollHeight > bioRef.current.clientHeight;
                 setIsClamped(hasOverflow);
-
-                // Re-apply clamp if it was there
-                if (hadClamp && !isBioExpanded) bioRef.current.classList.add('line-clamp-3');
             }
         };
 
-        // Check initially and on window resize. A timeout helps ensure the DOM has settled.
-        const timeoutId = setTimeout(checkClamp, 100);
+        const timeoutId = setTimeout(checkClamp, 50);
         window.addEventListener('resize', checkClamp);
         
         return () => {
             window.removeEventListener('resize', checkClamp);
             clearTimeout(timeoutId);
         };
-    }, [bioText, isBioExpanded]);
+    }, [bioText]);
 
 
     const handleShare = () => {
