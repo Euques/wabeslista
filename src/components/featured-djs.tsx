@@ -10,9 +10,9 @@ import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { getSafeDate } from '@/lib/utils';
+import { Separator } from './ui/separator';
 
-// Componente de card de DJ padronizado
-function DjCard({ dj }: { dj: DjProfile }) {
+function FeaturedDjCard({ dj }: { dj: DjProfile }) {
     const eventCount = dj.events?.length || 0;
     return (
         <Link href={`/djs/${dj.slug}`} className="block group">
@@ -28,10 +28,9 @@ function DjCard({ dj }: { dj: DjProfile }) {
                         />
                          <div className="absolute inset-0 bg-gradient-to-t from-zinc-900 via-zinc-900/50 to-transparent" />
                         <div className="absolute top-3 right-3 flex items-center gap-2">
-                            {dj.verified && (
-                                <div className="flex items-center gap-1.5 bg-blue-500/80 backdrop-blur-sm text-white font-bold text-xs px-2 py-1 rounded-full">
+                             {dj.verified && (
+                                <div className="flex items-center justify-center bg-blue-500/80 backdrop-blur-sm text-white font-bold text-xs p-1.5 rounded-full">
                                     <ShieldCheck className="w-4 h-4" />
-                                    <span>Verificado</span>
                                 </div>
                             )}
                             {eventCount > 0 && (
@@ -70,6 +69,37 @@ function DjCard({ dj }: { dj: DjProfile }) {
     );
 }
 
+function OtherDjItem({ dj }: { dj: DjProfile }) {
+    const eventCount = dj.events?.length || 0;
+    return (
+        <Link href={`/djs/${dj.slug}`} className="block group">
+            <div className="flex items-center gap-4 p-3 rounded-lg hover:bg-zinc-800 transition-colors">
+                <Avatar className="h-14 w-14 border-2 border-zinc-700">
+                    <AvatarImage src={dj.profilePictureUrl} data-ai-hint="dj portrait" />
+                    <AvatarFallback>{dj.name ? dj.name.substring(0, 2) : 'DJ'}</AvatarFallback>
+                </Avatar>
+                <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                        <h4 className="font-bold truncate text-white">{dj.name || 'DJ sem nome'}</h4>
+                        {dj.verified && <ShieldCheck className="w-4 h-4 text-blue-500 shrink-0" />}
+                    </div>
+                     {dj.location && (
+                        <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                            <MapPin className="w-3 h-3" />
+                            <span className="truncate">{dj.location}</span>
+                        </div>
+                    )}
+                </div>
+                {eventCount > 0 && (
+                    <div className="flex items-center gap-1.5 bg-red-600 text-white font-bold text-xs px-2 py-1 rounded-full shrink-0">
+                        <Calendar className="w-4 h-4" />
+                        <span>{eventCount}</span>
+                    </div>
+                )}
+            </div>
+        </Link>
+    )
+}
 
 export function FeaturedDjs() {
     const firestore = useFirestore();
@@ -78,7 +108,7 @@ export function FeaturedDjs() {
 
     const djsCollectionRef = useMemoFirebase(() => {
         if (!firestore) return null;
-        return query(collection(firestore, 'djProfiles'), limit(12));
+        return query(collection(firestore, 'djProfiles'), limit(20));
     }, [firestore]);
 
     const { data: djs, isLoading: isDjsLoading } = useCollection<DjProfile>(djsCollectionRef);
@@ -101,11 +131,20 @@ export function FeaturedDjs() {
                             return eventDate && eventDate >= now;
                         });
 
-                    return { ...dj, events: futureEvents };
+                    return { ...dj, events: futureEvents, verified: dj.verified ?? false };
                 })
             );
 
-            djsWithEventCounts.sort((a, b) => (b.events?.length || 0) - (a.events?.length || 0));
+            djsWithEventCounts.sort((a, b) => {
+                const aEvents = a.events?.length || 0;
+                const bEvents = b.events?.length || 0;
+                if (bEvents !== aEvents) {
+                    return bEvents - aEvents;
+                }
+                if(b.verified && !a.verified) return 1;
+                if(!b.verified && a.verified) return -1;
+                return 0;
+            });
             
             setDjsWithEvents(djsWithEventCounts);
             setIsLoading(false);
@@ -115,6 +154,9 @@ export function FeaturedDjs() {
     }, [djs, isDjsLoading, firestore]);
     
     const showLoading = isLoading || isDjsLoading;
+
+    const featuredDjs = djsWithEvents.slice(0, 6);
+    const otherDjs = djsWithEvents.slice(6);
     
     return (
         <div className="space-y-8">
@@ -135,8 +177,27 @@ export function FeaturedDjs() {
             )}
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {djsWithEvents.map((dj) => (dj && <DjCard key={dj.id} dj={dj} />))}
+                {featuredDjs.map((dj) => (dj && <FeaturedDjCard key={dj.id} dj={dj} />))}
             </div>
+
+            {otherDjs.length > 0 && (
+                <div className="space-y-4 pt-8">
+                    <div className="flex items-center gap-4">
+                        <Separator className="flex-1 bg-zinc-700" />
+                        <h3 className="text-center font-semibold text-muted-foreground tracking-widest text-sm">OUTROS DJS NA PLATAFORMA</h3>
+                         <Separator className="flex-1 bg-zinc-700" />
+                    </div>
+                     <Card className="bg-zinc-900 border-zinc-800">
+                        <CardContent className="p-2">
+                             <div className="space-y-1">
+                                {otherDjs.map(dj => (
+                                    dj && <OtherDjItem key={dj.id} dj={dj} />
+                                ))}
+                            </div>
+                        </CardContent>
+                    </Card>
+                </div>
+            )}
         </div>
     );
 }
