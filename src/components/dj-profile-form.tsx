@@ -19,7 +19,7 @@ import { setDocument } from '@/firebase';
 import { collection, doc, getDocs, query, where, type Firestore } from 'firebase/firestore';
 import type { DjProfile } from '@/types';
 import { useRouter } from 'next/navigation';
-import { Loader2 } from 'lucide-react';
+import { Loader2, CheckCircle2 } from 'lucide-react';
 import { ImageUploader } from './image-uploader';
 import type { User } from 'firebase/auth';
 import { useState, useEffect, useCallback } from 'react';
@@ -97,6 +97,17 @@ export function DjProfileForm({ user, djProfile, firestore }: DjProfileFormProps
     mode: 'onChange',
   });
   
+  const { formState } = form;
+  const isSlugValid = !formState.errors.slug && formState.isDirty('slug');
+  
+  const handleProfilePictureUpload = useCallback((url: string) => {
+    setProfilePictureUrl(url);
+  }, []);
+
+  const handleCoverPhotoUpload = useCallback((url: string) => {
+    setCoverPhotoUrl(url);
+  }, []);
+
   useEffect(() => {
     form.reset(defaultValues);
     setProfilePictureUrl(djProfile?.profilePictureUrl || '');
@@ -163,15 +174,6 @@ export function DjProfileForm({ user, djProfile, firestore }: DjProfileFormProps
     }
   }
 
-  if (!firestore) {
-    return (
-        <div className="flex justify-center items-center py-10">
-            <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-            <p className="ml-4 text-muted-foreground">Conectando ao banco de dados...</p>
-        </div>
-    );
-  }
-
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
@@ -180,7 +182,7 @@ export function DjProfileForm({ user, djProfile, firestore }: DjProfileFormProps
           <FormItem>
               <FormLabel>Foto de Capa</FormLabel>
               <ImageUploader 
-                  onUploadComplete={setCoverPhotoUrl} 
+                  onUploadComplete={handleCoverPhotoUpload} 
                   storagePath={`djs/${user.uid}/images/`}
                   fileName="cover.webp"
                   initialImageUrl={coverPhotoUrl}
@@ -191,7 +193,7 @@ export function DjProfileForm({ user, djProfile, firestore }: DjProfileFormProps
               <FormLabel>Foto de Perfil</FormLabel>
               <div className="w-36 h-36">
                   <ImageUploader
-                      onUploadComplete={setProfilePictureUrl}
+                      onUploadComplete={handleProfilePictureUpload}
                       storagePath={`djs/${user.uid}/images/`}
                       fileName="profile.webp"
                       initialImageUrl={profilePictureUrl}
@@ -224,23 +226,30 @@ export function DjProfileForm({ user, djProfile, firestore }: DjProfileFormProps
                 <FormLabel>URL do Perfil (Slug)</FormLabel>
                 <FormControl>
                     <div className="relative">
+                        <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-muted-foreground text-sm">
+                            godj.com.br/djs/
+                        </span>
                         <Input 
                             placeholder="dj-sparkle" 
                             {...field}
                             onChange={(e) => {
                                 setIsSlugManuallyEdited(true);
-                                const value = e.target.value.replace(/\s/g, '-');
+                                const value = e.target.value.replace(/\s/g, '-').toLowerCase();
                                 field.onChange(value);
                             }}
-                            className="pl-28"
+                            className={cn(
+                                "pl-28 pr-10",
+                                isSlugValid && "border-green-500 focus-visible:ring-green-500"
+                            )}
                         />
-                        <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-muted-foreground text-sm">
-                            godj.com.br/djs/
-                        </span>
+                         <div className="absolute inset-y-0 right-0 flex items-center pr-3">
+                            {formState.isValidating && <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />}
+                            {isSlugValid && !formState.isValidating && <CheckCircle2 className="h-5 w-5 text-green-500" />}
+                        </div>
                     </div>
                 </FormControl>
                 <FormDescription>
-                  Este será o endereço do seu perfil. Use apenas letras, números e hifens.
+                  Este será o endereço do seu perfil. Use apenas letras minúsculas, números e hifens.
                 </FormDescription>
                 <FormMessage />
               </FormItem>
