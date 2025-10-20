@@ -59,7 +59,7 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
                                 </div>
                             )}
                             
-                            <div className="border-l border-zinc-700 pl-3 min-w-0 text-left">
+                            <div className="border-l border-zinc-700 pl-3 text-left">
                                 <h3 className="font-bold text-md sm:text-lg">{event.title || 'Evento sem título'}</h3>
                                 <div className="text-sm text-muted-foreground mt-1">
                                     <div>{event.venue || 'Local não informado'}</div>
@@ -68,14 +68,14 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
                             </div>
                         </div>
                         {event.url && (
-                            <div className="bg-primary rounded-full h-6 w-6 flex items-center justify-center shrink-0 font-bold text-xs text-primary-foreground ml-2 mt-1">
+                             <div className="bg-primary rounded-full h-6 w-6 flex items-center justify-center shrink-0 font-bold text-xs text-primary-foreground ml-2 mt-1">
                                 GO
                             </div>
                         )}
                     </div>
                 </AccordionTrigger>
                 <AccordionContent className="px-4 pb-4 space-y-4">
-                    <Separator className="bg-zinc-700" />
+                    <Separator className="bg-zinc-800" />
                     
                     {event.flyerUrl && (
                         <div className="mt-4">
