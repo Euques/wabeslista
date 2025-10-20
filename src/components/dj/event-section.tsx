@@ -113,7 +113,7 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
                          {eventDate && (
                             <div className="flex items-center gap-3">
                                 <Clock className="w-4 h-4 text-primary shrink-0" />
-                                <span>{format(eventDate, "dd/MM/yyyy 'às' HH:mm'h'", { locale: ptBR })}</span>
+                                <span>{format(eventDate, "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}</span>
                             </div>
                          )}
                         {event.address && (
