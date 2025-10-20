@@ -66,7 +66,7 @@ export default function Home() {
           href="https://wabes.com.br" 
           target="_blank" 
           rel="noopener noreferrer"
-          className="text-xs text-muted-foreground/80 hover:text-muted-foreground transition-colors"
+          className="text-[10px] text-muted-foreground/60 hover:text-muted-foreground transition-colors"
         >
           © {new Date().getFullYear()} - GODJ BY WABES - TODOS OS DIREITOS RESERVADOS
         </a>
