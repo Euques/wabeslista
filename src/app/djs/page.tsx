@@ -14,6 +14,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
+import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 
 function DjCard({ dj }: { dj: DjProfile }) {
     const eventCount = dj.events?.length || 0;
@@ -152,7 +153,7 @@ export default function DjsPage() {
                     </p>
                 </div>
 
-                <div className="max-w-lg mx-auto space-y-4">
+                <div className="max-w-2xl mx-auto space-y-4">
                     <div className="relative">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                         <Input 
@@ -173,27 +174,30 @@ export default function DjsPage() {
                         )}
                     </div>
                      {allTags.length > 0 && (
-                        <div className="flex flex-wrap items-center justify-center gap-2">
-                             <Button
-                                variant={selectedTag === null ? 'default' : 'secondary'}
-                                size="sm"
-                                onClick={() => setSelectedTag(null)}
-                                className="rounded-full"
-                            >
-                                Todos
-                            </Button>
-                            {allTags.map(tag => (
-                                <Button 
-                                    key={tag}
-                                    variant={selectedTag === tag ? 'default' : 'secondary'}
+                        <ScrollArea className="w-full whitespace-nowrap rounded-md">
+                            <div className="flex w-max space-x-2 p-2">
+                                 <Button
+                                    variant={selectedTag === null ? 'default' : 'secondary'}
                                     size="sm"
-                                    onClick={() => setSelectedTag(tag)}
+                                    onClick={() => setSelectedTag(null)}
                                     className="rounded-full"
                                 >
-                                    {tag}
+                                    Todos
                                 </Button>
-                            ))}
-                        </div>
+                                {allTags.map(tag => (
+                                    <Button 
+                                        key={tag}
+                                        variant={selectedTag === tag ? 'default' : 'secondary'}
+                                        size="sm"
+                                        onClick={() => setSelectedTag(tag)}
+                                        className="rounded-full"
+                                    >
+                                        {tag}
+                                    </Button>
+                                ))}
+                            </div>
+                            <ScrollBar orientation="horizontal" />
+                        </ScrollArea>
                     )}
                 </div>
 
