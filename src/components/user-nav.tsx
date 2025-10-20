@@ -79,16 +79,13 @@ export function UserNav() {
         
         <DropdownMenuSeparator />
 
-        {djProfile?.slug && (
-            <Link href={`/djs/${djProfile.slug}`}>
-                <DropdownMenuItem>
-                    <Eye className="mr-2 h-4 w-4" />
-                    <span>Visualizar perfil</span>
-                </DropdownMenuItem>
-            </Link>
-        )}
-
         <DropdownMenuGroup>
+          <Link href="/admin/agenda">
+            <DropdownMenuItem>
+              <Calendar className="mr-2 h-4 w-4" />
+              <span>Gerenciar Agenda</span>
+            </DropdownMenuItem>
+          </Link>
           <Link href="/admin/painel-de-controle">
             <DropdownMenuItem>
               <LayoutDashboard className="mr-2 h-4 w-4" />
@@ -101,12 +98,14 @@ export function UserNav() {
               <span>Editar Perfil</span>
             </DropdownMenuItem>
           </Link>
-          <Link href="/admin/agenda">
-            <DropdownMenuItem>
-              <Calendar className="mr-2 h-4 w-4" />
-              <span>Gerenciar Agenda</span>
-            </DropdownMenuItem>
-          </Link>
+          {djProfile?.slug && (
+              <Link href={`/djs/${djProfile.slug}`}>
+                  <DropdownMenuItem>
+                      <Eye className="mr-2 h-4 w-4" />
+                      <span>Visualizar perfil</span>
+                  </DropdownMenuItem>
+              </Link>
+          )}
         </DropdownMenuGroup>
         
         <DropdownMenuSeparator />
