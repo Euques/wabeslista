@@ -46,7 +46,6 @@ export const PixelCropSchema = z.object({
   y: z.number(),
   width: z.number(),
   height: z.number(),
-  unit: z.string(),
 });
 export type PixelCrop = z.infer<typeof PixelCropSchema>;
 

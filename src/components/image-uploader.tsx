@@ -11,8 +11,9 @@ import 'react-image-crop/dist/ReactCrop.css';
 import { Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Label } from './ui/label';
-import { processImage } from '@/ai/flows/process-image-flow';
-import type { ProcessImageInput } from '@/types';
+import { useStorage } from '@/firebase';
+import { ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
+
 
 interface ImageUploaderProps {
     onUploadComplete: (url: string) => void;
@@ -23,6 +24,19 @@ interface ImageUploaderProps {
     cropEnabled?: boolean;
 }
 
+async function canvasToBlob(canvas: HTMLCanvasElement, type?: string, quality?: number): Promise<Blob> {
+    return new Promise((resolve, reject) => {
+        canvas.toBlob(blob => {
+            if (!blob) {
+                reject(new Error('Canvas to Blob conversion failed'));
+                return;
+            }
+            resolve(blob);
+        }, type, quality);
+    });
+}
+
+
 export function ImageUploader({
     onUploadComplete,
     storagePath,
@@ -31,6 +45,7 @@ export function ImageUploader({
     aspect,
     cropEnabled = true,
 }: ImageUploaderProps) {
+    const storage = useStorage();
     const [currentImageUrl, setCurrentImageUrl] = useState(initialImageUrl);
     const [isUploading, setIsUploading] = useState(false);
     
@@ -40,6 +55,7 @@ export function ImageUploader({
     const [isCropping, setIsCropping] = useState(false);
     
     const imgRef = useRef<HTMLImageElement>(null);
+    const previewCanvasRef = useRef<HTMLCanvasElement>(null);
     const fileInputId = useRef(`file-input-${Math.random().toString(36).substring(2, 9)}`).current;
     const { toast } = useToast();
 
@@ -55,12 +71,12 @@ export function ImageUploader({
             const reader = new FileReader();
             reader.addEventListener('load', () => {
                 const result = reader.result?.toString() || '';
+                setImgSrc(result);
                 if (cropEnabled) {
-                    setImgSrc(result);
                     setIsCropping(true);
                 } else {
-                    // If crop is disabled, upload directly
-                    handleUpload(result, { x:0, y:0, width:0, height:0, unit: 'px' });
+                    // Directly use the image data URI without cropping dialog
+                    handleUpload(result);
                 }
             });
             reader.readAsDataURL(file);
@@ -68,43 +84,86 @@ export function ImageUploader({
         input.value = '';
     };
 
-    const handleUpload = useCallback(async (imageDataUri: string, cropData: PixelCrop) => {
+    const handleUpload = useCallback(async (imageDataUri: string, cropData?: PixelCrop) => {
         setIsUploading(true);
         setIsCropping(false);
         setImgSrc('');
 
-        const input: ProcessImageInput = {
-            imageDataUri,
-            crop: cropData,
-            storagePath,
-            fileName,
-            cropEnabled: cropEnabled,
-        };
-
         try {
-            const result = await processImage(input);
-            if (result.url) {
-                onUploadComplete(result.url);
-                setCurrentImageUrl(result.url);
-                toast({
-                    title: 'Sucesso!',
-                    description: 'A imagem foi enviada.',
-                });
-            } else {
-                throw new Error('O URL da imagem não foi retornado.');
+            let imageBlob: Blob;
+
+            // data:image/jpeg;base64,...
+            const imageType = imageDataUri.substring(imageDataUri.indexOf(':') + 1, imageDataUri.indexOf(';'));
+            const base64Data = imageDataUri.split(',')[1];
+            const byteCharacters = atob(base64Data);
+            const byteNumbers = new Array(byteCharacters.length);
+            for (let i = 0; i < byteCharacters.length; i++) {
+                byteNumbers[i] = byteCharacters.charCodeAt(i);
             }
+            const byteArray = new Uint8Array(byteNumbers);
+            imageBlob = new Blob([byteArray], {type: imageType});
+
+
+            if (cropEnabled && cropData && imgRef.current) {
+                const canvas = document.createElement('canvas');
+                const image = imgRef.current;
+                const scaleX = image.naturalWidth / image.width;
+                const scaleY = image.naturalHeight / image.height;
+                canvas.width = cropData.width;
+                canvas.height = cropData.height;
+                const ctx = canvas.getContext('2d');
+                if (!ctx) throw new Error("Could not get canvas context");
+                
+                ctx.drawImage(
+                    image,
+                    cropData.x * scaleX,
+                    cropData.y * scaleY,
+                    cropData.width * scaleX,
+                    cropData.height * scaleY,
+                    0,
+                    0,
+                    cropData.width,
+                    cropData.height
+                );
+                imageBlob = await canvasToBlob(canvas, 'image/webp', 0.8);
+            } else if (!cropEnabled) {
+                // For non-cropped images, we still convert to webp if possible
+                const image = new window.Image();
+                image.src = imageDataUri;
+                await new Promise(resolve => image.onload = resolve);
+                const canvas = document.createElement('canvas');
+                canvas.width = image.naturalWidth;
+                canvas.height = image.naturalHeight;
+                const ctx = canvas.getContext('2d');
+                if (!ctx) throw new Error("Could not get canvas context");
+                ctx.drawImage(image, 0, 0);
+                imageBlob = await canvasToBlob(canvas, 'image/webp', 0.8);
+            }
+           
+            const filePath = `${storagePath}${fileName}`;
+            const fileRef = storageRef(storage, filePath);
+            
+            await uploadBytes(fileRef, imageBlob);
+            const url = await getDownloadURL(fileRef);
+
+            onUploadComplete(url);
+            setCurrentImageUrl(url);
+            toast({
+                title: 'Sucesso!',
+                description: 'A imagem foi enviada.',
+            });
+
         } catch (error: any) {
-            console.error("Image processing/upload failed", error);
+            console.error("Image upload failed", error);
             toast({
                 variant: 'destructive',
                 title: 'Falha no Upload',
-                description: error.message || "Não foi possível processar e enviar a imagem.",
+                description: error.message || "Não foi possível enviar a imagem.",
             });
         } finally {
             setIsUploading(false);
         }
-    }, [storagePath, fileName, cropEnabled, onUploadComplete, toast]);
-    
+    }, [storage, storagePath, fileName, cropEnabled, onUploadComplete, toast]);
 
     const handleSaveCrop = async () => {
         if (!imgSrc || !completedCrop) {
