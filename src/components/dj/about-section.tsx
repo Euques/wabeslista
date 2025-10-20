@@ -47,7 +47,7 @@ export function AboutSection({ djProfile }: { djProfile: DjProfile }) {
             <AccordionTrigger className="p-4 font-semibold text-md hover:no-underline">
                 <div className="flex items-center gap-2">
                 <UserIcon className="w-5 h-5"/>
-                <span>SOBRE DJ {djProfile.name?.toUpperCase() || ''}</span>
+                <span>SOBRE {djProfile.name?.toUpperCase() || ''}</span>
                 </div>
             </AccordionTrigger>
             <AccordionContent className="px-4 pb-4 space-y-6">
