@@ -110,7 +110,7 @@ export default async function DjProfilePage({ params }: { params: { slug: string
     <div className="flex flex-col min-h-screen bg-background text-white">
       <Header />
       <main className="flex-1 container mx-auto p-4 lg:p-6">
-        <Card className="bg-card border-border overflow-hidden rounded-lg">
+        <Card className="bg-card overflow-hidden rounded-lg">
             <div className="relative h-48 sm:h-64 w-full">
                 <Image
                     src={djProfile.coverPhotoUrl || 'https://picsum.photos/seed/placeholder/1200/400'}
