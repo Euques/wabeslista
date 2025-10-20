@@ -43,7 +43,7 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
         <Accordion type="single" collapsible className="w-full bg-zinc-800/50 rounded-lg hover:bg-zinc-800 transition-colors">
             <AccordionItem value={event.id || `event-item-${index}`} className="border-b-0">
                 <AccordionTrigger className="p-4 w-full cursor-pointer hover:no-underline [&>svg]:hidden">
-                     <div className="flex items-center justify-between gap-3 flex-1 min-w-0">
+                     <div className="flex justify-between gap-3 flex-1 min-w-0">
                         <div className="flex items-center gap-3 flex-1 min-w-0">
                              {dateParts ? (
                                 <div className="font-bold text-sm text-center text-muted-foreground w-10 shrink-0 flex flex-col">
@@ -67,7 +67,7 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
                             </div>
                         </div>
                         {event.url && (
-                            <div className="bg-primary rounded-full h-7 w-7 flex items-center justify-center shrink-0 font-bold text-xs text-primary-foreground ml-2">
+                            <div className="bg-primary rounded-full h-6 w-6 flex items-center justify-center shrink-0 font-bold text-xs text-primary-foreground ml-2 mt-1">
                                 GO
                             </div>
                         )}
