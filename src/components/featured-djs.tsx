@@ -61,7 +61,7 @@ export function FeaturedDjs() {
                           )}
                       </div>
                       <div className="absolute inset-x-0 -bottom-12 flex justify-center">
-                          <Avatar className="h-24 w-24 border-4 border-background shadow-lg transition-transform duration-300 group-hover:scale-110">
+                          <Avatar className="h-24 w-24 border-4 border-zinc-900 shadow-lg transition-transform duration-300 group-hover:scale-110">
                               <AvatarImage src={dj.profilePictureUrl} data-ai-hint="dj portrait" />
                               <AvatarFallback>{dj.name ? dj.name.substring(0, 2) : 'DJ'}</AvatarFallback>
                           </Avatar>
