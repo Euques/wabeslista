@@ -151,33 +151,34 @@ export function DjProfileForm({ user, djProfile }: DjProfileFormProps) {
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-        <FormItem>
-          <FormLabel>Imagens do Perfil</FormLabel>
-          <div className="relative pt-4">
-              <ImageUploader 
-                onUploadComplete={setCoverPhotoUrl} 
-                storagePath={`djs/${user.uid}/images/`}
-                fileName="cover.webp"
-                initialImageUrl={coverPhotoUrl}
-                aspect={16 / 9}
-              />
-            <div className="absolute inset-x-0 -bottom-12 flex justify-center">
-              <div className="w-32 h-32">
+        
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-start">
+            <FormItem className="md:col-span-1">
+                <FormLabel>Foto de Perfil</FormLabel>
+                 <div className="w-40 h-40 mx-auto md:mx-0">
+                    <ImageUploader 
+                    onUploadComplete={setProfilePictureUrl} 
+                    storagePath={`djs/${user.uid}/images/`}
+                    fileName="profile.webp"
+                    initialImageUrl={profilePictureUrl}
+                    aspect={1}
+                    className="rounded-full"
+                    />
+                </div>
+                <FormDescription className="text-center md:text-left mt-2">Clique para alterar.</FormDescription>
+            </FormItem>
+            <FormItem className="md:col-span-2">
+                <FormLabel>Foto de Capa</FormLabel>
                 <ImageUploader 
-                  onUploadComplete={setProfilePictureUrl} 
-                  storagePath={`djs/${user.uid}/images/`}
-                  fileName="profile.webp"
-                  initialImageUrl={profilePictureUrl}
-                  aspect={1}
-                  className="rounded-full border-4 border-background"
+                    onUploadComplete={setCoverPhotoUrl} 
+                    storagePath={`djs/${user.uid}/images/`}
+                    fileName="cover.webp"
+                    initialImageUrl={coverPhotoUrl}
+                    aspect={16 / 9}
                 />
-              </div>
-            </div>
-          </div>
-           <FormDescription className="pt-16 text-center">
-                Clique na foto de capa ou de perfil para alterá-las.
-              </FormDescription>
-        </FormItem>
+                 <FormDescription className="mt-2">Clique para alterar a foto de capa.</FormDescription>
+            </FormItem>
+        </div>
         
         <FormField
           control={form.control}
