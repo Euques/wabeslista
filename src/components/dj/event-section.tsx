@@ -44,7 +44,7 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
             <AccordionItem value={event.id || `event-item-${index}`} className="border-b-0">
                 <AccordionTrigger className="p-4 w-full cursor-pointer hover:no-underline [&>svg]:hidden">
                      <div className="flex justify-between gap-3 flex-1 min-w-0">
-                        <div className="flex items-center gap-3 flex-1 min-w-0">
+                        <div className="flex items-start gap-3 flex-1 min-w-0">
                              {dateParts ? (
                                 <div className="font-bold text-sm text-center text-muted-foreground w-10 shrink-0 flex flex-col">
                                     <span className={isEventToday ? "text-xs font-bold text-red-500" : "text-xs"}>
@@ -60,7 +60,7 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
                             )}
                             
                             <div className="border-l border-zinc-700 pl-3 min-w-0 text-left">
-                                <h3 className="font-bold text-md sm:text-lg truncate">{event.title || 'Evento sem título'}</h3>
+                                <h3 className="font-bold text-md sm:text-lg">{event.title || 'Evento sem título'}</h3>
                                 <div className="flex items-center text-sm text-muted-foreground mt-1">
                                     <span className="truncate">{event.venue || 'Local não informado'}, {event.city || 'cidade não informada'}</span>
                                 </div>
