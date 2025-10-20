@@ -11,10 +11,10 @@ import type { DjProfile } from '@/types';
 
 function QRCode({ url }: { url: string }) {
     if (!url) return null;
-    const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(url)}&qzone=1&bgcolor=FFFFFF&color=000000`;
+    const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(url)}&qzone=1&bgcolor=FFFFFF&color=000000`;
     return (
-        <div className="bg-white p-2 rounded-lg w-48 h-48 mx-auto flex items-center justify-center">
-            <Image src={qrUrl} alt="QR Code do perfil" width={180} height={180} />
+        <div className="bg-white p-2 rounded-lg w-40 h-40 mx-auto flex items-center justify-center">
+            <Image src={qrUrl} alt="QR Code do perfil" width={150} height={150} />
         </div>
     )
 }
@@ -39,6 +39,8 @@ export function AboutSection({ djProfile }: { djProfile: DjProfile }) {
     };
     
     const canShare = typeof navigator !== 'undefined' && !!navigator.share;
+    
+    const productionUrl = `https://godj.com.br/djs/${djProfile.slug}`;
 
 
     return (
@@ -71,7 +73,7 @@ export function AboutSection({ djProfile }: { djProfile: DjProfile }) {
 
                 <div className="text-center space-y-4 pt-6 border-t border-border">
                     <h3 className="font-semibold text-sm text-muted-foreground tracking-wider">COMPARTILHE ESTE PERFIL</h3>
-                    {pageUrl && <QRCode url={pageUrl} />}
+                    {productionUrl && <QRCode url={productionUrl} />}
                     <div className="grid grid-cols-2 gap-3 max-w-sm mx-auto">
                         {djProfile.whatsapp && (
                             <a href={`https://wa.me/${djProfile.whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer" className="bg-zinc-800 hover:bg-zinc-700 transition-colors p-3 rounded-md flex items-center justify-center gap-2">
