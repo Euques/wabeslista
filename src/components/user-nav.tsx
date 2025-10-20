@@ -93,7 +93,7 @@ export function UserNav() {
           <Link href="/admin/agenda">
             <DropdownMenuItem>
               <Calendar className="mr-2 h-4 w-4" />
-              <span>Agenda</span>
+              <span>Gerenciar Agenda</span>
             </DropdownMenuItem>
           </Link>
         </DropdownMenuGroup>
