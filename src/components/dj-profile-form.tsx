@@ -154,16 +154,18 @@ export function DjProfileForm({ user, djProfile }: DjProfileFormProps) {
         
         <div className="space-y-4">
             <div className="relative">
-                <FormLabel>Foto de Capa</FormLabel>
-                <ImageUploader 
-                    onUploadComplete={setCoverPhotoUrl} 
-                    storagePath={`djs/${user.uid}/images/`}
-                    fileName="cover.webp"
-                    initialImageUrl={coverPhotoUrl}
-                    aspect={16 / 9}
-                />
+                <div className="space-y-2">
+                    <FormLabel>Foto de Capa</FormLabel>
+                    <ImageUploader 
+                        onUploadComplete={setCoverPhotoUrl} 
+                        storagePath={`djs/${user.uid}/images/`}
+                        fileName="cover.webp"
+                        initialImageUrl={coverPhotoUrl}
+                        aspect={16 / 9}
+                    />
+                </div>
             </div>
-            <div className="relative -mt-16 flex justify-center">
+            <div className="flex justify-center -mt-12">
                  <div className="w-36 h-36">
                     <FormLabel className="sr-only">Foto de Perfil</FormLabel>
                     <ImageUploader
