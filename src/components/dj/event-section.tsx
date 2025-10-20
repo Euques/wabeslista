@@ -188,11 +188,6 @@ export function EventSection({ events }: { events: Event[] }) {
     return (
         <div className="space-y-4">
             <div className="flex flex-col justify-center items-center gap-4">
-                <div className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
-                    <Calendar className="w-4 h-4" />
-                    <span>{eventCount} PRÓXIMO{eventCount !== 1 ? 'S' : ''} EVENTO{eventCount !== 1 ? 'S' : ''}</span>
-                </div>
-                
                 <div className="flex flex-wrap items-center justify-center gap-2">
                     <Button 
                         onClick={() => setSelectedDay(null)}
@@ -213,6 +208,10 @@ export function EventSection({ events }: { events: Event[] }) {
                             {isMobile ? day.mobileLabel : day.label}
                         </Button>
                     ))}
+                </div>
+                <div className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
+                    <Calendar className="w-4 h-4" />
+                    <span>{eventCount} PRÓXIMO{eventCount !== 1 ? 'S' : ''} EVENTO{eventCount !== 1 ? 'S' : ''}</span>
                 </div>
             </div>
 
