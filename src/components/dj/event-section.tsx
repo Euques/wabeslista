@@ -188,12 +188,15 @@ export function EventSection({ events }: { events: Event[] }) {
     return (
         <div className="space-y-4">
             <div className="flex flex-col justify-center items-center gap-4">
-                <div className="flex items-center justify-center gap-2">
+                 <div className="flex items-center justify-center gap-2">
                     <Button 
                         onClick={() => setSelectedDay(null)}
                         variant={selectedDay === null ? 'default' : 'secondary'}
                         size="sm"
-                        className="rounded-full w-9 h-9 p-0"
+                        className={cn(
+                            "rounded-full w-9 h-9 p-0",
+                            selectedDay !== null && "bg-[#111111] hover:bg-zinc-800"
+                        )}
                     >
                         <Calendar className="w-4 h-4" />
                     </Button>
@@ -203,7 +206,11 @@ export function EventSection({ events }: { events: Event[] }) {
                             onClick={() => setSelectedDay(day.value)}
                             variant={selectedDay === day.value ? 'default' : 'secondary'}
                             size="sm"
-                            className={cn("rounded-full text-sm h-9", isMobile ? 'w-9 px-0' : 'px-3')}
+                           className={cn(
+                                "rounded-full text-sm h-9", 
+                                isMobile ? 'w-9 px-0' : 'px-3',
+                                selectedDay !== day.value && "bg-[#111111] hover:bg-zinc-800"
+                            )}
                         >
                             {isMobile ? day.mobileLabel : day.label}
                         </Button>
