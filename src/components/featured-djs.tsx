@@ -43,7 +43,7 @@ export function FeaturedDjs() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {djs?.filter(Boolean).map((dj) => (
             <Link key={dj.id} href={`/djs/${dj.slug}`} className="block group">
-              <Card className="overflow-hidden bg-zinc-900 border-zinc-800 h-full transition-all duration-300 group-hover:border-primary/50 group-hover:scale-105 group-hover:shadow-2xl group-hover:shadow-primary/10">
+              <Card className="overflow-hidden bg-zinc-900 border-zinc-800 h-full transition-all duration-300 group-hover:shadow-2xl group-hover:shadow-primary/10">
                   <div className="relative">
                       <div className="relative h-40 w-full">
                           <Image
