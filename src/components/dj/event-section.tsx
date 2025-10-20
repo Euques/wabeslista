@@ -3,7 +3,7 @@
 import React from 'react';
 import { format, isToday } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { Calendar, MapPin, Clock, Info, ExternalLink } from 'lucide-react';
+import { Calendar, Clock, Info, ExternalLink } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
@@ -43,10 +43,10 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
         <Accordion type="single" collapsible className="w-full bg-zinc-800/50 rounded-lg hover:bg-zinc-800 transition-colors">
             <AccordionItem value={event.id || `event-item-${index}`} className="border-b-0">
                 <AccordionTrigger className="p-4 w-full cursor-pointer hover:no-underline [&>svg]:hidden">
-                     <div className="flex items-center justify-between gap-4 flex-1 min-w-0">
-                        <div className="flex items-center gap-4 flex-1 min-w-0">
+                     <div className="flex items-center justify-between gap-3 flex-1 min-w-0">
+                        <div className="flex items-center gap-3 flex-1 min-w-0">
                              {dateParts ? (
-                                <div className="font-bold text-sm text-center text-muted-foreground w-16 shrink-0 flex flex-col">
+                                <div className="font-bold text-sm text-center text-muted-foreground w-12 shrink-0 flex flex-col">
                                     <span className={isEventToday ? "text-xs font-bold text-red-500" : "text-xs"}>
                                         {isEventToday ? 'HOJE' : dateParts.dayOfWeek}
                                     </span>
@@ -54,21 +54,20 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
                                     <span className="text-xs">{dateParts.month}</span>
                                 </div>
                             ) : (
-                                <div className="flex items-center justify-center w-16 shrink-0">
+                                <div className="flex items-center justify-center w-12 shrink-0">
                                     <Calendar className="w-6 h-6 text-muted-foreground" />
                                 </div>
                             )}
                             
-                            <div className="border-l border-zinc-700 pl-4 min-w-0 text-left">
+                            <div className="border-l border-zinc-700 pl-3 min-w-0 text-left">
                                 <h3 className="font-bold text-md sm:text-lg truncate">{event.title || 'Evento sem título'}</h3>
-                                <div className="flex items-center gap-2 text-sm text-muted-foreground mt-1">
-                                    <MapPin className="w-4 h-4 shrink-0" />
+                                <div className="flex items-center text-sm text-muted-foreground mt-1">
                                     <span className="truncate">{event.venue || 'Local não informado'}, {event.city || 'cidade não informada'}</span>
                                 </div>
                             </div>
                         </div>
                         {event.url && (
-                            <div className="bg-primary rounded-full h-10 w-10 flex items-center justify-center shrink-0 font-bold text-sm text-primary-foreground ml-2">
+                            <div className="bg-primary rounded-full h-8 w-8 flex items-center justify-center shrink-0 font-bold text-xs text-primary-foreground ml-2">
                                 GO
                             </div>
                         )}
@@ -99,7 +98,7 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
                          )}
                         {event.address && (
                             <div className="flex items-start gap-3">
-                                <MapPin className="w-4 h-4 text-primary mt-0.5" />
+                                <span className="w-4 h-4 text-primary mt-0.5" />
                                 <span>{event.address}</span>
                             </div>
                         )}
