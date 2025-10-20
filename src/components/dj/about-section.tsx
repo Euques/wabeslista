@@ -38,6 +38,8 @@ export function AboutSection({ djProfile }: { djProfile: DjProfile }) {
      useEffect(() => {
         const checkClamp = () => {
             if (bioRef.current) {
+                // For line-clamp to work, we need to temporarily un-clamp it to measure scrollHeight
+                // then re-clamp if necessary. But an easier way is to just check if scrollHeight > clientHeight
                 const hasOverflow = bioRef.current.scrollHeight > bioRef.current.clientHeight;
                 setIsClamped(hasOverflow);
             }
@@ -45,8 +47,13 @@ export function AboutSection({ djProfile }: { djProfile: DjProfile }) {
 
         // Check initially and on window resize
         checkClamp();
+        const timeoutId = setTimeout(checkClamp, 100); // Check again after a slight delay for rendering
         window.addEventListener('resize', checkClamp);
-        return () => window.removeEventListener('resize', checkClamp);
+        
+        return () => {
+            window.removeEventListener('resize', checkClamp);
+            clearTimeout(timeoutId);
+        };
     }, [bioText]);
 
 
@@ -96,7 +103,7 @@ export function AboutSection({ djProfile }: { djProfile: DjProfile }) {
                         >
                           {bioText}
                         </p>
-                        {isClamped && (
+                        {(isClamped || isBioExpanded) && (
                              <Button
                                 variant="link"
                                 onClick={() => setIsBioExpanded(!isBioExpanded)}
