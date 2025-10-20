@@ -132,7 +132,7 @@ export function AuthForm({ authType }: AuthFormProps) {
 
   return (
     <div className="mt-6">
-       <Button variant="outline" className="w-full" onClick={handleGoogleSignIn}>
+       <Button variant="outline" className="w-full bg-white text-black hover:bg-neutral-200" onClick={handleGoogleSignIn}>
             <GoogleIcon className="mr-2 h-4 w-4" />
             Continuar com Google
         </Button>
