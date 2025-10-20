@@ -47,6 +47,7 @@ const createProfileFormSchema = (firestore: Firestore, userId: string) => z.obje
     })
     .refine(async (name) => {
         const slug = generateSlug(name);
+        if (!slug) return true; // Don't validate if slug is empty
         const q = query(collection(firestore, 'djProfiles'), where('slug', '==', slug), where('id', '!=', userId));
         const snapshot = await getDocs(q);
         return snapshot.empty;
@@ -81,6 +82,12 @@ export function DjProfileForm({ user, djProfile, firestore }: DjProfileFormProps
   const [profilePictureUrl, setProfilePictureUrl] = useState(djProfile?.profilePictureUrl || '');
   const [coverPhotoUrl, setCoverPhotoUrl] = useState(djProfile?.coverPhotoUrl || '');
 
+  // This effect ensures the local image URL state is updated if the prop changes.
+  useEffect(() => {
+    setProfilePictureUrl(djProfile?.profilePictureUrl || '');
+    setCoverPhotoUrl(djProfile?.coverPhotoUrl || '');
+  }, [djProfile]);
+
   const defaultValues: Partial<ProfileFormValues> = {
     name: djProfile?.name || '',
     bio: djProfile?.bio || '',
@@ -104,8 +111,6 @@ export function DjProfileForm({ user, djProfile, firestore }: DjProfileFormProps
   });
   
   useEffect(() => {
-    setProfilePictureUrl(djProfile?.profilePictureUrl || '');
-    setCoverPhotoUrl(djProfile?.coverPhotoUrl || '');
     form.reset(defaultValues);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [djProfile, form.reset]);
@@ -157,15 +162,6 @@ export function DjProfileForm({ user, djProfile, firestore }: DjProfileFormProps
           description: 'Não foi possível salvar seu perfil. Tente novamente.',
         });
     }
-  }
-
-  if (!firestore) {
-    return (
-      <div className="flex justify-center items-center py-10">
-        <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-        <p className="ml-4 text-muted-foreground">Conectando ao banco de dados...</p>
-      </div>
-    );
   }
 
   return (
