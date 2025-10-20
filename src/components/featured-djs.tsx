@@ -2,7 +2,7 @@
 import { Card, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, query, limit, getDocs, orderBy, Timestamp } from 'firebase/firestore';
+import { collection, query, limit, getDocs, orderBy, where } from 'firebase/firestore';
 import type { DjProfile, Event } from '@/types';
 import { Loader2, MapPin, Calendar, ShieldCheck } from 'lucide-react';
 import Image from 'next/image';
@@ -123,15 +123,10 @@ export function FeaturedDjs() {
             const djsWithEventCounts = await Promise.all(
                 djs.map(async (dj) => {
                     const agendaColRef = collection(firestore, `djProfiles/${dj.id}/agenda`);
-                    const agendaQuery = query(agendaColRef, orderBy('date', 'asc'));
+                    const agendaQuery = query(agendaColRef, where('date', '>=', now), orderBy('date', 'asc'));
                     const snapshot = await getDocs(agendaQuery);
                     
-                    const futureEvents = snapshot.docs
-                        .map(doc => ({ ...doc.data() } as Event))
-                        .filter(event => {
-                            const eventDate = getSafeDate(event.date);
-                            return eventDate && eventDate >= now;
-                        });
+                    const futureEvents = snapshot.docs.map(doc => ({ ...doc.data() } as Event));
 
                     return { ...dj, events: futureEvents, verified: dj.verified ?? false };
                 })
@@ -145,7 +140,7 @@ export function FeaturedDjs() {
                 }
                 if(b.verified && !a.verified) return 1;
                 if(!b.verified && a.verified) return -1;
-                return 0;
+                return 0; // Mantém a ordem original se tudo for igual
             });
             
             setDjsWithEvents(djsWithEventCounts);
