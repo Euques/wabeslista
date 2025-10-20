@@ -11,11 +11,11 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { getSafeDate } from '@/lib/utils';
 
-// Componente para o card de DJ em destaque (grande)
-function FeaturedDjCard({ dj }: { dj: DjProfile }) {
+// Componente de card de DJ padronizado
+function DjCard({ dj }: { dj: DjProfile }) {
     const eventCount = dj.events?.length || 0;
     return (
-        <Link href={`/djs/${dj.slug}`} className="block group col-span-1 md:col-span-2">
+        <Link href={`/djs/${dj.slug}`} className="block group">
             <Card className="overflow-hidden bg-zinc-900 border-zinc-800 h-full transition-all duration-300">
                 <div className="relative">
                     <div className="relative h-56 w-full">
@@ -70,58 +70,6 @@ function FeaturedDjCard({ dj }: { dj: DjProfile }) {
     );
 }
 
-// Componente para os outros DJs (cards pequenos)
-function OtherDjItem({ dj }: { dj: DjProfile }) {
-    const eventCount = dj.events?.length || 0;
-
-    return (
-        <Link key={dj.id} href={`/djs/${dj.slug}`} className="block group">
-            <Card className="overflow-hidden bg-zinc-900 border-zinc-800 h-full transition-all duration-300 flex flex-col">
-                <div className="relative">
-                    <div className="relative h-32 w-full">
-                        <Image
-                            src={dj.coverPhotoUrl || 'https://picsum.photos/seed/placeholder/400/200'}
-                            alt={dj.name || 'Capa do DJ'}
-                            fill
-                            className="object-cover"
-                            data-ai-hint="dj banner"
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-zinc-900 to-transparent" />
-                    </div>
-                    <div className="absolute inset-x-0 -bottom-10 flex justify-center">
-                        <Avatar className="h-20 w-20 border-4 border-zinc-900 shadow-lg transition-transform duration-300 group-hover:scale-110">
-                            <AvatarImage src={dj.profilePictureUrl} data-ai-hint="dj portrait" />
-                            <AvatarFallback>{dj.name ? dj.name.substring(0, 2) : 'DJ'}</AvatarFallback>
-                        </Avatar>
-                    </div>
-                </div>
-                <CardContent className="p-3 pt-12 text-center flex-grow flex flex-col justify-between">
-                    <div>
-                        <h3 className="text-lg font-bold truncate text-white flex items-center justify-center gap-1.5">
-                            {dj.name || 'DJ sem nome'}
-                            {dj.verified && <ShieldCheck className="w-5 h-5 text-blue-500 shrink-0" />}
-                        </h3>
-                        {dj.location && (
-                            <div className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground mt-1">
-                                <MapPin className="w-3 h-3" />
-                                <span className="truncate">{dj.location}</span>
-                            </div>
-                        )}
-                    </div>
-                     <div className="flex justify-center items-center mt-3">
-                        {eventCount > 0 && (
-                            <div className="flex items-center gap-1.5 bg-red-600/90 text-white font-bold text-xs px-2 py-1 rounded-full">
-                                <Calendar className="w-3 h-3" />
-                                <span>{eventCount}</span>
-                            </div>
-                        )}
-                    </div>
-                </CardContent>
-            </Card>
-        </Link>
-    )
-}
-
 export function FeaturedDjs() {
     const firestore = useFirestore();
     const [djsWithEvents, setDjsWithEvents] = useState<DjProfile[]>([]);
@@ -168,10 +116,6 @@ export function FeaturedDjs() {
     
     const showLoading = isLoading || isDjsLoading;
 
-    // Separa o DJ em destaque dos outros
-    const featuredDj = djsWithEvents.length > 0 ? djsWithEvents[0] : null;
-    const otherDjs = djsWithEvents.length > 1 ? djsWithEvents.slice(1) : [];
-
     return (
         <div className="space-y-8">
             <div className="text-center">
@@ -191,8 +135,7 @@ export function FeaturedDjs() {
             )}
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {featuredDj && <FeaturedDjCard dj={featuredDj} />}
-                {otherDjs.map((dj) => (dj && <OtherDjItem key={dj.id} dj={dj} />))}
+                {djsWithEvents.map((dj) => (dj && <DjCard key={dj.id} dj={dj} />))}
             </div>
         </div>
     );
