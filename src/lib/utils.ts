@@ -24,6 +24,10 @@ export const getSafeDate = (date: any): Date | null => {
         if (date instanceof Timestamp) {
             return date.toDate();
         }
+        // Firestore Timestamps in server components are often serialized differently
+        if (date && typeof date.seconds === 'number' && typeof date.nanoseconds === 'number') {
+            return new Timestamp(date.seconds, date.nanoseconds).toDate();
+        }
         if (typeof date.toDate === 'function') {
             return date.toDate();
         }

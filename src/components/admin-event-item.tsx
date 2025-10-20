@@ -1,7 +1,7 @@
 'use client';
 import type { Event } from "@/types";
 import { getSafeDate } from "@/lib/utils";
-import { format } from 'date-fns';
+import { format, isToday } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Calendar, MapPin, Edit, Trash2 } from "lucide-react";
 import { Button } from "./ui/button";
@@ -42,7 +42,9 @@ export function AdminEventItem({ event, onEdit, onDelete }: AdminEventItemProps)
     if (!event) return null;
     
     const eventDate = getSafeDate(event.date);
-    const dateParts = eventDate ? {
+    const isEventToday = eventDate ? isToday(eventDate) : false;
+
+    const dateParts = eventDate && !isEventToday ? {
         dayOfWeek: formatDayOfWeek(eventDate),
         day: format(eventDate, 'dd'),
         month: format(eventDate, 'MMM', { locale: ptBR }).toUpperCase(),
@@ -65,7 +67,11 @@ export function AdminEventItem({ event, onEdit, onDelete }: AdminEventItemProps)
                 </div>
             )}
             
-            {dateParts ? (
+            {isEventToday ? (
+                <div className="font-bold text-center text-red-500 w-12 shrink-0 flex flex-col justify-center items-center">
+                    <span className="text-lg leading-tight tracking-tighter">HOJE</span>
+                </div>
+            ) : dateParts ? (
                 <div className="font-bold text-sm text-center text-muted-foreground w-12 shrink-0 flex flex-col">
                     <span className="text-xs">{dateParts.dayOfWeek}</span>
                     <span className="text-xl text-white font-bold tracking-tight">{dateParts.day}</span>

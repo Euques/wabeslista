@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { format } from 'date-fns';
+import { format, isToday } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Calendar, MapPin, Clock, Info, ExternalLink } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
@@ -30,8 +30,9 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
     if (!event) return null;
 
     const eventDate = getSafeDate(event.date);
+    const isEventToday = eventDate ? isToday(eventDate) : false;
     
-    const dateParts = eventDate ? {
+    const dateParts = eventDate && !isEventToday ? {
         dayOfWeek: formatDayOfWeek(eventDate),
         day: format(eventDate, 'dd'),
         month: format(eventDate, 'MMM', { locale: ptBR }).toUpperCase(),
@@ -44,7 +45,11 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
                 <AccordionTrigger className="p-4 w-full cursor-pointer hover:no-underline [&>svg]:hidden">
                      <div className="flex items-center justify-between gap-4 flex-1 min-w-0">
                         <div className="flex items-center gap-4 flex-1 min-w-0">
-                            {dateParts ? (
+                             {isEventToday ? (
+                                <div className="font-bold text-center text-red-500 w-16 shrink-0 flex flex-col">
+                                    <span className="text-2xl tracking-tighter">HOJE</span>
+                                </div>
+                            ) : dateParts ? (
                                 <div className="font-bold text-sm text-center text-muted-foreground w-16 shrink-0 flex flex-col">
                                     <span className="text-xs">{dateParts.dayOfWeek}</span>
                                     <span className="text-2xl text-white font-bold tracking-tight">{dateParts.day}</span>
