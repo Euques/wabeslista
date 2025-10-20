@@ -201,7 +201,7 @@ export function ImageUploader({
 
             {isCropping && imgSrc && (
                  <Drawer open={isCropping} onOpenChange={(open) => !open && setIsCropping(false)}>
-                    <DrawerContent className="max-h-[90vh] flex flex-col">
+                    <DrawerContent className="max-h-[90vh] flex flex-col bg-card">
                         <DrawerHeader className="p-4 border-b">
                             <DrawerTitle>Recortar Imagem</DrawerTitle>
                         </DrawerHeader>
@@ -222,7 +222,7 @@ export function ImageUploader({
                                 />
                             </ReactCrop>
                         </div>
-                        <DrawerFooter className="p-4 border-t bg-card">
+                        <DrawerFooter className="p-4 border-t bg-card flex-col">
                             <Button onClick={handleSaveCrop} disabled={!completedCrop || isUploading}>
                                 {isUploading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                                 Salvar Imagem
