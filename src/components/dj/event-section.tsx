@@ -94,7 +94,7 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
                                     unoptimized
                                 />
                                 <div className={cn(
-                                    "absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-zinc-800 to-transparent",
+                                    "absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-current to-transparent",
                                     isFlyerOpen && "hidden"
                                 )} />
                             </div>
