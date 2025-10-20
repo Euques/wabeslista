@@ -80,26 +80,30 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
                 <AccordionContent className="px-4 pb-4 space-y-4">
                     
                      {event.flyerUrl && (
-                        <Collapsible open={isFlyerOpen} onOpenChange={setIsFlyerOpen}>
-                            <div className="relative overflow-hidden rounded-lg">
-                                <CollapsibleContent className="relative w-full h-auto max-h-[400px] overflow-hidden transition-all duration-300 ease-in-out data-[state=closed]:max-h-[250px]">
-                                    <Image
-                                        src={event.flyerUrl}
-                                        alt={`Flyer for ${event.title}`}
-                                        width={600}
-                                        height={800}
-                                        className="object-top object-contain w-full h-auto"
-                                        unoptimized
-                                    />
-                                     <div className="absolute bottom-0 left-0 right-0 h-16 bg-gradient-to-t from-zinc-800/80 to-transparent data-[state=open]:hidden" />
-                                </CollapsibleContent>
-                                <CollapsibleTrigger asChild>
-                                    <button className="absolute bottom-2 left-1/2 -translate-x-1/2 bg-black/50 backdrop-blur-sm text-white text-xs font-semibold py-1.5 px-4 rounded-full flex items-center gap-1.5 transition-opacity hover:bg-black/70">
-                                        <span>{isFlyerOpen ? 'Ocultar Flyer' : 'Ver Flyer Completo'}</span>
-                                        <ChevronDown className={cn("w-4 h-4 transition-transform", isFlyerOpen && "rotate-180")} />
-                                    </button>
-                                </CollapsibleTrigger>
+                        <Collapsible open={isFlyerOpen} onOpenChange={setIsFlyerOpen} className="relative overflow-hidden rounded-lg">
+                            <div className={cn(
+                                "relative w-full overflow-hidden transition-all duration-300 ease-in-out",
+                                isFlyerOpen ? 'max-h-[800px]' : 'max-h-[250px]'
+                            )}>
+                                <Image
+                                    src={event.flyerUrl}
+                                    alt={`Flyer for ${event.title}`}
+                                    width={600}
+                                    height={800}
+                                    className="object-top object-contain w-full h-auto"
+                                    unoptimized
+                                />
+                                <div className={cn(
+                                    "absolute bottom-0 left-0 right-0 h-16 bg-gradient-to-t from-zinc-800 to-transparent",
+                                    isFlyerOpen && "hidden"
+                                )} />
                             </div>
+                            <CollapsibleTrigger asChild>
+                                <button className="absolute bottom-2 left-1/2 -translate-x-1/2 bg-black/50 backdrop-blur-sm text-white text-xs font-semibold py-1.5 px-4 rounded-full flex items-center gap-1.5 transition-opacity hover:bg-black/70">
+                                    <span>{isFlyerOpen ? 'Ocultar Flyer' : 'Ver Flyer Completo'}</span>
+                                    <ChevronDown className={cn("w-4 h-4 transition-transform", isFlyerOpen && "rotate-180")} />
+                                </button>
+                            </CollapsibleTrigger>
                         </Collapsible>
                     )}
                     
