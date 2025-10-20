@@ -22,19 +22,10 @@ import { useRouter } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import { ImageUploader } from './image-uploader';
 import type { User } from 'firebase/auth';
-import { useState, useEffect } from 'react';
-import { cn } from '@/lib/utils';
+import { useState, useEffect, useCallback } from 'react';
+import { generateSlug, cn } from '@/lib/utils';
+import { useDebounceEffect } from '../useDebounceEffect';
 
-
-const generateSlug = (name: string) => {
-  if (!name) return '';
-  return name
-    .toLowerCase()
-    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9\s-]/g, '')
-    .replace(/\s+/g, '-')
-    .replace(/-+/g, '-');
-};
 
 const createProfileFormSchema = (firestore: Firestore, userId: string) => z.object({
   name: z
@@ -44,14 +35,14 @@ const createProfileFormSchema = (firestore: Firestore, userId: string) => z.obje
     })
     .max(50, {
       message: 'O nome de exibição não deve ter mais de 50 caracteres.',
-    })
-    .refine(async (name) => {
-        const slug = generateSlug(name);
-        if (!slug) return true; // Don't validate if slug is empty
-        const q = query(collection(firestore, 'djProfiles'), where('slug', '==', slug), where('id', '!=', userId));
+    }),
+  slug: z.string().min(3, "O slug deve ter pelo menos 3 caracteres.").refine(async (slug) => {
+        if (!slug) return true;
+        const sanitizedSlug = generateSlug(slug);
+        const q = query(collection(firestore, 'djProfiles'), where('slug', '==', sanitizedSlug), where('id', '!=', userId));
         const snapshot = await getDocs(q);
         return snapshot.empty;
-    }, 'Este nome artístico já está em uso. Tente outro.'),
+    }, 'Este endereço já está em uso. Tente outro.'),
   bio: z.string().max(500, "A biografia é muito longa.").optional().or(z.literal('')),
   tags: z.string().optional().or(z.literal('')),
   location: z.string().optional().or(z.literal('')),
@@ -81,15 +72,18 @@ export function DjProfileForm({ user, djProfile, firestore }: DjProfileFormProps
   
   const [profilePictureUrl, setProfilePictureUrl] = useState(djProfile?.profilePictureUrl || '');
   const [coverPhotoUrl, setCoverPhotoUrl] = useState(djProfile?.coverPhotoUrl || '');
+  const [isSlugManuallyEdited, setIsSlugManuallyEdited] = useState(isEditing);
 
-  // This effect ensures the local image URL state is updated if the prop changes.
   useEffect(() => {
-    setProfilePictureUrl(djProfile?.profilePictureUrl || '');
-    setCoverPhotoUrl(djProfile?.coverPhotoUrl || '');
+    if (djProfile) {
+        setProfilePictureUrl(djProfile.profilePictureUrl || '');
+        setCoverPhotoUrl(djProfile.coverPhotoUrl || '');
+    }
   }, [djProfile]);
 
   const defaultValues: Partial<ProfileFormValues> = {
     name: djProfile?.name || '',
+    slug: djProfile?.slug || '',
     bio: djProfile?.bio || '',
     tags: djProfile?.tags?.join(', ') || '',
     location: djProfile?.location || '',
@@ -112,13 +106,23 @@ export function DjProfileForm({ user, djProfile, firestore }: DjProfileFormProps
   
   useEffect(() => {
     form.reset(defaultValues);
+    setIsSlugManuallyEdited(!!djProfile?.slug);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [djProfile, form.reset]);
+  }, [djProfile]);
+  
+  const nameValue = form.watch('name');
+
+  useDebounceEffect(() => {
+    if (!isSlugManuallyEdited && nameValue) {
+        const newSlug = generateSlug(nameValue);
+        form.setValue('slug', newSlug, { shouldValidate: true });
+    }
+  }, 500, [nameValue, isSlugManuallyEdited, form.setValue]);
 
 
   async function onSubmit(data: ProfileFormValues) {
     const profileRef = doc(firestore, 'djProfiles', user.uid);
-    const slug = generateSlug(data.name);
+    const finalSlug = generateSlug(data.slug);
 
     const tagsArray = (data.tags || '').split(',').map(tag => tag.trim()).filter(Boolean);
 
@@ -126,7 +130,7 @@ export function DjProfileForm({ user, djProfile, firestore }: DjProfileFormProps
       id: user.uid,
       email: user.email,
       name: data.name || '',
-      slug: slug,
+      slug: finalSlug,
       bio: data.bio || '',
       location: data.location || '',
       tags: tagsArray,
@@ -139,8 +143,8 @@ export function DjProfileForm({ user, djProfile, firestore }: DjProfileFormProps
         soundcloud: data.soundcloud || '',
         twitter: data.twitter || '',
       },
-      profilePictureUrl: profilePictureUrl || `https://avatar.vercel.sh/${slug}.png`,
-      coverPhotoUrl: coverPhotoUrl || `https://picsum.photos/seed/${slug}/1200/400`,
+      profilePictureUrl: profilePictureUrl || `https://avatar.vercel.sh/${finalSlug}.png`,
+      coverPhotoUrl: coverPhotoUrl || `https://picsum.photos/seed/${finalSlug}/1200/400`,
       verified: djProfile?.verified || false
     };
 
@@ -162,6 +166,15 @@ export function DjProfileForm({ user, djProfile, firestore }: DjProfileFormProps
           description: 'Não foi possível salvar seu perfil. Tente novamente.',
         });
     }
+  }
+
+  if (!firestore) {
+    return (
+        <div className="flex justify-center items-center py-10">
+            <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+            <p className="ml-4 text-muted-foreground">Conectando ao banco de dados...</p>
+        </div>
+    );
   }
 
   return (
@@ -194,7 +207,7 @@ export function DjProfileForm({ user, djProfile, firestore }: DjProfileFormProps
           </FormItem>
         </div>
 
-        <div className="pt-8">
+        <div className="pt-8 grid gap-6">
           <FormField
             control={form.control}
             name="name"
@@ -204,8 +217,34 @@ export function DjProfileForm({ user, djProfile, firestore }: DjProfileFormProps
                 <FormControl>
                   <Input placeholder="DJ Sparkle" {...field} />
                 </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+           <FormField
+            control={form.control}
+            name="slug"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>URL do Perfil (Slug)</FormLabel>
+                <FormControl>
+                    <div className="relative">
+                        <Input 
+                            placeholder="dj-sparkle" 
+                            {...field}
+                            onChange={(e) => {
+                                setIsSlugManuallyEdited(true);
+                                field.onChange(e);
+                            }}
+                            className="pl-28"
+                        />
+                        <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-muted-foreground text-sm">
+                            godj.com.br/djs/
+                        </span>
+                    </div>
+                </FormControl>
                 <FormDescription>
-                  Este é o seu nome de exibição público. A URL do seu perfil será gerada a partir dele.
+                  Este será o endereço do seu perfil. Use apenas letras, números e hifens.
                 </FormDescription>
                 <FormMessage />
               </FormItem>
