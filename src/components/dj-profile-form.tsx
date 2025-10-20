@@ -201,6 +201,7 @@ export function DjProfileForm({ user, djProfile, firestore }: DjProfileFormProps
                       fileName="profile.webp"
                       initialImageUrl={profilePictureUrl}
                       aspect={1}
+                      circularCrop={true}
                       className="rounded-full"
                   />
               </div>

@@ -22,6 +22,7 @@ interface ImageUploaderProps {
     initialImageUrl?: string | null;
     aspect?: number;
     cropEnabled?: boolean;
+    circularCrop?: boolean;
     className?: string;
 }
 
@@ -45,6 +46,7 @@ export function ImageUploader({
     initialImageUrl,
     aspect,
     cropEnabled = true,
+    circularCrop = false,
     className
 }: ImageUploaderProps) {
     const storage = useStorage();
@@ -211,6 +213,7 @@ export function ImageUploader({
                                 onChange={(_, percentCrop) => setCrop(percentCrop)}
                                 onComplete={(c) => setCompletedCrop(c)}
                                 aspect={aspect}
+                                circularCrop={circularCrop}
                                 className="max-w-full max-h-full"
                             >
                                 <img
@@ -236,8 +239,9 @@ export function ImageUploader({
             <Label
                 htmlFor={fileInputId}
                 className={cn(
-                    "group relative flex items-center justify-center w-full h-full min-h-[200px] rounded-md overflow-hidden border-2 border-dashed border-zinc-700 bg-zinc-900/50 transition-colors",
-                    (isUploading || isCropping) ? "cursor-wait" : "cursor-pointer hover:bg-zinc-800/50 hover:border-zinc-600"
+                    "group relative flex items-center justify-center w-full h-full min-h-[140px] rounded-md overflow-hidden border-2 border-dashed border-zinc-700 bg-zinc-900/50 transition-colors",
+                    (isUploading || isCropping) ? "cursor-wait" : "cursor-pointer hover:bg-zinc-800/50 hover:border-zinc-600",
+                    circularCrop && "rounded-full"
                 )}
                 style={{ aspectRatio: currentImageUrl ? undefined : (aspect || 'auto') }}
             >
