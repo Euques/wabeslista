@@ -1,12 +1,14 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { User as UserIcon, CheckCircle, Share2, MessageCircle } from 'lucide-react';
 import type { DjProfile } from '@/types';
+import { cn } from '@/lib/utils';
+import { Button } from '../ui/button';
 
 
 function QRCode({ url }: { url: string }) {
@@ -21,12 +23,42 @@ function QRCode({ url }: { url: string }) {
 
 export function AboutSection({ djProfile }: { djProfile: DjProfile }) {
     const [pageUrl, setPageUrl] = useState('');
+    const [isBioExpanded, setIsBioExpanded] = useState(false);
+    const [isBioClamped, setIsBioClamped] = useState(false);
+    const bioRef = useRef<HTMLParagraphElement>(null);
+    
+    const bioText = djProfile.bio || 'Biografia não disponível.';
 
     useEffect(() => {
         if (typeof window !== 'undefined') {
             setPageUrl(window.location.href);
         }
     }, []);
+    
+    useEffect(() => {
+        const checkClamp = () => {
+            if (bioRef.current) {
+                // Temporarily unclamp to measure full height
+                bioRef.current.classList.remove('line-clamp-3');
+                const isClamped = bioRef.current.scrollHeight > bioRef.current.clientHeight;
+                setIsBioClamped(isClamped);
+                 // Re-apply clamp if not expanded
+                if (!isBioExpanded) {
+                    bioRef.current.classList.add('line-clamp-3');
+                }
+            }
+        }
+        
+        // This is a bit of a hack, but we need to wait for rendering to be complete
+        const timeoutId = setTimeout(checkClamp, 100);
+        window.addEventListener('resize', checkClamp);
+
+        return () => {
+            clearTimeout(timeoutId);
+            window.removeEventListener('resize', checkClamp);
+        };
+    }, [bioText, isBioExpanded]);
+
 
     const handleShare = () => {
         if (navigator.share && pageUrl) {
@@ -64,7 +96,27 @@ export function AboutSection({ djProfile }: { djProfile: DjProfile }) {
                             <span>VERIFICADO</span>
                         </div>
                     )}
-                    <p className="text-muted-foreground max-w-prose">{djProfile.bio || 'Biografia não disponível.'}</p>
+                    <div className="max-w-prose text-left">
+                        <p 
+                          ref={bioRef}
+                          className={cn(
+                            'text-muted-foreground whitespace-pre-line',
+                            !isBioExpanded && 'line-clamp-3'
+                          )}
+                        >
+                          {bioText}
+                        </p>
+                        {isBioClamped && (
+                             <Button
+                                variant="link"
+                                onClick={() => setIsBioExpanded(!isBioExpanded)}
+                                className="text-red-500 hover:text-red-600 p-0 h-auto mt-1"
+                            >
+                                {isBioExpanded ? 'Leia menos' : 'Leia mais'}
+                            </Button>
+                        )}
+                    </div>
+
 
                     <div className="flex flex-wrap gap-2 mt-6 justify-center">
                         {djProfile.tags?.filter(Boolean).map((tag) => <Badge key={tag} variant="secondary">{tag}</Badge>)}
