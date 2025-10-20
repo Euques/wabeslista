@@ -8,7 +8,7 @@ import type { DjProfile, Event } from '@/types';
 import { Header } from '@/components/header';
 import Image from 'next/image';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
-import { Instagram, Facebook, Music, MapPin, Twitter, CheckCircle } from 'lucide-react';
+import { Instagram, Facebook, Music, MapPin, Twitter, ShieldCheck } from 'lucide-react';
 import { AboutSection } from '@/components/dj/about-section';
 import { EventSection } from '@/components/dj/event-section';
 import { Card, CardContent } from '@/components/ui/card';
@@ -120,7 +120,7 @@ export default async function DjProfilePage({ params }: { params: { slug: string
                 <div className="absolute inset-0 bg-gradient-to-t from-zinc-900 to-transparent" />
                  {djProfile.verified && (
                     <div className="absolute top-4 left-4 bg-blue-500/80 backdrop-blur-sm rounded-full p-1">
-                        <CheckCircle className="w-6 h-6 text-white" />
+                        <ShieldCheck className="w-6 h-6 text-white" />
                     </div>
                 )}
                 <div className="absolute inset-x-0 -bottom-20 flex justify-center">
@@ -135,7 +135,7 @@ export default async function DjProfilePage({ params }: { params: { slug: string
                 <h1 className="text-3xl sm:text-4xl font-bold text-white flex items-center justify-center gap-2">
                     {djProfile.name || 'DJ sem nome'}
                     {djProfile.verified && (
-                        <CheckCircle className="w-7 h-7 text-blue-500" />
+                        <ShieldCheck className="w-7 h-7 text-blue-500" />
                     )}
                 </h1>
                 <p className="text-md sm:text-lg text-muted-foreground font-medium flex items-center justify-center gap-2">
