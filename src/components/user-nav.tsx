@@ -74,7 +74,7 @@ export function UserNav() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="flex items-center gap-2 p-2 rounded-full h-auto">
+        <Button variant="ghost" className="flex items-center gap-2 p-2 rounded-full h-auto focus-visible:ring-0 focus-visible:ring-offset-0">
           {djProfile?.name && <span className="text-sm font-medium">{djProfile.name}</span>}
           <Avatar className="h-8 w-8">
             <AvatarImage src={djProfile?.profilePictureUrl} alt={djProfile?.name} />
