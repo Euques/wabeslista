@@ -237,7 +237,8 @@ export function ImageUploader({
                 htmlFor={fileInputId}
                 className={cn(
                   "relative block w-full h-full rounded-md overflow-hidden border-2 border-dashed border-zinc-700 group bg-zinc-900/50",
-                  (isUploading || isCropping) ? "cursor-wait" : "cursor-pointer"
+                  (isUploading || isCropping) ? "cursor-wait" : "cursor-pointer",
+                  !currentImageUrl && "hover:bg-zinc-800/50 hover:border-zinc-600 transition-colors"
                 )}
                 style={{ aspectRatio: aspect || 'auto' }}
             >
@@ -256,22 +257,20 @@ export function ImageUploader({
                   </div>
                 )}
                 
-                {!(isUploading || isCropping) && (
-                    <div className="absolute inset-0 flex items-center justify-center">
-                        {currentImageUrl ? (
-                             <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                                <div className="flex items-center justify-center w-12 h-12 rounded-full bg-zinc-800 text-white border-2 border-white">
-                                    <Edit />
-                                </div>
+                <div className="absolute inset-0 flex items-center justify-center">
+                    {currentImageUrl && !(isUploading || isCropping) ? (
+                         <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                            <div className="flex items-center justify-center w-12 h-12 rounded-full bg-zinc-800 text-white border-2 border-white">
+                                <Edit />
                             </div>
-                        ) : (
-                             <div className="w-full h-full rounded-md flex flex-col items-center justify-center text-muted-foreground hover:bg-zinc-800/50 hover:border-zinc-600 transition-colors p-4">
-                                <UploadCloud className="w-10 h-10" />
-                                <span className="mt-2 text-sm font-semibold text-center">Clique para adicionar imagem</span>
-                            </div>
-                        )}
-                    </div>
-                )}
+                        </div>
+                    ) : !(isUploading || isCropping) && (
+                         <div className="w-full h-full rounded-md flex flex-col items-center justify-center text-muted-foreground p-4">
+                            <UploadCloud className="w-10 h-10" />
+                            <span className="mt-2 text-sm font-semibold text-center">Clique para adicionar imagem</span>
+                        </div>
+                    )}
+                </div>
             </Label>
         </div>
     );
