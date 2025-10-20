@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useMemo } from 'react';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, query, limit, getDocs, orderBy } from 'firebase/firestore';
+import { collection, query, getDocs, orderBy } from 'firebase/firestore';
 import type { DjProfile, Event } from '@/types';
 import { getSafeDate } from '@/lib/utils';
 import { Header } from '@/components/header';
@@ -12,7 +12,6 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 
@@ -67,12 +66,50 @@ function DjCard({ dj }: { dj: DjProfile }) {
 }
 
 
+function CompactDjCard({ dj }: { dj: DjProfile }) {
+    const eventCount = dj.events?.length || 0;
+    return (
+        <Card className="bg-card border-none hover:bg-zinc-800/50">
+            <Link href={`/djs/${dj.slug}`} className="block group p-3">
+                <div className="flex items-center gap-4">
+                    <Avatar className="h-14 w-14 border-2 border-zinc-700">
+                        <AvatarImage src={dj.profilePictureUrl} data-ai-hint="dj portrait" />
+                        <AvatarFallback>{dj.name ? dj.name.substring(0, 2) : 'DJ'}</AvatarFallback>
+                    </Avatar>
+                    <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2">
+                            <h4 className="font-bold truncate text-white">{dj.name || 'DJ sem nome'}</h4>
+                            {dj.verified && <ShieldCheck className="w-4 h-4 text-blue-500 shrink-0" />}
+                        </div>
+                        {dj.location && (
+                            <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                                <MapPin className="w-3 h-3" />
+                                <span className="truncate">{dj.location}</span>
+                            </div>
+                        )}
+                    </div>
+                    {eventCount > 0 && (
+                        <div className="flex items-center gap-1.5 bg-red-600 text-white font-bold text-xs px-2 py-1 rounded-full shrink-0">
+                            <Calendar className="w-4 h-4" />
+                            <span>{eventCount}</span>
+                        </div>
+                    )}
+                </div>
+            </Link>
+        </Card>
+    )
+}
+
+const INITIAL_LOAD = 15;
+const LOAD_MORE_COUNT = 16;
+
 export default function DjsPage() {
     const firestore = useFirestore();
     const [allDjs, setAllDjs] = useState<DjProfile[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedTag, setSelectedTag] = useState<string | null>(null);
+    const [visibleCount, setVisibleCount] = useState(INITIAL_LOAD);
 
     const djsCollectionRef = useMemoFirebase(() => {
         if (!firestore) return null;
@@ -148,6 +185,17 @@ export default function DjsPage() {
         });
     }, [allDjs, searchTerm, selectedTag]);
 
+    useEffect(() => {
+        setVisibleCount(INITIAL_LOAD);
+    }, [searchTerm, selectedTag]);
+    
+    const visibleDjs = useMemo(() => {
+        return filteredDjs.slice(0, visibleCount);
+    }, [filteredDjs, visibleCount]);
+
+    const featuredDjs = visibleDjs.slice(0, 3);
+    const otherDjs = visibleDjs.slice(3);
+
     const showLoading = isLoading || isDjsLoading;
 
     const noResultsMessage = useMemo(() => {
@@ -165,6 +213,10 @@ export default function DjsPage() {
         }
         return "Nenhum DJ encontrado para sua busca.";
     }, [allDjs.length, searchTerm, selectedTag]);
+
+    const handleLoadMore = () => {
+        setVisibleCount(prev => prev + LOAD_MORE_COUNT);
+    }
 
 
     return (
@@ -237,11 +289,24 @@ export default function DjsPage() {
                     </p>
                 )}
 
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                    {!showLoading && filteredDjs.map((dj) => (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {!showLoading && featuredDjs.map((dj) => (
                         dj && <DjCard key={dj.id} dj={dj} />
                     ))}
                 </div>
+                 {otherDjs.length > 0 && (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-6">
+                       {!showLoading && otherDjs.map((dj) => (
+                            dj && <CompactDjCard key={dj.id} dj={dj} />
+                        ))}
+                    </div>
+                )}
+                
+                {!showLoading && visibleCount < filteredDjs.length && (
+                    <div className="text-center pt-8">
+                        <Button onClick={handleLoadMore}>Carregar mais</Button>
+                    </div>
+                )}
             </main>
              <footer className="py-8 text-center flex flex-col items-center justify-center gap-4">
                 <Image src="/logo.png" alt="Logo GoDJ" width={100} height={33} className="brightness-0 invert" />
