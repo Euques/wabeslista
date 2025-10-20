@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { User as UserIcon, CheckCircle, Share2, MessageCircle } from 'lucide-react';
+import { User as UserIcon, CheckCircle, Share2 } from 'lucide-react';
 import type { DjProfile } from '@/types';
 import { cn } from '@/lib/utils';
 import { Button } from '../ui/button';
