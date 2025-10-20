@@ -120,11 +120,19 @@ export default function DjsPage() {
     }, [djs, isDjsLoading, firestore]);
     
     const allTags = useMemo(() => {
-        const tags = new Set<string>();
+        const tagCounts = new Map<string, number>();
         allDjs.forEach(dj => {
-            dj.tags?.forEach(tag => tags.add(tag));
+            dj.tags?.forEach(tag => {
+                if (tag) {
+                   tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1);
+                }
+            });
         });
-        return Array.from(tags).sort();
+        
+        return Array.from(tagCounts.entries())
+            .sort(([, countA], [, countB]) => countB - countA)
+            .map(([tag]) => tag);
+
     }, [allDjs]);
 
     const filteredDjs = useMemo(() => {
