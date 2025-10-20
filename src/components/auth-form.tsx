@@ -25,6 +25,7 @@ import { Separator } from './ui/separator';
 import Link from 'next/link';
 import { useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 
 const formSchema = z.object({
   email: z.string().email({ message: 'Endereço de e-mail inválido.' }),
@@ -68,6 +69,7 @@ interface AuthFormProps {
 
 export function AuthForm({ authType }: AuthFormProps) {
   const auth = useAuth();
+  const router = useRouter();
   const { toast } = useToast();
   const [showPassword, setShowPassword] = useState(false);
 
@@ -100,8 +102,9 @@ export function AuthForm({ authType }: AuthFormProps) {
       await createUserWithEmailAndPassword(auth, values.email, values.password);
       toast({
         title: 'Cadastro realizado com sucesso',
-        description: "Você agora está logado.",
+        description: "Você será redirecionado para criar seu perfil.",
       });
+      router.push('/admin/profile');
     } catch (error) {
       handleAuthError(error as AuthError);
     }
@@ -112,8 +115,9 @@ export function AuthForm({ authType }: AuthFormProps) {
       await signInWithEmailAndPassword(auth, values.email, values.password);
       toast({
         title: 'Login realizado com sucesso',
-        description: "Bem-vindo de volta!",
+        description: "Bem-vindo(a) de volta!",
       });
+      router.push('/admin/painel-de-controle');
     } catch (error) {
       handleAuthError(error as AuthError);
     }
@@ -127,6 +131,7 @@ export function AuthForm({ authType }: AuthFormProps) {
         title: 'Login com Google realizado com sucesso!',
         description: 'Bem-vindo(a)!',
       });
+       router.push('/admin/painel-de-controle');
     } catch (error) {
       handleAuthError(error as AuthError);
     }
