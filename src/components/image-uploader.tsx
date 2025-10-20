@@ -94,18 +94,6 @@ export function ImageUploader({
         try {
             let imageBlob: Blob;
 
-            // data:image/jpeg;base64,...
-            const imageType = imageDataUri.substring(imageDataUri.indexOf(':') + 1, imageDataUri.indexOf(';'));
-            const base64Data = imageDataUri.split(',')[1];
-            const byteCharacters = atob(base64Data);
-            const byteNumbers = new Array(byteCharacters.length);
-            for (let i = 0; i < byteCharacters.length; i++) {
-                byteNumbers[i] = byteCharacters.charCodeAt(i);
-            }
-            const byteArray = new Uint8Array(byteNumbers);
-            imageBlob = new Blob([byteArray], {type: imageType});
-
-
             if (cropEnabled && cropData && imgRef.current) {
                 const canvas = document.createElement('canvas');
                 const image = imgRef.current;
@@ -128,18 +116,17 @@ export function ImageUploader({
                     cropData.height
                 );
                 imageBlob = await canvasToBlob(canvas, 'image/webp', 0.8);
-            } else if (!cropEnabled) {
-                // For non-cropped images, we still convert to webp if possible
-                const image = new window.Image();
-                image.src = imageDataUri;
-                await new Promise(resolve => image.onload = resolve);
-                const canvas = document.createElement('canvas');
-                canvas.width = image.naturalWidth;
-                canvas.height = image.naturalHeight;
-                const ctx = canvas.getContext('2d');
-                if (!ctx) throw new Error("Could not get canvas context");
-                ctx.drawImage(image, 0, 0);
-                imageBlob = await canvasToBlob(canvas, 'image/webp', 0.8);
+            } else {
+                 // data:image/jpeg;base64,...
+                const imageType = imageDataUri.substring(imageDataUri.indexOf(':') + 1, imageDataUri.indexOf(';'));
+                const base64Data = imageDataUri.split(',')[1];
+                const byteCharacters = atob(base64Data);
+                const byteNumbers = new Array(byteCharacters.length);
+                for (let i = 0; i < byteCharacters.length; i++) {
+                    byteNumbers[i] = byteCharacters.charCodeAt(i);
+                }
+                const byteArray = new Uint8Array(byteNumbers);
+                imageBlob = new Blob([byteArray], {type: imageType});
             }
            
             const filePath = `${storagePath}${fileName}`;
@@ -217,7 +204,7 @@ export function ImageUploader({
                         <DialogHeader className="p-6 pb-4 border-b">
                             <DialogTitle>Recortar Imagem</DialogTitle>
                         </DialogHeader>
-                        <div className="flex-1 min-h-0 p-6 flex items-center justify-center bg-zinc-900">
+                        <div className="flex-1 min-h-0 flex items-center justify-center bg-zinc-900 p-6">
                              <ReactCrop
                                 crop={crop}
                                 onChange={(_, percentCrop) => setCrop(percentCrop)}
@@ -230,7 +217,8 @@ export function ImageUploader({
                                     alt="Crop me"
                                     src={imgSrc}
                                     onLoad={onImageLoad}
-                                    style={{ maxHeight: 'calc(80vh - 150px)', objectFit: 'contain' }}
+                                    className="max-h-[calc(80vh-200px)]"
+                                    style={{ objectFit: 'contain' }}
                                 />
                             </ReactCrop>
                         </div>
