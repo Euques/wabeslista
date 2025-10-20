@@ -98,7 +98,7 @@ export function DjProfileForm({ user, djProfile, firestore }: DjProfileFormProps
   });
   
   const { formState } = form;
-  const isSlugValid = !formState.errors.slug && formState.isDirty('slug');
+  const isSlugValid = !formState.errors.slug && formState.dirtyFields.slug;
   
   const handleProfilePictureUpload = useCallback((url: string) => {
     setProfilePictureUrl(url);
