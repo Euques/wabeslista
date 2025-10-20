@@ -6,7 +6,7 @@ import {
   AvatarFallback,
   AvatarImage,
 } from '@/components/ui/avatar';
-import { Button } from '@/components/ui/button';
+import { Button } from './ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -87,7 +87,7 @@ export function UserNav() {
           <Link href="/admin/profile">
             <DropdownMenuItem>
               <UserIcon className="mr-2 h-4 w-4" />
-              <span>Perfil</span>
+              <span>Editar Perfil</span>
             </DropdownMenuItem>
           </Link>
           <Link href="/admin/agenda">
