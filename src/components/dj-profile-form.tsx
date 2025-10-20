@@ -152,31 +152,31 @@ export function DjProfileForm({ user, djProfile }: DjProfileFormProps) {
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
         
-        <FormItem>
-          <div className="relative mb-[-70px]">
-            <FormLabel>Foto de Capa</FormLabel>
-            <ImageUploader 
-                onUploadComplete={setCoverPhotoUrl} 
-                storagePath={`djs/${user.uid}/images/`}
-                fileName="cover.webp"
-                initialImageUrl={coverPhotoUrl}
-                aspect={16 / 9}
-            />
-          </div>
-          <div className="relative flex justify-center">
-            <div className="w-36 h-36">
-              <FormLabel className="sr-only">Foto de Perfil</FormLabel>
-              <ImageUploader
-                onUploadComplete={setProfilePictureUrl}
-                storagePath={`djs/${user.uid}/images/`}
-                fileName="profile.webp"
-                initialImageUrl={profilePictureUrl}
-                aspect={1}
-                className="rounded-full border-4 border-background"
-              />
+        <div className="space-y-4">
+            <div className="relative">
+                <FormLabel>Foto de Capa</FormLabel>
+                <ImageUploader 
+                    onUploadComplete={setCoverPhotoUrl} 
+                    storagePath={`djs/${user.uid}/images/`}
+                    fileName="cover.webp"
+                    initialImageUrl={coverPhotoUrl}
+                    aspect={16 / 9}
+                />
             </div>
-          </div>
-        </FormItem>
+            <div className="relative -mt-16 flex justify-center">
+                 <div className="w-36 h-36">
+                    <FormLabel className="sr-only">Foto de Perfil</FormLabel>
+                    <ImageUploader
+                        onUploadComplete={setProfilePictureUrl}
+                        storagePath={`djs/${user.uid}/images/`}
+                        fileName="profile.webp"
+                        initialImageUrl={profilePictureUrl}
+                        aspect={1}
+                        className="rounded-full border-4 border-background"
+                    />
+                </div>
+            </div>
+        </div>
 
         <div className="pt-8">
           <FormField
