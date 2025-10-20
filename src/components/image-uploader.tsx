@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { Button } from './ui/button';
 import { UploadCloud, Edit } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetFooter } from './ui/sheet';
+import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerFooter } from './ui/drawer';
 import ReactCrop, { type Crop, type PixelCrop, centerCrop, makeAspectCrop } from 'react-image-crop';
 import 'react-image-crop/dist/ReactCrop.css';
 import { Loader2 } from 'lucide-react';
@@ -200,12 +200,12 @@ export function ImageUploader({
             />
 
             {isCropping && imgSrc && (
-                 <Sheet open={isCropping} onOpenChange={(open) => !open && setIsCropping(false)}>
-                    <SheetContent className="w-full sm:max-w-lg flex flex-col p-0" side="right">
-                        <SheetHeader className="p-6 pb-4 border-b">
-                            <SheetTitle>Recortar Imagem</SheetTitle>
-                        </SheetHeader>
-                        <div className="flex-1 min-h-0 flex items-center justify-center p-6 bg-zinc-900/50">
+                 <Drawer open={isCropping} onOpenChange={(open) => !open && setIsCropping(false)}>
+                    <DrawerContent className="max-h-[90vh] flex flex-col">
+                        <DrawerHeader className="p-4 border-b">
+                            <DrawerTitle>Recortar Imagem</DrawerTitle>
+                        </DrawerHeader>
+                        <div className="flex-1 min-h-0 p-4 flex items-center justify-center bg-zinc-900/50">
                              <ReactCrop
                                 crop={crop}
                                 onChange={(_, percentCrop) => setCrop(percentCrop)}
@@ -218,20 +218,19 @@ export function ImageUploader({
                                     alt="Crop me"
                                     src={imgSrc}
                                     onLoad={onImageLoad}
-                                    className="max-h-[calc(100vh-220px)]"
-                                    style={{ objectFit: 'contain' }}
+                                    style={{ maxHeight: 'calc(90vh - 200px)' }}
                                 />
                             </ReactCrop>
                         </div>
-                        <SheetFooter className="p-4 border-t bg-background">
+                        <DrawerFooter className="p-4 border-t bg-background">
                             <Button variant="outline" onClick={() => setIsCropping(false)}>Cancelar</Button>
                             <Button onClick={handleSaveCrop} disabled={!completedCrop || isUploading}>
                                 {isUploading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                                 Salvar Imagem
                             </Button>
-                        </SheetFooter>
-                    </SheetContent>
-                </Sheet>
+                        </DrawerFooter>
+                    </DrawerContent>
+                </Drawer>
             )}
             
             <Label 
