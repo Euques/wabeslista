@@ -42,7 +42,7 @@ export function AboutSection({ djProfile }: { djProfile: DjProfile }) {
 
 
     return (
-        <Accordion type="single" collapsible className="w-full bg-zinc-900 rounded-lg border border-zinc-800">
+        <Accordion type="single" collapsible className="w-full bg-card rounded-lg border-border">
             <AccordionItem value="item-1" className="border-b-0">
             <AccordionTrigger className="p-4 font-semibold text-md hover:no-underline">
                 <div className="flex items-center gap-2">
@@ -69,7 +69,7 @@ export function AboutSection({ djProfile }: { djProfile: DjProfile }) {
                     </div>
                 </div>
 
-                <div className="text-center space-y-4 pt-6 border-t border-zinc-800">
+                <div className="text-center space-y-4 pt-6 border-t border-border">
                     <h3 className="font-semibold text-sm text-muted-foreground tracking-wider">COMPARTILHE ESTE PERFIL</h3>
                     {pageUrl && <QRCode url={pageUrl} />}
                     <div className="grid grid-cols-2 gap-3 max-w-sm mx-auto">

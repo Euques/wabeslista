@@ -165,7 +165,7 @@ export function EventForm({ user, firestore, djProfile, eventToEdit, onFinished 
 
   if (!djProfile?.id) {
       return (
-        <div className="flex items-center justify-center p-8 rounded-lg bg-zinc-900 border border-zinc-800">
+        <div className="flex items-center justify-center p-8 rounded-lg bg-card border border-border">
             <Loader2 className="animate-spin w-6 h-6 mr-3 text-muted-foreground" />
             <span className="text-muted-foreground">Carregando dados do perfil...</span>
         </div>

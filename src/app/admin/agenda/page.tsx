@@ -196,7 +196,7 @@ export default function AdminAgendaPage() {
                             ))}
                         </div>
                     ) : (
-                        <div className="text-center text-muted-foreground py-10 px-4 rounded-lg bg-zinc-900 border border-zinc-800">
+                        <div className="text-center text-muted-foreground py-10 px-4 rounded-lg bg-card border border-border">
                           <p>Nenhum evento na sua agenda.</p>
                           <Button onClick={handleAddNew} size="sm" className="mt-4">
                             <PlusCircle className="mr-2 h-4 w-4" />

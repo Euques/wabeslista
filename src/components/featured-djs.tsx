@@ -16,7 +16,7 @@ function FeaturedDjCard({ dj }: { dj: DjProfile }) {
     const eventCount = dj.events?.length || 0;
     return (
         <Link href={`/djs/${dj.slug}`} className="block group">
-            <Card className="overflow-hidden bg-zinc-900 border-zinc-800 h-full transition-all duration-300">
+            <Card className="overflow-hidden bg-card border-border h-full transition-all duration-300">
                 <div className="relative">
                     <div className="relative h-56 w-full">
                         <Image
@@ -26,7 +26,7 @@ function FeaturedDjCard({ dj }: { dj: DjProfile }) {
                             className="object-cover"
                             data-ai-hint="dj banner"
                         />
-                         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/50 to-transparent" />
+                         <div className="absolute inset-0 bg-gradient-to-t from-card via-card/50 to-transparent" />
                         <div className="absolute top-3 right-3 flex items-center gap-2">
                              {dj.verified && (
                                 <div className="flex items-center justify-center bg-blue-500/80 backdrop-blur-sm text-white font-bold text-xs p-1.5 rounded-full">
@@ -42,7 +42,7 @@ function FeaturedDjCard({ dj }: { dj: DjProfile }) {
                         </div>
                     </div>
                     <div className="absolute inset-x-0 -bottom-16 flex justify-center">
-                        <Avatar className="h-32 w-32 border-4 border-zinc-900 shadow-lg transition-transform duration-300 group-hover:scale-110">
+                        <Avatar className="h-32 w-32 border-4 border-card shadow-lg transition-transform duration-300 group-hover:scale-110">
                             <AvatarImage src={dj.profilePictureUrl} data-ai-hint="dj portrait" />
                             <AvatarFallback>{dj.name ? dj.name.substring(0, 2) : 'DJ'}</AvatarFallback>
                         </Avatar>
@@ -72,7 +72,7 @@ function FeaturedDjCard({ dj }: { dj: DjProfile }) {
 function OtherDjItem({ dj }: { dj: DjProfile }) {
     const eventCount = dj.events?.length || 0;
     return (
-        <Card className="bg-zinc-900 border-zinc-800 hover:bg-zinc-800/50 transition-colors">
+        <Card className="bg-card border-border hover:bg-zinc-800/50 transition-colors">
             <Link href={`/djs/${dj.slug}`} className="block group p-3">
                 <div className="flex items-center gap-4">
                     <Avatar className="h-14 w-14 border-2 border-zinc-700">

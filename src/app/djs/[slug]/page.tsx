@@ -110,7 +110,7 @@ export default async function DjProfilePage({ params }: { params: { slug: string
     <div className="flex flex-col min-h-screen bg-background text-white">
       <Header />
       <main className="flex-1 container mx-auto p-4 lg:p-6">
-        <Card className="bg-zinc-900 border-zinc-800 overflow-hidden">
+        <Card className="bg-card border-border overflow-hidden">
             <div className="relative h-48 sm:h-64 w-full">
                 <Image
                     src={djProfile.coverPhotoUrl || 'https://picsum.photos/seed/placeholder/1200/400'}
@@ -120,14 +120,14 @@ export default async function DjProfilePage({ params }: { params: { slug: string
                     data-ai-hint="dj banner"
                     priority
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-background to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-card to-transparent" />
                  {djProfile.verified && (
                     <div className="absolute top-4 left-4 bg-blue-500/80 backdrop-blur-sm rounded-full p-1">
                         <ShieldCheck className="w-6 h-6 text-white" />
                     </div>
                 )}
                 <div className="absolute inset-x-0 -bottom-20 flex justify-center">
-                    <Avatar className="h-40 w-40 border-4 border-zinc-900 shadow-lg">
+                    <Avatar className="h-40 w-40 border-4 border-card shadow-lg">
                         <AvatarImage src={djProfile.profilePictureUrl} data-ai-hint="dj portrait" />
                         <AvatarFallback>{djProfile.name ? djProfile.name.substring(0, 2) : 'DJ'}</AvatarFallback>
                     </Avatar>
