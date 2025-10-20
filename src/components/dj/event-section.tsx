@@ -101,7 +101,7 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
                                 )}/>
                             </div>
                             <CollapsibleTrigger asChild>
-                                 <button className="absolute bottom-2 right-2 bg-black/50 backdrop-blur-sm text-white h-8 w-8 rounded-full flex items-center justify-center transition-opacity hover:bg-black/70">
+                                 <button className="absolute bottom-2 right-2 bg-zinc-900/80 backdrop-blur-sm text-white h-8 w-8 rounded-full flex items-center justify-center transition-opacity hover:bg-zinc-800/90">
                                     {isFlyerOpen ? <Minimize className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}
                                  </button>
                             </CollapsibleTrigger>
