@@ -13,7 +13,7 @@ function QRCode({ url }: { url: string }) {
     if (!url) return null;
     const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(url)}&qzone=1&bgcolor=000000&color=FFFFFF`;
     return (
-         <div className="bg-[#212121] p-4 rounded-lg flex justify-center">
+         <div className="bg-card p-4 rounded-lg flex justify-center">
             <Image src={qrUrl} alt="QR Code do perfil" width={200} height={200} />
         </div>
     )
@@ -42,7 +42,7 @@ export function AboutSection({ djProfile }: { djProfile: DjProfile }) {
 
 
     return (
-        <Accordion type="single" collapsible className="w-full bg-[#222222] rounded-lg border-border">
+        <Accordion type="single" collapsible className="w-full bg-card rounded-lg border-border">
             <AccordionItem value="item-1" className="border-b-0">
             <AccordionTrigger className="p-4 font-semibold text-md hover:no-underline">
                 <div className="flex items-center gap-2">
