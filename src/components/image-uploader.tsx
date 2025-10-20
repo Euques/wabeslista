@@ -222,12 +222,12 @@ export function ImageUploader({
                                 />
                             </ReactCrop>
                         </div>
-                        <DrawerFooter className="p-4 border-t bg-background">
-                            <Button variant="outline" onClick={() => setIsCropping(false)}>Cancelar</Button>
+                        <DrawerFooter className="p-4 border-t bg-card">
                             <Button onClick={handleSaveCrop} disabled={!completedCrop || isUploading}>
                                 {isUploading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                                 Salvar Imagem
                             </Button>
+                            <Button variant="outline" onClick={() => setIsCropping(false)}>Cancelar</Button>
                         </DrawerFooter>
                     </DrawerContent>
                 </Drawer>
