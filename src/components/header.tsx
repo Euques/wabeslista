@@ -6,7 +6,7 @@ import { Button } from './ui/button';
 
 export function Header() {
   return (
-    <header className="flex items-center justify-between p-4 border-b border-zinc-800/50 bg-background">
+    <header className="flex items-center justify-between p-4 bg-background">
       <div className="flex items-center gap-6">
         <Link href="/" className="flex items-center gap-3">
           <Image 
