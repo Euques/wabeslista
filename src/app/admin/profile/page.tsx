@@ -3,13 +3,43 @@
 import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import React, { useEffect, createContext, useState, useContext, ReactNode } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Header } from '@/components/header';
 import type { DjProfile } from '@/types';
 import { DjProfileForm } from '@/components/dj-profile-form';
 import type { User } from 'firebase/auth';
 import Image from 'next/image';
+
+type ProfileContextType = {
+    profile: DjProfile | null;
+    setProfile: React.Dispatch<React.SetStateAction<DjProfile | null>>;
+};
+
+const ProfileContext = createContext<ProfileContextType | null>(null);
+
+export const useProfileContext = () => {
+    const context = useContext(ProfileContext);
+    if (!context) {
+        throw new Error('useProfileContext must be used within a ProfileProvider');
+    }
+    return context;
+};
+
+const ProfileProvider = ({ children, initialProfile }: { children: ReactNode, initialProfile: DjProfile | null }) => {
+    const [profile, setProfile] = useState<DjProfile | null>(initialProfile);
+
+    useEffect(() => {
+        setProfile(initialProfile);
+    }, [initialProfile]);
+
+    return (
+        <ProfileContext.Provider value={{ profile, setProfile }}>
+            {children}
+        </ProfileContext.Provider>
+    );
+};
+
 
 function AdminProfileFormWrapper({ user }: { user: User }) {
     const firestore = useFirestore();
@@ -33,15 +63,17 @@ function AdminProfileFormWrapper({ user }: { user: User }) {
     const isEditing = !!djProfile;
 
     return (
-        <div className="max-w-2xl mx-auto">
-            <div className="text-center mb-8">
-                <h1 className="text-3xl font-bold">{isEditing ? 'Editar Perfil' : 'Criar seu Perfil de DJ'}</h1>
-                <p className="text-muted-foreground mt-2">
-                   {isEditing ? 'Atualize suas informações para manter seus fãs informados.' : 'Preencha as informações abaixo para que todos possam te conhecer.'}
-                </p>
+        <ProfileProvider initialProfile={djProfile}>
+            <div className="max-w-2xl mx-auto">
+                <div className="text-center mb-8">
+                    <h1 className="text-3xl font-bold">{isEditing ? 'Editar Perfil' : 'Criar seu Perfil de DJ'}</h1>
+                    <p className="text-muted-foreground mt-2">
+                       {isEditing ? 'Atualize suas informações para manter seus fãs informados.' : 'Preencha as informações abaixo para que todos possam te conhecer.'}
+                    </p>
+                </div>
+                <DjProfileForm user={user} djProfile={djProfile} firestore={firestore} />
             </div>
-            <DjProfileForm user={user} djProfile={djProfile} firestore={firestore} />
-        </div>
+        </ProfileProvider>
     );
 }
 

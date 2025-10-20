@@ -25,6 +25,7 @@ import type { User } from 'firebase/auth';
 import { useState, useEffect, useCallback } from 'react';
 import { generateSlug, cn } from '@/lib/utils';
 import { useDebounceEffect } from '@/components/useDebounceEffect';
+import { useProfileContext } from '@/app/admin/profile/page';
 
 
 const createProfileFormSchema = (firestore: Firestore, userId: string) => z.object({
@@ -71,6 +72,7 @@ export function DjProfileForm({ user, djProfile, firestore }: DjProfileFormProps
   const { toast } = useToast();
   const router = useRouter();
   const isEditing = !!djProfile;
+  const { setProfile } = useProfileContext();
   
   const [profilePictureUrl, setProfilePictureUrl] = useState(djProfile?.profilePictureUrl || '');
   const [coverPhotoUrl, setCoverPhotoUrl] = useState(djProfile?.coverPhotoUrl || '');
@@ -104,11 +106,13 @@ export function DjProfileForm({ user, djProfile, firestore }: DjProfileFormProps
   
   const handleProfilePictureUpload = useCallback((url: string) => {
     setProfilePictureUrl(url);
-  }, []);
+    setProfile(prev => prev ? { ...prev, profilePictureUrl: url } : null);
+  }, [setProfile]);
 
   const handleCoverPhotoUpload = useCallback((url: string) => {
     setCoverPhotoUrl(url);
-  }, []);
+    setProfile(prev => prev ? { ...prev, coverPhotoUrl: url } : null);
+  }, [setProfile]);
 
   useEffect(() => {
     form.reset(defaultValues);
@@ -158,6 +162,7 @@ export function DjProfileForm({ user, djProfile, firestore }: DjProfileFormProps
 
     try {
         await setDocument(profileRef, profileData, { merge: true });
+        setProfile(profileData);
 
         toast({
           title: isEditing ? 'Perfil Atualizado!' : 'Perfil Criado!',
