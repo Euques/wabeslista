@@ -187,18 +187,18 @@ export function EventSection({ events }: { events: Event[] }) {
     
     return (
         <div className="space-y-4">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <div className="flex flex-col justify-center items-center gap-4">
                 <div className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
                     <Calendar className="w-4 h-4" />
                     <span>{eventCount} PRÓXIMO{eventCount !== 1 ? 'S' : ''} EVENTO{eventCount !== 1 ? 'S' : ''}</span>
                 </div>
                 
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center justify-center gap-2">
                     <Button 
                         onClick={() => setSelectedDay(null)}
                         variant={selectedDay === null ? 'default' : 'secondary'}
-                        size="sm"
-                        className="rounded-full px-3 text-xs h-7"
+                        size="default"
+                        className="rounded-full px-4 text-sm h-10"
                     >
                         Todos
                     </Button>
@@ -207,8 +207,8 @@ export function EventSection({ events }: { events: Event[] }) {
                             key={day.value}
                             onClick={() => setSelectedDay(day.value)}
                             variant={selectedDay === day.value ? 'default' : 'secondary'}
-                            size="sm"
-                            className={cn("rounded-full text-xs h-7", isMobile ? 'w-7 px-0' : 'px-3')}
+                            size="default"
+                            className={cn("rounded-full text-sm h-10", isMobile ? 'w-10 px-0' : 'px-4')}
                         >
                             {isMobile ? day.mobileLabel : day.label}
                         </Button>
