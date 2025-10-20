@@ -74,12 +74,12 @@ export function UserNav() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="flex items-center gap-2 p-1 pr-2 rounded-full h-auto">
+        <Button variant="ghost" className="flex items-center gap-2 p-1 rounded-full h-auto">
+          {djProfile?.name && <span className="text-sm font-medium">{djProfile.name}</span>}
           <Avatar className="h-8 w-8">
             <AvatarImage src={djProfile?.profilePictureUrl} alt={djProfile?.name} />
             <AvatarFallback>{djProfile?.name ? djProfile.name.substring(0, 2) : 'DJ'}</AvatarFallback>
           </Avatar>
-          {djProfile?.name && <span className="text-sm font-medium hidden sm:block">{djProfile.name}</span>}
           <ChevronDown className="w-4 h-4 text-muted-foreground" />
         </Button>
       </DropdownMenuTrigger>
