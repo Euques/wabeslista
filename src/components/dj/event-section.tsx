@@ -97,6 +97,10 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
                                     "absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-zinc-800/50 to-transparent",
                                     isFlyerOpen && "hidden"
                                 )} />
+                                <div className={cn(
+                                    "absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-zinc-800 to-transparent",
+                                    !isFlyerOpen && "hidden"
+                                )} />
                             </div>
                             <CollapsibleTrigger asChild>
                                  <button className="absolute bottom-2 right-2 bg-black/50 backdrop-blur-sm text-white h-8 w-8 rounded-full flex items-center justify-center transition-opacity hover:bg-black/70">
