@@ -189,7 +189,7 @@ export function EventSection({ events }: { events: Event[] }) {
         if (selectedDay !== null) {
             const dayName = weekDays.find(d => d.value === selectedDay)?.fullName || '';
             const eventLabel = eventCount === 1 ? 'EVENTO' : 'EVENTOS';
-            return `${eventCount} ${eventLabel} NA ${dayName}`;
+            return `${eventCount} ${eventLabel} ${dayName}`;
         }
         const eventLabel = eventCount === 1 ? 'EVENTO AGENDADO' : 'EVENTOS AGENDADOS';
         return `${eventCount} ${eventLabel}`;
