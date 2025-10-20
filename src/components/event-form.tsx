@@ -244,13 +244,15 @@ export function EventForm({ user, firestore, djProfile, eventToEdit, onFinished 
         <FormItem>
             <FormLabel>Flyer do Evento (Opcional)</FormLabel>
             <FormControl>
-                <ImageUploader 
-                    onUploadComplete={setFlyerUrl} 
-                    storagePath={`djs/${djProfile.id}/events/${eventToEdit?.id || 'new_event'}/`}
-                    fileName="flyer.webp"
-                    initialImageUrl={flyerUrl}
-                    cropEnabled={false}
-                />
+                <div className="min-h-[200px]">
+                    <ImageUploader 
+                        onUploadComplete={setFlyerUrl} 
+                        storagePath={`djs/${djProfile.id}/events/${eventToEdit?.id || 'new_event'}/`}
+                        fileName="flyer.webp"
+                        initialImageUrl={flyerUrl}
+                        cropEnabled={false}
+                    />
+                </div>
             </FormControl>
             <FormDescription>
                 Faça o upload da imagem do seu flyer. A imagem será salva no formato original.

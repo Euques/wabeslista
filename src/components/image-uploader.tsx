@@ -249,7 +249,7 @@ export function ImageUploader({
                 </div>
                 
                 {isUploading && (
-                  <div className="absolute inset-0 bg-black/70 flex flex-col items-center justify-center z-20 p-4 gap-4">
+                  <div className="absolute inset-0 bg-black/70 flex flex-col items-center justify-center z-30 p-4 gap-4">
                     <div className="flex flex-col items-center gap-2 text-white">
                         <Loader2 className="w-8 h-8 animate-spin" />
                         <p className="text-sm font-semibold mt-2">Processando...</p>
@@ -257,20 +257,25 @@ export function ImageUploader({
                   </div>
                 )}
                 
-                <div className="absolute inset-0 z-10 flex items-center justify-center">
-                    {currentImageUrl && !(isUploading || isCropping) ? (
-                         <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                            <div className="flex items-center justify-center w-12 h-12 rounded-full bg-zinc-800 text-white border-2 border-white">
-                                <Edit />
-                            </div>
+                {/* Overlay for "Edit" icon */}
+                {currentImageUrl && !(isUploading || isCropping) && (
+                     <div className="absolute inset-0 z-20 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                        <div className="flex items-center justify-center w-12 h-12 rounded-full bg-zinc-800 text-white border-2 border-white">
+                            <Edit />
                         </div>
-                    ) : !(isUploading || isCropping) && (
-                         <div className="w-full h-full rounded-md flex flex-col items-center justify-center text-muted-foreground p-4">
-                            <UploadCloud className="w-10 h-10" />
-                            <span className="mt-2 text-sm font-semibold text-center">Clique para adicionar imagem</span>
-                        </div>
-                    )}
-                </div>
+                    </div>
+                )}
+                
+                {/* Upload prompt - always on top if no image */}
+                {!(isUploading || isCropping) && (
+                     <div className={cn(
+                        "absolute inset-0 z-10 flex flex-col items-center justify-center text-muted-foreground p-4 transition-opacity",
+                        currentImageUrl ? 'opacity-0 group-hover:opacity-0' : 'opacity-100'
+                     )}>
+                        <UploadCloud className="w-10 h-10" />
+                        <span className="mt-2 text-sm font-semibold text-center">Clique para adicionar imagem</span>
+                    </div>
+                )}
             </Label>
         </div>
     );
