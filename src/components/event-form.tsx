@@ -33,7 +33,7 @@ const eventFormSchema = z.object({
   }),
   venue: z.string().min(3, 'O nome do local é muito curto'),
   city: z.string().min(3, 'O nome da cidade é muito curto'),
-  address: z.string().min(5, 'O endereço é muito curto'),
+  address: z.string().optional().or(z.literal('')),
   description: z.string().max(500, 'A descrição é muito longa').optional().or(z.literal('')),
   url: z.string().url("URL do evento inválida").optional().or(z.literal('')),
 });
@@ -232,7 +232,7 @@ export function EventForm({ user, firestore, djProfile, eventToEdit, onFinished 
           name="address"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Endereço do Evento</FormLabel>
+              <FormLabel>Endereço do Evento (Opcional)</FormLabel>
               <FormControl>
                 <Input placeholder="Av. Principal, 123, Bairro" {...field} />
               </FormControl>

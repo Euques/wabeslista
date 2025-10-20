@@ -63,7 +63,10 @@ export function AdminEventItem({ event, onEdit, onDelete }: AdminEventItemProps)
                     </div>
                 </div>
 
-                <div className="flex items-center justify-between w-full sm:w-auto mt-2 sm:mt-0 sm:ml-2">
+                <div className="flex items-center justify-end w-full sm:w-auto mt-2 sm:mt-0 sm:ml-2">
+                    <Button variant="ghost" size="sm" onClick={() => onEdit(event)} className="text-muted-foreground hover:text-white hover:bg-white/10 h-8 px-2">
+                        <Edit className="w-4 h-4 mr-1" /> Editar
+                    </Button>
                     <AlertDialog>
                         <AlertDialogTrigger asChild>
                             <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive hover:bg-destructive/10 shrink-0 h-8 w-8" disabled={!event.id}>
@@ -84,9 +87,6 @@ export function AdminEventItem({ event, onEdit, onDelete }: AdminEventItemProps)
                         </AlertDialogContent>
                     </AlertDialog>
 
-                    <Button variant="ghost" size="sm" onClick={() => onEdit(event)} className="text-muted-foreground hover:text-white hover:bg-white/10 h-8 px-2">
-                        <Edit className="w-4 h-4 mr-1" /> Editar
-                    </Button>
                 </div>
             </div>
         </div>
