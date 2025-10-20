@@ -110,18 +110,6 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
                     )}
                     
                     <div className="space-y-3 text-sm text-muted-foreground pt-4">
-                        {event.djName && event.djSlug && (
-                            <Link href={`/djs/${event.djSlug}`} className="flex items-center gap-3 group">
-                                <Avatar className="h-10 w-10 border-2 border-transparent group-hover:border-primary transition-colors">
-                                    <AvatarImage src={event.djProfilePictureUrl} />
-                                    <AvatarFallback>{event.djName.substring(0,2)}</AvatarFallback>
-                                </Avatar>
-                                <div>
-                                    <p className="font-semibold text-white group-hover:text-primary transition-colors">{event.djName}</p>
-                                    <p className="text-xs text-muted-foreground">Ver perfil do DJ</p>
-                                </div>
-                            </Link>
-                        )}
                          {eventDate && (
                             <div className="flex items-center gap-3">
                                 <Clock className="w-4 h-4 text-primary shrink-0" />
