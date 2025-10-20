@@ -59,13 +59,6 @@ function DjCard({ dj }: { dj: DjProfile }) {
                             <span className="truncate">{dj.location}</span>
                         </div>
                     )}
-                    {dj.tags && dj.tags.length > 0 && (
-                        <div className="flex flex-wrap gap-2 mt-4 h-6 justify-center overflow-hidden">
-                            {dj.tags.slice(0, 3).map((tag) => (
-                                <Badge key={tag} variant="secondary" className="text-xs">{tag}</Badge>
-                            ))}
-                        </div>
-                    )}
                 </CardContent>
             </Card>
         </Link>
@@ -78,6 +71,7 @@ export default function DjsPage() {
     const [allDjs, setAllDjs] = useState<DjProfile[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
+    const [selectedTag, setSelectedTag] = useState<string | null>(null);
 
     const djsCollectionRef = useMemoFirebase(() => {
         if (!firestore) return null;
@@ -123,16 +117,27 @@ export default function DjsPage() {
 
         fetchEventsForAllDjs();
     }, [djs, isDjsLoading, firestore]);
+    
+    const allTags = useMemo(() => {
+        const tags = new Set<string>();
+        allDjs.forEach(dj => {
+            dj.tags?.forEach(tag => tags.add(tag));
+        });
+        return Array.from(tags).sort();
+    }, [allDjs]);
 
     const filteredDjs = useMemo(() => {
-        if (!searchTerm) return allDjs;
-        const lowercasedTerm = searchTerm.toLowerCase();
-        return allDjs.filter(dj => 
-            dj.name?.toLowerCase().includes(lowercasedTerm) ||
-            dj.location?.toLowerCase().includes(lowercasedTerm) ||
-            dj.tags?.some(tag => tag.toLowerCase().includes(lowercasedTerm))
-        );
-    }, [allDjs, searchTerm]);
+        return allDjs.filter(dj => {
+            const lowercasedTerm = searchTerm.toLowerCase();
+            const matchesSearchTerm = !searchTerm ||
+                dj.name?.toLowerCase().includes(lowercasedTerm) ||
+                dj.location?.toLowerCase().includes(lowercasedTerm);
+            
+            const matchesTag = !selectedTag || dj.tags?.includes(selectedTag);
+
+            return matchesSearchTerm && matchesTag;
+        });
+    }, [allDjs, searchTerm, selectedTag]);
 
     const showLoading = isLoading || isDjsLoading;
 
@@ -147,23 +152,48 @@ export default function DjsPage() {
                     </p>
                 </div>
 
-                <div className="relative max-w-lg mx-auto">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                    <Input 
-                        placeholder="Buscar por nome, tag, cidade..."
-                        className="pl-10 h-12"
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                    />
-                    {searchTerm && (
-                        <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8"
-                            onClick={() => setSearchTerm('')}
-                        >
-                            <X className="h-5 w-5 text-muted-foreground" />
-                        </Button>
+                <div className="max-w-lg mx-auto space-y-4">
+                    <div className="relative">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                        <Input 
+                            placeholder="Buscar por nome ou cidade..."
+                            className="pl-10 h-12"
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                        />
+                        {searchTerm && (
+                            <Button 
+                                variant="ghost" 
+                                size="icon" 
+                                className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8"
+                                onClick={() => setSearchTerm('')}
+                            >
+                                <X className="h-5 w-5 text-muted-foreground" />
+                            </Button>
+                        )}
+                    </div>
+                     {allTags.length > 0 && (
+                        <div className="flex flex-wrap items-center justify-center gap-2">
+                             <Button
+                                variant={selectedTag === null ? 'default' : 'secondary'}
+                                size="sm"
+                                onClick={() => setSelectedTag(null)}
+                                className="rounded-full"
+                            >
+                                Todos
+                            </Button>
+                            {allTags.map(tag => (
+                                <Button 
+                                    key={tag}
+                                    variant={selectedTag === tag ? 'default' : 'secondary'}
+                                    size="sm"
+                                    onClick={() => setSelectedTag(tag)}
+                                    className="rounded-full"
+                                >
+                                    {tag}
+                                </Button>
+                            ))}
+                        </div>
                     )}
                 </div>
 
@@ -174,7 +204,7 @@ export default function DjsPage() {
                 )}
                 {!showLoading && filteredDjs.length === 0 && (
                     <p className="text-muted-foreground text-center py-10">
-                        {searchTerm ? "Nenhum DJ encontrado para sua busca." : "Nenhum DJ cadastrado ainda."}
+                        {searchTerm || selectedTag ? "Nenhum DJ encontrado para sua busca." : "Nenhum DJ cadastrado ainda."}
                     </p>
                 )}
 
