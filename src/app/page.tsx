@@ -20,15 +20,15 @@ export default function Home() {
             <p className="mt-4 max-w-2xl mx-auto text-lg leading-8 text-muted-foreground">
               Encontre os eventos, descubra novos talentos e conecte-se com a comunidade. Sua agenda de DJs, em um só lugar.
             </p>
-            <div className="mt-10 flex items-center justify-center gap-x-6">
-                <Link href="/login">
-                  <Button size="lg">Entrar</Button>
+            <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
+                <Link href="/login" className="w-full sm:w-auto">
+                  <Button size="lg" className="w-full">Entrar</Button>
                 </Link>
-                <Link href="/signup">
-                    <Button variant="secondary" size="lg">Cadastrar</Button>
+                <Link href="/signup" className="w-full sm:w-auto">
+                    <Button variant="secondary" size="lg" className="w-full">Cadastrar</Button>
                 </Link>
-                <Link href="#featured-djs">
-                  <Button variant="outline" size="lg">
+                <Link href="#featured-djs" className="w-full sm:w-auto">
+                  <Button variant="outline" size="lg" className="w-full">
                     Encontrar DJs
                     <ArrowDown className="ml-2 h-4 w-4" />
                   </Button>
