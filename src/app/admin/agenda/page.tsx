@@ -76,15 +76,17 @@ export default function AdminAgendaPage() {
     const { upcomingEvents, pastEvents } = useMemo(() => {
         if (!allEvents) return { upcomingEvents: [], pastEvents: [] };
         const now = new Date();
-        now.setHours(0, 0, 0, 0); // Considerar o início do dia
         const upcoming: Event[] = [];
         const past: Event[] = [];
         allEvents.forEach(event => {
             const eventDate = getSafeDate(event.date);
-            if (eventDate && eventDate >= now) {
-                upcoming.push(event);
-            } else {
-                past.push(event);
+            if (eventDate) {
+                const eventEndTime = new Date(eventDate.getTime() + 6 * 60 * 60 * 1000); // Adiciona 6 horas
+                if (eventEndTime >= now) {
+                    upcoming.push(event);
+                } else {
+                    past.push(event);
+                }
             }
         });
         return { upcomingEvents: upcoming.sort((a,b) => getSafeDate(a.date)!.getTime() - getSafeDate(b.date)!.getTime()), pastEvents: past };

@@ -58,9 +58,11 @@ async function getDjEvents(djId: string): Promise<Event[]> {
 
         const futureEvents = allEvents.filter(event => {
             if (!event || !event.date) return false;
-            // A data do Firestore pode ser um Timestamp
+            
             const eventDate = (event.date as Timestamp).toDate ? (event.date as Timestamp).toDate() : new Date(event.date as string);
-            return eventDate >= now;
+            const eventEndTime = new Date(eventDate.getTime() + 6 * 60 * 60 * 1000); // Adiciona 6 horas
+
+            return eventEndTime >= now;
         });
 
         const serializableEvents = futureEvents.map(event => {

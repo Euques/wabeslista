@@ -134,7 +134,9 @@ export default function DjsPage() {
                         .map(doc => ({ ...doc.data() } as Event))
                         .filter(event => {
                             const eventDate = getSafeDate(event.date);
-                            return eventDate && eventDate >= now;
+                            if (!eventDate) return false;
+                            const eventEndTime = new Date(eventDate.getTime() + 6 * 60 * 60 * 1000); // Adiciona 6 horas
+                            return eventEndTime >= now;
                         });
 
                     return { ...dj, events: futureEvents, verified: dj.verified ?? false };

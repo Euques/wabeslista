@@ -123,10 +123,17 @@ export function FeaturedDjs() {
             const djsWithEventCounts = await Promise.all(
                 djs.map(async (dj) => {
                     const agendaColRef = collection(firestore, `djProfiles/${dj.id}/agenda`);
-                    const agendaQuery = query(agendaColRef, where('date', '>=', now), orderBy('date', 'asc'));
+                    const agendaQuery = query(agendaColRef, orderBy('date', 'asc'));
                     const snapshot = await getDocs(agendaQuery);
                     
-                    const futureEvents = snapshot.docs.map(doc => ({ ...doc.data() } as Event));
+                    const futureEvents = snapshot.docs
+                        .map(doc => ({ ...doc.data() } as Event))
+                        .filter(event => {
+                            const eventDate = getSafeDate(event.date);
+                            if (!eventDate) return false;
+                            const eventEndTime = new Date(eventDate.getTime() + 6 * 60 * 60 * 1000); // Adiciona 6 horas
+                            return eventEndTime >= now;
+                        });
 
                     return { ...dj, events: futureEvents, verified: dj.verified ?? false };
                 })
