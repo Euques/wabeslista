@@ -10,28 +10,7 @@
 import { ai } from '@/ai/genkit';
 import { ProcessImageInputSchema, ProcessImageOutputSchema, type ProcessImageInput } from '@/types';
 import sharp from 'sharp';
-import { getStorage } from 'firebase-admin/storage';
-import { initializeApp, getApps, cert } from 'firebase-admin/app';
-
-// Ensure Firebase Admin is initialized
-if (!getApps().length) {
-    const serviceAccountString = process.env.FIREBASE_CONFIG;
-    if (serviceAccountString) {
-        try {
-            const serviceAccount = JSON.parse(serviceAccountString);
-            const storageBucket = process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
-            initializeApp({
-                credential: cert(serviceAccount),
-                storageBucket: storageBucket,
-            });
-        } catch (error) {
-            console.error("Failed to initialize Firebase Admin", error);
-        }
-    } else {
-        console.warn("FIREBASE_CONFIG environment variable not set. Server-side Firebase features will not work.");
-    }
-}
-
+import { getAdminSdks } from '@/firebase/server';
 
 async function processAndUploadImage(input: ProcessImageInput): Promise<string> {
     const { imageDataUri, crop, storagePath, fileName, cropEnabled } = input;
@@ -64,7 +43,8 @@ async function processAndUploadImage(input: ProcessImageInput): Promise<string> 
     }
 
     // Upload to Firebase Storage
-    const bucket = getStorage().bucket();
+    const { storage } = getAdminSdks();
+    const bucket = storage.bucket();
     const filePath = `${storagePath}${fileName}`;
     const file = bucket.file(filePath);
 
