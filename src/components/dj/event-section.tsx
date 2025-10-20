@@ -195,7 +195,7 @@ export function EventSection({ events }: { events: Event[] }) {
                         size="sm"
                         className={cn(
                             "rounded-full w-9 h-9 p-0",
-                            selectedDay !== null && "bg-[#111111] hover:bg-zinc-800"
+                            selectedDay !== null && "bg-[#151515] hover:bg-zinc-800"
                         )}
                     >
                         <Calendar className="w-4 h-4" />
@@ -209,7 +209,7 @@ export function EventSection({ events }: { events: Event[] }) {
                            className={cn(
                                 "rounded-full text-sm h-9", 
                                 isMobile ? 'w-9 px-0' : 'px-3',
-                                selectedDay !== day.value && "bg-[#111111] hover:bg-zinc-800"
+                                selectedDay !== day.value && "bg-[#151515] hover:bg-zinc-800"
                             )}
                         >
                             {isMobile ? day.mobileLabel : day.label}
