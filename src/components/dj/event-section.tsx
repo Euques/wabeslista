@@ -193,9 +193,9 @@ export function EventSection({ events }: { events: Event[] }) {
                         onClick={() => setSelectedDay(null)}
                         variant={selectedDay === null ? 'default' : 'secondary'}
                         size="sm"
-                        className="rounded-full px-3 text-sm h-9"
+                        className="rounded-full w-9 h-9 p-0"
                     >
-                        Todos
+                        <Calendar className="w-4 h-4" />
                     </Button>
                     {weekDays.map(day => (
                         <Button 
