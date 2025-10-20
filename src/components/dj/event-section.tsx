@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
-import { format, isToday } from 'date-fns';
+import React, { useState, useMemo } from 'react';
+import { format, isToday, getDay } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Calendar, Clock, Info, ExternalLink, MapPin, Maximize, Minimize } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
@@ -159,20 +159,75 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
     );
 }
 
-export function EventSection({ events }: { events: Event[] }) {
-    const eventCount = events?.length || 0;
+const weekDays = [
+    { label: 'D', value: 0 }, // Domingo
+    { label: 'S', value: 1 }, // Segunda
+    { label: 'T', value: 2 }, // Terça
+    { label: 'Q', value: 3 }, // Quarta
+    { label: 'Q', value: 4 }, // Quinta
+    { label: 'S', value: 5 }, // Sexta
+    { label: 'S', value: 6 }, // Sábado
+];
 
+export function EventSection({ events }: { events: Event[] }) {
+    const [selectedDay, setSelectedDay] = useState<number | null>(null);
+
+    const filteredEvents = useMemo(() => {
+        if (selectedDay === null) {
+            return events;
+        }
+        return events.filter(event => {
+            const eventDate = getSafeDate(event.date);
+            if (!eventDate) return false;
+            // getDay() retorna 0 para Domingo, 1 para Segunda, etc.
+            return getDay(eventDate) === selectedDay;
+        });
+    }, [events, selectedDay]);
+
+    const eventCount = filteredEvents?.length || 0;
+    
     return (
         <div className="space-y-4">
-            <div className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
-                <Calendar className="w-4 h-4" />
-                <span>{eventCount} PRÓXIMO{eventCount !== 1 ? 'S' : ''} EVENTO{eventCount !== 1 ? 'S' : ''}</span>
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <div className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
+                    <Calendar className="w-4 h-4" />
+                    <span>{eventCount} PRÓXIMO{eventCount !== 1 ? 'S' : ''} EVENTO{eventCount !== 1 ? 'S' : ''}</span>
+                </div>
+                
+                <div className="flex items-center gap-1 bg-zinc-800 p-1 rounded-full">
+                    <Button 
+                        onClick={() => setSelectedDay(null)}
+                        variant="ghost"
+                        size="sm"
+                        className={cn(
+                            "rounded-full px-3 text-xs h-7",
+                            selectedDay === null ? 'bg-primary text-primary-foreground hover:bg-primary/90' : 'hover:bg-zinc-700'
+                        )}
+                    >
+                        Todos
+                    </Button>
+                    {weekDays.map(day => (
+                        <Button 
+                            key={day.value}
+                            onClick={() => setSelectedDay(day.value)}
+                            variant="ghost"
+                            size="icon"
+                            className={cn(
+                                "rounded-full h-7 w-7 text-xs",
+                                selectedDay === day.value ? 'bg-primary text-primary-foreground hover:bg-primary/90' : 'hover:bg-zinc-700'
+                            )}
+                        >
+                            {day.label}
+                        </Button>
+                    ))}
+                </div>
             </div>
-            {!events || events.length === 0 ? (
-                 <p className="text-muted-foreground text-center py-10">Nenhum evento futuro agendado.</p>
+
+            {!filteredEvents || filteredEvents.length === 0 ? (
+                 <p className="text-muted-foreground text-center py-10">Nenhum evento agendado para este dia.</p>
             ): (
                 <div className="space-y-3">
-                    {events.map((event, index) => (event && <PublicEventItem key={event.id || `event-${index}`} event={event} index={index} />))}
+                    {filteredEvents.map((event, index) => (event && <PublicEventItem key={event.id || `event-${index}`} event={event} index={index} />))}
                 </div>
             )}
         </div>
