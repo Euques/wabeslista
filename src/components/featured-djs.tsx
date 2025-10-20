@@ -40,10 +40,10 @@ export function FeaturedDjs() {
         {!showLoading && djs && djs.length === 0 && (
           <p className="text-muted-foreground text-center py-10">Nenhum DJ encontrado. Seja o primeiro a se cadastrar!</p>
         )}
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {djs?.filter(Boolean).map((dj) => (
             <Link key={dj.id} href={`/djs/${dj.slug}`} className="block group">
-              <Card className="overflow-hidden bg-card/80 backdrop-blur-sm border-white/10 h-full transition-all duration-300 group-hover:border-primary/50 group-hover:scale-105 group-hover:shadow-2xl group-hover:shadow-primary/10">
+              <Card className="overflow-hidden bg-zinc-900 border-zinc-800 h-full transition-all duration-300 group-hover:border-primary/50 group-hover:scale-105 group-hover:shadow-2xl group-hover:shadow-primary/10">
                   <div className="relative">
                       <div className="relative h-40 w-full">
                           <Image
