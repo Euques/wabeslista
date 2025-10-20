@@ -19,7 +19,7 @@ import {
 import { useAuth, useUser, useFirestore, useMemoFirebase, useDoc } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import type { DjProfile } from '@/types';
-import { LayoutDashboard, User as UserIcon, Calendar, LogOut, Loader2, ChevronDown } from 'lucide-react';
+import { LayoutDashboard, User as UserIcon, Calendar, LogOut, Loader2, ChevronDown, Menu } from 'lucide-react';
 
 
 export function UserNav() {
@@ -47,7 +47,10 @@ export function UserNav() {
   if (!user) {
     return (
        <Link href="/login">
-         <Button variant="ghost">Área do DJ</Button>
+         <Button variant="ghost" size="icon">
+            <Menu className="h-6 w-6" />
+            <span className="sr-only">Área do DJ</span>
+         </Button>
        </Link>
     );
   }
