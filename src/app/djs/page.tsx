@@ -150,6 +150,23 @@ export default function DjsPage() {
 
     const showLoading = isLoading || isDjsLoading;
 
+    const noResultsMessage = useMemo(() => {
+        if (allDjs.length === 0) {
+            return "Nenhum DJ cadastrado ainda.";
+        }
+        if (searchTerm && selectedTag) {
+            return `Nenhum DJ encontrado para "${searchTerm}" na tag "${selectedTag}".`;
+        }
+        if (searchTerm) {
+            return `Nenhum DJ encontrado para "${searchTerm}".`;
+        }
+        if (selectedTag) {
+            return `Nenhum DJ encontrado na tag "${selectedTag}".`;
+        }
+        return "Nenhum DJ encontrado para sua busca.";
+    }, [allDjs.length, searchTerm, selectedTag]);
+
+
     return (
         <div className="flex flex-col min-h-screen bg-background">
             <Header />
@@ -216,7 +233,7 @@ export default function DjsPage() {
                 )}
                 {!showLoading && filteredDjs.length === 0 && (
                     <p className="text-muted-foreground text-center py-10">
-                        {searchTerm || selectedTag ? "Nenhum DJ encontrado para sua busca." : "Nenhum DJ cadastrado ainda."}
+                        {noResultsMessage}
                     </p>
                 )}
 
