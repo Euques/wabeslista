@@ -160,13 +160,13 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
 }
 
 const weekDays = [
-    { label: 'D', value: 0 }, // Domingo
-    { label: 'S', value: 1 }, // Segunda
-    { label: 'T', value: 2 }, // Terça
-    { label: 'Q', value: 3 }, // Quarta
-    { label: 'Q', value: 4 }, // Quinta
-    { label: 'S', value: 5 }, // Sexta
-    { label: 'S', value: 6 }, // Sábado
+    { label: 'DOM', value: 0 },
+    { label: 'SEG', value: 1 },
+    { label: 'TER', value: 2 },
+    { label: 'QUA', value: 3 },
+    { label: 'QUI', value: 4 },
+    { label: 'SEX', value: 5 },
+    { label: 'SAB', value: 6 },
 ];
 
 export function EventSection({ events }: { events: Event[] }) {
@@ -179,7 +179,6 @@ export function EventSection({ events }: { events: Event[] }) {
         return events.filter(event => {
             const eventDate = getSafeDate(event.date);
             if (!eventDate) return false;
-            // getDay() retorna 0 para Domingo, 1 para Segunda, etc.
             return getDay(eventDate) === selectedDay;
         });
     }, [events, selectedDay]);
@@ -194,15 +193,12 @@ export function EventSection({ events }: { events: Event[] }) {
                     <span>{eventCount} PRÓXIMO{eventCount !== 1 ? 'S' : ''} EVENTO{eventCount !== 1 ? 'S' : ''}</span>
                 </div>
                 
-                <div className="flex items-center gap-1 bg-zinc-800 p-1 rounded-full">
+                <div className="flex flex-wrap items-center gap-2">
                     <Button 
                         onClick={() => setSelectedDay(null)}
-                        variant="ghost"
+                        variant={selectedDay === null ? 'default' : 'secondary'}
                         size="sm"
-                        className={cn(
-                            "rounded-full px-3 text-xs h-7",
-                            selectedDay === null ? 'bg-primary text-primary-foreground hover:bg-primary/90' : 'hover:bg-zinc-700'
-                        )}
+                        className="rounded-full px-3 text-xs h-7"
                     >
                         Todos
                     </Button>
@@ -210,12 +206,9 @@ export function EventSection({ events }: { events: Event[] }) {
                         <Button 
                             key={day.value}
                             onClick={() => setSelectedDay(day.value)}
-                            variant="ghost"
-                            size="icon"
-                            className={cn(
-                                "rounded-full h-7 w-7 text-xs",
-                                selectedDay === day.value ? 'bg-primary text-primary-foreground hover:bg-primary/90' : 'hover:bg-zinc-700'
-                            )}
+                            variant={selectedDay === day.value ? 'default' : 'secondary'}
+                            size="sm"
+                            className="rounded-full px-3 text-xs h-7"
                         >
                             {day.label}
                         </Button>
