@@ -22,7 +22,10 @@ export default function Home() {
             </p>
             <div className="mt-10 flex items-center justify-center gap-x-6">
                 <Link href="/login">
-                  <Button size="lg">Área do DJ</Button>
+                  <Button size="lg">Entrar</Button>
+                </Link>
+                <Link href="/signup">
+                    <Button variant="secondary" size="lg">Cadastrar</Button>
                 </Link>
                 <Link href="#featured-djs">
                   <Button variant="outline" size="lg">
