@@ -80,7 +80,7 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
                 <AccordionContent className="px-4 pb-4 space-y-4">
                     
                      {event.flyerUrl && (
-                        <Collapsible open={isFlyerOpen} onOpenChange={setIsFlyerOpen} className="relative overflow-hidden rounded-lg">
+                        <Collapsible open={isFlyerOpen} onOpenChange={setIsFlyerOpen} className="relative overflow-hidden rounded-lg group">
                             <div className={cn(
                                 "relative w-full overflow-hidden transition-all duration-300 ease-in-out",
                                 isFlyerOpen ? 'max-h-[800px]' : 'max-h-[250px]'
@@ -93,7 +93,7 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
                                     className="object-top object-contain w-full h-auto"
                                     unoptimized
                                 />
-                                <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-zinc-800 to-transparent" />
+                                <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-zinc-800 to-transparent group-data-[state=closed]:from-zinc-800/50" />
                             </div>
                             <CollapsibleTrigger asChild>
                                  <button className="absolute bottom-2 right-2 bg-black/50 backdrop-blur-sm text-white h-8 w-8 rounded-full flex items-center justify-center transition-opacity hover:bg-black/70">
