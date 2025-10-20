@@ -48,8 +48,8 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
         <Accordion type="single" collapsible onValueChange={(value) => setIsAccordionOpen(!!value)} className="w-full bg-card rounded-lg data-[state=open]:bg-card">
             <AccordionItem value={event.id || `event-item-${index}`} className="border-b-0">
                 <AccordionTrigger className="p-4 w-full cursor-pointer hover:no-underline [&>svg]:hidden">
-                     <div className="flex justify-between items-start gap-3 flex-1 min-w-0">
-                        <div className="flex items-start gap-4 flex-1">
+                     <div className="flex justify-between items-center gap-3 flex-1 min-w-0">
+                        <div className="flex items-center gap-4 flex-1">
                              {dateParts ? (
                                 <div className="font-bold text-sm text-center text-muted-foreground w-12 shrink-0 flex flex-col">
                                     <span className={isEventToday ? "text-xs font-bold text-red-500" : "text-xs"}>
