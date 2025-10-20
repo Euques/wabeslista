@@ -67,10 +67,13 @@ export function AboutSection({ djProfile }: { djProfile: DjProfile }) {
     return (
         <Accordion type="single" collapsible className="w-full bg-card rounded-lg border-border">
             <AccordionItem value="item-1" className="border-b-0">
-            <AccordionTrigger className="p-4 font-semibold text-md hover:no-underline">
-                <div className="flex items-center gap-2">
-                <UserIcon className="w-5 h-5"/>
-                <span>SOBRE {djProfile.name?.toUpperCase() || ''}</span>
+            <AccordionTrigger className="p-4 hover:no-underline">
+                <div className="flex items-center gap-3">
+                    <UserIcon className="w-5 h-5"/>
+                    <div className="text-left">
+                        <span className="font-semibold text-md">SOBRE {djProfile.name?.toUpperCase() || ''}</span>
+                        <p className="text-xs text-muted-foreground font-normal">Biografia, tags e mais.</p>
+                    </div>
                 </div>
             </AccordionTrigger>
             <AccordionContent className="px-4 pb-4 space-y-6">
