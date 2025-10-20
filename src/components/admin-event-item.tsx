@@ -44,7 +44,7 @@ export function AdminEventItem({ event, onEdit, onDelete }: AdminEventItemProps)
     const eventDate = getSafeDate(event.date);
     const isEventToday = eventDate ? isToday(eventDate) : false;
 
-    const dateParts = eventDate && !isEventToday ? {
+    const dateParts = eventDate ? {
         dayOfWeek: formatDayOfWeek(eventDate),
         day: format(eventDate, 'dd'),
         month: format(eventDate, 'MMM', { locale: ptBR }).toUpperCase(),
@@ -67,13 +67,11 @@ export function AdminEventItem({ event, onEdit, onDelete }: AdminEventItemProps)
                 </div>
             )}
             
-            {isEventToday ? (
-                <div className="font-bold text-center text-red-500 w-12 shrink-0 flex flex-col justify-center items-center">
-                    <span className="text-lg leading-tight tracking-tighter">HOJE</span>
-                </div>
-            ) : dateParts ? (
+            {dateParts ? (
                 <div className="font-bold text-sm text-center text-muted-foreground w-12 shrink-0 flex flex-col">
-                    <span className="text-xs">{dateParts.dayOfWeek}</span>
+                    <span className={isEventToday ? "text-red-500" : "text-xs"}>
+                        {isEventToday ? 'HOJE' : dateParts.dayOfWeek}
+                    </span>
                     <span className="text-xl text-white font-bold tracking-tight">{dateParts.day}</span>
                     <span className="text-xs">{dateParts.month}</span>
                 </div>

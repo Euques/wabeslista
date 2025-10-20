@@ -32,7 +32,7 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
     const eventDate = getSafeDate(event.date);
     const isEventToday = eventDate ? isToday(eventDate) : false;
     
-    const dateParts = eventDate && !isEventToday ? {
+    const dateParts = eventDate ? {
         dayOfWeek: formatDayOfWeek(eventDate),
         day: format(eventDate, 'dd'),
         month: format(eventDate, 'MMM', { locale: ptBR }).toUpperCase(),
@@ -45,13 +45,11 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
                 <AccordionTrigger className="p-4 w-full cursor-pointer hover:no-underline [&>svg]:hidden">
                      <div className="flex items-center justify-between gap-4 flex-1 min-w-0">
                         <div className="flex items-center gap-4 flex-1 min-w-0">
-                             {isEventToday ? (
-                                <div className="font-bold text-center text-red-500 w-16 shrink-0 flex flex-col">
-                                    <span className="text-2xl tracking-tighter">HOJE</span>
-                                </div>
-                            ) : dateParts ? (
+                             {dateParts ? (
                                 <div className="font-bold text-sm text-center text-muted-foreground w-16 shrink-0 flex flex-col">
-                                    <span className="text-xs">{dateParts.dayOfWeek}</span>
+                                    <span className={isEventToday ? "text-lg tracking-tighter text-red-500" : "text-xs"}>
+                                        {isEventToday ? 'HOJE' : dateParts.dayOfWeek}
+                                    </span>
                                     <span className="text-2xl text-white font-bold tracking-tight">{dateParts.day}</span>
                                     <span className="text-xs">{dateParts.month}</span>
                                 </div>
