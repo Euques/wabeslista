@@ -61,36 +61,9 @@ export function AdminEventItem({ event, onEdit, onDelete }: AdminEventItemProps)
                            {isEventToday ? `HOJE - ${formattedDate}` : formattedDate}
                         </span>
                     </div>
-                     <div className="flex sm:hidden items-center gap-1 mt-2">
-                        <Button variant="ghost" size="sm" onClick={() => onEdit(event)} className="text-muted-foreground hover:text-white hover:bg-white/10 h-8 px-2">
-                            <Edit className="w-4 h-4 mr-1" /> Editar
-                        </Button>
-                        <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                                <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive hover:bg-destructive/10 h-8 px-2" disabled={!event.id}>
-                                    <Trash2 className="w-4 h-4 mr-1" /> Excluir
-                                </Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent>
-                                <AlertDialogHeader>
-                                <AlertDialogTitle>Você tem certeza?</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                    Essa ação não pode ser desfeita. Isso excluirá permanentemente o evento da sua agenda.
-                                </AlertDialogDescription>
-                                </AlertDialogHeader>
-                                <AlertDialogFooter>
-                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                <AlertDialogAction onClick={() => onDelete(event.id!)}>Excluir</AlertDialogAction>
-                                </AlertDialogFooter>
-                            </AlertDialogContent>
-                        </AlertDialog>
-                    </div>
                 </div>
 
-                <div className="hidden sm:flex items-center gap-1 sm:ml-2">
-                    <Button variant="ghost" size="icon" onClick={() => onEdit(event)} className="text-muted-foreground hover:text-white hover:bg-white/10 shrink-0 h-8 w-8">
-                        <Edit className="w-4 h-4" />
-                    </Button>
+                <div className="flex items-center justify-between w-full sm:w-auto mt-2 sm:mt-0 sm:ml-2">
                     <AlertDialog>
                         <AlertDialogTrigger asChild>
                             <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive hover:bg-destructive/10 shrink-0 h-8 w-8" disabled={!event.id}>
@@ -110,6 +83,10 @@ export function AdminEventItem({ event, onEdit, onDelete }: AdminEventItemProps)
                             </AlertDialogFooter>
                         </AlertDialogContent>
                     </AlertDialog>
+
+                    <Button variant="ghost" size="sm" onClick={() => onEdit(event)} className="text-muted-foreground hover:text-white hover:bg-white/10 h-8 px-2">
+                        <Edit className="w-4 h-4 mr-1" /> Editar
+                    </Button>
                 </div>
             </div>
         </div>
