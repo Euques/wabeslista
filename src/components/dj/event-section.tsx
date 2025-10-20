@@ -59,7 +59,7 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
                                 </div>
                             )}
                             
-                            <div className="border-l border-zinc-700 pl-4 text-left">
+                            <div className="border-l border-zinc-700 pl-4 text-left min-w-0">
                                 <h3 className="font-bold text-md sm:text-lg">{event.title || 'Evento sem título'}</h3>
                                 <div className="text-sm text-muted-foreground mt-1">
                                     <div>{event.venue || 'Local não informado'}</div>
@@ -114,7 +114,7 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-4">
                          {event.address && (
                             <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.address)}`} target="_blank" rel="noopener noreferrer">
-                                <Button variant="outline" className="w-full">
+                                <Button variant="ghost" className="w-full">
                                 <MapPin className="mr-2 h-4 w-4" />
                                 Como Chegar
                                 </Button>
