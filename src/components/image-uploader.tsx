@@ -126,6 +126,10 @@ export function ImageUploader({
                 imageBlob = new Blob([byteArray], {type: imageType});
             }
            
+            if (!storage) {
+              throw new Error("Serviço de armazenamento não disponível.");
+            }
+
             const filePath = `${storagePath}${fileName}`;
             const fileRef = storageRef(storage, filePath);
             
