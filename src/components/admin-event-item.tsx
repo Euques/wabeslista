@@ -24,31 +24,12 @@ interface AdminEventItemProps {
     onDelete: (eventId: string) => void;
 }
 
-const formatDayOfWeek = (date: Date) => {
-    const day = format(date, 'EEEE', { locale: ptBR });
-    const abbreviations: { [key: string]: string } = {
-        'Domingo': 'DOM',
-        'Segunda-feira': 'SEG',
-        'Terça-feira': 'TER',
-        'Quarta-feira': 'QUA',
-        'Quinta-feira': 'QUI',
-        'Sexta-feira': 'SEX',
-        'Sábado': 'SAB',
-    };
-    return abbreviations[day] || day.substring(0, 3).toUpperCase();
-};
-
 export function AdminEventItem({ event, onEdit, onDelete }: AdminEventItemProps) {
     if (!event) return null;
     
     const eventDate = getSafeDate(event.date);
     const isEventToday = eventDate ? isToday(eventDate) : false;
-
-    const dateParts = eventDate ? {
-        dayOfWeek: formatDayOfWeek(eventDate),
-        day: format(eventDate, 'dd'),
-        month: format(eventDate, 'MMM', { locale: ptBR }).toUpperCase(),
-    } : null;
+    const formattedDate = eventDate ? format(eventDate, "dd/MM/yy 'às' HH:mm", { locale: ptBR }) : 'Data inválida';
 
     return (
         <div className="flex items-start gap-3 p-3 rounded-lg bg-zinc-800/50 hover:bg-zinc-800 transition-colors">
@@ -67,26 +48,18 @@ export function AdminEventItem({ event, onEdit, onDelete }: AdminEventItemProps)
                 </div>
             )}
             
-            {dateParts ? (
-                <div className="font-bold text-sm text-center text-muted-foreground w-12 shrink-0 flex flex-col pt-1">
-                    <span className={isEventToday ? "text-xs font-bold text-red-500" : "text-xs"}>
-                        {isEventToday ? 'HOJE' : dateParts.dayOfWeek}
-                    </span>
-                    <span className="text-2xl text-white font-bold tracking-tight">{dateParts.day}</span>
-                    <span className="text-xs">{dateParts.month}</span>
-                </div>
-            ) : (
-                <div className="flex items-center justify-center w-12 shrink-0 h-16">
-                    <Calendar className="w-5 h-5 text-muted-foreground" />
-                </div>
-            )}
-
-            <div className="flex-1 flex flex-col sm:flex-row sm:items-start sm:justify-between min-w-0 border-l border-zinc-700 pl-3">
+            <div className="flex-1 flex flex-col sm:flex-row sm:items-start sm:justify-between min-w-0">
                 <div className="flex-1 min-w-0">
                     <h3 className="font-bold text-md truncate">{event.title || 'Evento sem título'}</h3>
                     <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-1">
                         <MapPin className="w-4 h-4 shrink-0" />
                         <span className="truncate">{event.venue || 'Local não informado'}, {event.city || 'cidade não informada'}</span>
+                    </div>
+                     <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-1">
+                        <Calendar className="w-4 h-4 shrink-0" />
+                        <span className={isEventToday ? 'font-bold text-red-500' : ''}>
+                           {isEventToday ? `HOJE - ${formattedDate}` : formattedDate}
+                        </span>
                     </div>
                      <div className="flex sm:hidden items-center gap-1 mt-2">
                         <Button variant="ghost" size="sm" onClick={() => onEdit(event)} className="text-muted-foreground hover:text-white hover:bg-white/10 h-8 px-2">
