@@ -82,7 +82,7 @@ export function AdminEventItem({ event, onEdit, onDelete }: AdminEventItemProps)
             )}
             <div className="flex-1 min-w-0 border-l border-zinc-700 pl-3">
                 <h3 className="font-bold text-md truncate">{event.title || 'Evento sem título'}</h3>
-                <div className="flex items-center gap-1.5 text-sm text-muted-foreground mt-1">
+                <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-1">
                     <MapPin className="w-4 h-4 shrink-0" />
                     <span className="truncate">{event.venue || 'Local não informado'}, {event.city || 'cidade não informada'}</span>
                 </div>
