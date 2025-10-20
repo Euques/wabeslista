@@ -11,10 +11,10 @@ import type { DjProfile } from '@/types';
 
 function QRCode({ url }: { url: string }) {
     if (!url) return null;
-    const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(url)}&qzone=1&bgcolor=FFFFFF&color=000000`;
+    const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(url)}&qzone=1&bgcolor=FFFFFF&color=000000`;
     return (
-         <div className="bg-white p-4 rounded-lg flex justify-center">
-            <Image src={qrUrl} alt="QR Code do perfil" width={200} height={200} />
+        <div className="bg-white p-2 rounded-lg w-48 h-48 mx-auto flex items-center justify-center">
+            <Image src={qrUrl} alt="QR Code do perfil" width={180} height={180} />
         </div>
     )
 }
