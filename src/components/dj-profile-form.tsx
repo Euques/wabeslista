@@ -39,9 +39,11 @@ const createProfileFormSchema = (firestore: Firestore, userId: string) => z.obje
   slug: z.string().min(3, "O slug deve ter pelo menos 3 caracteres.").refine(async (slug) => {
         if (!slug) return true;
         const sanitizedSlug = generateSlug(slug);
-        const q = query(collection(firestore, 'djProfiles'), where('slug', '==', sanitizedSlug), where('id', '!=', userId));
+        const q = query(collection(firestore, 'djProfiles'), where('slug', '==', sanitizedSlug));
         const snapshot = await getDocs(q);
-        return snapshot.empty;
+        // If snapshot is empty, the slug is available.
+        // If not empty, we need to check if the found doc belongs to the current user.
+        return snapshot.empty || snapshot.docs[0].id === userId;
     }, 'Este endereço já está em uso. Tente outro.'),
   bio: z.string().max(500, "A biografia é muito longa.").optional().or(z.literal('')),
   tags: z.string().optional().or(z.literal('')),
@@ -114,7 +116,7 @@ export function DjProfileForm({ user, djProfile, firestore }: DjProfileFormProps
     setCoverPhotoUrl(djProfile?.coverPhotoUrl || '');
     setIsSlugManuallyEdited(!!djProfile?.slug);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [djProfile]);
+  }, [djProfile, form.reset]);
   
   const nameValue = form.watch('name');
 
