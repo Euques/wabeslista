@@ -17,8 +17,8 @@ export function DjListLoader({ children }: DjListLoaderProps) {
 
     const djsCollectionRef = useMemoFirebase(() => {
         if (!firestore) return null;
-        // Order by the new lastEventUpdate field in descending order
-        return query(collection(firestore, 'djProfiles'), orderBy('lastEventUpdate', 'desc'));
+        // Fetch all profiles without server-side ordering to avoid excluding profiles
+        return collection(firestore, 'djProfiles');
     }, [firestore]);
 
     const { data: djs, isLoading: isDjsLoading } = useCollection<DjProfile>(djsCollectionRef);
@@ -49,20 +49,24 @@ export function DjListLoader({ children }: DjListLoaderProps) {
                 })
             );
             
-            // The main sorting is now done by Firestore. We can do secondary sorting here if needed.
-            // For example, if two DJs have the same lastEventUpdate, sort by events count.
+            // Perform all sorting on the client-side
             djsWithEventData.sort((a, b) => {
-                const aTime = (a.lastEventUpdate as Timestamp)?.toDate().getTime() || 0;
-                const bTime = (b.lastEventUpdate as Timestamp)?.toDate().getTime() || 0;
+                // Primary sort: lastEventUpdate timestamp (most recent first)
+                const aTime = a.lastEventUpdate ? (a.lastEventUpdate as Timestamp).toDate().getTime() : 0;
+                const bTime = b.lastEventUpdate ? (b.lastEventUpdate as Timestamp).toDate().getTime() : 0;
                 if (bTime !== aTime) return bTime - aTime;
 
-                // Fallback sorting
+                // Secondary sort: number of future events
                 const aEvents = a.events?.length || 0;
                 const bEvents = b.events?.length || 0;
                 if (bEvents !== aEvents) return bEvents - aEvents;
+
+                // Tertiary sort: verified status
                 if(b.verified && !a.verified) return 1;
                 if(!b.verified && a.verified) return -1;
-                return (b.name || '').localeCompare(a.name || '');
+                
+                // Fallback sort: alphabetical by name
+                return (a.name || '').localeCompare(b.name || '');
             });
             
             setAllDjs(djsWithEventData);
