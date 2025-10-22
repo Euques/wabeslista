@@ -17,7 +17,7 @@ export default function Home() {
   return (
     <div className="flex flex-col min-h-screen bg-background">
       <Header />
-      <main className="flex-1 container mx-auto p-4 lg:p-6 space-y-12">
+      <main className="flex-1 container mx-auto px-4 lg:px-6 space-y-12">
         <section>
           <div className="text-center py-16 md:py-24">
             <h1 className="text-4xl md:text-6xl font-bold tracking-tight text-white sm:text-6xl bg-clip-text text-transparent bg-gradient-to-b from-white to-neutral-400">
@@ -40,7 +40,7 @@ export default function Home() {
                   </>
                 ) : null}
                 <Link href="/djs" className="w-full sm:w-auto">
-                  <Button variant="outline" size="lg" className="w-full sm:w-auto">
+                  <Button variant="outline" size="lg" className="w-full sm:w-auto border-foreground hover:bg-foreground/10">
                     Encontrar DJs
                   </Button>
                 </Link>
