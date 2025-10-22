@@ -29,7 +29,6 @@ import { useStorage } from '@/firebase';
 import { ref as storageRef, uploadString, getDownloadURL, deleteObject } from 'firebase/storage';
 import Image from 'next/image';
 import { Avatar, AvatarImage, AvatarFallback } from './ui/avatar';
-import { Label } from './ui/label';
 
 const createProfileFormSchema = (firestore: Firestore, userId: string, isEditing: boolean) => z.object({
   name: z
@@ -255,7 +254,7 @@ export function DjProfileForm({ user, djProfile, firestore, currentUser }: DjPro
                      <ImageUploader 
                         onUploadComplete={(url) => handleImageUploadAndUpdate(url, 'cover')} 
                         initialImageUrl={coverPhotoUrl}
-                        aspect={2/1}
+                        aspect={2}
                     />
                  </div>
             </div>
@@ -300,8 +299,12 @@ export function DjProfileForm({ user, djProfile, firestore, currentUser }: DjPro
               <FormItem>
                 <FormLabel>URL do Perfil (Slug)</FormLabel>
                 <FormControl>
-                    <div className="relative">
-                        <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-muted-foreground text-sm pointer-events-none">
+                    <div className={cn(
+                        "flex h-10 w-full items-center rounded-md border border-input bg-input text-base ring-offset-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 md:text-sm",
+                        isSlugValid && "border-green-500",
+                        formState.errors.slug && "border-destructive focus-visible:ring-destructive focus-within:ring-destructive"
+                    )}>
+                        <span className="pl-3 pr-2 text-muted-foreground">
                             godj.com.br/djs/
                         </span>
                         <Input 
@@ -312,13 +315,9 @@ export function DjProfileForm({ user, djProfile, firestore, currentUser }: DjPro
                                 const value = e.target.value.replace(/\s/g, '-').toLowerCase();
                                 field.onChange(value);
                             }}
-                            className={cn(
-                                "pl-36 md:pl-40 pr-10",
-                                isSlugValid && "border-green-500",
-                                formState.errors.slug && "border-destructive focus-visible:ring-destructive"
-                            )}
+                           className="h-auto flex-1 border-none bg-transparent p-0 pl-0 pr-10 shadow-none ring-0 focus-visible:ring-0 focus-visible:ring-offset-0"
                         />
-                         <div className="absolute inset-y-0 right-0 flex items-center pr-3">
+                         <div className="flex items-center pr-3">
                             {formState.isValidating && <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />}
                             {isSlugValid && !formState.isValidating && <CheckCircle2 className="h-5 w-5 text-green-500" />}
                         </div>
