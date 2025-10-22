@@ -15,8 +15,8 @@ import {
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { addDocument, setDocument } from '@/firebase';
-import { collection, doc, Timestamp, getDoc, Firestore } from 'firebase/firestore';
+import { addDocument, setDocument, updateDocument } from '@/firebase';
+import { collection, doc, Timestamp, getDoc, Firestore, serverTimestamp } from 'firebase/firestore';
 import type { User } from 'firebase/auth';
 import type { DjProfile, Event } from '@/types';
 import { useEffect, useState, useCallback } from 'react';
@@ -193,6 +193,9 @@ export function EventForm({ user, firestore, djProfile, eventToEdit, onFinished 
               description: 'Seu evento foi adicionado à agenda.',
             });
         }
+
+        // Update lastEventUpdate on DJ Profile
+        await updateDocument(profileRef, { lastEventUpdate: serverTimestamp() });
         
         form.reset();
         setFlyerUrl('');
@@ -287,7 +290,7 @@ export function EventForm({ user, firestore, djProfile, eventToEdit, onFinished 
         <div className="bg-zinc-900/50 p-4 rounded-lg space-y-4">
             <FormItem>
                 <FormLabel>Flyer do Evento</FormLabel>
-                {flyerUrl && (
+                {flyerUrl && !flyerUrl.startsWith('data:') && (
                     <div className="mt-4 mb-4 relative w-full aspect-[1/1] max-w-sm mx-auto">
                         <Image 
                             src={flyerUrl} 

@@ -70,6 +70,10 @@
         },
         "verified": {
             "type": "boolean"
+        },
+        "lastEventUpdate": {
+          "type": "string",
+          "format": "date-time"
         }
       },
       "required": ["id", "email", "name", "slug"]

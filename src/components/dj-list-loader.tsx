@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState, useMemo } from 'react';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, query, getDocs, orderBy } from 'firebase/firestore';
+import { collection, query, getDocs, orderBy, Timestamp } from 'firebase/firestore';
 import type { DjProfile, Event } from '@/types';
 import { getSafeDate } from '@/lib/utils';
 import React from 'react';
@@ -17,7 +17,8 @@ export function DjListLoader({ children }: DjListLoaderProps) {
 
     const djsCollectionRef = useMemoFirebase(() => {
         if (!firestore) return null;
-        return query(collection(firestore, 'djProfiles'));
+        // Order by the new lastEventUpdate field in descending order
+        return query(collection(firestore, 'djProfiles'), orderBy('lastEventUpdate', 'desc'));
     }, [firestore]);
 
     const { data: djs, isLoading: isDjsLoading } = useCollection<DjProfile>(djsCollectionRef);
@@ -28,7 +29,7 @@ export function DjListLoader({ children }: DjListLoaderProps) {
         const fetchEventsForAllDjs = async () => {
             setIsLoading(true);
             const now = new Date();
-            const djsWithEventCounts = await Promise.all(
+            const djsWithEventData = await Promise.all(
                 djs.map(async (dj) => {
                     const agendaColRef = collection(firestore, `djProfiles/${dj.id}/agenda`);
                     const agendaQuery = query(agendaColRef, orderBy('date', 'asc'));
@@ -42,12 +43,20 @@ export function DjListLoader({ children }: DjListLoaderProps) {
                             const eventEndTime = new Date(eventDate.getTime() + 6 * 60 * 60 * 1000); // Adiciona 6 horas
                             return eventEndTime >= now;
                         });
-
+                    
+                    // Add verified property, defaulting to false if it doesn't exist
                     return { ...dj, events: futureEvents, verified: dj.verified ?? false };
                 })
             );
+            
+            // The main sorting is now done by Firestore. We can do secondary sorting here if needed.
+            // For example, if two DJs have the same lastEventUpdate, sort by events count.
+            djsWithEventData.sort((a, b) => {
+                const aTime = (a.lastEventUpdate as Timestamp)?.toDate().getTime() || 0;
+                const bTime = (b.lastEventUpdate as Timestamp)?.toDate().getTime() || 0;
+                if (bTime !== aTime) return bTime - aTime;
 
-            djsWithEventCounts.sort((a, b) => {
+                // Fallback sorting
                 const aEvents = a.events?.length || 0;
                 const bEvents = b.events?.length || 0;
                 if (bEvents !== aEvents) return bEvents - aEvents;
@@ -56,7 +65,7 @@ export function DjListLoader({ children }: DjListLoaderProps) {
                 return (b.name || '').localeCompare(a.name || '');
             });
             
-            setAllDjs(djsWithEventCounts);
+            setAllDjs(djsWithEventData);
             setIsLoading(false);
         };
 

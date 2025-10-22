@@ -23,6 +23,7 @@ export interface DjProfile {
     whatsapp?: string;
     verified?: boolean;
     events?: Event[];
+    lastEventUpdate?: Timestamp;
 }
 
 export interface Event {
