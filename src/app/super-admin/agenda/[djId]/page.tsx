@@ -40,7 +40,7 @@ function AdminEventFormWrapper({
     onFinished: () => void
 }) {
     const firestore = useFirestore();
-    const fakeUser = { uid: djId } as User;
+    const fakeUser = useMemo(() => ({ uid: djId } as User), [djId]);
 
     if (!firestore) return <Loader2 className="w-6 h-6 animate-spin" />;
 
@@ -67,7 +67,7 @@ export default function SuperAdminAgendaPage() {
     const [editingEvent, setEditingEvent] = useState<Event | null>(null);
 
     const djProfileRef = useMemoFirebase(() => {
-        if (!firestore) return null;
+        if (!firestore || !djId) return null;
         return doc(firestore, 'djProfiles', djId);
     }, [firestore, djId]);
 

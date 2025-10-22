@@ -3,7 +3,7 @@
 import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { useRouter, useParams } from 'next/navigation';
-import React, { useEffect, createContext, useState, useContext, ReactNode } from 'react';
+import React, { useEffect, createContext, useState, useContext, ReactNode, useMemo } from 'react';
 import { Loader2, ShieldCheck, ArrowLeft } from 'lucide-react';
 import { Header } from '@/components/header';
 import type { DjProfile } from '@/types';
@@ -53,8 +53,13 @@ function AdminProfileFormWrapper({ djId }: { djId: string }) {
     }, [firestore, djId]);
 
     const { data: djProfile, isLoading: isProfileLoading } = useDoc<DjProfile>(djProfileRef);
+    
+    const fakeUser = useMemo(() => {
+        if (!djProfile) return null;
+        return { uid: djId, email: djProfile.email } as User;
+    }, [djId, djProfile]);
 
-    if (isProfileLoading || !firestore || !djProfile) {
+    if (isProfileLoading || !firestore || !djProfile || !fakeUser) {
         return (
             <div className="flex justify-center items-center py-10">
                 <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
@@ -63,9 +68,6 @@ function AdminProfileFormWrapper({ djId }: { djId: string }) {
         );
     }
     
-    // Simulate a user object for the form, which requires a UID.
-    const fakeUser = { uid: djId, email: djProfile.email } as User;
-
     return (
         <ProfileProvider initialProfile={djProfile}>
             <div className="max-w-2xl mx-auto">
@@ -80,8 +82,14 @@ export default function SuperAdminEditProfilePage() {
     const router = useRouter();
     const params = useParams();
     const djId = params.djId as string;
+    const firestore = useFirestore();
 
-    const { data: djProfile } = useDoc<DjProfile>(doc(useFirestore(), 'djProfiles', djId));
+    const djProfileRef = useMemoFirebase(() => {
+        if (!firestore || !djId) return null;
+        return doc(firestore, 'djProfiles', djId);
+    }, [firestore, djId]);
+    
+    const { data: djProfile, isLoading: isProfileLoading } = useDoc<DjProfile>(djProfileRef);
 
     useEffect(() => {
         if (!isUserLoading && (!user || user.email !== SUPER_ADMIN_EMAIL)) {
@@ -89,7 +97,7 @@ export default function SuperAdminEditProfilePage() {
         }
     }, [user, isUserLoading, router]);
 
-     if (isUserLoading || !user || user.email !== SUPER_ADMIN_EMAIL) {
+     if (isUserLoading || isProfileLoading || !user || user.email !== SUPER_ADMIN_EMAIL) {
         return (
             <div className="flex flex-col min-h-screen bg-background">
                 <Header />
