@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { ArrowDown } from "lucide-react";
 import { FeaturedEvents } from "@/components/featured-events";
 import { NewDjs } from "@/components/new-djs";
+import { OtherDjs } from "@/components/other-djs";
 
 
 export default function Home() {
@@ -48,6 +49,10 @@ export default function Home() {
 
         <section id="new-djs">
           <NewDjs />
+        </section>
+
+        <section id="other-djs">
+            <OtherDjs />
         </section>
       </main>
       <footer className="py-8 text-center flex flex-col items-center justify-center gap-4">
