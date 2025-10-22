@@ -206,7 +206,7 @@ export function DjProfileForm({ user, djProfile, firestore, onProfileUpdate, cur
         }
         
         // Don't let a normal user update their own admin/verified status
-        if (currentUser.email !== SUPER_ADMIN_EMAIL) {
+        if (currentUser.email !== SUPER_ADMIN_EMAIL && !((currentUser as any)?.stsTokenManager?.accessToken as any)?.isSuperAdmin) {
             delete (profileData as any).verified;
             delete (profileData as any).isSuperAdmin;
         } else {
