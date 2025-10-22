@@ -112,6 +112,7 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
                                         width={600}
                                         height={800}
                                         className="object-top object-contain w-full h-auto"
+                                        wrapperClassName="flex items-center justify-center"
                                         unoptimized
                                     />
                                     <div className={cn(
