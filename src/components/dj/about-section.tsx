@@ -31,20 +31,20 @@ export function AboutSection({ djProfile }: { djProfile: DjProfile }) {
     useLayoutEffect(() => {
         const checkClamp = () => {
           if (bioRef.current) {
-            // A comparação precisa é entre a altura do scroll (conteúdo total) e a altura do cliente (área visível)
             const hasClamp = bioRef.current.scrollHeight > bioRef.current.clientHeight;
-            setIsClamped(hasClamp);
+            if (hasClamp !== isClamped) {
+                setIsClamped(hasClamp);
+            }
           }
         };
 
-        // Executar após a renderização inicial e em redimensionamentos
         checkClamp();
         window.addEventListener('resize', checkClamp);
     
         return () => {
             window.removeEventListener('resize', checkClamp);
         };
-    }, [bioText, isBioExpanded]); // Re-verificar quando o texto ou o estado de expansão mudam
+    }, [bioText, isBioExpanded, isClamped]); 
 
 
     const handleShare = () => {
