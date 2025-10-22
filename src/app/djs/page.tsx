@@ -30,7 +30,7 @@ function DjCard({ dj }: { dj: DjProfile }) {
                         wrapperClassName="relative h-40 w-full"
                     />
                          <div className="absolute inset-0 bg-gradient-to-t from-card to-transparent" />
-                        <div className="absolute top-3 right-3 flex items-center gap-2">
+                        <div className="absolute top-3 left-3 flex items-center gap-2">
                              {dj.verified && (
                                 <div className="flex items-center justify-center bg-blue-500/80 backdrop-blur-sm text-white font-bold text-xs p-1.5 rounded-full">
                                     <ShieldCheck className="w-4 h-4" />
