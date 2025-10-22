@@ -30,7 +30,8 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
-import { deleteDj } from '@/firebase/admin-actions';
+import { deleteDj, setAdminClaim } from '@/firebase/admin-actions';
+import { getAuth } from 'firebase/auth';
 
 
 const SUPER_ADMIN_EMAIL = "euques@gmail.com";
@@ -47,29 +48,41 @@ function DjAdminCard({ dj, currentUser, onDjDeleted }: { dj: DjProfile, currentU
     
     const handleStatusChange = async (field: 'verified' | 'isSuperAdmin', value: boolean) => {
         if (!firestore) return;
-        const djRef = doc(firestore, 'djProfiles', dj.id) as DocumentReference<DjProfile>;
 
-        try {
-            await updateDocument(djRef, { [field]: value });
-            
-            if (field === 'verified') setIsVerified(value);
-            if (field === 'isSuperAdmin') setIsSuperAdmin(value);
+        startTransition(async () => {
+             try {
+                if (field === 'isSuperAdmin') {
+                    await setAdminClaim(dj.id, value);
+                }
 
-            toast({
-                title: 'Status do DJ atualizado!',
-                description: `O status de ${dj.name} foi alterado com sucesso.`,
-            });
-        } catch (error) {
-            console.error("Failed to update DJ status:", error);
-            toast({
-                variant: "destructive",
-                title: 'Falha ao atualizar',
-                description: 'Não foi possível alterar o status do DJ.',
-            });
-            // Revert UI on failure
-            if (field === 'verified') setIsVerified(!value);
-            if (field === 'isSuperAdmin') setIsSuperAdmin(!value);
-        }
+                const djRef = doc(firestore, 'djProfiles', dj.id) as DocumentReference<DjProfile>;
+                await updateDocument(djRef, { [field]: value });
+
+                if (field === 'verified') setIsVerified(value);
+                if (field === 'isSuperAdmin') setIsSuperAdmin(value);
+
+                // If the current user is changing their own admin status, force a token refresh
+                if (dj.id === currentUser.uid) {
+                    const auth = getAuth();
+                    await auth.currentUser?.getIdToken(true);
+                }
+
+                toast({
+                    title: 'Status do DJ atualizado!',
+                    description: `O status de ${dj.name} foi alterado com sucesso.`,
+                });
+            } catch (error: any) {
+                console.error(`Failed to update DJ status for field ${field}:`, error);
+                toast({
+                    variant: "destructive",
+                    title: 'Falha ao atualizar',
+                    description: error.message || `Não foi possível alterar o status do DJ.`,
+                });
+                // Revert UI on failure
+                if (field === 'verified') setIsVerified(!value);
+                if (field === 'isSuperAdmin') setIsSuperAdmin(!value);
+            }
+        });
     };
     
     const copyToClipboard = (text: string) => {
@@ -153,6 +166,7 @@ function DjAdminCard({ dj, currentUser, onDjDeleted }: { dj: DjProfile, currentU
                               id={`verified-${dj.id}`} 
                               checked={isVerified}
                               onCheckedChange={(value) => handleStatusChange('verified', value)}
+                              disabled={isPending}
                           />
                           <Label htmlFor={`verified-${dj.id}`} className="text-xs">Verificado</Label>
                       </div>
@@ -161,7 +175,7 @@ function DjAdminCard({ dj, currentUser, onDjDeleted }: { dj: DjProfile, currentU
                               id={`superadmin-${dj.id}`}
                               checked={isSuperAdmin}
                               onCheckedChange={(value) => handleStatusChange('isSuperAdmin', value)}
-                              disabled={dj.email === SUPER_ADMIN_EMAIL}
+                              disabled={isPending || dj.email === SUPER_ADMIN_EMAIL}
                           />
                           <Label htmlFor={`superadmin-${dj.id}`} className="text-xs">Super Admin</Label>
                       </div>
