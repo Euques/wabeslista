@@ -3,7 +3,7 @@
 import React, { useState, useMemo } from 'react';
 import { format, isToday, getDay } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { Calendar, Clock, Info, ExternalLink, MapPin, Maximize, Minimize } from 'lucide-react';
+import { Calendar, Clock, Info, ExternalLink, MapPin, Maximize, Minimize, Loader2 } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
 import type { Event } from '@/types';
@@ -47,6 +47,7 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
 
     const [isFlyerOpen, setIsFlyerOpen] = useState(false);
     const [isAccordionOpen, setIsAccordionOpen] = useState(false);
+    const [isFlyerLoading, setIsFlyerLoading] = useState(true);
 
     const dayLabel = () => {
         if (!dateParts) return null;
@@ -99,6 +100,11 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
                     
                     {event.flyerUrl && (
                         <Collapsible open={isFlyerOpen} onOpenChange={setIsFlyerOpen} className="relative overflow-hidden rounded-lg group">
+                            {isFlyerLoading && (
+                                <div className="absolute inset-0 flex items-start justify-center bg-card z-10" style={{ paddingTop: '100px' }}>
+                                    <Loader2 className="w-10 h-10 animate-spin text-muted-foreground" />
+                                </div>
+                            )}
                             <CollapsibleTrigger asChild>
                                 <div
                                     className={cn(
@@ -113,6 +119,7 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
                                         height={800}
                                         className="object-top object-contain w-full h-auto"
                                         wrapperClassName="flex items-center justify-center"
+                                        onLoadingStateChange={setIsFlyerLoading}
                                         unoptimized
                                     />
                                     <div className={cn(
