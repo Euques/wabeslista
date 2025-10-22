@@ -510,32 +510,6 @@ export function DjProfileForm({ user, djProfile, firestore, currentUser }: DjPro
           )}
         />
 
-        {isCurrentUserSuperAdmin && (
-          <div className='flex flex-col gap-4 rounded-lg border border-yellow-500/50 p-4'>
-            <h3 className='font-semibold'>Painel Super Admin</h3>
-             <div className='flex gap-6 items-center'>
-              <div className="flex items-center space-x-2">
-                  <Switch 
-                      id={`verified-switch`} 
-                      checked={isVerified}
-                      onCheckedChange={(value) => handleStatusChange('verified', value)}
-                      disabled={isPending}
-                  />
-                  <Label htmlFor={`verified-switch`} className="text-sm">DJ Verificado</Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                  <Switch 
-                      id={`superadmin-switch`}
-                      checked={isSuperAdminState}
-                      onCheckedChange={(value) => handleStatusChange('isSuperAdmin', value)}
-                      disabled={isPending || user.email === SUPER_ADMIN_EMAIL}
-                  />
-                  <Label htmlFor={`superadmin-switch`} className="text-sm">É Super Admin</Label>
-              </div>
-            </div>
-          </div>
-        )}
-
         <Button type="submit" className="w-full" size="lg" disabled={form.formState.isSubmitting}>
             {form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {isEditing ? 'Salvar Alterações' : 'Criar Perfil e Acessar Painel'}
