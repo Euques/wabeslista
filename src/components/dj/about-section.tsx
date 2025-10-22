@@ -21,31 +21,17 @@ function QRCode({ url }: { url: string }) {
     )
 }
 
+const BIO_CHAR_LIMIT = 250;
+
 export function AboutSection({ djProfile }: { djProfile: DjProfile }) {
     const [isBioExpanded, setIsBioExpanded] = useState(false);
-    const [isClamped, setIsClamped] = useState(false);
-    const bioRef = useRef<HTMLParagraphElement>(null);
     
     const bioText = djProfile.bio || 'Biografia não disponível.';
+    const isBioLong = bioText.length > BIO_CHAR_LIMIT;
 
-    useLayoutEffect(() => {
-        const checkClamp = () => {
-          if (bioRef.current) {
-            const hasClamp = bioRef.current.scrollHeight > bioRef.current.clientHeight;
-            if (hasClamp !== isClamped) {
-                setIsClamped(hasClamp);
-            }
-          }
-        };
-
-        checkClamp();
-        window.addEventListener('resize', checkClamp);
-    
-        return () => {
-            window.removeEventListener('resize', checkClamp);
-        };
-    }, [bioText, isBioExpanded, isClamped]); 
-
+    const displayedBio = isBioLong && !isBioExpanded 
+        ? `${bioText.substring(0, BIO_CHAR_LIMIT)}...` 
+        : bioText;
 
     const handleShare = () => {
         const productionUrl = `https://godj.com.br/djs/${djProfile.slug}`;
@@ -88,16 +74,10 @@ export function AboutSection({ djProfile }: { djProfile: DjProfile }) {
                         </div>
                     )}
                     <div className="max-w-prose text-left w-full">
-                        <p 
-                          ref={bioRef}
-                          className={cn(
-                            'text-muted-foreground whitespace-pre-line',
-                            !isBioExpanded && 'line-clamp-3'
-                          )}
-                        >
-                          {bioText}
+                        <p className="text-muted-foreground whitespace-pre-line">
+                            {displayedBio}
                         </p>
-                         {(isClamped || isBioExpanded) && bioText !== 'Biografia não disponível.' && (
+                        {isBioLong && (
                              <div className="text-right">
                                 <Button
                                     variant="link"
