@@ -1,0 +1,139 @@
+'use client';
+
+import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
+import { doc } from 'firebase/firestore';
+import { useRouter, useParams } from 'next/navigation';
+import React, { useEffect, createContext, useState, useContext, ReactNode } from 'react';
+import { Loader2, ShieldCheck, ArrowLeft } from 'lucide-react';
+import { Header } from '@/components/header';
+import type { DjProfile } from '@/types';
+import { DjProfileForm } from '@/components/dj-profile-form';
+import type { User } from 'firebase/auth';
+import Image from 'next/image';
+import { Button } from '@/components/ui/button';
+import Link from 'next/link';
+
+// TODO: Replace with a more robust solution like custom claims
+const SUPER_ADMIN_UID = "gHZ9n7s2b9X8fJ2kP3s5t8YxVOE2"; // UID de exemplo para o Super Admin
+
+type ProfileContextType = {
+    profile: DjProfile | null;
+    setProfile: React.Dispatch<React.SetStateAction<DjProfile | null>>;
+};
+
+const ProfileContext = createContext<ProfileContextType | null>(null);
+
+export const useProfileContext = () => {
+    const context = useContext(ProfileContext);
+    if (!context) {
+        throw new Error('useProfileContext must be used within a ProfileProvider');
+    }
+    return context;
+};
+
+const ProfileProvider = ({ children, initialProfile }: { children: ReactNode, initialProfile: DjProfile | null }) => {
+    const [profile, setProfile] = useState<DjProfile | null>(initialProfile);
+
+    useEffect(() => {
+        setProfile(initialProfile);
+    }, [initialProfile]);
+
+    return (
+        <ProfileContext.Provider value={{ profile, setProfile }}>
+            {children}
+        </ProfileContext.Provider>
+    );
+};
+
+function AdminProfileFormWrapper({ djId }: { djId: string }) {
+    const firestore = useFirestore();
+
+    const djProfileRef = useMemoFirebase(() => {
+        if (!firestore) return null;
+        return doc(firestore, 'djProfiles', djId);
+    }, [firestore, djId]);
+
+    const { data: djProfile, isLoading: isProfileLoading } = useDoc<DjProfile>(djProfileRef);
+
+    if (isProfileLoading || !firestore || !djProfile) {
+        return (
+            <div className="flex justify-center items-center py-10">
+                <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+                 <p className="ml-4 text-muted-foreground">Carregando perfil do DJ...</p>
+            </div>
+        );
+    }
+    
+    // Simulate a user object for the form, which requires a UID.
+    const fakeUser = { uid: djId, email: djProfile.email } as User;
+
+    return (
+        <ProfileProvider initialProfile={djProfile}>
+            <div className="max-w-2xl mx-auto">
+                <DjProfileForm user={fakeUser} djProfile={djProfile} firestore={firestore} />
+            </div>
+        </ProfileProvider>
+    );
+}
+
+export default function SuperAdminEditProfilePage() {
+    const { user, isUserLoading } = useUser();
+    const router = useRouter();
+    const params = useParams();
+    const djId = params.djId as string;
+
+    const { data: djProfile } = useDoc<DjProfile>(doc(useFirestore(), 'djProfiles', djId));
+
+    useEffect(() => {
+        if (!isUserLoading && (!user || user.uid !== SUPER_ADMIN_UID)) {
+            router.push('/');
+        }
+    }, [user, isUserLoading, router]);
+
+     if (isUserLoading || !user || user.uid !== SUPER_ADMIN_UID) {
+        return (
+            <div className="flex flex-col min-h-screen bg-background">
+                <Header />
+                <div className="flex-1 flex justify-center items-center">
+                    <Loader2 className="w-12 h-12 animate-spin text-primary" />
+                </div>
+            </div>
+        );
+    }
+
+    return (
+        <div className="flex flex-col min-h-screen bg-background text-white">
+            <Header />
+            <main className="flex-1 container mx-auto p-4 lg:p-6 space-y-8">
+                 <div className="flex justify-between items-center">
+                    <div className="text-left">
+                         <Link href="/super-admin/painel">
+                            <Button variant="ghost" className='mb-4'>
+                                <ArrowLeft className="mr-2 h-4 w-4" /> Voltar para o painel
+                            </Button>
+                        </Link>
+                        <h1 className="text-3xl font-bold flex items-center gap-2">
+                            Editando Perfil de: {djProfile?.name || '...'}
+                            {djProfile?.verified && <ShieldCheck className="w-6 h-6 text-blue-500" />}
+                        </h1>
+                        <p className="text-muted-foreground mt-2">
+                           Faça alterações no perfil deste DJ como Super Admin.
+                        </p>
+                    </div>
+                </div>
+                <AdminProfileFormWrapper djId={djId} />
+            </main>
+            <footer className="py-8 text-center flex flex-col items-center justify-center gap-4">
+                <Image src="/logo.png" alt="Logo GoDJ" width={100} height={33} className="brightness-0 invert" />
+                <a 
+                  href="https://wabes.com.br" 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  className="text-[10px] text-muted-foreground/60 hover:text-muted-foreground transition-colors"
+                >
+                  © {new Date().getFullYear()} - GODJ BY WABES - TODOS OS DIREITOS RESERVADOS
+                </a>
+            </footer>
+        </div>
+    );
+}
