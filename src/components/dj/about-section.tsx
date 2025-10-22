@@ -98,13 +98,15 @@ export function AboutSection({ djProfile }: { djProfile: DjProfile }) {
                           {bioText}
                         </p>
                          {(isClamped || isBioExpanded) && bioText !== 'Biografia não disponível.' && (
-                             <Button
-                                variant="link"
-                                onClick={() => setIsBioExpanded(!isBioExpanded)}
-                                className="text-primary hover:text-primary/80 p-0 h-auto mt-2 text-sm hover:no-underline"
-                            >
-                                {isBioExpanded ? 'Leia menos' : 'Continuar lendo'}
-                            </Button>
+                             <div className="text-right">
+                                <Button
+                                    variant="link"
+                                    onClick={() => setIsBioExpanded(!isBioExpanded)}
+                                    className="text-primary hover:text-primary/80 p-0 h-auto mt-2 text-sm hover:no-underline"
+                                >
+                                    {isBioExpanded ? 'Leia menos' : 'Leia mais'}
+                                </Button>
+                            </div>
                         )}
                     </div>
 
