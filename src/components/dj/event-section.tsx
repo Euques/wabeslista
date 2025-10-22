@@ -97,13 +97,15 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
                 </AccordionTrigger>
                 <AccordionContent className="px-4 pb-4 space-y-4">
                     
-                     {event.flyerUrl && (
+                    {event.flyerUrl && (
                         <Collapsible open={isFlyerOpen} onOpenChange={setIsFlyerOpen} className="relative overflow-hidden rounded-lg group">
                             <CollapsibleTrigger asChild>
-                                <div className={cn(
-                                    "relative w-full overflow-hidden transition-all duration-300 ease-in-out cursor-pointer",
-                                    isFlyerOpen ? 'max-h-[800px]' : 'max-h-[250px]'
-                                )}>
+                                <div
+                                    className={cn(
+                                        "relative w-full overflow-hidden transition-all duration-300 ease-in-out cursor-pointer",
+                                        "data-[state=open]:max-h-[800px] data-[state=closed]:max-h-[250px]"
+                                    )}
+                                    >
                                     <ManagedImage
                                         src={event.flyerUrl}
                                         alt={`Flyer for ${event.title}`}
@@ -118,9 +120,12 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
                                     )}/>
                                 </div>
                             </CollapsibleTrigger>
-                             <button className="absolute bottom-2 right-2 bg-zinc-700 text-white h-8 w-8 rounded-full flex items-center justify-center transition-opacity hover:bg-zinc-600" onClick={() => setIsFlyerOpen(prev => !prev)}>
+                            <button 
+                                className="absolute bottom-2 right-2 bg-zinc-700 text-white h-8 w-8 rounded-full flex items-center justify-center transition-opacity hover:bg-zinc-600 z-10" 
+                                onClick={() => setIsFlyerOpen(prev => !prev)}
+                            >
                                 {isFlyerOpen ? <Minimize className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}
-                             </button>
+                            </button>
                         </Collapsible>
                     )}
                     
