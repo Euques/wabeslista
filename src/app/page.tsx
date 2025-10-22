@@ -40,7 +40,7 @@ export default function Home() {
                   </>
                 ) : null}
                 <Link href="/djs" className="w-full sm:w-auto">
-                  <Button variant="outline" size="lg" className="w-full sm:w-auto border-foreground hover:bg-foreground/10 rounded-full">
+                  <Button variant="outline" size="lg" className="w-full sm:w-auto border-foreground/50 hover:bg-foreground/10 rounded-full">
                     Encontrar DJs
                   </Button>
                 </Link>
