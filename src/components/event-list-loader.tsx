@@ -42,7 +42,8 @@ export function EventListLoader({ children }: EventListLoaderProps) {
                                 ...event,
                                 djName: dj.name,
                                 djSlug: dj.slug,
-                                djProfilePictureUrl: dj.profilePictureUrl
+                                djProfilePictureUrl: dj.profilePictureUrl,
+                                djIsVerified: dj.verified || false
                             });
                         }
                     }

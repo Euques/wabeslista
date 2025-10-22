@@ -7,7 +7,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { getSafeDate } from "@/lib/utils";
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { Calendar } from "lucide-react";
+import { Calendar, ShieldCheck } from "lucide-react";
 
 export function FeaturedEventCard({ event }: { event: Event }) {
     const eventDate = getSafeDate(event.date);
@@ -40,7 +40,10 @@ export function FeaturedEventCard({ event }: { event: Event }) {
                         </Avatar>
                         <div>
                             <p className="font-semibold text-sm text-white">{event.djName}</p>
-                            <p className="text-xs text-muted-foreground">Artista</p>
+                             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                                <span>Artista</span>
+                                {event.djIsVerified && <ShieldCheck className="w-3 h-3 text-blue-500" />}
+                            </div>
                         </div>
                     </div>
                     <div className="border-t border-zinc-800 my-3"/>

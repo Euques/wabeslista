@@ -1,3 +1,4 @@
+'use client';
 import type { Timestamp } from 'firebase/firestore';
 import { z } from 'zod';
 
@@ -32,6 +33,7 @@ export interface Event {
     djName: string;
     djSlug: string;
     djProfilePictureUrl?: string;
+    djIsVerified?: boolean;
     title: string;
     date: Timestamp | string; // Allow string for serialized dates from server
     venue: string;
