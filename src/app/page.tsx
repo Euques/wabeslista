@@ -18,7 +18,7 @@ export default function Home() {
         <section>
           <div className="text-center py-16 md:py-24">
             <h1 className="text-4xl md:text-6xl font-bold tracking-tight text-white sm:text-6xl bg-clip-text text-transparent bg-gradient-to-b from-white to-neutral-400">
-              A Batida da Cena Eletrônica
+              Domine a Cena
             </h1>
             <p className="mt-4 max-w-2xl mx-auto text-lg leading-8 text-muted-foreground">
               Encontre os eventos, descubra novos talentos e conecte-se com a comunidade. Sua agenda de DJs, em um só lugar.
