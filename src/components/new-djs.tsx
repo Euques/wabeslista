@@ -61,7 +61,7 @@ function NewDjsContent({ djs, isLoading }: { djs: DjProfile[], isLoading: boolea
                       ]}
                     className="w-full"
                 >
-                    <CarouselContent className="-ml-4">
+                    <CarouselContent className="-ml-4 py-4">
                         {newDjs.map((dj, index) => (
                            dj && (
                             <CarouselItem key={dj.id || index} className="basis-auto pl-4">
