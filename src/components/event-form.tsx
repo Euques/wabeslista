@@ -15,7 +15,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { addDocument, setDocument, useStorage } from '@/firebase';
+import { addDocument, setDocument } from '@/firebase';
 import { collection, doc, Timestamp, getDoc, Firestore } from 'firebase/firestore';
 import type { User } from 'firebase/auth';
 import type { DjProfile, Event } from '@/types';
@@ -23,8 +23,7 @@ import { useEffect, useState } from 'react';
 import { ImageUploader } from './image-uploader';
 import { Loader2 } from 'lucide-react';
 import { formatForInput, generateSlug } from '@/lib/utils';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Label } from '@/components/ui/label';
+import { useStorage } from '@/firebase';
 import { ref as storageRef, uploadString, getDownloadURL } from 'firebase/storage';
 
 const eventFormSchema = z.object({

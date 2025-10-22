@@ -10,8 +10,6 @@ import 'react-image-crop/dist/ReactCrop.css';
 import { Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Label } from './ui/label';
-import { useStorage } from '@/firebase';
-import { ref as storageRef, uploadBytes, getDownloadURL, uploadString } from 'firebase/storage';
 import { ManagedImage } from './managed-image';
 
 
@@ -26,31 +24,15 @@ interface ImageUploaderProps {
     className?: string;
 }
 
-async function canvasToBlob(canvas: HTMLCanvasElement, type?: string, quality?: number): Promise<Blob> {
-    return new Promise((resolve, reject) => {
-        canvas.toBlob(blob => {
-            if (!blob) {
-                reject(new Error('Canvas to Blob conversion failed'));
-                return;
-            }
-            resolve(blob);
-        }, type, quality);
-    });
-}
-
-
 export function ImageUploader({
     onUploadComplete,
-    storagePath,
-    fileName,
     initialImageUrl,
     aspect,
     cropEnabled = true,
     circularCrop = false,
     className
 }: ImageUploaderProps) {
-    const storage = useStorage();
-    const [previewUrl, setPreviewUrl] = useState(initialImageUrl);
+    const [previewUrl, setPreviewUrl] = useState<string | null | undefined>(initialImageUrl);
     const [isUploading, setIsUploading] = useState(false);
     
     const [imgSrc, setImgSrc] = useState('');
@@ -74,13 +56,12 @@ export function ImageUploader({
             const reader = new FileReader();
             reader.addEventListener('load', () => {
                 const result = reader.result?.toString() || '';
-                setImgSrc(result); // This is the data URI for preview/cropping
+                setImgSrc(result);
                 if (cropEnabled) {
                     setIsCropping(true);
                 } else {
-                    // For non-cropping, just set the preview and pass the data URI up
                     setPreviewUrl(result);
-                    onUploadComplete(result); // Pass the data URI up
+                    onUploadComplete(result);
                 }
             });
             reader.readAsDataURL(file);
@@ -88,76 +69,15 @@ export function ImageUploader({
         input.value = '';
     };
 
-    const handleUpload = useCallback(async (imageDataUri: string, cropData?: PixelCrop) => {
-        setIsUploading(true);
-        setIsCropping(false);
-
-        try {
-             if (!storage) {
-              throw new Error("Serviço de armazenamento não disponível.");
-            }
-            
-            const filePath = `${storagePath}${fileName}`;
-            const fileRef = storageRef(storage, filePath);
-
-            let finalDataUri = imageDataUri;
-
-            if (cropEnabled && cropData && imgRef.current) {
-                const canvas = document.createElement('canvas');
-                const image = imgRef.current;
-                const scaleX = image.naturalWidth / image.width;
-                const scaleY = image.naturalHeight / image.height;
-                canvas.width = cropData.width;
-                canvas.height = cropData.height;
-                const ctx = canvas.getContext('2d');
-                if (!ctx) throw new Error("Could not get canvas context");
-                
-                ctx.drawImage(
-                    image,
-                    cropData.x * scaleX,
-                    cropData.y * scaleY,
-                    cropData.width * scaleX,
-                    cropData.height * scaleY,
-                    0,
-                    0,
-                    cropData.width,
-                    cropData.height
-                );
-                // Get the cropped image as a data URI
-                finalDataUri = canvas.toDataURL('image/webp', 0.8);
-            }
-            
-            // Upload the final data URI (either original or cropped)
-            await uploadString(fileRef, finalDataUri, 'data_url');
-            const url = await getDownloadURL(fileRef);
-
-            onUploadComplete(url);
-            setPreviewUrl(url); // Now set the final URL for display
-            toast({
-                title: 'Sucesso!',
-                description: 'A imagem foi enviada.',
-            });
-
-        } catch (error: any) {
-            console.error("Image upload failed", error);
-            toast({
-                variant: 'destructive',
-                title: 'Falha no Upload',
-                description: error.message || "Não foi possível enviar a imagem.",
-            });
-        } finally {
-            setIsUploading(false);
-            setImgSrc('');
-        }
-    }, [storage, storagePath, fileName, cropEnabled, onUploadComplete, toast]);
-
     const handleSaveCrop = async () => {
+        setIsUploading(true);
         if (!imgSrc || !completedCrop) {
             toast({
                 variant: 'destructive',
                 title: 'Erro de Corte',
                 description: 'Nenhuma área de corte foi selecionada.',
             });
+            setIsUploading(false);
             return;
         }
         
@@ -168,7 +88,11 @@ export function ImageUploader({
         canvas.width = completedCrop.width;
         canvas.height = completedCrop.height;
         const ctx = canvas.getContext('2d');
-         if (!ctx) throw new Error("Could not get canvas context");
+         if (!ctx) {
+             toast({ variant: 'destructive', title: 'Erro', description: 'Não foi possível processar a imagem.' });
+             setIsUploading(false);
+             return;
+         }
         ctx.drawImage(
             image,
             completedCrop.x * scaleX,
@@ -182,9 +106,14 @@ export function ImageUploader({
         );
         const croppedDataUrl = canvas.toDataURL('image/webp', 0.8);
         setPreviewUrl(croppedDataUrl);
-        onUploadComplete(croppedDataUrl); // Pass data URI up
+        onUploadComplete(croppedDataUrl);
         setIsCropping(false);
         setImgSrc('');
+        setIsUploading(false);
+        toast({
+            title: 'Sucesso!',
+            description: 'A imagem foi recortada. Salve o formulário para confirmar.',
+        });
     };
     
 
@@ -263,7 +192,7 @@ export function ImageUploader({
                 )}
                 style={{ aspectRatio: previewUrl ? undefined : (aspect || 'auto') }}
             >
-                {previewUrl && !isUploading && (
+                {previewUrl && (
                     <>
                         <ManagedImage src={previewUrl} alt="Imagem atual" layout="fill" objectFit="cover" unoptimized />
                         <div className="absolute inset-0 z-10 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
@@ -273,15 +202,8 @@ export function ImageUploader({
                         </div>
                     </>
                 )}
-
-                {isUploading && (
-                    <div className="absolute inset-0 bg-black/70 flex flex-col items-center justify-center z-30 p-4 gap-4 text-white">
-                        <Loader2 className="w-8 h-8 animate-spin" />
-                        <p className="text-sm font-semibold mt-2">Processando...</p>
-                    </div>
-                )}
                 
-                {!previewUrl && !isUploading && (
+                {!previewUrl && (
                     <div className="flex flex-col items-center justify-center text-muted-foreground p-4">
                         <UploadCloud className="w-10 h-10" />
                         <span className="mt-2 text-sm font-semibold text-center">Clique para adicionar imagem</span>
