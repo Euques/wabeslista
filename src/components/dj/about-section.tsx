@@ -12,9 +12,11 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
+  DialogClose
 } from "@/components/ui/dialog"
 
 
@@ -82,14 +84,19 @@ export function AboutSection({ djProfile }: { djProfile: DjProfile }) {
                                     <span>VERIFICADO</span>
                                 </Button>
                             </DialogTrigger>
-                            <DialogContent className="sm:max-w-[425px]">
+                            <DialogContent className="sm:max-w-xs bg-zinc-900">
                                 <DialogHeader className="items-center text-center">
                                      <CheckCircle className="w-16 h-16 text-blue-500 mb-4" />
                                     <DialogTitle>Deejay Verificado</DialogTitle>
-                                    <DialogDescription className="text-center pt-2">
+                                    <DialogDescription className="text-center pt-2 text-zinc-400">
                                         Nós do GoDj asseguramos que <strong>{djProfile.name}</strong> é um profissional ativo da cena.
                                     </DialogDescription>
                                 </DialogHeader>
+                                <DialogFooter className="sm:justify-center mt-2">
+                                    <DialogClose asChild>
+                                        <Button type="button">OK</Button>
+                                    </DialogClose>
+                                </DialogFooter>
                             </DialogContent>
                         </Dialog>
                     )}
