@@ -4,13 +4,16 @@ import { FeaturedDjs } from "@/components/featured-djs";
 import Image from 'next/image';
 import { Button } from "@/components/ui/button";
 import Link from 'next/link';
-import { ArrowDown } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { FeaturedEvents } from "@/components/featured-events";
 import { NewDjs } from "@/components/new-djs";
 import { OtherDjs } from "@/components/other-djs";
+import { useUser } from "@/firebase";
 
 
 export default function Home() {
+  const { user, isUserLoading } = useUser();
+
   return (
     <div className="flex flex-col min-h-screen bg-background">
       <Header />
@@ -24,12 +27,18 @@ export default function Home() {
               Encontre os eventos, descubra novos talentos e conecte-se com a comunidade. Sua agenda de DJs, em um só lugar.
             </p>
             <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
-                <Link href="/login" className="w-full sm:w-auto">
-                  <Button size="lg" className="w-full">Entrar</Button>
-                </Link>
-                <Link href="/signup" className="w-full sm:w-auto">
-                    <Button variant="secondary" size="lg" className="w-full">Cadastrar</Button>
-                </Link>
+                {isUserLoading ? (
+                  <div className="h-11 w-full sm:w-auto" /> 
+                ) : !user ? (
+                  <>
+                    <Link href="/login" className="w-full sm:w-auto">
+                      <Button size="lg" className="w-full">Entrar</Button>
+                    </Link>
+                    <Link href="/signup" className="w-full sm:w-auto">
+                        <Button variant="secondary" size="lg" className="w-full">Cadastrar</Button>
+                    </Link>
+                  </>
+                ) : null}
                 <Link href="/djs" className="w-full sm:w-auto">
                   <Button variant="outline" size="lg" className="w-full sm:w-auto">
                     Encontrar DJs
