@@ -40,13 +40,14 @@ function AdminEventFormWrapper({
     onFinished: () => void
 }) {
     const firestore = useFirestore();
+    const { user } = useUser(); // use the currently logged-in user
     const fakeUser = useMemo(() => ({ uid: djId } as User), [djId]);
 
-    if (!firestore) return <Loader2 className="w-6 h-6 animate-spin" />;
+    if (!firestore || !user) return <Loader2 className="w-6 h-6 animate-spin" />;
 
     return (
         <EventForm 
-            user={fakeUser}
+            user={fakeUser} // The user being edited
             firestore={firestore}
             djProfile={djProfile} 
             eventToEdit={eventToEdit}
@@ -65,6 +66,14 @@ export default function SuperAdminAgendaPage() {
     
     const [sheetOpen, setSheetOpen] = useState(false);
     const [editingEvent, setEditingEvent] = useState<Event | null>(null);
+
+    const currentUserProfileRef = useMemoFirebase(() => {
+        if (!isUserLoading && user && firestore) {
+            return doc(firestore, 'djProfiles', user.uid);
+        }
+        return null;
+    }, [user, isUserLoading, firestore]);
+    const { data: currentUserProfile, isLoading: isCurrentUserProfileLoading } = useDoc<DjProfile>(currentUserProfileRef);
 
     const djProfileRef = useMemoFirebase(() => {
         if (!firestore || !djId) return null;
@@ -100,10 +109,12 @@ export default function SuperAdminAgendaPage() {
     }, [allEvents]);
 
     useEffect(() => {
-        if (!isUserLoading && (!user || user.email !== SUPER_ADMIN_EMAIL)) {
-            router.push('/');
+       if (!isUserLoading && !isCurrentUserProfileLoading) {
+            if (!user || (user.email !== SUPER_ADMIN_EMAIL && !currentUserProfile?.isSuperAdmin)) {
+                router.push('/');
+            }
         }
-    }, [user, isUserLoading, router]);
+    }, [user, isUserLoading, currentUserProfile, isCurrentUserProfileLoading, router]);
 
     const handleAddNew = () => {
         setEditingEvent(null);
@@ -138,7 +149,7 @@ export default function SuperAdminAgendaPage() {
         }
     }
 
-    if (isUserLoading || isProfileLoading || !user || user.email !== SUPER_ADMIN_EMAIL) {
+    if (isUserLoading || isProfileLoading || isCurrentUserProfileLoading || !user) {
         return (
             <div className="flex flex-col min-h-screen bg-background">
                 <Header />

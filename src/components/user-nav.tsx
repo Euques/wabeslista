@@ -62,6 +62,7 @@ function UserNavContent() {
   
   const avatarUrl = djProfile?.profilePictureUrl;
   const avatarName = djProfile?.name;
+  const isSuperAdmin = user.email === SUPER_ADMIN_EMAIL || djProfile?.isSuperAdmin;
 
   return (
     <DropdownMenu>
@@ -116,7 +117,7 @@ function UserNavContent() {
           )}
         </DropdownMenuGroup>
         
-        {user.email === SUPER_ADMIN_EMAIL && (
+        {isSuperAdmin && (
             <>
                 <DropdownMenuSeparator />
                 <DropdownMenuGroup>

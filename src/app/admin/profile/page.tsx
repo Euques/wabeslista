@@ -72,7 +72,7 @@ function AdminProfileFormWrapper({ user }: { user: User }) {
                     {isEditing ? 'Atualize suas informações para manter seus fãs informados.' : 'Preencha as informações abaixo para que todos possam te conhecer.'}
                 </p>
             </div>
-            <DjProfileForm user={user} djProfile={djProfile} firestore={firestore} onProfileUpdate={setProfile} />
+            <DjProfileForm user={user} currentUser={user} djProfile={djProfile} firestore={firestore} onProfileUpdate={setProfile} />
         </div>
     );
 }

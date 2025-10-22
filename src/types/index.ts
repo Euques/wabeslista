@@ -23,6 +23,7 @@ export interface DjProfile {
     };
     whatsapp?: string;
     verified?: boolean;
+    isSuperAdmin?: boolean;
     events?: Event[];
     lastEventUpdate?: Timestamp;
     createdAt?: Timestamp;

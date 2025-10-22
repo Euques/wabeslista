@@ -44,7 +44,7 @@ const ProfileProvider = ({ children, initialProfile }: { children: ReactNode, in
     );
 };
 
-function AdminProfileFormWrapper({ djId }: { djId: string }) {
+function AdminProfileFormWrapper({ djId, currentUser }: { djId: string, currentUser: User }) {
     const firestore = useFirestore();
 
     const djProfileRef = useMemoFirebase(() => {
@@ -54,6 +54,7 @@ function AdminProfileFormWrapper({ djId }: { djId: string }) {
 
     const { data: djProfile, isLoading: isProfileLoading } = useDoc<DjProfile>(djProfileRef);
     
+    // This is the user object for the DJ being edited.
     const fakeUser = useMemo(() => {
         if (!djProfile) return null;
         return { uid: djId, email: djProfile.email } as User;
@@ -71,7 +72,7 @@ function AdminProfileFormWrapper({ djId }: { djId: string }) {
     return (
         <ProfileProvider initialProfile={djProfile}>
             <div className="max-w-2xl mx-auto">
-                <DjProfileForm user={fakeUser} djProfile={djProfile} firestore={firestore} />
+                <DjProfileForm user={fakeUser} currentUser={currentUser} djProfile={djProfile} firestore={firestore} />
             </div>
         </ProfileProvider>
     );
@@ -91,13 +92,23 @@ export default function SuperAdminEditProfilePage() {
     
     const { data: djProfile, isLoading: isProfileLoading } = useDoc<DjProfile>(djProfileRef);
 
-    useEffect(() => {
-        if (!isUserLoading && (!user || user.email !== SUPER_ADMIN_EMAIL)) {
-            router.push('/');
+    const currentUserProfileRef = useMemoFirebase(() => {
+        if (!isUserLoading && user && firestore) {
+            return doc(firestore, 'djProfiles', user.uid);
         }
-    }, [user, isUserLoading, router]);
+        return null;
+    }, [user, isUserLoading, firestore]);
+    const { data: currentUserProfile, isLoading: isCurrentUserProfileLoading } = useDoc<DjProfile>(currentUserProfileRef);
 
-     if (isUserLoading || isProfileLoading || !user || user.email !== SUPER_ADMIN_EMAIL) {
+    useEffect(() => {
+         if (!isUserLoading && !isCurrentUserProfileLoading) {
+            if (!user || (user.email !== SUPER_ADMIN_EMAIL && !currentUserProfile?.isSuperAdmin)) {
+                router.push('/');
+            }
+        }
+    }, [user, isUserLoading, currentUserProfile, isCurrentUserProfileLoading, router]);
+
+     if (isUserLoading || isProfileLoading || isCurrentUserProfileLoading || !user) {
         return (
             <div className="flex flex-col min-h-screen bg-background">
                 <Header />
@@ -128,7 +139,7 @@ export default function SuperAdminEditProfilePage() {
                         </p>
                     </div>
                 </div>
-                <AdminProfileFormWrapper djId={djId} />
+                <AdminProfileFormWrapper djId={djId} currentUser={user} />
             </main>
             <footer className="py-8 text-center flex flex-col items-center justify-center gap-4">
                 <Image src="/logo.png" alt="Logo GoDJ" width={100} height={33} className="brightness-0 invert" />

@@ -29,7 +29,9 @@ import { useStorage } from '@/firebase';
 import { ref as storageRef, uploadString, getDownloadURL } from 'firebase/storage';
 import Image from 'next/image';
 import { Avatar, AvatarImage, AvatarFallback } from './ui/avatar';
+import { Switch } from './ui/switch';
 
+const SUPER_ADMIN_EMAIL = "euques@gmail.com";
 
 const createProfileFormSchema = (firestore: Firestore, userId: string) => z.object({
   name: z
@@ -59,6 +61,8 @@ const createProfileFormSchema = (firestore: Firestore, userId: string) => z.obje
   spotify: z.string().url({ message: "URL do Spotify inválida." }).optional().or(z.literal('')),
   soundcloud: z.string().url({ message: "URL do SoundCloud inválida." }).optional().or(z.literal('')),
   twitter: z.string().url({ message: "URL do Twitter/X inválida." }).optional().or(z.literal('')),
+  verified: z.boolean().optional(),
+  isSuperAdmin: z.boolean().optional(),
 });
 
 
@@ -69,10 +73,11 @@ interface DjProfileFormProps {
     firestore: Firestore;
     djProfile: DjProfile | null;
     onProfileUpdate?: (profile: DjProfile) => void;
+    currentUser: User; // The currently logged-in user
 }
 
 
-export function DjProfileForm({ user, djProfile, firestore, onProfileUpdate }: DjProfileFormProps) {
+export function DjProfileForm({ user, djProfile, firestore, onProfileUpdate, currentUser }: DjProfileFormProps) {
   const { toast } = useToast();
   const router = useRouter();
   const storage = useStorage();
@@ -81,6 +86,8 @@ export function DjProfileForm({ user, djProfile, firestore, onProfileUpdate }: D
   const [profilePictureUrl, setProfilePictureUrl] = useState(djProfile?.profilePictureUrl || '');
   const [coverPhotoUrl, setCoverPhotoUrl] = useState(djProfile?.coverPhotoUrl || '');
   const [isSlugManuallyEdited, setIsSlugManuallyEdited] = useState(isEditing);
+  
+  const isSuperAdminEditing = currentUser?.email === SUPER_ADMIN_EMAIL;
 
   const defaultValues: Partial<ProfileFormValues> = {
     name: djProfile?.name || '',
@@ -95,6 +102,8 @@ export function DjProfileForm({ user, djProfile, firestore, onProfileUpdate }: D
     spotify: djProfile?.socials?.spotify || '',
     soundcloud: djProfile?.socials?.soundcloud || '',
     twitter: djProfile?.socials?.twitter || '',
+    verified: djProfile?.verified || false,
+    isSuperAdmin: djProfile?.isSuperAdmin || false,
   };
   
   const profileFormSchema = createProfileFormSchema(firestore, user.uid);
@@ -190,7 +199,8 @@ export function DjProfileForm({ user, djProfile, firestore, onProfileUpdate }: D
             },
             profilePictureUrl: finalProfilePicUrl || `https://avatar.vercel.sh/${finalSlug}.png`,
             coverPhotoUrl: finalCoverPhotoUrl || `https://picsum.photos/seed/${finalSlug}/1200/400`,
-            verified: djProfile?.verified || false
+            verified: data.verified,
+            isSuperAdmin: data.isSuperAdmin
         };
 
         if (!isEditing) {
@@ -224,6 +234,56 @@ export function DjProfileForm({ user, djProfile, firestore, onProfileUpdate }: D
     <Form {...form}>
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
         
+        {isSuperAdminEditing && (
+            <div className="space-y-4 rounded-lg border bg-card p-4">
+                 <FormLabel>Configurações de Admin</FormLabel>
+                 <FormDescription>
+                    Gerencie as permissões e o status deste DJ.
+                </FormDescription>
+                 <FormField
+                    control={form.control}
+                    name="verified"
+                    render={({ field }) => (
+                        <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm mt-4">
+                            <div className="space-y-0.5">
+                                <FormLabel>Selo de Verificado</FormLabel>
+                                <FormDescription>
+                                    Ative para exibir o selo de verificado no perfil do DJ.
+                                </FormDescription>
+                            </div>
+                            <FormControl>
+                                <Switch
+                                    checked={field.value}
+                                    onCheckedChange={field.onChange}
+                                />
+                            </FormControl>
+                        </FormItem>
+                    )}
+                    />
+                 <FormField
+                    control={form.control}
+                    name="isSuperAdmin"
+                    render={({ field }) => (
+                        <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm mt-2">
+                            <div className="space-y-0.5">
+                                <FormLabel>Super Admin</FormLabel>
+                                <FormDescription>
+                                   Concede a este usuário acesso ao painel Super Admin.
+                                </FormDescription>
+                            </div>
+                            <FormControl>
+                                <Switch
+                                    checked={field.value}
+                                    onCheckedChange={field.onChange}
+                                    disabled={user.email === SUPER_ADMIN_EMAIL}
+                                />
+                            </FormControl>
+                        </FormItem>
+                    )}
+                    />
+            </div>
+        )}
+
         <div className="space-y-4 rounded-lg border bg-card p-4">
             <FormLabel>Imagens do Perfil</FormLabel>
             <FormDescription>
