@@ -19,6 +19,9 @@ export function Header() {
             />
           </Link>
           <nav className="hidden md:flex items-center gap-4">
+              <Link href="/eventos">
+                  <Button variant="link" className="text-muted-foreground hover:text-white">Eventos</Button>
+              </Link>
               <Link href="/djs">
                   <Button variant="link" className="text-muted-foreground hover:text-white">DJs</Button>
               </Link>
