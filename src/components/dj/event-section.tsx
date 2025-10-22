@@ -10,7 +10,7 @@ import type { Event } from '@/types';
 import { getSafeDate } from '@/lib/utils';
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
-import { Collapsible, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@/components/ui/collapsible';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { ManagedImage } from '../managed-image';
 
