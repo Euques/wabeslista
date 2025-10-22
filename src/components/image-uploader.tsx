@@ -44,8 +44,11 @@ export function ImageUploader({
     const fileInputId = useRef(`file-input-${Math.random().toString(36).substring(2, 9)}`).current;
     const { toast } = useToast();
     
-    // Use the initialImageUrl prop directly for the preview
-    const previewUrl = initialImageUrl;
+    const [previewUrl, setPreviewUrl] = useState(initialImageUrl);
+    
+    useEffect(() => {
+        setPreviewUrl(initialImageUrl);
+    }, [initialImageUrl]);
 
 
     const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -60,6 +63,7 @@ export function ImageUploader({
                     setCropSource(result);
                     setIsCropping(true);
                 } else {
+                    setPreviewUrl(result);
                     onUploadComplete(result);
                 }
             });
@@ -104,6 +108,7 @@ export function ImageUploader({
             completedCrop.height
         );
         const croppedDataUrl = canvas.toDataURL('image/webp', 0.8);
+        setPreviewUrl(croppedDataUrl);
         onUploadComplete(croppedDataUrl);
         setIsCropping(false);
         setCropSource('');

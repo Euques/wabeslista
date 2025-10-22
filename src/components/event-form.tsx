@@ -100,7 +100,6 @@ export function EventForm({ user, firestore, djProfile, eventToEdit, onFinished 
     if (!imageDataUri || !storage || !djProfile.id) return;
     
     setIsUploading(true);
-    setFlyerUrl(imageDataUri); // Show local preview immediately
 
     try {
         const eventId = eventToEdit?.id || doc(collection(firestore, 'dummy')).id;
@@ -110,7 +109,7 @@ export function EventForm({ user, firestore, djProfile, eventToEdit, onFinished 
         await uploadString(fileRef, imageDataUri, 'data_url');
         const finalFlyerUrl = await getDownloadURL(fileRef);
 
-        setFlyerUrl(finalFlyerUrl); // Update with final URL
+        setFlyerUrl(finalFlyerUrl);
         setIsUploading(false);
         toast({
           title: 'Upload Concluído!',
@@ -119,7 +118,6 @@ export function EventForm({ user, firestore, djProfile, eventToEdit, onFinished 
     } catch (error) {
         console.error("Flyer upload failed:", error);
         setIsUploading(false);
-        setFlyerUrl(eventToEdit?.flyerUrl || ''); // Revert on failure
         toast({
           variant: 'destructive',
           title: 'Falha no Upload do Flyer',
