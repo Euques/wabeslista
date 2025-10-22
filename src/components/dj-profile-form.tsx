@@ -25,7 +25,6 @@ import type { User } from 'firebase/auth';
 import { useState, useEffect, useCallback } from 'react';
 import { generateSlug, cn } from '@/lib/utils';
 import { useDebounceEffect } from '@/components/useDebounceEffect';
-import { useProfileContext } from '@/app/admin/profile/page';
 import { useStorage } from '@/firebase';
 import { ref as storageRef, uploadString, getDownloadURL } from 'firebase/storage';
 
@@ -67,15 +66,15 @@ interface DjProfileFormProps {
     user: User;
     firestore: Firestore;
     djProfile: DjProfile | null;
+    onProfileUpdate?: (profile: DjProfile) => void;
 }
 
 
-export function DjProfileForm({ user, djProfile, firestore }: DjProfileFormProps) {
+export function DjProfileForm({ user, djProfile, firestore, onProfileUpdate }: DjProfileFormProps) {
   const { toast } = useToast();
   const router = useRouter();
   const storage = useStorage();
   const isEditing = !!djProfile;
-  const { setProfile } = useProfileContext();
   
   const [profilePictureUrl, setProfilePictureUrl] = useState(djProfile?.profilePictureUrl || '');
   const [coverPhotoUrl, setCoverPhotoUrl] = useState(djProfile?.coverPhotoUrl || '');
@@ -129,13 +128,13 @@ export function DjProfileForm({ user, djProfile, firestore }: DjProfileFormProps
 
   const handleProfilePictureUpload = useCallback((url: string) => {
     setProfilePictureUrl(url);
-    setProfile(prev => prev ? { ...prev, profilePictureUrl: url } : null);
-  }, [setProfile]);
+    if(onProfileUpdate) onProfileUpdate({ ...djProfile, profilePictureUrl: url } as DjProfile);
+  }, [onProfileUpdate, djProfile]);
 
   const handleCoverPhotoUpload = useCallback((url: string) => {
     setCoverPhotoUrl(url);
-    setProfile(prev => prev ? { ...prev, coverPhotoUrl: url } : null);
-  }, [setProfile]);
+    if(onProfileUpdate) onProfileUpdate({ ...djProfile, coverPhotoUrl: url } as DjProfile);
+  }, [onProfileUpdate, djProfile]);
 
   useEffect(() => {
     form.reset(defaultValues);
@@ -193,7 +192,7 @@ export function DjProfileForm({ user, djProfile, firestore }: DjProfileFormProps
         }
         
         await setDocument(profileRef, profileData, { merge: true });
-        setProfile(prev => ({...prev, ...profileData} as DjProfile));
+        if(onProfileUpdate) onProfileUpdate({ ...djProfile, ...profileData } as DjProfile);
 
         toast({
           title: isEditing ? 'Perfil Atualizado!' : 'Perfil Criado!',

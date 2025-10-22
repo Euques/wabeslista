@@ -21,7 +21,6 @@ import { doc } from 'firebase/firestore';
 import type { DjProfile } from '@/types';
 import { LayoutDashboard, User as UserIcon, Calendar, LogOut, Loader2, ChevronDown, Menu, Eye, ShieldCheck } from 'lucide-react';
 import { usePathname } from 'next/navigation';
-import { useProfileContext } from '@/app/admin/profile/page';
 
 const SUPER_ADMIN_EMAIL = "euques@gmail.com";
 
@@ -29,36 +28,15 @@ function UserNavContent() {
   const { user, isUserLoading } = useUser();
   const auth = useAuth();
   const firestore = useFirestore();
-  const pathname = usePathname();
-
-  const isProfilePage = pathname === '/admin/profile';
-  let profileFromContext: DjProfile | null = null;
-  
-  // Safely try to access context only on the profile page
-  try {
-    if (isProfilePage) {
-        // eslint-disable-next-line react-hooks/rules-of-hooks
-        const context = useProfileContext();
-        if (context) {
-            profileFromContext = context.profile;
-        }
-    }
-  } catch (e) {
-      // Context not available, which is fine on other pages.
-  }
 
   const djProfileRef = useMemoFirebase(() => {
-    // We don't need to fetch if we already have the profile from context
-    if (isProfilePage || isUserLoading || !user || !firestore) return null;
+    if (isUserLoading || !user || !firestore) return null;
     return doc(firestore, 'djProfiles', user.uid);
-  }, [isUserLoading, user, firestore, isProfilePage]);
+  }, [isUserLoading, user, firestore]);
 
-  // Fetch the doc only if the ref is not null
-  const { data: fetchedDjProfile, isLoading: isProfileLoading } = useDoc<DjProfile>(djProfileRef);
+  const { data: djProfile, isLoading: isProfileLoading } = useDoc<DjProfile>(djProfileRef);
   
-  // Prioritize context profile, then fetched profile
-  const djProfile = isProfilePage ? profileFromContext : fetchedDjProfile;
-  const isLoading = isUserLoading || (djProfileRef ? isProfileLoading : false);
+  const isLoading = isUserLoading || isProfileLoading;
 
 
   const handleLogout = () => {

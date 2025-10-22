@@ -43,6 +43,8 @@ const ProfileProvider = ({ children, initialProfile }: { children: ReactNode, in
 
 function AdminProfileFormWrapper({ user }: { user: User }) {
     const firestore = useFirestore();
+    const { setProfile } = useProfileContext();
+
 
     const djProfileRef = useMemoFirebase(() => {
         if (!firestore) return null;
@@ -63,23 +65,29 @@ function AdminProfileFormWrapper({ user }: { user: User }) {
     const isEditing = !!djProfile;
 
     return (
-        <ProfileProvider initialProfile={djProfile}>
-            <div className="max-w-2xl mx-auto">
-                <div className="text-center mb-8">
-                    <h1 className="text-3xl font-bold">{isEditing ? 'Editar Perfil' : 'Criar seu Perfil de DJ'}</h1>
-                    <p className="text-muted-foreground mt-2">
-                       {isEditing ? 'Atualize suas informações para manter seus fãs informados.' : 'Preencha as informações abaixo para que todos possam te conhecer.'}
-                    </p>
-                </div>
-                <DjProfileForm user={user} djProfile={djProfile} firestore={firestore} />
+        <div className="max-w-2xl mx-auto">
+            <div className="text-center mb-8">
+                <h1 className="text-3xl font-bold">{isEditing ? 'Editar Perfil' : 'Criar seu Perfil de DJ'}</h1>
+                <p className="text-muted-foreground mt-2">
+                    {isEditing ? 'Atualize suas informações para manter seus fãs informados.' : 'Preencha as informações abaixo para que todos possam te conhecer.'}
+                </p>
             </div>
-        </ProfileProvider>
+            <DjProfileForm user={user} djProfile={djProfile} firestore={firestore} onProfileUpdate={setProfile} />
+        </div>
     );
 }
 
 export default function AdminProfilePage() {
     const { user, isUserLoading } = useUser();
     const router = useRouter();
+    const firestore = useFirestore();
+
+    const djProfileRef = useMemoFirebase(() => {
+        if (!firestore || !user?.uid) return null;
+        return doc(firestore, 'djProfiles', user.uid);
+    }, [firestore, user?.uid]);
+
+    const { data: initialProfile } = useDoc<DjProfile>(djProfileRef);
 
     useEffect(() => {
         if (!isUserLoading && !user) {
@@ -101,8 +109,10 @@ export default function AdminProfilePage() {
     return (
         <div className="flex flex-col min-h-screen bg-background text-white">
             <Header />
-            <main className="flex-1 container mx-auto p-4 lg:p-6 space-y-8">
-                <AdminProfileFormWrapper user={user} />
+             <main className="flex-1 container mx-auto p-4 lg:p-6 space-y-8">
+                <ProfileProvider initialProfile={initialProfile || null}>
+                    <AdminProfileFormWrapper user={user} />
+                </ProfileProvider>
             </main>
             <footer className="py-8 text-center flex flex-col items-center justify-center gap-4">
                 <Image src="/logo.png" alt="Logo GoDJ" width={100} height={33} className="brightness-0 invert" />
