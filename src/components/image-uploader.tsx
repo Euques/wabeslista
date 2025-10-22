@@ -32,7 +32,6 @@ export function ImageUploader({
     circularCrop = false,
     className
 }: ImageUploaderProps) {
-    const [previewUrl, setPreviewUrl] = useState<string | null | undefined>(initialImageUrl);
     const [isUploading, setIsUploading] = useState(false);
     
     const [imgSrc, setImgSrc] = useState('');
@@ -44,9 +43,6 @@ export function ImageUploader({
     const fileInputId = useRef(`file-input-${Math.random().toString(36).substring(2, 9)}`).current;
     const { toast } = useToast();
 
-    useEffect(() => {
-        setPreviewUrl(initialImageUrl);
-    }, [initialImageUrl]);
 
     const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
         const input = e.target;
@@ -56,11 +52,10 @@ export function ImageUploader({
             const reader = new FileReader();
             reader.addEventListener('load', () => {
                 const result = reader.result?.toString() || '';
-                setImgSrc(result);
                 if (cropEnabled) {
+                    setImgSrc(result);
                     setIsCropping(true);
                 } else {
-                    setPreviewUrl(result);
                     onUploadComplete(result);
                 }
             });
@@ -105,7 +100,6 @@ export function ImageUploader({
             completedCrop.height
         );
         const croppedDataUrl = canvas.toDataURL('image/webp', 0.8);
-        setPreviewUrl(croppedDataUrl);
         onUploadComplete(croppedDataUrl);
         setIsCropping(false);
         setImgSrc('');
@@ -190,11 +184,11 @@ export function ImageUploader({
                     (isUploading || isCropping) ? "cursor-wait" : "cursor-pointer hover:bg-zinc-800/50 hover:border-zinc-600",
                     circularCrop && "rounded-full"
                 )}
-                style={{ aspectRatio: previewUrl ? undefined : (aspect || 'auto') }}
+                style={{ aspectRatio: initialImageUrl ? undefined : (aspect || 'auto') }}
             >
-                {previewUrl && (
+                {initialImageUrl && (
                     <>
-                        <ManagedImage src={previewUrl} alt="Imagem atual" layout="fill" objectFit="cover" unoptimized />
+                        <ManagedImage src={initialImageUrl} alt="Imagem atual" layout="fill" objectFit="cover" unoptimized />
                         <div className="absolute inset-0 z-10 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                             <div className="flex items-center justify-center w-12 h-12 rounded-full bg-zinc-800 text-white border-2 border-white">
                                 <Edit />
@@ -203,7 +197,7 @@ export function ImageUploader({
                     </>
                 )}
                 
-                {!previewUrl && (
+                {!initialImageUrl && (
                     <div className="flex flex-col items-center justify-center text-muted-foreground p-4">
                         <UploadCloud className="w-10 h-10" />
                         <span className="mt-2 text-sm font-semibold text-center">Clique para adicionar imagem</span>
