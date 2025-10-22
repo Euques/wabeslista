@@ -99,28 +99,28 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
                     
                      {event.flyerUrl && (
                         <Collapsible open={isFlyerOpen} onOpenChange={setIsFlyerOpen} className="relative overflow-hidden rounded-lg group">
-                            <div className={cn(
-                                "relative w-full overflow-hidden transition-all duration-300 ease-in-out",
-                                isFlyerOpen ? 'max-h-[800px]' : 'max-h-[250px]'
-                            )}>
-                                <ManagedImage
-                                    src={event.flyerUrl}
-                                    alt={`Flyer for ${event.title}`}
-                                    width={600}
-                                    height={800}
-                                    className="object-top object-contain w-full h-auto"
-                                    unoptimized
-                                />
-                                 <div className={cn(
-                                    "absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-card via-card/70 to-transparent",
-                                    isFlyerOpen && "hidden"
-                                )}/>
-                            </div>
                             <CollapsibleTrigger asChild>
-                                 <button className="absolute bottom-2 right-2 bg-zinc-700 text-white h-8 w-8 rounded-full flex items-center justify-center transition-opacity hover:bg-zinc-600">
-                                    {isFlyerOpen ? <Minimize className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}
-                                 </button>
+                                <div className={cn(
+                                    "relative w-full overflow-hidden transition-all duration-300 ease-in-out cursor-pointer",
+                                    isFlyerOpen ? 'max-h-[800px]' : 'max-h-[250px]'
+                                )}>
+                                    <ManagedImage
+                                        src={event.flyerUrl}
+                                        alt={`Flyer for ${event.title}`}
+                                        width={600}
+                                        height={800}
+                                        className="object-top object-contain w-full h-auto"
+                                        unoptimized
+                                    />
+                                    <div className={cn(
+                                        "absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-card via-card/70 to-transparent",
+                                        isFlyerOpen && "hidden"
+                                    )}/>
+                                </div>
                             </CollapsibleTrigger>
+                             <button className="absolute bottom-2 right-2 bg-zinc-700 text-white h-8 w-8 rounded-full flex items-center justify-center transition-opacity hover:bg-zinc-600" onClick={() => setIsFlyerOpen(prev => !prev)}>
+                                {isFlyerOpen ? <Minimize className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}
+                             </button>
                         </Collapsible>
                     )}
                     
