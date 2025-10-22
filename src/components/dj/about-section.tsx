@@ -1,14 +1,21 @@
 'use client';
 
-import React, { useState, useRef, useLayoutEffect } from 'react';
+import React, { useState } from 'react';
 import Image from 'next/image';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { User as UserIcon, CheckCircle, Share2 } from 'lucide-react';
 import type { DjProfile } from '@/types';
-import { cn } from '@/lib/utils';
 import { Button } from '../ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
 
 
 function QRCode({ url }: { url: string }) {
@@ -68,10 +75,23 @@ export function AboutSection({ djProfile }: { djProfile: DjProfile }) {
                         <AvatarFallback>{djProfile.name ? djProfile.name.substring(0, 2) : 'DJ'}</AvatarFallback>
                     </Avatar>
                     {djProfile.verified && (
-                        <div className="flex items-center gap-2 text-blue-400 font-semibold mb-4">
-                            <CheckCircle className="w-5 h-5" />
-                            <span>VERIFICADO</span>
-                        </div>
+                       <Dialog>
+                            <DialogTrigger asChild>
+                                <Button variant="ghost" className="flex items-center gap-2 text-blue-400 font-semibold mb-4 hover:bg-blue-400/10 hover:text-blue-400">
+                                    <CheckCircle className="w-5 h-5" />
+                                    <span>VERIFICADO</span>
+                                </Button>
+                            </DialogTrigger>
+                            <DialogContent className="sm:max-w-[425px]">
+                                <DialogHeader className="items-center text-center">
+                                     <CheckCircle className="w-16 h-16 text-blue-500 mb-4" />
+                                    <DialogTitle>Deejay Verificado</DialogTitle>
+                                    <DialogDescription className="text-center pt-2">
+                                        Nós do GoDj asseguramos que <strong>{djProfile.name}</strong> é um profissional ativo da cena.
+                                    </DialogDescription>
+                                </DialogHeader>
+                            </DialogContent>
+                        </Dialog>
                     )}
                     <div className="max-w-prose text-left w-full">
                         <p className="text-muted-foreground whitespace-pre-line">
