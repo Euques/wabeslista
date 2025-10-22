@@ -43,6 +43,13 @@ export function ImageUploader({
     const [crop, setCrop] = useState<CropType>();
     const [isModalOpen, setIsModalOpen] = useState(false);
     
+    // Use a separate state for preview to handle updates from props
+    const [imagePreview, setImagePreview] = useState(initialImageUrl);
+    React.useEffect(() => {
+        setImagePreview(initialImageUrl);
+    }, [initialImageUrl]);
+
+
     const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (!file) return;
@@ -76,8 +83,10 @@ export function ImageUploader({
 
     const onImageLoad = (e: React.SyntheticEvent<HTMLImageElement>) => {
         const { width, height } = e.currentTarget;
+        const cropWidthInPercent = (MIN_DIMENSION / width) * 100;
+        
         const crop = makeAspectCrop(
-            { unit: '%', width: 90 },
+            { unit: '%', width: cropWidthInPercent },
             aspect,
             width,
             height
@@ -95,8 +104,10 @@ export function ImageUploader({
         const canvas = document.createElement('canvas');
         const scaleX = image.naturalWidth / image.width;
         const scaleY = image.naturalHeight / image.height;
+        
         canvas.width = Math.floor(crop.width * scaleX);
         canvas.height = Math.floor(crop.height * scaleY);
+
         const ctx = canvas.getContext('2d');
         if (!ctx) return Promise.resolve(null);
 
@@ -124,6 +135,7 @@ export function ImageUploader({
         const croppedDataUrl = await getCroppedImg();
         if (croppedDataUrl) {
             onUploadComplete(croppedDataUrl);
+            setImagePreview(croppedDataUrl); // Update preview immediately
             toast({
                 title: 'Imagem Atualizada',
                 description: 'A nova imagem foi recortada e salva.',
@@ -139,7 +151,7 @@ export function ImageUploader({
         setImgSrc('');
     };
     
-    const hasImage = !!initialImageUrl;
+    const hasImage = !!imagePreview;
 
     return (
         <div className={cn("w-full", className)}>
