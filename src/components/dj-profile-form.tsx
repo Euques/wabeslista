@@ -29,12 +29,6 @@ import { useStorage } from '@/firebase';
 import { ref as storageRef, uploadString, getDownloadURL, deleteObject } from 'firebase/storage';
 import Image from 'next/image';
 import { Avatar, AvatarImage, AvatarFallback } from './ui/avatar';
-import { Switch } from './ui/switch';
-import { setAdminClaim } from '@/firebase/admin-actions';
-import { Label } from '@/components/ui/label';
-
-
-const SUPER_ADMIN_EMAIL = "euques@gmail.com";
 
 const createProfileFormSchema = (firestore: Firestore, userId: string, isEditing: boolean) => z.object({
   name: z
@@ -82,7 +76,6 @@ export function DjProfileForm({ user, djProfile, firestore, currentUser }: DjPro
   const router = useRouter();
   const storage = useStorage();
   const isEditing = !!djProfile;
-  const [isPending, startTransition] = useTransition();
   
   const [profilePictureUrl, setProfilePictureUrl] = useState(djProfile?.profilePictureUrl || '');
   const [coverPhotoUrl, setCoverPhotoUrl] = useState(djProfile?.coverPhotoUrl || '');
@@ -111,7 +104,6 @@ export function DjProfileForm({ user, djProfile, firestore, currentUser }: DjPro
   
   const { formState, handleSubmit, reset } = form;
   const isSlugValid = !formState.errors.slug && formState.dirtyFields.slug;
-  const isCurrentUserSuperAdmin = currentUser.email === SUPER_ADMIN_EMAIL;
 
   useEffect(() => {
     if (djProfile) {
@@ -258,18 +250,18 @@ export function DjProfileForm({ user, djProfile, firestore, currentUser }: DjPro
                         key={coverPhotoUrl} 
                     />
                  )}
-                 <div className="absolute bottom-2 right-2 w-48 z-10">
+                 <div className="absolute bottom-2 right-2 z-10">
                      <ImageUploader 
                         onUploadComplete={(url) => handleImageUploadAndUpdate(url, 'cover')} 
                         initialImageUrl={coverPhotoUrl}
-                        aspect={2/1}
+                        aspect={2}
                     />
                  </div>
             </div>
 
-            <div className="flex justify-center -mt-16">
-                <div className="relative group w-32 h-32">
-                    <Avatar className="w-full h-full border-4 border-card shadow-lg">
+            <div className="flex justify-center -mt-20">
+                <div className="relative group w-40 h-40">
+                    <Avatar className="w-full h-full border-4 border-white/50 shadow-lg">
                         <AvatarImage src={profilePictureUrl} key={profilePictureUrl} />
                         <AvatarFallback>{form.getValues('name')?.substring(0, 2) || 'DJ'}</AvatarFallback>
                     </Avatar>
