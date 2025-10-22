@@ -109,7 +109,7 @@ export function AboutSection({ djProfile }: { djProfile: DjProfile }) {
                                 <Button
                                     variant="link"
                                     onClick={() => setIsBioExpanded(!isBioExpanded)}
-                                    className="text-primary hover:text-primary/80 p-0 h-auto mt-2 text-sm hover:no-underline"
+                                    className="text-foreground hover:text-foreground/80 p-0 h-auto mt-2 text-sm hover:no-underline"
                                 >
                                     {isBioExpanded ? 'Leia menos' : 'Leia mais'}
                                 </Button>
