@@ -29,24 +29,18 @@ export function AboutSection({ djProfile }: { djProfile: DjProfile }) {
     const bioText = djProfile.bio || 'Biografia não disponível.';
 
     useEffect(() => {
-        function checkClamp() {
+        const checkClamp = () => {
             if (bioRef.current) {
-                // Temporarily un-clamp to measure full height
-                bioRef.current.classList.remove('line-clamp-3');
-                const hasOverflow = bioRef.current.scrollHeight > bioRef.current.clientHeight;
-                setIsClamped(hasOverflow);
-                // Re-clamp if not expanded
-                if (!isBioExpanded) {
-                    bioRef.current.classList.add('line-clamp-3');
-                }
+                const isCurrentlyClamped = bioRef.current.scrollHeight > bioRef.current.clientHeight;
+                setIsClamped(isCurrentlyClamped);
             }
-        }
-        
-        // We need a timeout to let the browser render and calculate the correct heights
-        const timeoutId = setTimeout(checkClamp, 100);
-        
+        };
+
+        // Run check after a short delay to ensure content is rendered
+        const timeoutId = setTimeout(checkClamp, 50);
+
         window.addEventListener('resize', checkClamp);
-        
+
         return () => {
             clearTimeout(timeoutId);
             window.removeEventListener('resize', checkClamp);
