@@ -20,8 +20,8 @@ import { useAuth, useUser, useFirestore, useMemoFirebase, useDoc } from '@/fireb
 import { doc } from 'firebase/firestore';
 import type { DjProfile } from '@/types';
 import { LayoutDashboard, User as UserIcon, Calendar, LogOut, Loader2, ChevronDown, Menu, Eye } from 'lucide-react';
-import { useProfileContext } from '@/app/admin/profile/page';
 import { usePathname } from 'next/navigation';
+import { useProfileContext } from '@/app/admin/profile/page';
 
 
 function UserNavContent() {
@@ -33,25 +33,31 @@ function UserNavContent() {
   const isProfilePage = pathname === '/admin/profile';
   let profileFromContext: DjProfile | null = null;
   
+  // Safely try to access context only on the profile page
   try {
-    // eslint-disable-next-line react-hooks/rules-of-hooks
-    const context = isProfilePage ? useProfileContext() : null;
-    if (context) {
-        profileFromContext = context.profile;
+    if (isProfilePage) {
+        // eslint-disable-next-line react-hooks/rules-of-hooks
+        const context = useProfileContext();
+        if (context) {
+            profileFromContext = context.profile;
+        }
     }
   } catch (e) {
-      // Context not available, which is fine.
+      // Context not available, which is fine on other pages.
   }
 
   const djProfileRef = useMemoFirebase(() => {
-    if (isUserLoading || !user || !firestore) return null;
+    // We don't need to fetch if we already have the profile from context
+    if (isProfilePage || isUserLoading || !user || !firestore) return null;
     return doc(firestore, 'djProfiles', user.uid);
-  }, [isUserLoading, user, firestore]);
+  }, [isUserLoading, user, firestore, isProfilePage]);
 
+  // Fetch the doc only if the ref is not null
   const { data: fetchedDjProfile, isLoading: isProfileLoading } = useDoc<DjProfile>(djProfileRef);
   
-  const djProfile = profileFromContext || fetchedDjProfile;
-  const isLoading = isUserLoading || (isProfilePage ? false : isProfileLoading);
+  // Prioritize context profile, then fetched profile
+  const djProfile = isProfilePage ? profileFromContext : fetchedDjProfile;
+  const isLoading = isUserLoading || (djProfileRef ? isProfileLoading : false);
 
 
   const handleLogout = () => {

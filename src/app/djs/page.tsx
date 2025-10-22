@@ -1,10 +1,7 @@
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, query, getDocs, orderBy } from 'firebase/firestore';
-import type { DjProfile, Event } from '@/types';
-import { getSafeDate } from '@/lib/utils';
+import type { DjProfile } from '@/types';
 import { Header } from '@/components/header';
 import Image from 'next/image';
 import { Loader2, Search, MapPin, Calendar, ShieldCheck, X } from 'lucide-react';
@@ -15,6 +12,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import Link from 'next/link';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
+import { DjListLoader } from '@/components/dj-list-loader';
 
 function DjCard({ dj }: { dj: DjProfile }) {
     const eventCount = dj.events?.length || 0;
@@ -104,60 +102,10 @@ function CompactDjCard({ dj }: { dj: DjProfile }) {
 const INITIAL_LOAD = 15;
 const LOAD_MORE_COUNT = 16;
 
-export default function DjsPage() {
-    const firestore = useFirestore();
-    const [allDjs, setAllDjs] = useState<DjProfile[]>([]);
-    const [isLoading, setIsLoading] = useState(true);
+function DjsPageContent({ allDjs, isLoading }: { allDjs: DjProfile[], isLoading: boolean }) {
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedTag, setSelectedTag] = useState<string | null>(null);
     const [visibleCount, setVisibleCount] = useState(INITIAL_LOAD);
-
-    const djsCollectionRef = useMemoFirebase(() => {
-        if (!firestore) return null;
-        return query(collection(firestore, 'djProfiles'));
-    }, [firestore]);
-
-    const { data: djs, isLoading: isDjsLoading } = useCollection<DjProfile>(djsCollectionRef);
-
-     useEffect(() => {
-        if (isDjsLoading || !djs || !firestore) return;
-
-        const fetchEventsForAllDjs = async () => {
-            const now = new Date();
-            const djsWithEventCounts = await Promise.all(
-                djs.map(async (dj) => {
-                    const agendaColRef = collection(firestore, `djProfiles/${dj.id}/agenda`);
-                    const agendaQuery = query(agendaColRef, orderBy('date', 'asc'));
-                    const snapshot = await getDocs(agendaQuery);
-                    
-                    const futureEvents = snapshot.docs
-                        .map(doc => ({ ...doc.data() } as Event))
-                        .filter(event => {
-                            const eventDate = getSafeDate(event.date);
-                            if (!eventDate) return false;
-                            const eventEndTime = new Date(eventDate.getTime() + 6 * 60 * 60 * 1000); // Adiciona 6 horas
-                            return eventEndTime >= now;
-                        });
-
-                    return { ...dj, events: futureEvents, verified: dj.verified ?? false };
-                })
-            );
-
-            djsWithEventCounts.sort((a, b) => {
-                const aEvents = a.events?.length || 0;
-                const bEvents = b.events?.length || 0;
-                if (bEvents !== aEvents) return bEvents - aEvents;
-                if(b.verified && !a.verified) return 1;
-                if(!b.verified && a.verified) return -1;
-                return (b.name || '').localeCompare(a.name || '');
-            });
-            
-            setAllDjs(djsWithEventCounts);
-            setIsLoading(false);
-        };
-
-        fetchEventsForAllDjs();
-    }, [djs, isDjsLoading, firestore]);
     
     const allTags = useMemo(() => {
         const tagCounts = new Map<string, number>();
@@ -198,8 +146,6 @@ export default function DjsPage() {
 
     const featuredDjs = visibleDjs.slice(0, 3);
     const otherDjs = visibleDjs.slice(3);
-
-    const showLoading = isLoading || isDjsLoading;
 
     const noResultsMessage = useMemo(() => {
         if (allDjs.length === 0) {
@@ -281,19 +227,19 @@ export default function DjsPage() {
                     )}
                 </div>
 
-                 {showLoading && (
+                 {isLoading && (
                     <div className="flex justify-center items-center h-40">
                         <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
                     </div>
                 )}
-                {!showLoading && filteredDjs.length === 0 && (
+                {!isLoading && filteredDjs.length === 0 && (
                     <p className="text-muted-foreground text-center py-10">
                         {noResultsMessage}
                     </p>
                 )}
 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {!showLoading && featuredDjs.map((dj) => (
+                    {!isLoading && featuredDjs.map((dj) => (
                         dj && <DjCard key={dj.id} dj={dj} />
                     ))}
                 </div>
@@ -305,14 +251,14 @@ export default function DjsPage() {
                             <Separator className="flex-1 bg-zinc-700" />
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-                           {!showLoading && otherDjs.map((dj) => (
+                           {!isLoading && otherDjs.map((dj) => (
                                 dj && <CompactDjCard key={dj.id} dj={dj} />
                             ))}
                         </div>
                     </div>
                 )}
                 
-                {!showLoading && visibleCount < filteredDjs.length && (
+                {!isLoading && visibleCount < filteredDjs.length && (
                     <div className="text-center pt-8">
                         <Button onClick={handleLoadMore}>Carregar mais</Button>
                     </div>
@@ -330,5 +276,15 @@ export default function DjsPage() {
                 </a>
               </footer>
         </div>
+    );
+}
+
+export default function DjsPage() {
+    return (
+        <DjListLoader>
+            {({ djs, isLoading }) => (
+                <DjsPageContent allDjs={djs} isLoading={isLoading} />
+            )}
+        </DjListLoader>
     );
 }

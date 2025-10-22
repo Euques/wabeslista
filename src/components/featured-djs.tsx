@@ -1,16 +1,13 @@
 'use client';
 import { Card, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, query, limit, getDocs, orderBy, where } from 'firebase/firestore';
-import type { DjProfile, Event } from '@/types';
+import type { DjProfile } from '@/types';
 import { Loader2, MapPin, Calendar, ShieldCheck } from 'lucide-react';
 import Image from 'next/image';
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
-import { getSafeDate } from '@/lib/utils';
 import { Separator } from './ui/separator';
+import { DjListLoader } from './dj-list-loader';
 
 function FeaturedDjCard({ dj }: { dj: DjProfile }) {
     const eventCount = dj.events?.length || 0;
@@ -103,64 +100,10 @@ function OtherDjItem({ dj }: { dj: DjProfile }) {
     )
 }
 
-export function FeaturedDjs() {
-    const firestore = useFirestore();
-    const [djsWithEvents, setDjsWithEvents] = useState<DjProfile[]>([]);
-    const [isLoading, setIsLoading] = useState(true);
 
-    const djsCollectionRef = useMemoFirebase(() => {
-        if (!firestore) return null;
-        return query(collection(firestore, 'djProfiles'), limit(20));
-    }, [firestore]);
-
-    const { data: djs, isLoading: isDjsLoading } = useCollection<DjProfile>(djsCollectionRef);
-
-    useEffect(() => {
-        if (isDjsLoading || !djs || !firestore) return;
-
-        const fetchEventsForAllDjs = async () => {
-            const now = new Date();
-            const djsWithEventCounts = await Promise.all(
-                djs.map(async (dj) => {
-                    const agendaColRef = collection(firestore, `djProfiles/${dj.id}/agenda`);
-                    const agendaQuery = query(agendaColRef, orderBy('date', 'asc'));
-                    const snapshot = await getDocs(agendaQuery);
-                    
-                    const futureEvents = snapshot.docs
-                        .map(doc => ({ ...doc.data() } as Event))
-                        .filter(event => {
-                            const eventDate = getSafeDate(event.date);
-                            if (!eventDate) return false;
-                            const eventEndTime = new Date(eventDate.getTime() + 6 * 60 * 60 * 1000); // Adiciona 6 horas
-                            return eventEndTime >= now;
-                        });
-
-                    return { ...dj, events: futureEvents, verified: dj.verified ?? false };
-                })
-            );
-
-            djsWithEventCounts.sort((a, b) => {
-                const aEvents = a.events?.length || 0;
-                const bEvents = b.events?.length || 0;
-                if (bEvents !== aEvents) {
-                    return bEvents - aEvents;
-                }
-                if(b.verified && !a.verified) return 1;
-                if(!b.verified && a.verified) return -1;
-                return 0; // Mantém a ordem original se tudo for igual
-            });
-            
-            setDjsWithEvents(djsWithEventCounts);
-            setIsLoading(false);
-        };
-
-        fetchEventsForAllDjs();
-    }, [djs, isDjsLoading, firestore]);
-    
-    const showLoading = isLoading || isDjsLoading;
-
-    const featuredDjs = djsWithEvents.slice(0, 6);
-    const otherDjs = djsWithEvents.slice(6);
+function FeaturedDjsContent({ djs, isLoading }: { djs: DjProfile[], isLoading: boolean }) {
+    const featuredDjs = djs.slice(0, 6);
+    const otherDjs = djs.slice(6);
     
     return (
         <div className="space-y-8">
@@ -171,12 +114,12 @@ export function FeaturedDjs() {
                 </p>
             </div>
 
-            {showLoading && (
+            {isLoading && (
                 <div className="flex justify-center items-center h-40">
                     <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
                 </div>
             )}
-            {!showLoading && djsWithEvents.length === 0 && (
+            {!isLoading && djs.length === 0 && (
                 <p className="text-muted-foreground text-center py-10">Nenhum DJ encontrado. Seja o primeiro a se cadastrar!</p>
             )}
 
@@ -200,4 +143,15 @@ export function FeaturedDjs() {
             )}
         </div>
     );
+}
+
+
+export function FeaturedDjs() {
+    return (
+        <DjListLoader>
+            {({ djs, isLoading }) => (
+                <FeaturedDjsContent djs={djs} isLoading={isLoading} />
+            )}
+        </DjListLoader>
+    )
 }
