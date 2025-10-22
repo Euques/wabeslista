@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef, useLayoutEffect } from 'react';
+import React, { useState, useRef, useLayoutEffect } from 'react';
 import Image from 'next/image';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
@@ -31,21 +31,12 @@ export function AboutSection({ djProfile }: { djProfile: DjProfile }) {
     useLayoutEffect(() => {
         const checkClamp = () => {
           if (bioRef.current) {
-            // Temporariamente remove a restrição de linha para medir a altura total
-            bioRef.current.classList.remove('line-clamp-3');
-            const scrollHeight = bioRef.current.scrollHeight;
-            bioRef.current.classList.add('line-clamp-3');
-            
-            // A altura de uma linha pode ser estimada, mas vamos ser generosos
-            const lineHeight = parseFloat(getComputedStyle(bioRef.current).lineHeight); 
-            // Se a altura total for maior que 3 linhas
-            const isClamped = scrollHeight > lineHeight * 3.5;
-            
-            setIsClamped(isClamped);
+            const hasClamp = bioRef.current.scrollHeight > bioRef.current.clientHeight;
+            setIsClamped(hasClamp);
           }
         };
 
-        // Um pequeno atraso para garantir que tudo foi renderizado
+        // Run after a short delay to ensure DOM is ready
         const timeoutId = setTimeout(checkClamp, 100);
         window.addEventListener('resize', checkClamp);
     
