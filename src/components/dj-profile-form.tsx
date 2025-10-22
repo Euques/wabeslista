@@ -273,15 +273,13 @@ export function DjProfileForm({ user, djProfile, firestore, currentUser }: DjPro
                         <AvatarImage src={profilePictureUrl} key={profilePictureUrl} />
                         <AvatarFallback>{form.getValues('name')?.substring(0, 2) || 'DJ'}</AvatarFallback>
                     </Avatar>
-                    <div className="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity rounded-full">
-                         <div className="w-28">
-                             <ImageUploader
-                                onUploadComplete={(url) => handleImageUploadAndUpdate(url, 'profile')}
-                                initialImageUrl={profilePictureUrl}
-                                aspect={1}
-                                circularCrop={true}
-                            />
-                         </div>
+                    <div className="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity rounded-full p-2">
+                         <ImageUploader
+                            onUploadComplete={(url) => handleImageUploadAndUpdate(url, 'profile')}
+                            initialImageUrl={profilePictureUrl}
+                            aspect={1}
+                            circularCrop={true}
+                        />
                     </div>
                 </div>
             </div>
@@ -322,7 +320,7 @@ export function DjProfileForm({ user, djProfile, firestore, currentUser }: DjPro
                                 field.onChange(value);
                             }}
                             className={cn(
-                                "pl-32 md:pl-[180px] pr-10",
+                                "pl-[165px] pr-10",
                                 isSlugValid && "border-green-500",
                                 formState.errors.slug && "border-destructive focus-visible:ring-destructive"
                             )}
