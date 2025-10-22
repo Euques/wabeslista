@@ -1,14 +1,29 @@
-
 'use client';
 
 import { Header } from "@/components/header";
-import { Loader2 } from "lucide-react";
+import { Loader2, Calendar } from "lucide-react";
 import Image from 'next/image';
 import type { Event } from "@/types";
 import { EventListLoader } from "@/components/event-list-loader";
 import { FeaturedEventCard } from "@/components/featured-event-card";
+import { useMemo } from "react";
+import { SimpleEventCard } from "@/components/simple-event-card";
+import { Separator } from "@/components/ui/separator";
 
 function EventsPageContent({ events, isLoading }: { events: Event[], isLoading: boolean }) {
+    const { eventsWithFlyer, eventsWithoutFlyer } = useMemo(() => {
+        const withFlyer: Event[] = [];
+        const withoutFlyer: Event[] = [];
+        events.forEach(event => {
+            if (event.flyerUrl) {
+                withFlyer.push(event);
+            } else {
+                withoutFlyer.push(event);
+            }
+        });
+        return { eventsWithFlyer: withFlyer, eventsWithoutFlyer: withoutFlyer };
+    }, [events]);
+
     return (
         <div className="flex flex-col min-h-screen bg-background">
             <Header />
@@ -31,14 +46,33 @@ function EventsPageContent({ events, isLoading }: { events: Event[], isLoading: 
                 )}
 
                 {!isLoading && events.length === 0 && (
-                    <p className="text-muted-foreground text-center py-10">Nenhum evento futuro encontrado.</p>
+                    <div className="text-center py-10 px-4 rounded-lg bg-card border border-border">
+                        <Calendar className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+                        <h3 className="text-xl font-semibold text-white">Nenhum evento futuro encontrado.</h3>
+                        <p className="text-muted-foreground mt-2">Volte em breve para conferir as novidades!</p>
+                    </div>
                 )}
-
-                {!isLoading && events.length > 0 && (
+                
+                {!isLoading && eventsWithFlyer.length > 0 && (
                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {events.map((event, index) => (
+                        {eventsWithFlyer.map((event, index) => (
                            event && <FeaturedEventCard key={event.id || index} event={event} />
                         ))}
+                    </div>
+                )}
+
+                {!isLoading && eventsWithoutFlyer.length > 0 && (
+                    <div className="space-y-4 pt-8">
+                        <div className="flex items-center gap-4">
+                            <Separator className="flex-1 bg-zinc-700" />
+                            <h3 className="text-center font-semibold text-muted-foreground tracking-widest text-sm">OUTROS EVENTOS</h3>
+                            <Separator className="flex-1 bg-zinc-700" />
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+                           {eventsWithoutFlyer.map((event) => (
+                                event && <SimpleEventCard key={event.id} event={event} />
+                            ))}
+                        </div>
                     </div>
                 )}
 

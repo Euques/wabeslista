@@ -34,8 +34,8 @@ export function EventListLoader({ children }: EventListLoaderProps) {
                     const event = { id: eventDoc.id, ...eventDoc.data() } as Event;
                     const eventDate = getSafeDate(event.date);
 
-                    // Check if event is in the future AND has a flyerUrl
-                    if (eventDate && event.flyerUrl) {
+                    // Check if event is in the future
+                    if (eventDate) {
                         const eventEndTime = new Date(eventDate.getTime() + 6 * 60 * 60 * 1000);
                         if (eventEndTime >= now) {
                             events.push({ 
