@@ -14,12 +14,13 @@ import { ManagedImage } from './managed-image';
 
 
 interface ImageUploaderProps {
-    onUploadComplete: (url: string) => void;
+    onUploadComplete: (url: string | null) => void;
     initialImageUrl?: string | null;
     aspect?: number;
     cropEnabled?: boolean;
     circularCrop?: boolean;
     className?: string;
+    isLoading?: boolean;
 }
 
 export function ImageUploader({
@@ -28,7 +29,8 @@ export function ImageUploader({
     aspect,
     cropEnabled = true,
     circularCrop = false,
-    className
+    className,
+    isLoading = false
 }: ImageUploaderProps) {
     const [isProcessing, setIsProcessing] = useState(false);
     
@@ -41,13 +43,10 @@ export function ImageUploader({
     const imgRef = useRef<HTMLImageElement>(null);
     const fileInputId = useRef(`file-input-${Math.random().toString(36).substring(2, 9)}`).current;
     const { toast } = useToast();
-
-    // The URL to be displayed (can be remote or local data URI)
+    
     const [previewUrl, setPreviewUrl] = useState(initialImageUrl || '');
-
+    
     useEffect(() => {
-        // When the initialImageUrl from props changes (e.g., loading an existing event),
-        // update the previewUrl state.
         setPreviewUrl(initialImageUrl || '');
     }, [initialImageUrl]);
 
@@ -64,14 +63,12 @@ export function ImageUploader({
                     setCropSource(result);
                     setIsCropping(true);
                 } else {
-                    // For non-cropped images (like flyers), update preview and parent immediately
-                    setPreviewUrl(result);
                     onUploadComplete(result);
                 }
             });
             reader.readAsDataURL(file);
         }
-        input.value = ''; // Reset input for re-selection of the same file
+        input.value = '';
     };
 
     const handleSaveCrop = async () => {
@@ -110,15 +107,10 @@ export function ImageUploader({
             completedCrop.height
         );
         const croppedDataUrl = canvas.toDataURL('image/webp', 0.8);
-        setPreviewUrl(croppedDataUrl); // Update the preview with the cropped image
-        onUploadComplete(croppedDataUrl); // Notify parent component
+        onUploadComplete(croppedDataUrl);
         setIsCropping(false);
         setCropSource('');
         setIsProcessing(false);
-        toast({
-            title: 'Sucesso!',
-            description: 'A imagem foi recortada. Salve o formulário para confirmar.',
-        });
     };
     
 
@@ -141,6 +133,8 @@ export function ImageUploader({
         setCrop(newCrop);
       }
     }
+    
+    const isBusy = isLoading || isProcessing;
 
     return (
         <div className={cn("space-y-4", className)}>
@@ -150,7 +144,7 @@ export function ImageUploader({
                 accept="image/*"
                 onChange={handleFileSelect}
                 className="hidden"
-                disabled={isProcessing}
+                disabled={isBusy}
             />
 
             {isCropping && cropSource && (
@@ -192,7 +186,7 @@ export function ImageUploader({
                 htmlFor={fileInputId}
                 className={cn(
                     "group relative flex items-center justify-center w-full h-full min-h-[140px] rounded-md overflow-hidden border-2 border-dashed border-zinc-700 bg-zinc-900/50 transition-colors",
-                    (isProcessing) ? "cursor-wait" : "cursor-pointer hover:bg-zinc-800/50 hover:border-zinc-600",
+                    (isBusy) ? "cursor-wait" : "cursor-pointer hover:bg-zinc-800/50 hover:border-zinc-600",
                     circularCrop && "rounded-full"
                 )}
                 style={{ aspectRatio: previewUrl ? undefined : (aspect || 'auto') }}
@@ -200,17 +194,24 @@ export function ImageUploader({
                 {previewUrl && (
                     <>
                         <ManagedImage src={previewUrl} alt="Imagem selecionada" layout="fill" objectFit="cover" unoptimized />
-                        <div className="absolute inset-0 z-10 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                            <div className="flex items-center justify-center w-12 h-12 rounded-full bg-zinc-800 text-white border-2 border-white">
-                                <Edit />
+                         {isBusy && (
+                            <div className="absolute inset-0 z-20 bg-black/60 flex items-center justify-center">
+                                <Loader2 className="w-10 h-10 animate-spin text-white" />
                             </div>
-                        </div>
+                        )}
+                        {!isBusy && (
+                            <div className="absolute inset-0 z-10 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                <div className="flex items-center justify-center w-12 h-12 rounded-full bg-zinc-800 text-white border-2 border-white">
+                                    <Edit />
+                                </div>
+                            </div>
+                        )}
                     </>
                 )}
                 
                 {!previewUrl && (
                     <div className="flex flex-col items-center justify-center text-muted-foreground p-4">
-                        {isProcessing ? (
+                        {isBusy ? (
                             <Loader2 className="w-10 h-10 animate-spin" />
                         ) : (
                             <>
