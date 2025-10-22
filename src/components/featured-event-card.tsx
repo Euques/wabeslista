@@ -25,7 +25,7 @@ export function FeaturedEventCard({ event }: { event: Event }) {
                         className="object-cover aspect-square w-full"
                         data-ai-hint="event flyer"
                     />
-                    <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-card to-transparent" />
+                    <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-card to-transparent" />
                     <div className="absolute bottom-4 left-4 text-white">
                         <h3 className="text-xl font-bold drop-shadow-lg">{event.title}</h3>
                         <p className="text-sm text-white/90 drop-shadow-md">{event.venue}</p>
