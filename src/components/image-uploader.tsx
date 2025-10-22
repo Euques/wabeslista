@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useRef } from 'react';
+import React from 'react';
 import { Button } from './ui/button';
-import { UploadCloud, Edit, Loader2 } from 'lucide-react';
+import { UploadCloud, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { Label } from './ui/label';
@@ -22,7 +22,7 @@ export function ImageUploader({
     isLoading = false,
     hasImage = false,
 }: ImageUploaderProps) {
-    const fileInputId = useRef(`file-input-${Math.random().toString(36).substring(2, 9)}`).current;
+    const fileInputId = React.useRef(`file-input-${Math.random().toString(36).substring(2, 9)}`).current;
     const { toast } = useToast();
 
     const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -68,8 +68,8 @@ export function ImageUploader({
                 disabled={isLoading}
             />
 
-            <Button asChild variant="outline" className="w-full cursor-pointer" disabled={isLoading}>
-                 <Label htmlFor={fileInputId}>
+            <Button asChild className="w-full cursor-pointer bg-white text-black hover:bg-neutral-200 hover:text-black" disabled={isLoading}>
+                 <Label htmlFor={fileInputId} className="cursor-pointer">
                     {isLoading ? (
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                     ) : (
