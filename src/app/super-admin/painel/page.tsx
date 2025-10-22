@@ -17,6 +17,7 @@ import { doc, type DocumentReference } from 'firebase/firestore';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
+import { Separator } from '@/components/ui/separator';
 
 
 const SUPER_ADMIN_EMAIL = "euques@gmail.com";
@@ -68,8 +69,9 @@ function DjAdminCard({ dj, currentUser }: { dj: DjProfile, currentUser: any }) {
 
     return (
          <Card className="bg-card hover:bg-zinc-800/50 transition-colors">
-            <div className="p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                <div className='flex items-center gap-4 min-w-0 w-full sm:w-auto'>
+            <div className="p-4 flex flex-col gap-4">
+                {/* DJ Info */}
+                <div className='flex items-center gap-4 min-w-0'>
                     <Avatar className="h-14 w-14 border-2 border-zinc-700">
                         <AvatarImage src={dj.profilePictureUrl} data-ai-hint="dj portrait" />
                         <AvatarFallback>{dj.name ? dj.name.substring(0, 2) : 'DJ'}</AvatarFallback>
@@ -89,39 +91,43 @@ function DjAdminCard({ dj, currentUser }: { dj: DjProfile, currentUser: any }) {
                         </div>
                     </div>
                 </div>
-                <div className="w-full sm:w-auto flex flex-col md:flex-row gap-4 items-start">
-                    <div className='flex gap-2 w-full sm:w-auto sm:shrink-0'>
-                        <Link href={`/super-admin/agenda/${dj.id}`} className="flex-1 sm:flex-initial">
-                            <Button variant="outline" size="sm" className="w-full">
-                                <Calendar className="mr-2 h-4 w-4"/>
-                                Eventos ({eventCount})
-                            </Button>
-                        </Link>
-                        <Link href={`/super-admin/perfil/${dj.id}`} className="flex-1 sm:flex-initial">
-                            <Button variant="secondary" size="sm" className="w-full">
-                                <Edit className="mr-2 h-4 w-4"/>
-                                Editar Perfil
-                            </Button>
-                        </Link>
+
+                <Separator className='bg-zinc-700/50' />
+
+                {/* Actions */}
+                <div className='flex flex-col sm:flex-row gap-2'>
+                    <Link href={`/super-admin/agenda/${dj.id}`} className="flex-1">
+                        <Button variant="outline" size="sm" className="w-full">
+                            <Calendar className="mr-2 h-4 w-4"/>
+                            Eventos ({eventCount})
+                        </Button>
+                    </Link>
+                    <Link href={`/super-admin/perfil/${dj.id}`} className="flex-1">
+                        <Button variant="secondary" size="sm" className="w-full">
+                            <Edit className="mr-2 h-4 w-4"/>
+                            Editar Perfil
+                        </Button>
+                    </Link>
+                </div>
+                
+                {/* Status Toggles */}
+                <div className='flex gap-4 items-center justify-end w-full pt-2'>
+                    <div className="flex items-center space-x-2">
+                        <Switch 
+                            id={`verified-${dj.id}`} 
+                            checked={isVerified}
+                            onCheckedChange={(value) => handleStatusChange('verified', value)}
+                        />
+                        <Label htmlFor={`verified-${dj.id}`} className="text-xs">Verificado</Label>
                     </div>
-                    <div className='flex gap-4 items-center justify-end w-full sm:w-auto pt-2 sm:pt-0 border-t sm:border-t-0 border-zinc-700/50 sm:border-l sm:pl-4 sm:ml-2'>
-                        <div className="flex items-center space-x-2">
-                            <Switch 
-                                id={`verified-${dj.id}`} 
-                                checked={isVerified}
-                                onCheckedChange={(value) => handleStatusChange('verified', value)}
-                            />
-                            <Label htmlFor={`verified-${dj.id}`} className="text-xs">Verificado</Label>
-                        </div>
-                        <div className="flex items-center space-x-2">
-                            <Switch 
-                                id={`superadmin-${dj.id}`}
-                                checked={isSuperAdmin}
-                                onCheckedChange={(value) => handleStatusChange('isSuperAdmin', value)}
-                                disabled={dj.email === SUPER_ADMIN_EMAIL}
-                            />
-                            <Label htmlFor={`superadmin-${dj.id}`} className="text-xs">Super Admin</Label>
-                        </div>
+                    <div className="flex items-center space-x-2">
+                        <Switch 
+                            id={`superadmin-${dj.id}`}
+                            checked={isSuperAdmin}
+                            onCheckedChange={(value) => handleStatusChange('isSuperAdmin', value)}
+                            disabled={dj.email === SUPER_ADMIN_EMAIL}
+                        />
+                        <Label htmlFor={`superadmin-${dj.id}`} className="text-xs">Super Admin</Label>
                     </div>
                 </div>
             </div>
@@ -215,5 +221,3 @@ export default function SuperAdminPage() {
         </div>
     );
 }
-
-    
