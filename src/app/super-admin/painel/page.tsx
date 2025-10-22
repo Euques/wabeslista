@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import type { DjProfile } from '@/types';
 import { Header } from '@/components/header';
 import Image from 'next/image';
-import { Loader2, ShieldCheck, Edit, Calendar } from 'lucide-react';
+import { Loader2, ShieldCheck, Edit, Calendar, Copy } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import Link from 'next/link';
@@ -55,6 +55,15 @@ function DjAdminCard({ dj, currentUser }: { dj: DjProfile, currentUser: any }) {
             if (field === 'isSuperAdmin') setIsSuperAdmin(!value);
         }
     };
+    
+    const copyToClipboard = (text: string) => {
+        navigator.clipboard.writeText(text).then(() => {
+             toast({
+                title: 'UID Copiado!',
+                description: 'O UID do DJ foi copiado para a área de transferência.',
+            });
+        });
+    }
 
 
     return (
@@ -72,6 +81,12 @@ function DjAdminCard({ dj, currentUser }: { dj: DjProfile, currentUser: any }) {
                         </div>
                         <p className="text-sm text-muted-foreground truncate">{dj.email}</p>
                          {isSuperAdmin && <p className="text-xs font-bold text-primary truncate mt-1">SUPER ADMIN</p>}
+                         <div className="flex items-center gap-2 mt-1">
+                            <p className="text-xs text-muted-foreground/60 font-mono truncate">UID: {dj.id}</p>
+                             <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground/60 hover:text-muted-foreground" onClick={() => copyToClipboard(dj.id)}>
+                                <Copy className="h-3 w-3" />
+                            </Button>
+                        </div>
                     </div>
                 </div>
                 <div className="w-full sm:w-auto flex flex-col md:flex-row gap-4 items-start">
@@ -200,3 +215,5 @@ export default function SuperAdminPage() {
         </div>
     );
 }
+
+    
