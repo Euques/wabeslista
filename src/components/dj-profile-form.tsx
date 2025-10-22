@@ -87,7 +87,6 @@ export function DjProfileForm({ user, djProfile, firestore, onProfileUpdate, cur
   const [coverPhotoUrl, setCoverPhotoUrl] = useState(djProfile?.coverPhotoUrl || '');
   const [isSlugManuallyEdited, setIsSlugManuallyEdited] = useState(isEditing);
   
-  const isSuperAdminEditing = currentUser?.email === SUPER_ADMIN_EMAIL;
 
   const defaultValues: Partial<ProfileFormValues> = {
     name: djProfile?.name || '',
@@ -199,14 +198,22 @@ export function DjProfileForm({ user, djProfile, firestore, onProfileUpdate, cur
             },
             profilePictureUrl: finalProfilePicUrl || `https://avatar.vercel.sh/${finalSlug}.png`,
             coverPhotoUrl: finalCoverPhotoUrl || `https://picsum.photos/seed/${finalSlug}/1200/400`,
-            verified: data.verified,
-            isSuperAdmin: data.isSuperAdmin
+            // verified and isSuperAdmin are handled separately by super admin
         };
 
         if (!isEditing) {
             profileData.createdAt = serverTimestamp();
         }
         
+        // Don't let a normal user update their own admin/verified status
+        if (currentUser.email !== SUPER_ADMIN_EMAIL) {
+            delete (profileData as any).verified;
+            delete (profileData as any).isSuperAdmin;
+        } else {
+             profileData.verified = data.verified;
+             profileData.isSuperAdmin = data.isSuperAdmin;
+        }
+
         await setDocument(profileRef, profileData, { merge: true });
         if(onProfileUpdate && djProfile) onProfileUpdate({ ...djProfile, ...profileData } as DjProfile);
 
@@ -234,56 +241,6 @@ export function DjProfileForm({ user, djProfile, firestore, onProfileUpdate, cur
     <Form {...form}>
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
         
-        {isSuperAdminEditing && (
-            <div className="space-y-4 rounded-lg border bg-card p-4">
-                 <FormLabel>Configurações de Admin</FormLabel>
-                 <FormDescription>
-                    Gerencie as permissões e o status deste DJ.
-                </FormDescription>
-                 <FormField
-                    control={form.control}
-                    name="verified"
-                    render={({ field }) => (
-                        <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm mt-4">
-                            <div className="space-y-0.5">
-                                <FormLabel>Selo de Verificado</FormLabel>
-                                <FormDescription>
-                                    Ative para exibir o selo de verificado no perfil do DJ.
-                                </FormDescription>
-                            </div>
-                            <FormControl>
-                                <Switch
-                                    checked={field.value}
-                                    onCheckedChange={field.onChange}
-                                />
-                            </FormControl>
-                        </FormItem>
-                    )}
-                    />
-                 <FormField
-                    control={form.control}
-                    name="isSuperAdmin"
-                    render={({ field }) => (
-                        <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm mt-2">
-                            <div className="space-y-0.5">
-                                <FormLabel>Super Admin</FormLabel>
-                                <FormDescription>
-                                   Concede a este usuário acesso ao painel Super Admin.
-                                </FormDescription>
-                            </div>
-                            <FormControl>
-                                <Switch
-                                    checked={field.value}
-                                    onCheckedChange={field.onChange}
-                                    disabled={user.email === SUPER_ADMIN_EMAIL}
-                                />
-                            </FormControl>
-                        </FormItem>
-                    )}
-                    />
-            </div>
-        )}
-
         <div className="space-y-4 rounded-lg border bg-card p-4">
             <FormLabel>Imagens do Perfil</FormLabel>
             <FormDescription>
