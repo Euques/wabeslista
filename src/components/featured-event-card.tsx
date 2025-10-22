@@ -41,7 +41,7 @@ export function FeaturedEventCard({ event }: { event: Event }) {
                         <div>
                             <p className="font-semibold text-sm text-white">{event.djName}</p>
                              <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                                <span>Artista</span>
+                                <span>Deejay</span>
                                 {event.djIsVerified && <ShieldCheck className="w-3 h-3 text-blue-500" />}
                             </div>
                         </div>
