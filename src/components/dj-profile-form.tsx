@@ -15,25 +15,27 @@ import {
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { setDocument } from '@/firebase';
+import { setDocument, updateDocument } from '@/firebase';
 import { collection, doc, getDocs, query, where, type Firestore, serverTimestamp } from 'firebase/firestore';
 import type { DjProfile } from '@/types';
 import { useRouter } from 'next/navigation';
 import { Loader2, CheckCircle2 } from 'lucide-react';
 import { ImageUploader } from './image-uploader';
 import type { User } from 'firebase/auth';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useTransition } from 'react';
 import { generateSlug, cn } from '@/lib/utils';
 import { useDebounceEffect } from '@/components/useDebounceEffect';
 import { useStorage } from '@/firebase';
-import { ref as storageRef, uploadString, getDownloadURL } from 'firebase/storage';
+import { ref as storageRef, uploadString, getDownloadURL, deleteObject } from 'firebase/storage';
 import Image from 'next/image';
 import { Avatar, AvatarImage, AvatarFallback } from './ui/avatar';
 import { Switch } from './ui/switch';
+import { setAdminClaim } from '@/firebase/admin-actions';
+
 
 const SUPER_ADMIN_EMAIL = "euques@gmail.com";
 
-const createProfileFormSchema = (firestore: Firestore, userId: string) => z.object({
+const createProfileFormSchema = (firestore: Firestore, userId: string, isEditing: boolean) => z.object({
   name: z
     .string()
     .min(2, {
@@ -48,21 +50,19 @@ const createProfileFormSchema = (firestore: Firestore, userId: string) => z.obje
         const q = query(collection(firestore, 'djProfiles'), where('slug', '==', sanitizedSlug));
         const snapshot = await getDocs(q);
         // If snapshot is empty, the slug is available.
-        // If not empty, we need to check if the found doc belongs to the current user.
-        return snapshot.empty || snapshot.docs[0].id === userId;
+        // If not empty and editing, check if the found doc belongs to the current user.
+        return snapshot.empty || (isEditing && snapshot.docs[0].id === userId);
     }, 'Este endereço já está em uso. Tente outro.'),
   bio: z.string().max(500, "A biografia é muito longa.").optional().or(z.literal('')),
-  tags: z.string().min(1, 'Você precisa adicionar pelo menos uma tag.'),
+  tags: z.string().optional().or(z.literal('')),
   location: z.string().min(1, 'A cidade é obrigatória.'),
-  whatsapp: z.string().min(10, 'O número do WhatsApp é obrigatório e deve ter pelo menos 10 dígitos.'),
+  whatsapp: z.string().optional().or(z.literal('')),
   instagram: z.string().url({ message: "URL do Instagram inválida." }).optional().or(z.literal('')),
   facebook: z.string().url({ message: "URL do Facebook inválida." }).optional().or(z.literal('')),
   tiktok: z.string().url({ message: "URL do TikTok inválida." }).optional().or(z.literal('')),
   spotify: z.string().url({ message: "URL do Spotify inválida." }).optional().or(z.literal('')),
   soundcloud: z.string().url({ message: "URL do SoundCloud inválida." }).optional().or(z.literal('')),
   twitter: z.string().url({ message: "URL do Twitter/X inválida." }).optional().or(z.literal('')),
-  verified: z.boolean().optional(),
-  isSuperAdmin: z.boolean().optional(),
 });
 
 
@@ -72,91 +72,62 @@ interface DjProfileFormProps {
     user: User;
     firestore: Firestore;
     djProfile: DjProfile | null;
-    onProfileUpdate?: (profile: DjProfile) => void;
     currentUser: User; // The currently logged-in user
 }
 
 
-export function DjProfileForm({ user, djProfile, firestore, onProfileUpdate, currentUser }: DjProfileFormProps) {
+export function DjProfileForm({ user, djProfile, firestore, currentUser }: DjProfileFormProps) {
   const { toast } = useToast();
   const router = useRouter();
   const storage = useStorage();
   const isEditing = !!djProfile;
+  const [isPending, startTransition] = useTransition();
   
-  const [profilePictureUrl, setProfilePictureUrl] = useState(djProfile?.profilePictureUrl || '');
-  const [coverPhotoUrl, setCoverPhotoUrl] = useState(djProfile?.coverPhotoUrl || '');
-  const [isSlugManuallyEdited, setIsSlugManuallyEdited] = useState(isEditing);
+  const [profilePictureUrl, setProfilePictureUrl] = useState('');
+  const [coverPhotoUrl, setCoverPhotoUrl] = useState('');
+  const [isSlugManuallyEdited, setIsSlugManuallyEdited] = useState(false);
   
-
-  const defaultValues: Partial<ProfileFormValues> = {
-    name: djProfile?.name || '',
-    slug: djProfile?.slug || '',
-    bio: djProfile?.bio || '',
-    tags: djProfile?.tags?.join(', ') || '',
-    location: djProfile?.location || '',
-    whatsapp: djProfile?.whatsapp || '',
-    instagram: djProfile?.socials?.instagram || '',
-    facebook: djProfile?.socials?.facebook || '',
-    tiktok: djProfile?.socials?.tiktok || '',
-    spotify: djProfile?.socials?.spotify || '',
-    soundcloud: djProfile?.socials?.soundcloud || '',
-    twitter: djProfile?.socials?.twitter || '',
-    verified: djProfile?.verified || false,
-    isSuperAdmin: djProfile?.isSuperAdmin || false,
-  };
+  const [isVerified, setIsVerified] = useState(djProfile?.verified || false);
+  const [isSuperAdminState, setIsSuperAdminState] = useState(djProfile?.isSuperAdmin || false);
   
-  const profileFormSchema = createProfileFormSchema(firestore, user.uid);
+  const profileFormSchema = createProfileFormSchema(firestore, user.uid, isEditing);
 
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileFormSchema),
-    defaultValues,
+    defaultValues: { name: '' },
     mode: 'onChange',
   });
   
-  const { formState, handleSubmit } = form;
+  const { formState, handleSubmit, reset } = form;
   const isSlugValid = !formState.errors.slug && formState.dirtyFields.slug;
-  
-  const handleImageUpload = async (imageDataUri: string, path: string): Promise<string> => {
-    if (!storage || !imageDataUri.startsWith('data:image')) {
-        return imageDataUri; // Return original if not a data URI or storage is unavailable
-    }
-    try {
-        const fileRef = storageRef(storage, path);
-        await uploadString(fileRef, imageDataUri, 'data_url');
-        return await getDownloadURL(fileRef);
-    } catch (error) {
-        console.error("Image upload failed:", error);
-        toast({
-          variant: 'destructive',
-          title: 'Falha no Upload da Imagem',
-          description: 'Não foi possível salvar uma das imagens. Tente novamente.',
-        });
-        throw error; // Propagate error to stop form submission
-    }
-  };
+  const isCurrentUserSuperAdmin = currentUser.email === SUPER_ADMIN_EMAIL;
 
-
-  const handleProfilePictureUpload = useCallback((url: string | null) => {
-    if (url) {
-        setProfilePictureUrl(url);
-        if(onProfileUpdate && djProfile) onProfileUpdate({ ...djProfile, profilePictureUrl: url });
-    }
-  }, [onProfileUpdate, djProfile]);
-
-  const handleCoverPhotoUpload = useCallback((url: string | null) => {
-    if (url) {
-        setCoverPhotoUrl(url);
-        if(onProfileUpdate && djProfile) onProfileUpdate({ ...djProfile, coverPhotoUrl: url });
-    }
-  }, [onProfileUpdate, djProfile]);
+  const populateForm = useCallback((profile: DjProfile | null) => {
+    const defaultValues: Partial<ProfileFormValues> = {
+      name: profile?.name || '',
+      slug: profile?.slug || '',
+      bio: profile?.bio || '',
+      tags: profile?.tags?.join(', ') || '',
+      location: profile?.location || '',
+      whatsapp: profile?.whatsapp || '',
+      instagram: profile?.socials?.instagram || '',
+      facebook: profile?.socials?.facebook || '',
+      tiktok: profile?.socials?.tiktok || '',
+      spotify: profile?.socials?.spotify || '',
+      soundcloud: profile?.socials?.soundcloud || '',
+      twitter: profile?.socials?.twitter || '',
+    };
+    reset(defaultValues);
+    setProfilePictureUrl(profile?.profilePictureUrl || '');
+    setCoverPhotoUrl(profile?.coverPhotoUrl || '');
+    setIsVerified(profile?.verified || false);
+    setIsSuperAdminState(profile?.isSuperAdmin || false);
+    setIsSlugManuallyEdited(!!profile?.slug);
+  }, [reset]);
 
   useEffect(() => {
-    form.reset(defaultValues);
-    setProfilePictureUrl(djProfile?.profilePictureUrl || '');
-    setCoverPhotoUrl(djProfile?.coverPhotoUrl || '');
-    setIsSlugManuallyEdited(!!djProfile?.slug);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [djProfile, form.reset]);
+    populateForm(djProfile);
+  }, [djProfile, populateForm]);
   
   const nameValue = form.watch('name');
 
@@ -168,15 +139,73 @@ export function DjProfileForm({ user, djProfile, firestore, onProfileUpdate, cur
   }, 500, [nameValue, isSlugManuallyEdited, form]);
 
 
+  const handleImageUploadAndUpdate = async (
+    imageDataUri: string | null,
+    imageType: 'profile' | 'cover'
+  ) => {
+    if (!imageDataUri) return;
+    if (!storage || !user.uid || !djProfile) {
+        toast({ variant: 'destructive', title: 'Erro', description: 'Perfil não está pronto para upload.' });
+        return;
+    }
+
+    const toastId = toast({ title: 'Enviando imagem...', description: 'Aguarde, por favor.' }).id;
+
+    try {
+        const filePath = `djs/${user.uid}/images/${imageType}.webp`;
+        const fileRef = storageRef(storage, filePath);
+        
+        // Upload the new image
+        await uploadString(fileRef, imageDataUri, 'data_url');
+        const downloadUrl = await getDownloadURL(fileRef);
+
+        // Update the document in Firestore
+        const fieldToUpdate = imageType === 'profile' ? 'profilePictureUrl' : 'coverPhotoUrl';
+        const profileRef = doc(firestore, 'djProfiles', user.uid);
+        await updateDocument(profileRef, { [fieldToUpdate]: downloadUrl });
+
+        // Update local state to reflect the change immediately
+        if (imageType === 'profile') {
+            setProfilePictureUrl(downloadUrl);
+        } else {
+            setCoverPhotoUrl(downloadUrl);
+        }
+
+        toast({ id: toastId, title: 'Sucesso!', description: 'Imagem atualizada.' });
+
+    } catch (error) {
+        console.error('Falha no upload da imagem:', error);
+        toast({ id: toastId, variant: 'destructive', title: 'Falha no Upload', description: 'Não foi possível salvar a imagem. Tente novamente.'});
+    }
+  };
+  
+  const handleStatusChange = (field: 'verified' | 'isSuperAdmin', value: boolean) => {
+      if (!isCurrentUserSuperAdmin) return;
+      startTransition(async () => {
+          try {
+              if (field === 'isSuperAdmin') {
+                  await setAdminClaim(user.uid, value);
+              }
+              const djRef = doc(firestore, 'djProfiles', user.uid);
+              await updateDocument(djRef, { [field]: value });
+
+              if (field === 'verified') setIsVerified(value);
+              if (field === 'isSuperAdmin') setIsSuperAdminState(value);
+              
+              toast({ title: 'Status do DJ atualizado!' });
+          } catch (error: any) {
+              console.error(`Failed to update DJ status for field ${field}:`, error);
+              toast({ variant: "destructive", title: 'Falha ao atualizar', description: error.message || `Não foi possível alterar o status do DJ.` });
+              if (field === 'verified') setIsVerified(!value);
+              if (field === 'isSuperAdmin') setIsSuperAdminState(!value);
+          }
+      });
+  };
+
   const onSubmit = async (data: ProfileFormValues) => {
     try {
         const profileRef = doc(firestore, 'djProfiles', user.uid);
         const finalSlug = generateSlug(data.slug);
-
-        // Upload images if they are new (data URIs)
-        const finalProfilePicUrl = await handleImageUpload(profilePictureUrl, `djs/${user.uid}/images/profile.webp`);
-        const finalCoverPhotoUrl = await handleImageUpload(coverPhotoUrl, `djs/${user.uid}/images/cover.webp`);
-        
         const tagsArray = (data.tags || '').split(',').map(tag => tag.trim()).filter(Boolean);
 
         const profileData: Partial<DjProfile> = {
@@ -196,44 +225,32 @@ export function DjProfileForm({ user, djProfile, firestore, onProfileUpdate, cur
                 soundcloud: data.soundcloud || '',
                 twitter: data.twitter || '',
             },
-            profilePictureUrl: finalProfilePicUrl || `https://avatar.vercel.sh/${finalSlug}.png`,
-            coverPhotoUrl: finalCoverPhotoUrl || `https://picsum.photos/seed/${finalSlug}/1200/400`,
-            // verified and isSuperAdmin are handled separately by super admin
+            profilePictureUrl: profilePictureUrl || `https://avatar.vercel.sh/${finalSlug}.png`,
+            coverPhotoUrl: coverPhotoUrl || `https://picsum.photos/seed/${finalSlug}/1200/400`,
         };
 
         if (!isEditing) {
             profileData.createdAt = serverTimestamp();
-        }
-        
-        // Don't let a normal user update their own admin/verified status
-        if (currentUser.email !== SUPER_ADMIN_EMAIL && !((currentUser as any)?.stsTokenManager?.accessToken as any)?.isSuperAdmin) {
-            delete (profileData as any).verified;
-            delete (profileData as any).isSuperAdmin;
-        } else {
-             profileData.verified = data.verified;
-             profileData.isSuperAdmin = data.isSuperAdmin;
+            profileData.verified = false;
+            profileData.isSuperAdmin = false;
         }
 
         await setDocument(profileRef, profileData, { merge: true });
-        if(onProfileUpdate && djProfile) onProfileUpdate({ ...djProfile, ...profileData } as DjProfile);
-
+        
         toast({
           title: isEditing ? 'Perfil Atualizado!' : 'Perfil Criado!',
-          description: `Seu perfil de DJ foi ${isEditing ? 'atualizado' : 'criado'} com sucesso.`,
+          description: `Seu perfil foi ${isEditing ? 'atualizado' : 'criado'} com sucesso.`,
         });
 
         if (!isEditing) {
             router.push('/admin/painel-de-controle');
         }
-    } catch(e) {
-        // Error toast is handled inside handleImageUpload if it's an upload error
-        if (!(e instanceof Error && e.message.includes("Image upload failed"))) {
-             toast({
-              variant: 'destructive',
-              title: 'Falha ao salvar',
-              description: 'Não foi possível salvar seu perfil. Tente novamente.',
-            });
-        }
+    } catch(e: any) {
+         toast({
+          variant: 'destructive',
+          title: 'Falha ao salvar',
+          description: e.message || 'Não foi possível salvar seu perfil. Tente novamente.',
+        });
     }
   }
 
@@ -254,13 +271,14 @@ export function DjProfileForm({ user, djProfile, firestore, onProfileUpdate, cur
                         alt="Foto de Capa"
                         layout="fill"
                         objectFit="cover"
+                        key={coverPhotoUrl} 
                     />
                  )}
                  <div className="absolute bottom-2 right-2 w-48 z-10">
                      <ImageUploader 
-                        onUploadComplete={handleCoverPhotoUpload} 
+                        onUploadComplete={(url) => handleImageUploadAndUpdate(url, 'cover')} 
                         initialImageUrl={coverPhotoUrl}
-                        aspect={2 / 1}
+                        aspect={2}
                     />
                  </div>
             </div>
@@ -268,13 +286,13 @@ export function DjProfileForm({ user, djProfile, firestore, onProfileUpdate, cur
             <div className="flex justify-center -mt-16">
                 <div className="relative group w-32 h-32">
                     <Avatar className="w-full h-full border-4 border-card shadow-lg">
-                        <AvatarImage src={profilePictureUrl} />
+                        <AvatarImage src={profilePictureUrl} key={profilePictureUrl} />
                         <AvatarFallback>{form.getValues('name')?.substring(0, 2) || 'DJ'}</AvatarFallback>
                     </Avatar>
                     <div className="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity rounded-full">
                          <div className="w-28">
                              <ImageUploader
-                                onUploadComplete={handleProfilePictureUpload}
+                                onUploadComplete={(url) => handleImageUploadAndUpdate(url, 'profile')}
                                 initialImageUrl={profilePictureUrl}
                                 aspect={1}
                                 circularCrop={true}
@@ -320,7 +338,7 @@ export function DjProfileForm({ user, djProfile, firestore, onProfileUpdate, cur
                                 field.onChange(value);
                             }}
                             className={cn(
-                                "pl-28 pr-10",
+                                "pl-36 md:pl-40 pr-10",
                                 isSlugValid && "border-green-500",
                                 formState.errors.slug && "border-destructive focus-visible:ring-destructive"
                             )}
@@ -378,7 +396,7 @@ export function DjProfileForm({ user, djProfile, firestore, onProfileUpdate, cur
           name="tags"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Gêneros / Tags</FormLabel>
+              <FormLabel>Gêneros / Tags (Opcional)</FormLabel>
               <FormControl>
                 <Input placeholder="Techno, House, Hip Hop" {...field} />
               </FormControl>
@@ -394,7 +412,7 @@ export function DjProfileForm({ user, djProfile, firestore, onProfileUpdate, cur
           name="whatsapp"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>WhatsApp (Contato)</FormLabel>
+              <FormLabel>WhatsApp (Contato / Opcional)</FormLabel>
               <FormControl>
                 <Input placeholder="11999998888" {...field} />
               </FormControl>
@@ -407,7 +425,7 @@ export function DjProfileForm({ user, djProfile, firestore, onProfileUpdate, cur
           name="instagram"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Instagram URL</FormLabel>
+              <FormLabel>Instagram URL (Opcional)</FormLabel>
               <FormControl>
                 <Input placeholder="https://instagram.com/seudj" {...field} />
               </FormControl>
@@ -420,7 +438,7 @@ export function DjProfileForm({ user, djProfile, firestore, onProfileUpdate, cur
           name="facebook"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Facebook URL</FormLabel>
+              <FormLabel>Facebook URL (Opcional)</FormLabel>
               <FormControl>
                 <Input placeholder="https://facebook.com/seudj" {...field} />
               </FormControl>
@@ -433,7 +451,7 @@ export function DjProfileForm({ user, djProfile, firestore, onProfileUpdate, cur
           name="tiktok"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>TikTok URL</FormLabel>
+              <FormLabel>TikTok URL (Opcional)</FormLabel>
               <FormControl>
                 <Input placeholder="https://tiktok.com/@seudj" {...field} />
               </FormControl>
@@ -446,7 +464,7 @@ export function DjProfileForm({ user, djProfile, firestore, onProfileUpdate, cur
           name="spotify"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Spotify URL</FormLabel>
+              <FormLabel>Spotify URL (Opcional)</FormLabel>
               <FormControl>
                 <Input placeholder="https://open.spotify.com/artist/..." {...field} />
               </FormControl>
@@ -459,7 +477,8 @@ export function DjProfileForm({ user, djProfile, firestore, onProfileUpdate, cur
           name="soundcloud"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>SoundCloud URL</FormLabel>              <FormControl>
+              <FormLabel>SoundCloud URL (Opcional)</FormLabel>
+              <FormControl>
                 <Input placeholder="https://soundcloud.com/seudj" {...field} />
               </FormControl>
               <FormMessage />
@@ -471,7 +490,7 @@ export function DjProfileForm({ user, djProfile, firestore, onProfileUpdate, cur
           name="twitter"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Twitter/X URL</FormLabel>
+              <FormLabel>Twitter/X URL (Opcional)</FormLabel>
               <FormControl>
                 <Input placeholder="https://x.com/seudj" {...field} />
               </FormControl>
@@ -479,6 +498,33 @@ export function DjProfileForm({ user, djProfile, firestore, onProfileUpdate, cur
             </FormItem>
           )}
         />
+
+        {isCurrentUserSuperAdmin && (
+          <div className='flex flex-col gap-4 rounded-lg border border-yellow-500/50 p-4'>
+            <h3 className='font-semibold'>Painel Super Admin</h3>
+             <div className='flex gap-6 items-center'>
+              <div className="flex items-center space-x-2">
+                  <Switch 
+                      id={`verified-switch`} 
+                      checked={isVerified}
+                      onCheckedChange={(value) => handleStatusChange('verified', value)}
+                      disabled={isPending}
+                  />
+                  <Label htmlFor={`verified-switch`} className="text-sm">DJ Verificado</Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                  <Switch 
+                      id={`superadmin-switch`}
+                      checked={isSuperAdminState}
+                      onCheckedChange={(value) => handleStatusChange('isSuperAdmin', value)}
+                      disabled={isPending || user.email === SUPER_ADMIN_EMAIL}
+                  />
+                  <Label htmlFor={`superadmin-switch`} className="text-sm">É Super Admin</Label>
+              </div>
+            </div>
+          </div>
+        )}
+
         <Button type="submit" className="w-full" size="lg" disabled={form.formState.isSubmitting}>
             {form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {isEditing ? 'Salvar Alterações' : 'Criar Perfil e Acessar Painel'}

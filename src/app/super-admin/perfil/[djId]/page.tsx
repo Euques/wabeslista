@@ -3,7 +3,7 @@
 import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { useRouter, useParams } from 'next/navigation';
-import React, { useEffect, createContext, useState, useContext, ReactNode, useMemo, use } from 'react';
+import React, { useEffect, use } from 'react';
 import { Loader2, ShieldCheck, ArrowLeft } from 'lucide-react';
 import { Header } from '@/components/header';
 import type { DjProfile } from '@/types';
@@ -14,35 +14,6 @@ import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 
 const SUPER_ADMIN_EMAIL = "euques@gmail.com";
-
-type ProfileContextType = {
-    profile: DjProfile | null;
-    setProfile: React.Dispatch<React.SetStateAction<DjProfile | null>>;
-};
-
-const ProfileContext = createContext<ProfileContextType | null>(null);
-
-export const useProfileContext = () => {
-    const context = useContext(ProfileContext);
-    if (!context) {
-        throw new Error('useProfileContext must be used within a ProfileProvider');
-    }
-    return context;
-};
-
-const ProfileProvider = ({ children, initialProfile }: { children: ReactNode, initialProfile: DjProfile | null }) => {
-    const [profile, setProfile] = useState<DjProfile | null>(initialProfile);
-
-    useEffect(() => {
-        setProfile(initialProfile);
-    }, [initialProfile]);
-
-    return (
-        <ProfileContext.Provider value={{ profile, setProfile }}>
-            {children}
-        </ProfileContext.Provider>
-    );
-};
 
 function AdminProfileFormWrapper({ djId, currentUser }: { djId: string, currentUser: User }) {
     const firestore = useFirestore();
@@ -55,7 +26,7 @@ function AdminProfileFormWrapper({ djId, currentUser }: { djId: string, currentU
     const { data: djProfile, isLoading: isProfileLoading } = useDoc<DjProfile>(djProfileRef);
     
     // This is the user object for the DJ being edited.
-    const fakeUser = useMemo(() => {
+    const fakeUser = React.useMemo(() => {
         if (!djProfile) return null;
         return { uid: djId, email: djProfile.email } as User;
     }, [djId, djProfile]);
@@ -70,11 +41,9 @@ function AdminProfileFormWrapper({ djId, currentUser }: { djId: string, currentU
     }
     
     return (
-        <ProfileProvider initialProfile={djProfile}>
-            <div className="max-w-2xl mx-auto">
-                <DjProfileForm user={fakeUser} currentUser={currentUser} djProfile={djProfile} firestore={firestore} />
-            </div>
-        </ProfileProvider>
+        <div className="max-w-2xl mx-auto">
+            <DjProfileForm user={fakeUser} currentUser={currentUser} djProfile={djProfile} firestore={firestore} />
+        </div>
     );
 }
 
