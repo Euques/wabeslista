@@ -85,13 +85,13 @@ export function ImageUploader({
         const { width, height } = e.currentTarget;
         const cropWidthInPercent = (MIN_DIMENSION / width) * 100;
         
-        const crop = makeAspectCrop(
-            { unit: '%', width: cropWidthInPercent },
+        const newCrop = makeAspectCrop(
+            { unit: 'px', width: MIN_DIMENSION },
             aspect,
             width,
             height
         );
-        const centeredCrop = centerCrop(crop, width, height);
+        const centeredCrop = centerCrop(newCrop, width, height);
         setCrop(centeredCrop);
     };
     
@@ -105,25 +105,28 @@ export function ImageUploader({
         const scaleX = image.naturalWidth / image.width;
         const scaleY = image.naturalHeight / image.height;
         
-        canvas.width = Math.floor(crop.width * scaleX);
-        canvas.height = Math.floor(crop.height * scaleY);
+        const cropX = crop.x * scaleX;
+        const cropY = crop.y * scaleY;
+
+        const cropWidth = crop.width * scaleX;
+        const cropHeight = crop.height * scaleY;
+        
+        canvas.width = cropWidth;
+        canvas.height = cropHeight;
 
         const ctx = canvas.getContext('2d');
         if (!ctx) return Promise.resolve(null);
-
-        const cropX = crop.x * scaleX;
-        const cropY = crop.y * scaleY;
 
         ctx.drawImage(
             image,
             cropX,
             cropY,
-            canvas.width,
-            canvas.height,
+            cropWidth,
+            cropHeight,
             0,
             0,
-            canvas.width,
-            canvas.height
+            cropWidth,
+            cropHeight
         );
         
         return new Promise((resolve) => {
@@ -172,7 +175,7 @@ export function ImageUploader({
                         <div className="flex justify-center my-4">
                         <ReactCrop
                             crop={crop}
-                            onChange={(pixelCrop, percentCrop) => setCrop(percentCrop)}
+                            onChange={(pixelCrop, percentCrop) => setCrop(pixelCrop)}
                             circularCrop={circularCrop}
                             keepSelection
                             aspect={aspect}
