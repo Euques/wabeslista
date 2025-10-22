@@ -9,13 +9,14 @@ export function Header() {
     <header className="py-4 bg-background">
       <div className="container mx-auto flex items-center justify-between">
         <div className="flex items-center gap-6">
-          <Link href="/" className="flex items-center gap-3">
+          <Link href="/">
             <Image 
                 src="/logo.png" 
                 alt="Logo GoDJ" 
                 width={100} 
                 height={33}
                 priority
+                className="transition-opacity hover:opacity-80"
             />
           </Link>
           <nav className="hidden md:flex items-center gap-4">
