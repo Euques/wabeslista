@@ -6,6 +6,7 @@ import {
   CarouselNext,
   CarouselPrevious,
 } from "@/components/ui/carousel"
+import Autoplay from "embla-carousel-autoplay"
 import type { Event } from '@/types';
 import { Loader2 } from 'lucide-react';
 import { EventListLoader } from './event-list-loader';
@@ -41,6 +42,11 @@ function FeaturedEventsContent({ events, isLoading }: { events: Event[], isLoadi
                         align: "start",
                         loop: featuredEvents.length > 3,
                     }}
+                    plugins={[
+                        Autoplay({
+                          delay: 5000,
+                        }),
+                      ]}
                     className="w-full"
                 >
                     <CarouselContent className="-ml-4">
