@@ -16,6 +16,7 @@ import { EventSection } from '@/components/dj/event-section';
 import { Card, CardContent } from '@/components/ui/card';
 import Link from 'next/link';
 import { ManagedImage } from '@/components/managed-image';
+import type { Metadata, ResolvingMetadata } from 'next';
 
 // Helper para inicializar o Firebase no servidor de forma segura
 const getFirestoreInstance = () => {
@@ -42,6 +43,55 @@ async function getDjProfile(slug: string): Promise<DjProfile | null> {
     return null;
   }
 }
+
+// Geração de metadados dinâmicos
+export async function generateMetadata(
+  { params }: { params: { slug: string } },
+  parent: ResolvingMetadata
+): Promise<Metadata> {
+  const { slug } = params;
+  const djProfile = await getDjProfile(slug);
+
+  if (!djProfile) {
+    return {
+      title: 'Perfil não encontrado',
+      description: 'O perfil de DJ que você está procurando não existe ou foi movido.',
+    }
+  }
+
+  // Opcional: obter metadados do pai (layout)
+  const previousImages = (await parent).openGraph?.images || []
+
+  return {
+    title: `${djProfile.name} | GoDJ`,
+    description: djProfile.bio || `Confira o perfil e a agenda de ${djProfile.name}, um(a) DJ de ${djProfile.location}.`,
+    openGraph: {
+      title: djProfile.name,
+      description: djProfile.bio || `Confira o perfil e a agenda de ${djProfile.name}.`,
+      url: `https://godj.com.br/djs/${djProfile.slug}`,
+      images: [
+        {
+          url: djProfile.profilePictureUrl || 'https://godj.com.br/logo.png',
+          width: 800,
+          height: 800,
+          alt: `Foto de perfil de ${djProfile.name}`,
+        },
+        ...previousImages,
+      ],
+      type: 'profile',
+      profile: {
+        username: djProfile.name,
+      },
+    },
+     twitter: {
+      card: 'summary_large_image',
+      title: djProfile.name,
+      description: djProfile.bio || `Confira o perfil e a agenda de ${djProfile.name}.`,
+      images: [djProfile.profilePictureUrl || 'https://godj.com.br/logo.png'],
+    },
+  }
+}
+
 
 async function getDjEvents(djId: string): Promise<Event[]> {
     const firestore = getFirestoreInstance();
