@@ -55,7 +55,6 @@ export function EventForm({ user, firestore, djProfile, eventToEdit, onFinished 
   const isEditing = !!eventToEdit;
 
   const [flyerUrl, setFlyerUrl] = useState(eventToEdit?.flyerUrl || '');
-  const [isUploading, setIsUploading] = useState(false);
   
   const form = useForm<EventFormValues>({
     resolver: zodResolver(eventFormSchema),
@@ -97,44 +96,11 @@ export function EventForm({ user, firestore, djProfile, eventToEdit, onFinished 
     }
   }, [eventToEdit, form]);
 
-  const handleFlyerSelect = useCallback(async (imageDataUri: string | null) => {
-    if (!imageDataUri || !storage || !djProfile.id) return;
-    
-    setIsUploading(true);
-    setFlyerUrl(imageDataUri); // Show local preview immediately
-
-    try {
-        const eventId = eventToEdit?.id || doc(collection(firestore, 'dummy')).id;
-        const filePath = `djs/${djProfile.id}/events/${eventId}/flyer.webp`;
-        const fileRef = storageRef(storage, filePath);
-        
-        await uploadString(fileRef, imageDataUri, 'data_url');
-        const finalFlyerUrl = await getDownloadURL(fileRef);
-
-        setFlyerUrl(finalFlyerUrl); // Replace preview with final URL
-        
-        // If editing, immediately update the document in Firestore
-        if (isEditing && eventToEdit?.id) {
-            const eventRef = doc(firestore, 'djProfiles', user.uid, 'agenda', eventToEdit.id);
-            await setDocument(eventRef, { flyerUrl: finalFlyerUrl }, { merge: true });
-        }
-
-        setIsUploading(false);
-        toast({
-          title: 'Upload Concluído!',
-          description: 'A nova imagem do flyer foi salva.',
-        });
-    } catch (error) {
-        console.error("Flyer upload failed:", error);
-        setIsUploading(false);
-        setFlyerUrl(eventToEdit?.flyerUrl || ''); // Revert on error
-        toast({
-          variant: 'destructive',
-          title: 'Falha no Upload do Flyer',
-          description: 'Não foi possível salvar a imagem. Tente novamente.',
-        });
+ const handleFlyerUpload = useCallback((url: string | null) => {
+    if (url) {
+      setFlyerUrl(url);
     }
-  }, [storage, djProfile.id, eventToEdit, firestore, toast, user.uid, isEditing]);
+  }, []);
 
   async function onSubmit(data: EventFormValues) {
     if (!user || !firestore) return;
@@ -153,54 +119,63 @@ export function EventForm({ user, firestore, djProfile, eventToEdit, onFinished 
 
     const freshDjProfile = freshDjProfileSnap.data() as DjProfile;
     const slug = freshDjProfile.slug || generateSlug(freshDjProfile.name);
-    
-    const eventData: Omit<Event, 'id'> = {
-        title: data.title || '',
-        date: Timestamp.fromDate(new Date(data.date)),
-        venue: data.venue || '',
-        city: data.city || '',
-        address: data.address || '',
-        description: data.description || '',
-        flyerUrl: flyerUrl || '',
-        url: data.url || '',
-        djProfileId: user.uid,
-        djName: freshDjProfile.name,
-        djSlug: slug,
-        djProfilePictureUrl: freshDjProfile.profilePictureUrl,
-    };
+    let finalFlyerUrl = flyerUrl;
 
     try {
-        if (isEditing && eventToEdit?.id) {
-            const eventRef = doc(firestore, 'djProfiles', user.uid, 'agenda', eventToEdit.id);
-            await setDocument(eventRef, eventData, { merge: true });
-            toast({
-              title: 'Evento Atualizado!',
-              description: 'As informações do evento foram salvas.',
-            });
-        } else {
-            const agendaCollectionRef = collection(firestore, 'djProfiles', user.uid, 'agenda');
-            const newDocRef = await addDocument(agendaCollectionRef, { ...eventData, flyerUrl: '' });
-            if (flyerUrl && flyerUrl.startsWith('data:image')) {
-                // If there's a flyer, we need to re-upload it with the correct new event ID
-                const filePath = `djs/${djProfile.id}/events/${newDocRef.id}/flyer.webp`;
-                const fileRef = storageRef(storage, filePath);
-                await uploadString(fileRef, flyerUrl, 'data_url');
-                const finalFlyerUrl = await getDownloadURL(fileRef);
-                await setDocument(newDocRef, { flyerUrl: finalFlyerUrl }, { merge: true });
-            }
-            toast({
-              title: 'Evento Criado!',
-              description: 'Seu evento foi adicionado à agenda.',
-            });
-        }
-
-        // Update lastEventUpdate on DJ Profile
-        await updateDocument(profileRef, { lastEventUpdate: serverTimestamp() });
+       // Only upload if flyerUrl is a new data URI
+      if (flyerUrl && flyerUrl.startsWith('data:image')) {
+        const eventId = eventToEdit?.id || doc(collection(firestore, 'dummy')).id;
+        const filePath = `djs/${djProfile.id}/events/${eventId}/flyer.webp`;
+        const fileRef = storageRef(storage, filePath);
         
-        form.reset();
-        setFlyerUrl('');
-        onFinished?.();
+        await uploadString(fileRef, flyerUrl, 'data_url');
+        finalFlyerUrl = await getDownloadURL(fileRef);
+      }
+
+      const eventData: Omit<Event, 'id'> = {
+          title: data.title || '',
+          date: Timestamp.fromDate(new Date(data.date)),
+          venue: data.venue || '',
+          city: data.city || '',
+          address: data.address || '',
+          description: data.description || '',
+          flyerUrl: finalFlyerUrl || '',
+          url: data.url || '',
+          djProfileId: user.uid,
+          djName: freshDjProfile.name,
+          djSlug: slug,
+          djProfilePictureUrl: freshDjProfile.profilePictureUrl,
+      };
+
+      if (isEditing && eventToEdit?.id) {
+          const eventRef = doc(firestore, 'djProfiles', user.uid, 'agenda', eventToEdit.id);
+          await setDocument(eventRef, eventData, { merge: true });
+          toast({
+            title: 'Evento Atualizado!',
+            description: 'As informações do evento foram salvas.',
+          });
+      } else {
+          const agendaCollectionRef = collection(firestore, 'djProfiles', user.uid, 'agenda');
+          // Create doc with placeholder flyer, then update if needed
+          const newDocRef = await addDocument(agendaCollectionRef, { ...eventData, flyerUrl: '' });
+          
+          if (finalFlyerUrl) {
+             await setDocument(newDocRef, { flyerUrl: finalFlyerUrl }, { merge: true });
+          }
+          toast({
+            title: 'Evento Criado!',
+            description: 'Seu evento foi adicionado à agenda.',
+          });
+      }
+
+      // Update lastEventUpdate on DJ Profile
+      await updateDocument(profileRef, { lastEventUpdate: serverTimestamp() });
+      
+      form.reset();
+      setFlyerUrl('');
+      onFinished?.();
     } catch(e) {
+        console.error(e);
         toast({
             variant: 'destructive',
             title: 'Falha ao salvar',
@@ -289,28 +264,26 @@ export function EventForm({ user, firestore, djProfile, eventToEdit, onFinished 
        
         <div className="bg-zinc-900/50 p-4 rounded-lg space-y-4">
             <FormItem>
-                <FormLabel>Flyer do Evento</FormLabel>
-                {flyerUrl && !flyerUrl.startsWith('data:') && (
-                    <div className="mt-4 mb-4 relative w-full aspect-[1/1] max-w-sm mx-auto">
+                <FormLabel>Flyer do Evento (Opcional)</FormLabel>
+                 {flyerUrl && (
+                    <div className="mt-4 mb-4 relative w-full aspect-[1/1] max-w-sm mx-auto rounded-md overflow-hidden bg-muted">
                         <Image 
                             src={flyerUrl} 
                             alt="Preview do Flyer" 
                             layout="fill" 
                             objectFit="contain" 
-                            className="rounded-md"
                         />
                     </div>
                 )}
                 <FormControl>
                     <ImageUploader 
-                        onUploadComplete={handleFlyerSelect} 
+                        onUploadComplete={handleFlyerUpload} 
                         cropEnabled={false}
-                        isLoading={isUploading}
-                        hasImage={!!flyerUrl}
+                        initialImageUrl={flyerUrl}
                     />
                 </FormControl>
-                <FormDescription>
-                    O envio da imagem é feito imediatamente ao selecionar.
+                 <FormDescription>
+                    O flyer será enviado sem recorte.
                 </FormDescription>
             </FormItem>
         </div>
@@ -346,7 +319,7 @@ export function EventForm({ user, firestore, djProfile, eventToEdit, onFinished 
             </FormItem>
           )}
         />
-        <Button type="submit" disabled={form.formState.isSubmitting || isUploading}>
+        <Button type="submit" disabled={form.formState.isSubmitting}>
             {(form.formState.isSubmitting) && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {isEditing ? "Salvar Alterações" : "Adicionar Evento"}
         </Button>

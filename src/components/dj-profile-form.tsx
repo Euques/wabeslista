@@ -27,6 +27,8 @@ import { generateSlug, cn } from '@/lib/utils';
 import { useDebounceEffect } from '@/components/useDebounceEffect';
 import { useStorage } from '@/firebase';
 import { ref as storageRef, uploadString, getDownloadURL } from 'firebase/storage';
+import Image from 'next/image';
+import { Avatar, AvatarImage, AvatarFallback } from './ui/avatar';
 
 
 const createProfileFormSchema = (firestore: Firestore, userId: string) => z.object({
@@ -126,14 +128,18 @@ export function DjProfileForm({ user, djProfile, firestore, onProfileUpdate }: D
   };
 
 
-  const handleProfilePictureUpload = useCallback((url: string) => {
-    setProfilePictureUrl(url);
-    if(onProfileUpdate) onProfileUpdate({ ...djProfile, profilePictureUrl: url } as DjProfile);
+  const handleProfilePictureUpload = useCallback((url: string | null) => {
+    if (url) {
+        setProfilePictureUrl(url);
+        if(onProfileUpdate && djProfile) onProfileUpdate({ ...djProfile, profilePictureUrl: url });
+    }
   }, [onProfileUpdate, djProfile]);
 
-  const handleCoverPhotoUpload = useCallback((url: string) => {
-    setCoverPhotoUrl(url);
-    if(onProfileUpdate) onProfileUpdate({ ...djProfile, coverPhotoUrl: url } as DjProfile);
+  const handleCoverPhotoUpload = useCallback((url: string | null) => {
+    if (url) {
+        setCoverPhotoUrl(url);
+        if(onProfileUpdate && djProfile) onProfileUpdate({ ...djProfile, coverPhotoUrl: url });
+    }
   }, [onProfileUpdate, djProfile]);
 
   useEffect(() => {
@@ -192,7 +198,7 @@ export function DjProfileForm({ user, djProfile, firestore, onProfileUpdate }: D
         }
         
         await setDocument(profileRef, profileData, { merge: true });
-        if(onProfileUpdate) onProfileUpdate({ ...djProfile, ...profileData } as DjProfile);
+        if(onProfileUpdate && djProfile) onProfileUpdate({ ...djProfile, ...profileData } as DjProfile);
 
         toast({
           title: isEditing ? 'Perfil Atualizado!' : 'Perfil Criado!',
@@ -218,28 +224,49 @@ export function DjProfileForm({ user, djProfile, firestore, onProfileUpdate }: D
     <Form {...form}>
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
         
-        <div className="space-y-4">
-          <FormItem>
-              <FormLabel>Foto de Capa</FormLabel>
-              <ImageUploader 
-                  onUploadComplete={handleCoverPhotoUpload} 
-                  initialImageUrl={coverPhotoUrl}
-                  aspect={16 / 9}
-                  className="min-h-[140px]"
-              />
-          </FormItem>
-          <FormItem className="flex flex-col items-center">
-              <FormLabel>Foto de Perfil</FormLabel>
-              <div className="w-36 h-36">
-                  <ImageUploader
-                      onUploadComplete={handleProfilePictureUpload}
-                      initialImageUrl={profilePictureUrl}
-                      aspect={1}
-                      circularCrop={true}
-                      className="rounded-full"
-                  />
-              </div>
-          </FormItem>
+        <div className="space-y-4 rounded-lg border bg-card p-4">
+            <FormLabel>Imagens do Perfil</FormLabel>
+            <FormDescription>
+                A primeira impressão é a que fica. Escolha boas imagens.
+            </FormDescription>
+
+            <div className="relative w-full aspect-[16/9] rounded-md overflow-hidden bg-muted flex items-center justify-center">
+                 {coverPhotoUrl && (
+                    <Image
+                        src={coverPhotoUrl}
+                        alt="Foto de Capa"
+                        layout="fill"
+                        objectFit="cover"
+                    />
+                 )}
+                 <div className="absolute bottom-2 right-2 w-48 z-10">
+                     <ImageUploader 
+                        onUploadComplete={handleCoverPhotoUpload} 
+                        initialImageUrl={coverPhotoUrl}
+                        aspect={16 / 9}
+                    />
+                 </div>
+            </div>
+
+            <div className="flex justify-center -mt-16">
+                <div className="relative group w-32 h-32">
+                    <Avatar className="w-full h-full border-4 border-card shadow-lg">
+                        <AvatarImage src={profilePictureUrl} />
+                        <AvatarFallback>{form.getValues('name')?.substring(0, 2) || 'DJ'}</AvatarFallback>
+                    </Avatar>
+                    <div className="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity rounded-full">
+                         <div className="w-28">
+                             <ImageUploader
+                                onUploadComplete={handleProfilePictureUpload}
+                                initialImageUrl={profilePictureUrl}
+                                aspect={1}
+                                circularCrop={true}
+                            />
+                         </div>
+                    </div>
+                </div>
+            </div>
+
         </div>
 
         <div className="pt-8 grid gap-6">
