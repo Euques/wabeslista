@@ -102,8 +102,11 @@ function OtherDjItem({ dj }: { dj: DjProfile }) {
 
 
 function FeaturedDjsContent({ djs, isLoading }: { djs: DjProfile[], isLoading: boolean }) {
-    const featuredDjs = djs.slice(0, 6);
-    const otherDjs = djs.slice(6);
+    const activeDjs = djs.filter(dj => dj.lastEventUpdate);
+    const inactiveDjs = djs.filter(dj => !dj.lastEventUpdate);
+
+    const featuredDjs = activeDjs.slice(0, 6);
+    const otherDjs = [...activeDjs.slice(6), ...inactiveDjs];
     
     return (
         <div className="space-y-8">
