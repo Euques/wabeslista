@@ -1,12 +1,10 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { useFirestore } from '@/firebase';
-import { collection, query, getDocs, collectionGroup, where, orderBy } from 'firebase/firestore';
+import { collection, query, getDocs, where } from 'firebase/firestore';
 import type { DjProfile, Event } from '@/types';
 import { getSafeDate } from '@/lib/utils';
 import React from 'react';
-import { FirestorePermissionError } from '@/firebase/errors';
-import { errorEmitter } from '@/firebase/error-emitter';
 
 interface EventListLoaderProps {
     children: (props: { events: Event[], isLoading: boolean }) => React.ReactNode;
@@ -26,38 +24,30 @@ export function EventListLoader({ children }: EventListLoaderProps) {
             let events: Event[] = [];
 
             try {
-                // 1. Fetch all DJ profiles to get their details
-                const djsSnapshot = await getDocs(query(collection(firestore, 'djProfiles')));
-                const djsMap = new Map<string, DjProfile>();
-                djsSnapshot.docs.forEach(doc => {
-                    djsMap.set(doc.id, { id: doc.id, ...doc.data() } as DjProfile);
-                });
+                // 1. Fetch all DJ profiles
+                const djsSnapshot = await getDocs(collection(firestore, 'djProfiles'));
+                const djProfiles = djsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as DjProfile));
 
-                // 2. Fetch all future events from the 'agenda' collection group
-                const agendaQuery = query(
-                    collectionGroup(firestore, 'agenda'),
-                    where('date', '>=', now)
-                );
-                
-                const agendaSnapshot = await getDocs(agendaQuery);
-
-                // 3. Process events and enrich them with DJ data
-                agendaSnapshot.docs.forEach(eventDoc => {
-                    const event = { id: eventDoc.id, ...eventDoc.data() } as Event;
-                    const dj = djsMap.get(event.djProfileId);
+                // 2. Fetch future events for each DJ
+                for (const dj of djProfiles) {
+                    const agendaColRef = collection(firestore, `djProfiles/${dj.id}/agenda`);
+                    const agendaQuery = query(agendaColRef, where('date', '>=', now));
+                    const eventsSnapshot = await getDocs(agendaQuery);
                     
-                    if (dj) {
-                         events.push({ 
-                            ...event,
+                    eventsSnapshot.forEach(eventDoc => {
+                        const eventData = eventDoc.data() as Omit<Event, 'id'>;
+                        events.push({
+                            id: eventDoc.id,
+                            ...eventData,
                             djName: dj.name,
                             djSlug: dj.slug,
                             djProfilePictureUrl: dj.profilePictureUrl,
                             djIsVerified: dj.verified || false
                         });
-                    }
-                });
-
-                // 4. Sort events by date on the client side
+                    });
+                }
+                
+                // 3. Sort all collected events by date on the client side
                 events.sort((a, b) => {
                     const dateA = getSafeDate(a.date)?.getTime() || 0;
                     const dateB = getSafeDate(b.date)?.getTime() || 0;
@@ -68,13 +58,7 @@ export function EventListLoader({ children }: EventListLoaderProps) {
 
             } catch (error: any) {
                 console.error("Failed to fetch events:", error);
-                if (error.code === 'permission-denied') {
-                    const contextualError = new FirestorePermissionError({
-                        operation: 'list',
-                        path: 'agenda (collection group)',
-                    });
-                    errorEmitter.emit('permission-error', contextualError);
-                }
+                // Simple error handling, but we could emit a contextual error here if needed.
             } finally {
                 setIsLoading(false);
             }
