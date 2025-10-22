@@ -33,15 +33,23 @@ export function FeaturedEventCard({ event }: { event: Event }) {
                 </div>
 
                 <CardContent className="p-4 flex-grow flex flex-col">
-                    <div className="flex items-center gap-3">
-                        <Avatar className="h-10 w-10 border-2 border-zinc-700">
-                             <AvatarImage src={event.djProfilePictureUrl} data-ai-hint="dj portrait" />
-                             <AvatarFallback>{event.djName ? event.djName.substring(0, 2) : 'DJ'}</AvatarFallback>
-                        </Avatar>
-                        <div className="flex items-center gap-2">
-                            <p className="font-semibold text-sm text-white">{event.djName}</p>
-                            {event.djIsVerified && <ShieldCheck className="w-4 h-4 text-blue-500" />}
+                    <div className="flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3 min-w-0">
+                            <Avatar className="h-10 w-10 border-2 border-zinc-700">
+                                 <AvatarImage src={event.djProfilePictureUrl} data-ai-hint="dj portrait" />
+                                 <AvatarFallback>{event.djName ? event.djName.substring(0, 2) : 'DJ'}</AvatarFallback>
+                            </Avatar>
+                            <div className="flex items-center gap-2">
+                                <p className="font-semibold text-sm text-white truncate">{event.djName}</p>
+                                {event.djIsVerified && <ShieldCheck className="w-4 h-4 text-blue-500 shrink-0" />}
+                            </div>
                         </div>
+                        {event.djEventCount !== undefined && event.djEventCount > 0 && (
+                            <div className="flex items-center gap-1.5 bg-red-600 text-white font-bold text-xs px-2 py-1 rounded-full shrink-0">
+                                <Calendar className="w-4 h-4" />
+                                <span>{event.djEventCount}</span>
+                            </div>
+                        )}
                     </div>
                     <div className="border-t border-zinc-800 my-3"/>
                     <div className="flex items-center gap-2 text-sm text-muted-foreground mt-auto">

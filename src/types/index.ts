@@ -36,6 +36,7 @@ export interface Event {
     djSlug: string;
     djProfilePictureUrl?: string;
     djIsVerified?: boolean;
+    djEventCount?: number;
     title: string;
     date: Timestamp | string; // Allow string for serialized dates from server
     venue: string;

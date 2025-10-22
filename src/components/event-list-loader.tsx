@@ -27,6 +27,15 @@ export function EventListLoader({ children }: EventListLoaderProps) {
                 // 1. Fetch all DJ profiles
                 const djsSnapshot = await getDocs(collection(firestore, 'djProfiles'));
                 const djProfiles = djsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as DjProfile));
+                 
+                 const djEventCounts: { [key: string]: number } = {};
+                 for (const dj of djProfiles) {
+                    const agendaColRef = collection(firestore, `djProfiles/${dj.id}/agenda`);
+                    const futureEventsQuery = query(agendaColRef, where('date', '>=', now));
+                    const futureEventsSnapshot = await getDocs(futureEventsQuery);
+                    djEventCounts[dj.id] = futureEventsSnapshot.size;
+                 }
+
 
                 // 2. Fetch future events for each DJ
                 for (const dj of djProfiles) {
@@ -42,7 +51,8 @@ export function EventListLoader({ children }: EventListLoaderProps) {
                             djName: dj.name,
                             djSlug: dj.slug,
                             djProfilePictureUrl: dj.profilePictureUrl,
-                            djIsVerified: dj.verified || false
+                            djIsVerified: dj.verified || false,
+                            djEventCount: djEventCounts[dj.id] || 0
                         });
                     });
                 }
