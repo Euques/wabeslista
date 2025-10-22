@@ -7,7 +7,7 @@ import { Button } from './ui/button';
 export function Header() {
   return (
     <header className="py-4 bg-background">
-      <div className="container mx-auto flex items-center justify-between">
+      <div className="container mx-auto flex items-center justify-between px-4">
         <div className="flex items-center gap-6">
           <Link href="/">
             <Image 
