@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import type { DjProfile } from '@/types';
 import { Header } from '@/components/header';
 import Image from 'next/image';
-import { Loader2, ShieldCheck, Edit, Calendar, Copy } from 'lucide-react';
+import { Loader2, ShieldCheck, Edit, Calendar, Copy, Search, X } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import Link from 'next/link';
@@ -18,9 +18,11 @@ import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { Separator } from '@/components/ui/separator';
+import { Input } from '@/components/ui/input';
 
 
 const SUPER_ADMIN_EMAIL = "euques@gmail.com";
+const DJS_PER_PAGE = 10;
 
 function DjAdminCard({ dj, currentUser }: { dj: DjProfile, currentUser: any }) {
     const firestore = useFirestore();
@@ -136,6 +138,30 @@ function DjAdminCard({ dj, currentUser }: { dj: DjProfile, currentUser: any }) {
 }
 
 function SuperAdminDashboard({ djs, isLoading, currentUser }: { djs: DjProfile[], isLoading: boolean, currentUser: any }) {
+    const [searchTerm, setSearchTerm] = useState('');
+    const [visibleCount, setVisibleCount] = useState(DJS_PER_PAGE);
+
+    const filteredDjs = useMemo(() => {
+        if (!djs) return [];
+        return djs.filter(dj => {
+            if (!dj) return false;
+            const term = searchTerm.toLowerCase();
+            return (
+                dj.name?.toLowerCase().includes(term) ||
+                dj.email?.toLowerCase().includes(term) ||
+                dj.id.toLowerCase().includes(term)
+            );
+        });
+    }, [djs, searchTerm]);
+
+    const visibleDjs = useMemo(() => {
+        return filteredDjs.slice(0, visibleCount);
+    }, [filteredDjs, visibleCount]);
+
+    const handleLoadMore = () => {
+        setVisibleCount(prev => prev + DJS_PER_PAGE);
+    };
+
     return (
         <div className="space-y-8">
             <div className="text-left">
@@ -144,21 +170,52 @@ function SuperAdminDashboard({ djs, isLoading, currentUser }: { djs: DjProfile[]
                     Gerencie todos os DJs da plataforma.
                 </p>
             </div>
+            
+            <div className="relative max-w-lg">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                <Input 
+                    placeholder="Buscar por nome, e-mail ou UID..."
+                    className="pl-10 h-11"
+                    value={searchTerm}
+                    onChange={(e) => {
+                        setSearchTerm(e.target.value);
+                        setVisibleCount(DJS_PER_PAGE); // Reset pagination on new search
+                    }}
+                />
+                {searchTerm && (
+                    <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8"
+                        onClick={() => setSearchTerm('')}
+                    >
+                        <X className="h-5 w-5 text-muted-foreground" />
+                    </Button>
+                )}
+            </div>
 
             {isLoading && (
                 <div className="flex justify-center items-center h-40">
                     <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
                 </div>
             )}
-            {!isLoading && djs.length === 0 && (
-                <p className="text-muted-foreground text-center py-10">Nenhum DJ cadastrado na plataforma.</p>
+            {!isLoading && filteredDjs.length === 0 && (
+                <p className="text-muted-foreground text-center py-10">
+                    {searchTerm ? `Nenhum DJ encontrado para "${searchTerm}".` : "Nenhum DJ cadastrado na plataforma."}
+                </p>
             )}
 
             <div className="space-y-3">
-                {!isLoading && djs.map((dj) => (
+                {!isLoading && visibleDjs.map((dj) => (
                     dj && <DjAdminCard key={dj.id} dj={dj} currentUser={currentUser} />
                 ))}
             </div>
+            
+            {!isLoading && visibleCount < filteredDjs.length && (
+                <div className="text-center pt-8">
+                    <Button onClick={handleLoadMore}>Carregar mais</Button>
+                </div>
+            )}
         </div>
     );
 }
