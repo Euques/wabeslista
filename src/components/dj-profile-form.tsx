@@ -88,9 +88,6 @@ export function DjProfileForm({ user, djProfile, firestore, currentUser }: DjPro
   const [coverPhotoUrl, setCoverPhotoUrl] = useState(djProfile?.coverPhotoUrl || '');
   const [isSlugManuallyEdited, setIsSlugManuallyEdited] = useState(false);
   
-  const [isVerified, setIsVerified] = useState(djProfile?.verified || false);
-  const [isSuperAdminState, setIsSuperAdminState] = useState(djProfile?.isSuperAdmin || false);
-  
   const profileFormSchema = createProfileFormSchema(firestore, user.uid, isEditing);
 
   const form = useForm<ProfileFormValues>({
@@ -134,8 +131,6 @@ export function DjProfileForm({ user, djProfile, firestore, currentUser }: DjPro
       });
       setProfilePictureUrl(djProfile.profilePictureUrl || '');
       setCoverPhotoUrl(djProfile.coverPhotoUrl || '');
-      setIsVerified(djProfile.verified || false);
-      setIsSuperAdminState(djProfile.isSuperAdmin || false);
       setIsSlugManuallyEdited(!!djProfile.slug);
     }
   }, [djProfile, reset]);
@@ -190,28 +185,6 @@ export function DjProfileForm({ user, djProfile, firestore, currentUser }: DjPro
     }
   };
   
-  const handleStatusChange = (field: 'verified' | 'isSuperAdmin', value: boolean) => {
-      if (!isCurrentUserSuperAdmin) return;
-      startTransition(async () => {
-          try {
-              if (field === 'isSuperAdmin') {
-                  await setAdminClaim(user.uid, value);
-              }
-              const djRef = doc(firestore, 'djProfiles', user.uid);
-              await updateDocument(djRef, { [field]: value });
-
-              if (field === 'verified') setIsVerified(value);
-              if (field === 'isSuperAdmin') setIsSuperAdminState(value);
-              
-              toast({ title: 'Status do DJ atualizado!' });
-          } catch (error: any) {
-              console.error(`Failed to update DJ status for field ${field}:`, error);
-              toast({ variant: "destructive", title: 'Falha ao atualizar', description: error.message || `Não foi possível alterar o status do DJ.` });
-              if (field === 'verified') setIsVerified(!value);
-              if (field === 'isSuperAdmin') setIsSuperAdminState(!value);
-          }
-      });
-  };
 
   const onSubmit = async (data: ProfileFormValues) => {
     try {
@@ -289,7 +262,7 @@ export function DjProfileForm({ user, djProfile, firestore, currentUser }: DjPro
                      <ImageUploader 
                         onUploadComplete={(url) => handleImageUploadAndUpdate(url, 'cover')} 
                         initialImageUrl={coverPhotoUrl}
-                        aspect={2}
+                        aspect={2/1}
                     />
                  </div>
             </div>
@@ -349,7 +322,7 @@ export function DjProfileForm({ user, djProfile, firestore, currentUser }: DjPro
                                 field.onChange(value);
                             }}
                             className={cn(
-                                "pl-36 md:pl-40 pr-10",
+                                "pl-32 md:pl-[180px] pr-10",
                                 isSlugValid && "border-green-500",
                                 formState.errors.slug && "border-destructive focus-visible:ring-destructive"
                             )}
