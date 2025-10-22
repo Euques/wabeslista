@@ -247,7 +247,7 @@ export function DjProfileForm({ user, djProfile, firestore, onProfileUpdate, cur
                 A primeira impressão é a que fica. Escolha boas imagens.
             </FormDescription>
 
-            <div className="relative w-full aspect-[16/9] rounded-md overflow-hidden bg-muted flex items-center justify-center">
+            <div className="relative w-full aspect-[2/1] rounded-md overflow-hidden bg-muted flex items-center justify-center">
                  {coverPhotoUrl && (
                     <Image
                         src={coverPhotoUrl}
@@ -260,7 +260,7 @@ export function DjProfileForm({ user, djProfile, firestore, onProfileUpdate, cur
                      <ImageUploader 
                         onUploadComplete={handleCoverPhotoUpload} 
                         initialImageUrl={coverPhotoUrl}
-                        aspect={16 / 9}
+                        aspect={2 / 1}
                     />
                  </div>
             </div>
