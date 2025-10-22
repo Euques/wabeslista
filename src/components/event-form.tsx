@@ -114,7 +114,7 @@ export function EventForm({ user, firestore, djProfile, eventToEdit, onFinished 
         setIsUploading(false);
         toast({
           title: 'Upload Concluído!',
-          description: 'A imagem do flyer foi salva.',
+          description: 'A imagem do flyer foi salva e estará no evento ao salvar.',
         });
     } catch (error) {
         console.error("Flyer upload failed:", error);

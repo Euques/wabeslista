@@ -44,11 +44,8 @@ export function ImageUploader({
     const fileInputId = useRef(`file-input-${Math.random().toString(36).substring(2, 9)}`).current;
     const { toast } = useToast();
     
-    const [previewUrl, setPreviewUrl] = useState(initialImageUrl || '');
-    
-    useEffect(() => {
-        setPreviewUrl(initialImageUrl || '');
-    }, [initialImageUrl]);
+    // Use the initialImageUrl prop directly for the preview
+    const previewUrl = initialImageUrl;
 
 
     const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
