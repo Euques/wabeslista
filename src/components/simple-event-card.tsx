@@ -50,8 +50,7 @@ export function SimpleEventCard({ event }: { event: Event }) {
                                 <AvatarImage src={event.djProfilePictureUrl} data-ai-hint="dj portrait" />
                                 <AvatarFallback>{event.djName ? event.djName.substring(0, 2) : 'DJ'}</AvatarFallback>
                             </Avatar>
-                            <span className="font-semibold">{event.djName}</span>
-                            {event.djIsVerified && <ShieldCheck className="w-3 h-3 text-blue-500" />}
+                            <span className="font-semibold">{event.djIsVerified && <ShieldCheck className="w-3 h-3 text-blue-500 inline-block mr-1" />} {event.djName}</span>
                         </Link>
                     </div>
                 </div>

@@ -77,8 +77,8 @@ function CompactDjCard({ dj }: { dj: DjProfile }) {
                     </Avatar>
                     <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
-                            <h4 className="font-bold truncate text-white">{dj.name || 'DJ sem nome'}</h4>
                             {dj.verified && <ShieldCheck className="w-4 h-4 text-blue-500 shrink-0" />}
+                            <h4 className="font-bold truncate text-white">{dj.name || 'DJ sem nome'}</h4>
                         </div>
                         {dj.location && (
                             <div className="flex items-center gap-1.5 text-sm text-muted-foreground">

@@ -197,10 +197,10 @@ export default async function DjProfilePage({ params }: { params: { slug: string
             
             <CardContent className="text-center space-y-3 pt-24">
                 <h1 className="text-2xl sm:text-3xl font-bold text-white flex items-center justify-center gap-2">
-                    {djProfile.name || 'DJ sem nome'}
                     {djProfile.verified && (
                         <ShieldCheck className="w-7 h-7 text-blue-500" />
                     )}
+                    {djProfile.name || 'DJ sem nome'}
                 </h1>
                 <p className="text-md sm:text-lg text-muted-foreground font-medium flex items-center justify-center gap-2">
                     <MapPin className="w-4 h-4" /> {djProfile.location || 'Localização não informada'}
@@ -263,5 +263,3 @@ export default async function DjProfilePage({ params }: { params: { slug: string
     </div>
   );
 }
-
-    

@@ -80,8 +80,8 @@ function DjAdminCard({ dj, currentUser }: { dj: DjProfile, currentUser: any }) {
                     </Avatar>
                     <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
-                            <h4 className="font-bold truncate text-white">{dj.name || 'DJ sem nome'}</h4>
                             {isVerified && <ShieldCheck className="w-4 h-4 text-blue-500 shrink-0" />}
+                            <h4 className="font-bold truncate text-white">{dj.name || 'DJ sem nome'}</h4>
                         </div>
                         <p className="text-sm text-muted-foreground truncate">{dj.email}</p>
                          {isSuperAdmin && <p className="text-xs font-bold text-primary truncate mt-1">SUPER ADMIN</p>}

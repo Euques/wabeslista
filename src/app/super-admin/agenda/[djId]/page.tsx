@@ -184,8 +184,8 @@ export default function SuperAdminAgendaPage() {
                             </Button>
                         </Link>
                         <h1 className="text-3xl font-bold flex items-center gap-2">
-                            Agenda de: {djProfile.name}
                             {djProfile.verified && <ShieldCheck className="w-6 h-6 text-blue-500" />}
+                            Agenda de: {djProfile.name}
                         </h1>
                         <p className="text-muted-foreground mt-2">
                            Adicione, visualize e remova eventos para este DJ.
