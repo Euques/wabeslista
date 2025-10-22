@@ -29,6 +29,7 @@ import { useStorage } from '@/firebase';
 import { ref as storageRef, uploadString, getDownloadURL, deleteObject } from 'firebase/storage';
 import Image from 'next/image';
 import { Avatar, AvatarImage, AvatarFallback } from './ui/avatar';
+import { Label } from './ui/label';
 
 const createProfileFormSchema = (firestore: Firestore, userId: string, isEditing: boolean) => z.object({
   name: z
@@ -254,7 +255,7 @@ export function DjProfileForm({ user, djProfile, firestore, currentUser }: DjPro
                      <ImageUploader 
                         onUploadComplete={(url) => handleImageUploadAndUpdate(url, 'cover')} 
                         initialImageUrl={coverPhotoUrl}
-                        aspect={2}
+                        aspect={2/1}
                     />
                  </div>
             </div>
@@ -300,7 +301,7 @@ export function DjProfileForm({ user, djProfile, firestore, currentUser }: DjPro
                 <FormLabel>URL do Perfil (Slug)</FormLabel>
                 <FormControl>
                     <div className="relative">
-                        <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-muted-foreground text-sm">
+                        <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-muted-foreground text-sm pointer-events-none">
                             godj.com.br/djs/
                         </span>
                         <Input 
@@ -312,7 +313,7 @@ export function DjProfileForm({ user, djProfile, firestore, currentUser }: DjPro
                                 field.onChange(value);
                             }}
                             className={cn(
-                                "pl-[165px] pr-10",
+                                "pl-36 md:pl-40 pr-10",
                                 isSlugValid && "border-green-500",
                                 formState.errors.slug && "border-destructive focus-visible:ring-destructive"
                             )}
