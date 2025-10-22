@@ -19,10 +19,11 @@ import {
 import { useAuth, useUser, useFirestore, useMemoFirebase, useDoc } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import type { DjProfile } from '@/types';
-import { LayoutDashboard, User as UserIcon, Calendar, LogOut, Loader2, ChevronDown, Menu, Eye } from 'lucide-react';
+import { LayoutDashboard, User as UserIcon, Calendar, LogOut, Loader2, ChevronDown, Menu, Eye, ShieldCheck } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { useProfileContext } from '@/app/admin/profile/page';
 
+const SUPER_ADMIN_EMAIL = "euques@gmail.com";
 
 function UserNavContent() {
   const { user, isUserLoading } = useUser();
@@ -137,6 +138,21 @@ function UserNavContent() {
           )}
         </DropdownMenuGroup>
         
+        {user.email === SUPER_ADMIN_EMAIL && (
+            <>
+                <DropdownMenuSeparator />
+                <DropdownMenuGroup>
+                    <DropdownMenuLabel>Super Admin</DropdownMenuLabel>
+                     <Link href="/super-admin/painel">
+                        <DropdownMenuItem>
+                            <ShieldCheck className="mr-2 h-4 w-4" />
+                            <span>Painel Super Admin</span>
+                        </DropdownMenuItem>
+                    </Link>
+                </DropdownMenuGroup>
+            </>
+        )}
+
         <DropdownMenuSeparator />
 
         <DropdownMenuItem onClick={handleLogout}>
