@@ -15,18 +15,16 @@ import {
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { setDocument, updateDocument } from '@/firebase';
+import { setDocument } from '@/firebase';
 import { collection, doc, getDocs, query, where, type Firestore, serverTimestamp } from 'firebase/firestore';
 import type { DjProfile } from '@/types';
 import { useRouter } from 'next/navigation';
 import { Loader2, CheckCircle2 } from 'lucide-react';
 import { ImageUploader } from './image-uploader';
 import type { User } from 'firebase/auth';
-import { useState, useEffect, useCallback, useTransition } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { generateSlug, cn } from '@/lib/utils';
 import { useDebounceEffect } from '@/components/useDebounceEffect';
-import { useStorage } from '@/firebase';
-import { ref as storageRef, uploadString, getDownloadURL, deleteObject } from 'firebase/storage';
 import Image from 'next/image';
 import { Avatar, AvatarImage, AvatarFallback } from './ui/avatar';
 
@@ -67,18 +65,15 @@ interface DjProfileFormProps {
     user: User;
     firestore: Firestore;
     djProfile: DjProfile | null;
-    currentUser: User; // The currently logged-in user
+    isEditing: boolean;
+    onImageUpload: (imageDataUri: string | null, imageType: 'profile' | 'cover') => Promise<string | null>;
 }
 
 
-export function DjProfileForm({ user, djProfile, firestore, currentUser }: DjProfileFormProps) {
+export function DjProfileForm({ user, djProfile, firestore, isEditing, onImageUpload }: DjProfileFormProps) {
   const { toast } = useToast();
   const router = useRouter();
-  const storage = useStorage();
-  const isEditing = !!djProfile;
   
-  const [profilePictureUrl, setProfilePictureUrl] = useState(djProfile?.profilePictureUrl || '');
-  const [coverPhotoUrl, setCoverPhotoUrl] = useState(djProfile?.coverPhotoUrl || '');
   const [isSlugManuallyEdited, setIsSlugManuallyEdited] = useState(false);
   
   const profileFormSchema = createProfileFormSchema(firestore, user.uid, isEditing);
@@ -86,18 +81,18 @@ export function DjProfileForm({ user, djProfile, firestore, currentUser }: DjPro
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileFormSchema),
     defaultValues: {
-      name: djProfile?.name || '',
-      slug: djProfile?.slug || '',
-      bio: djProfile?.bio || '',
-      tags: djProfile?.tags?.join(', ') || '',
-      location: djProfile?.location || '',
-      whatsapp: djProfile?.whatsapp || '',
-      instagram: djProfile?.socials?.instagram || '',
-      facebook: djProfile?.socials?.facebook || '',
-      tiktok: djProfile?.socials?.tiktok || '',
-      spotify: djProfile?.socials?.spotify || '',
-      soundcloud: djProfile?.socials?.soundcloud || '',
-      twitter: djProfile?.socials?.twitter || '',
+      name: '',
+      slug: '',
+      bio: '',
+      tags: '',
+      location: '',
+      whatsapp: '',
+      instagram: '',
+      facebook: '',
+      tiktok: '',
+      spotify: '',
+      soundcloud: '',
+      twitter: '',
     },
     mode: 'onChange',
   });
@@ -121,9 +116,13 @@ export function DjProfileForm({ user, djProfile, firestore, currentUser }: DjPro
         soundcloud: djProfile.socials?.soundcloud || '',
         twitter: djProfile.socials?.twitter || '',
       });
-      setProfilePictureUrl(djProfile.profilePictureUrl || '');
-      setCoverPhotoUrl(djProfile.coverPhotoUrl || '');
       setIsSlugManuallyEdited(!!djProfile.slug);
+    } else {
+      reset({
+        name: '', slug: '', bio: '', tags: '', location: '', whatsapp: '',
+        instagram: '', facebook: '', tiktok: '', spotify: '', soundcloud: '', twitter: ''
+      });
+      setIsSlugManuallyEdited(false);
     }
   }, [djProfile, reset]);
   
@@ -136,47 +135,6 @@ export function DjProfileForm({ user, djProfile, firestore, currentUser }: DjPro
     }
   }, 500, [nameValue, isSlugManuallyEdited, form]);
 
-
-  const handleImageUploadAndUpdate = async (
-    imageDataUri: string | null,
-    imageType: 'profile' | 'cover'
-  ) => {
-    if (!imageDataUri) return;
-    if (!storage || !user.uid) {
-        toast({ variant: 'destructive', title: 'Erro', description: 'Perfil não está pronto para upload.' });
-        return;
-    }
-
-    const toastId = toast({ title: 'Enviando imagem...', description: 'Aguarde, por favor.' }).id;
-
-    try {
-        const filePath = `djs/${user.uid}/images/${imageType}.webp`;
-        const fileRef = storageRef(storage, filePath);
-        
-        // Upload the new image
-        await uploadString(fileRef, imageDataUri, 'data_url');
-        const downloadUrl = await getDownloadURL(fileRef);
-
-        // Update the document in Firestore
-        const fieldToUpdate = imageType === 'profile' ? 'profilePictureUrl' : 'coverPhotoUrl';
-        const profileRef = doc(firestore, 'djProfiles', user.uid);
-        await updateDocument(profileRef, { [fieldToUpdate]: downloadUrl });
-
-        // Update local state to reflect the change immediately
-        if (imageType === 'profile') {
-            setProfilePictureUrl(downloadUrl);
-        } else {
-            setCoverPhotoUrl(downloadUrl);
-        }
-
-        toast({ id: toastId, title: 'Sucesso!', description: 'Imagem atualizada.' });
-
-    } catch (error) {
-        console.error('Falha no upload da imagem:', error);
-        toast({ id: toastId, variant: 'destructive', title: 'Falha no Upload', description: 'Não foi possível salvar a imagem. Tente novamente.'});
-    }
-  };
-  
 
   const onSubmit = async (data: ProfileFormValues) => {
     try {
@@ -201,8 +159,8 @@ export function DjProfileForm({ user, djProfile, firestore, currentUser }: DjPro
                 soundcloud: data.soundcloud || '',
                 twitter: data.twitter || '',
             },
-            profilePictureUrl: profilePictureUrl || `https://avatar.vercel.sh/${finalSlug}.png`,
-            coverPhotoUrl: coverPhotoUrl || `https://picsum.photos/seed/${finalSlug}/1200/400`,
+            profilePictureUrl: djProfile?.profilePictureUrl || `https://avatar.vercel.sh/${finalSlug}.png`,
+            coverPhotoUrl: djProfile?.coverPhotoUrl || `https://picsum.photos/seed/${finalSlug}/1200/400`,
         };
 
         if (!isEditing) {
@@ -241,19 +199,19 @@ export function DjProfileForm({ user, djProfile, firestore, currentUser }: DjPro
             </FormDescription>
 
             <div className="relative w-full aspect-[2/1] rounded-md overflow-hidden bg-muted flex items-center justify-center">
-                 {coverPhotoUrl && (
+                 {djProfile?.coverPhotoUrl && (
                     <Image
-                        src={coverPhotoUrl}
+                        src={djProfile.coverPhotoUrl}
                         alt="Foto de Capa"
                         layout="fill"
                         objectFit="cover"
-                        key={coverPhotoUrl} 
+                        key={djProfile.coverPhotoUrl} 
                     />
                  )}
                  <div className="absolute bottom-2 right-2 z-10">
                      <ImageUploader 
-                        onUploadComplete={(url) => handleImageUploadAndUpdate(url, 'cover')} 
-                        initialImageUrl={coverPhotoUrl}
+                        onUploadComplete={(url) => onImageUpload(url, 'cover')} 
+                        initialImageUrl={djProfile?.coverPhotoUrl}
                         aspect={2}
                     />
                  </div>
@@ -262,13 +220,13 @@ export function DjProfileForm({ user, djProfile, firestore, currentUser }: DjPro
             <div className="flex justify-center -mt-20">
                 <div className="relative group w-40 h-40">
                     <Avatar className="w-full h-full border-4 border-white/50 shadow-lg">
-                        <AvatarImage src={profilePictureUrl} key={profilePictureUrl} />
+                        <AvatarImage src={djProfile?.profilePictureUrl} key={djProfile?.profilePictureUrl} />
                         <AvatarFallback>{form.getValues('name')?.substring(0, 2) || 'DJ'}</AvatarFallback>
                     </Avatar>
                     <div className="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity rounded-full p-2">
                          <ImageUploader
-                            onUploadComplete={(url) => handleImageUploadAndUpdate(url, 'profile')}
-                            initialImageUrl={profilePictureUrl}
+                            onUploadComplete={(url) => onImageUpload(url, 'profile')}
+                            initialImageUrl={djProfile?.profilePictureUrl}
                             aspect={1}
                             circularCrop={true}
                         />
