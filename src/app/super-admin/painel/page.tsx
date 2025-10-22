@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import type { DjProfile } from '@/types';
 import { Header } from '@/components/header';
 import Image from 'next/image';
-import { Loader2, ShieldCheck, Edit, Calendar, Copy, Search, X } from 'lucide-react';
+import { Loader2, ShieldCheck, Edit, Calendar, Copy, Search, X, Trash2 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import Link from 'next/link';
@@ -12,22 +12,35 @@ import { DjListLoader } from '@/components/dj-list-loader';
 import { Button } from '@/components/ui/button';
 import { useUser, useFirestore, useDoc, useMemoFirebase, updateDocument } from '@/firebase';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import { doc, type DocumentReference } from 'firebase/firestore';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { Separator } from '@/components/ui/separator';
 import { Input } from '@/components/ui/input';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
+import { deleteDj } from '@/firebase/admin-actions';
 
 
 const SUPER_ADMIN_EMAIL = "euques@gmail.com";
 const DJS_PER_PAGE = 10;
 
-function DjAdminCard({ dj, currentUser }: { dj: DjProfile, currentUser: any }) {
+function DjAdminCard({ dj, currentUser, onDjDeleted }: { dj: DjProfile, currentUser: any, onDjDeleted: (djId: string) => void }) {
     const firestore = useFirestore();
     const { toast } = useToast();
     const eventCount = dj.events?.length || 0;
+    const [isPending, startTransition] = useTransition();
 
     const [isVerified, setIsVerified] = useState(dj.verified || false);
     const [isSuperAdmin, setIsSuperAdmin] = useState(dj.isSuperAdmin || false);
@@ -68,6 +81,26 @@ function DjAdminCard({ dj, currentUser }: { dj: DjProfile, currentUser: any }) {
         });
     }
 
+    const handleDelete = () => {
+        startTransition(async () => {
+            try {
+                await deleteDj(dj.id);
+                toast({
+                    title: 'DJ Excluído!',
+                    description: `${dj.name} foi removido(a) permanentemente da plataforma.`
+                });
+                onDjDeleted(dj.id);
+            } catch (error: any) {
+                console.error("Failed to delete DJ:", error);
+                 toast({
+                    variant: "destructive",
+                    title: 'Falha ao excluir DJ',
+                    description: error.message || 'Ocorreu um erro inesperado.',
+                });
+            }
+        });
+    }
+
 
     return (
          <Card className="bg-card hover:bg-zinc-800/50 transition-colors">
@@ -80,7 +113,7 @@ function DjAdminCard({ dj, currentUser }: { dj: DjProfile, currentUser: any }) {
                     </Avatar>
                     <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
-                            {isVerified && <ShieldCheck className="w-4 h-4 text-blue-500 shrink-0" />}
+                           {isVerified && <ShieldCheck className="w-4 h-4 text-blue-500 shrink-0" />}
                             <h4 className="font-bold truncate text-white">{dj.name || 'DJ sem nome'}</h4>
                         </div>
                         <p className="text-sm text-muted-foreground truncate">{dj.email}</p>
@@ -97,7 +130,7 @@ function DjAdminCard({ dj, currentUser }: { dj: DjProfile, currentUser: any }) {
                 <Separator className='bg-zinc-700/50' />
 
                 {/* Actions */}
-                <div className='flex flex-col sm:flex-row gap-2'>
+                <div className='grid grid-cols-2 gap-2'>
                     <Link href={`/super-admin/agenda/${dj.id}`} className="flex-1">
                         <Button variant="outline" size="sm" className="w-full">
                             <Calendar className="mr-2 h-4 w-4"/>
@@ -113,33 +146,67 @@ function DjAdminCard({ dj, currentUser }: { dj: DjProfile, currentUser: any }) {
                 </div>
                 
                 {/* Status Toggles */}
-                <div className='flex gap-4 items-center justify-end w-full pt-2'>
-                    <div className="flex items-center space-x-2">
-                        <Switch 
-                            id={`verified-${dj.id}`} 
-                            checked={isVerified}
-                            onCheckedChange={(value) => handleStatusChange('verified', value)}
-                        />
-                        <Label htmlFor={`verified-${dj.id}`} className="text-xs">Verificado</Label>
+                 <div className='flex gap-2 items-center justify-between w-full pt-2'>
+                    <div className='flex gap-4 items-center'>
+                      <div className="flex items-center space-x-2">
+                          <Switch 
+                              id={`verified-${dj.id}`} 
+                              checked={isVerified}
+                              onCheckedChange={(value) => handleStatusChange('verified', value)}
+                          />
+                          <Label htmlFor={`verified-${dj.id}`} className="text-xs">Verificado</Label>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                          <Switch 
+                              id={`superadmin-${dj.id}`}
+                              checked={isSuperAdmin}
+                              onCheckedChange={(value) => handleStatusChange('isSuperAdmin', value)}
+                              disabled={dj.email === SUPER_ADMIN_EMAIL}
+                          />
+                          <Label htmlFor={`superadmin-${dj.id}`} className="text-xs">Super Admin</Label>
+                      </div>
                     </div>
-                    <div className="flex items-center space-x-2">
-                        <Switch 
-                            id={`superadmin-${dj.id}`}
-                            checked={isSuperAdmin}
-                            onCheckedChange={(value) => handleStatusChange('isSuperAdmin', value)}
-                            disabled={dj.email === SUPER_ADMIN_EMAIL}
-                        />
-                        <Label htmlFor={`superadmin-${dj.id}`} className="text-xs">Super Admin</Label>
-                    </div>
+
+                    <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                            <Button variant="destructive" size="sm" disabled={isPending}>
+                               {isPending ? <Loader2 className="w-4 h-4 animate-spin"/> : <Trash2 className="w-4 h-4"/>}
+                            </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                            <AlertDialogHeader>
+                                <AlertDialogTitle>Confirmar Exclusão</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                    Você tem certeza que deseja excluir permanentemente <strong>{dj.name}</strong>? Todos os seus dados, incluindo perfil, eventos, e arquivos (fotos, flyers) serão apagados. O acesso será revogado. <strong>Esta ação não pode ser desfeita.</strong>
+                                </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                <AlertDialogAction onClick={handleDelete} disabled={isPending}>
+                                    {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                    Excluir DJ
+                                </AlertDialogAction>
+                            </AlertDialogFooter>
+                        </AlertDialogContent>
+                    </AlertDialog>
                 </div>
             </div>
         </Card>
     );
 }
 
-function SuperAdminDashboard({ djs, isLoading, currentUser }: { djs: DjProfile[], isLoading: boolean, currentUser: any }) {
+function SuperAdminDashboard({ djs: initialDjs, isLoading, currentUser }: { djs: DjProfile[], isLoading: boolean, currentUser: any }) {
     const [searchTerm, setSearchTerm] = useState('');
     const [visibleCount, setVisibleCount] = useState(DJS_PER_PAGE);
+    const [djs, setDjs] = useState(initialDjs);
+
+    useEffect(() => {
+        setDjs(initialDjs);
+    }, [initialDjs]);
+
+    const handleDjDeleted = (djId: string) => {
+        setDjs(prevDjs => prevDjs.filter(dj => dj.id !== djId));
+    };
 
     const filteredDjs = useMemo(() => {
         if (!djs) return [];
@@ -207,7 +274,7 @@ function SuperAdminDashboard({ djs, isLoading, currentUser }: { djs: DjProfile[]
 
             <div className="space-y-3">
                 {!isLoading && visibleDjs.map((dj) => (
-                    dj && <DjAdminCard key={dj.id} dj={dj} currentUser={currentUser} />
+                    dj && <DjAdminCard key={dj.id} dj={dj} currentUser={currentUser} onDjDeleted={handleDjDeleted} />
                 ))}
             </div>
             
