@@ -3,7 +3,7 @@
 import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { useRouter, useParams } from 'next/navigation';
-import React, { useEffect, createContext, useState, useContext, ReactNode, useMemo } from 'react';
+import React, { useEffect, createContext, useState, useContext, ReactNode, useMemo, use } from 'react';
 import { Loader2, ShieldCheck, ArrowLeft } from 'lucide-react';
 import { Header } from '@/components/header';
 import type { DjProfile } from '@/types';
@@ -81,7 +81,7 @@ function AdminProfileFormWrapper({ djId, currentUser }: { djId: string, currentU
 export default function SuperAdminEditProfilePage() {
     const { user, isUserLoading } = useUser();
     const router = useRouter();
-    const params = useParams();
+    const params = use(useParams());
     const djId = params.djId as string;
     const firestore = useFirestore();
 

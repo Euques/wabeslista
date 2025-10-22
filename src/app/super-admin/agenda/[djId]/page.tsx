@@ -3,7 +3,7 @@
 import { useMemoFirebase, useCollection, deleteDocument, useUser, useFirestore, useDoc } from '@/firebase';
 import { doc, collection, query, orderBy } from 'firebase/firestore';
 import { useRouter, useParams } from 'next/navigation';
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, use } from 'react';
 import { Loader2, PlusCircle, ArrowLeft, ShieldCheck } from 'lucide-react';
 import { Header } from '@/components/header';
 import type { DjProfile, Event } from '@/types';
@@ -60,7 +60,7 @@ export default function SuperAdminAgendaPage() {
     const { user, isUserLoading } = useUser();
     const firestore = useFirestore();
     const router = useRouter();
-    const params = useParams();
+    const params = use(useParams());
     const djId = params.djId as string;
     const { toast } = useToast();
     
