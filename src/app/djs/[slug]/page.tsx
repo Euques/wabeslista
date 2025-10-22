@@ -1,5 +1,3 @@
-
-
 'use server';
 
 import { collection, query, where, limit, getDocs, orderBy, Timestamp } from 'firebase/firestore';
@@ -17,6 +15,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import Link from 'next/link';
 import { ManagedImage } from '@/components/managed-image';
 import type { Metadata, ResolvingMetadata } from 'next';
+import { getSafeDate } from '@/lib/utils';
 
 // Helper para inicializar o Firebase no servidor de forma segura
 const getFirestoreInstance = () => {
@@ -25,6 +24,30 @@ const getFirestoreInstance = () => {
     }
     return getFirestore();
 }
+
+const serializeFirestoreTimestamps = (data: any): any => {
+    if (!data) return data;
+
+    if (Array.isArray(data)) {
+        return data.map(serializeFirestoreTimestamps);
+    }
+
+    if (typeof data === 'object' && data !== null) {
+        if (data instanceof Timestamp) {
+            return data.toDate().toISOString();
+        }
+
+        const newData: { [key: string]: any } = {};
+        for (const key in data) {
+            if (Object.prototype.hasOwnProperty.call(data, key)) {
+                newData[key] = serializeFirestoreTimestamps(data[key]);
+            }
+        }
+        return newData;
+    }
+    return data;
+};
+
 
 async function getDjProfile(slug: string): Promise<DjProfile | null> {
   const firestore = getFirestoreInstance();
@@ -37,7 +60,10 @@ async function getDjProfile(slug: string): Promise<DjProfile | null> {
       return null;
     }
     const doc = snapshot.docs[0];
-    return { id: doc.id, ...doc.data() } as DjProfile;
+    const data = { id: doc.id, ...doc.data() };
+    
+    // Serialize Timestamps to strings
+    return serializeFirestoreTimestamps(data) as DjProfile;
   } catch (error) {
     console.error("Error fetching DJ profile:", error);
     return null;
@@ -111,29 +137,15 @@ async function getDjEvents(djId: string): Promise<Event[]> {
         const futureEvents = allEvents.filter(event => {
             if (!event || !event.date) return false;
             
-            const eventDate = (event.date as Timestamp).toDate ? (event.date as Timestamp).toDate() : new Date(event.date as string);
-            const eventEndTime = new Date(eventDate.getTime() + 6 * 60 * 60 * 1000); // Adiciona 6 horas
+            const eventDate = getSafeDate(event.date);
+            if (!eventDate) return false;
 
+            const eventEndTime = new Date(eventDate.getTime() + 6 * 60 * 60 * 1000); // Adiciona 6 horas
             return eventEndTime >= now;
         });
 
-        const serializableEvents = futureEvents.map(event => {
-            const serializableData: { [key: string]: any } = {};
-            for (const key in event) {
-                if (Object.prototype.hasOwnProperty.call(event, key)) {
-                    const value = (event as any)[key];
-                    // Serializa Timestamps para string ISO
-                    if (value && typeof value.toDate === 'function') {
-                        serializableData[key] = value.toDate().toISOString();
-                    } else {
-                        serializableData[key] = value;
-                    }
-                }
-            }
-            return serializableData as Event;
-        });
-        
-        return serializableEvents;
+        // Serialize the events to make them plain objects
+        return serializeFirestoreTimestamps(futureEvents) as Event[];
     } catch (error) {
         console.error("Error fetching DJ events:", error);
         return [];
@@ -251,3 +263,5 @@ export default async function DjProfilePage({ params }: { params: { slug: string
     </div>
   );
 }
+
+    

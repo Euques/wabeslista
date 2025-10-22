@@ -25,8 +25,8 @@ export interface DjProfile {
     verified?: boolean;
     isSuperAdmin?: boolean;
     events?: Event[];
-    lastEventUpdate?: Timestamp;
-    createdAt?: Timestamp;
+    lastEventUpdate?: Timestamp | string;
+    createdAt?: Timestamp | string;
 }
 
 export interface Event {
@@ -69,3 +69,5 @@ export const ProcessImageOutputSchema = z.object({
   url: z.string().describe("The public URL of the uploaded image."),
 });
 export type ProcessImageOutput = z.infer<typeof ProcessImageOutputSchema>;
+
+    
