@@ -11,11 +11,16 @@ import type { Event } from '@/types';
 import { Loader2 } from 'lucide-react';
 import { EventListLoader } from './event-list-loader';
 import { FeaturedEventCard } from './featured-event-card';
+import { Button } from "./ui/button";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+
 
 const MAX_EVENTS = 10;
 
 function FeaturedEventsContent({ events, isLoading }: { events: Event[], isLoading: boolean }) {
-    const featuredEvents = events.slice(0, MAX_EVENTS);
+    // Filter for events that have a flyerUrl and then slice
+    const featuredEvents = events.filter(event => event.flyerUrl).slice(0, MAX_EVENTS);
     
     return (
         <div className="space-y-8">
@@ -33,7 +38,7 @@ function FeaturedEventsContent({ events, isLoading }: { events: Event[], isLoadi
             )}
 
             {!isLoading && featuredEvents.length === 0 && (
-                <p className="text-muted-foreground text-center py-10">Nenhum evento futuro encontrado.</p>
+                <p className="text-muted-foreground text-center py-10">Nenhum evento com flyer encontrado.</p>
             )}
 
             {!isLoading && featuredEvents.length > 0 && (
@@ -60,6 +65,15 @@ function FeaturedEventsContent({ events, isLoading }: { events: Event[], isLoadi
                     <CarouselNext className="hidden sm:flex" />
                 </Carousel>
             )}
+            
+            <div className="text-center pt-4">
+                <Link href="/eventos">
+                    <Button variant="secondary">
+                        Ver todos os eventos
+                        <ArrowRight className="ml-2 h-4 w-4" />
+                    </Button>
+                </Link>
+            </div>
         </div>
     );
 }
