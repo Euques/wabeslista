@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { Button } from "@/components/ui/button";
 import Link from 'next/link';
 import { ArrowDown } from "lucide-react";
+import { FeaturedEvents } from "@/components/featured-events";
 
 
 export default function Home() {
@@ -34,6 +35,10 @@ export default function Home() {
                 </Link>
             </div>
           </div>
+        </section>
+
+        <section id="featured-events">
+          <FeaturedEvents />
         </section>
 
         <section id="featured-djs">
