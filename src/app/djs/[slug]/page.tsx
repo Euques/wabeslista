@@ -54,7 +54,8 @@ async function getDjEvents(djId: string): Promise<Event[]> {
 
         const allEvents = snapshot.docs.map(doc => ({
             id: doc.id,
-            ...doc.data()
+            ...doc.data(),
+            flyerUrl: doc.data().flyerUrl || null,
         } as Event));
 
         const futureEvents = allEvents.filter(event => {
