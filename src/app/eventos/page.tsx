@@ -12,7 +12,7 @@ import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 
-const EVENTS_PER_PAGE = 6;
+const EVENTS_PER_PAGE = 18;
 
 function EventsPageContent({ events, isLoading }: { events: Event[], isLoading: boolean }) {
     const [searchTerm, setSearchTerm] = useState('');
