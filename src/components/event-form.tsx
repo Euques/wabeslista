@@ -15,7 +15,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { addDocument, setDocument } from '@/firebase';
+import { addDocument, setDocument, useStorage } from '@/firebase';
 import { collection, doc, Timestamp, getDoc, Firestore } from 'firebase/firestore';
 import type { User } from 'firebase/auth';
 import type { DjProfile, Event } from '@/types';
@@ -25,6 +25,7 @@ import { Loader2 } from 'lucide-react';
 import { formatForInput, generateSlug } from '@/lib/utils';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
+import { ref as storageRef, uploadString, getDownloadURL } from 'firebase/storage';
 
 const eventFormSchema = z.object({
   title: z.string().min(3, 'O título é muito curto').max(50, 'O título é muito longo'),
@@ -50,8 +51,10 @@ interface EventFormProps {
 
 export function EventForm({ user, firestore, djProfile, eventToEdit, onFinished }: EventFormProps) {
   const { toast } = useToast();
+  const storage = useStorage();
   const isEditing = !!eventToEdit;
 
+  // This state will hold either a remote URL (https://) or a local preview (data:image/...)
   const [flyerUrl, setFlyerUrl] = useState(eventToEdit?.flyerUrl || '');
 
   const form = useForm<EventFormValues>({
@@ -95,7 +98,7 @@ export function EventForm({ user, firestore, djProfile, eventToEdit, onFinished 
   }, [eventToEdit, form]);
 
   async function onSubmit(data: EventFormValues) {
-    if (!user || !firestore) {
+    if (!user || !firestore || !storage) {
       toast({
         variant: 'destructive',
         title: 'Não autenticado',
@@ -118,6 +121,30 @@ export function EventForm({ user, firestore, djProfile, eventToEdit, onFinished 
 
     const freshDjProfile = freshDjProfileSnap.data() as DjProfile;
     const slug = freshDjProfile.slug || generateSlug(freshDjProfile.name);
+    
+    let finalFlyerUrl = eventToEdit?.flyerUrl || '';
+
+    // If flyerUrl is a data URI, it means a new image was selected and needs to be uploaded.
+    if (flyerUrl && flyerUrl.startsWith('data:image')) {
+      try {
+        const eventId = eventToEdit?.id || doc(collection(firestore, 'dummy')).id;
+        const filePath = `djs/${djProfile.id}/events/${eventId}/flyer.webp`;
+        const fileRef = storageRef(storage, filePath);
+        
+        await uploadString(fileRef, flyerUrl, 'data_url');
+        finalFlyerUrl = await getDownloadURL(fileRef);
+
+      } catch (error) {
+        console.error("Flyer upload failed:", error);
+        toast({
+          variant: 'destructive',
+          title: 'Falha no Upload do Flyer',
+          description: 'Não foi possível salvar a imagem do flyer. Tente novamente.',
+        });
+        return; // Stop submission if image upload fails
+      }
+    }
+
 
     const eventData: Omit<Event, 'id'> = {
         title: data.title || '',
@@ -126,7 +153,7 @@ export function EventForm({ user, firestore, djProfile, eventToEdit, onFinished 
         city: data.city || '',
         address: data.address || '',
         description: data.description || '',
-        flyerUrl: flyerUrl || '',
+        flyerUrl: finalFlyerUrl,
         url: data.url || '',
         djProfileId: user.uid,
         djName: freshDjProfile.name,

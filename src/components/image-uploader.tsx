@@ -11,7 +11,7 @@ import { Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Label } from './ui/label';
 import { useStorage } from '@/firebase';
-import { ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { ref as storageRef, uploadBytes, getDownloadURL, uploadString } from 'firebase/storage';
 import { ManagedImage } from './managed-image';
 
 
@@ -50,7 +50,7 @@ export function ImageUploader({
     className
 }: ImageUploaderProps) {
     const storage = useStorage();
-    const [currentImageUrl, setCurrentImageUrl] = useState(initialImageUrl);
+    const [previewUrl, setPreviewUrl] = useState(initialImageUrl);
     const [isUploading, setIsUploading] = useState(false);
     
     const [imgSrc, setImgSrc] = useState('');
@@ -63,7 +63,7 @@ export function ImageUploader({
     const { toast } = useToast();
 
     useEffect(() => {
-        setCurrentImageUrl(initialImageUrl);
+        setPreviewUrl(initialImageUrl);
     }, [initialImageUrl]);
 
     const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -74,11 +74,13 @@ export function ImageUploader({
             const reader = new FileReader();
             reader.addEventListener('load', () => {
                 const result = reader.result?.toString() || '';
-                setImgSrc(result);
+                setImgSrc(result); // This is the data URI for preview/cropping
                 if (cropEnabled) {
                     setIsCropping(true);
                 } else {
-                    uploadOriginalImage(file);
+                    // For non-cropping, just set the preview and pass the data URI up
+                    setPreviewUrl(result);
+                    onUploadComplete(result); // Pass the data URI up
                 }
             });
             reader.readAsDataURL(file);
@@ -86,42 +88,19 @@ export function ImageUploader({
         input.value = '';
     };
 
-    const uploadOriginalImage = useCallback(async (file: File) => {
-        setIsUploading(true);
-        try {
-            if (!storage) {
-                throw new Error("Serviço de armazenamento não disponível.");
-            }
-            const filePath = `${storagePath}${fileName}`;
-            const fileRef = storageRef(storage, filePath);
-            await uploadBytes(fileRef, file);
-            const url = await getDownloadURL(fileRef);
-
-            onUploadComplete(url);
-            setCurrentImageUrl(url);
-            toast({
-                title: 'Sucesso!',
-                description: 'A imagem foi enviada.',
-            });
-        } catch (error: any) {
-             console.error("Image upload failed", error);
-            toast({
-                variant: 'destructive',
-                title: 'Falha no Upload',
-                description: error.message || "Não foi possível enviar a imagem.",
-            });
-        } finally {
-            setIsUploading(false);
-        }
-    }, [storage, storagePath, fileName, onUploadComplete, toast]);
-
     const handleUpload = useCallback(async (imageDataUri: string, cropData?: PixelCrop) => {
         setIsUploading(true);
         setIsCropping(false);
-        setImgSrc('');
 
         try {
-            let imageBlob: Blob;
+             if (!storage) {
+              throw new Error("Serviço de armazenamento não disponível.");
+            }
+            
+            const filePath = `${storagePath}${fileName}`;
+            const fileRef = storageRef(storage, filePath);
+
+            let finalDataUri = imageDataUri;
 
             if (cropEnabled && cropData && imgRef.current) {
                 const canvas = document.createElement('canvas');
@@ -144,24 +123,16 @@ export function ImageUploader({
                     cropData.width,
                     cropData.height
                 );
-                imageBlob = await canvasToBlob(canvas, 'image/webp', 0.8);
-            } else {
-                const response = await fetch(imageDataUri);
-                imageBlob = await response.blob();
+                // Get the cropped image as a data URI
+                finalDataUri = canvas.toDataURL('image/webp', 0.8);
             }
-           
-            if (!storage) {
-              throw new Error("Serviço de armazenamento não disponível.");
-            }
-
-            const filePath = `${storagePath}${fileName}`;
-            const fileRef = storageRef(storage, filePath);
             
-            await uploadBytes(fileRef, imageBlob);
+            // Upload the final data URI (either original or cropped)
+            await uploadString(fileRef, finalDataUri, 'data_url');
             const url = await getDownloadURL(fileRef);
 
             onUploadComplete(url);
-            setCurrentImageUrl(url);
+            setPreviewUrl(url); // Now set the final URL for display
             toast({
                 title: 'Sucesso!',
                 description: 'A imagem foi enviada.',
@@ -176,6 +147,7 @@ export function ImageUploader({
             });
         } finally {
             setIsUploading(false);
+            setImgSrc('');
         }
     }, [storage, storagePath, fileName, cropEnabled, onUploadComplete, toast]);
 
@@ -188,7 +160,31 @@ export function ImageUploader({
             });
             return;
         }
-        await handleUpload(imgSrc, completedCrop);
+        
+        const canvas = document.createElement('canvas');
+        const image = imgRef.current!;
+        const scaleX = image.naturalWidth / image.width;
+        const scaleY = image.naturalHeight / image.height;
+        canvas.width = completedCrop.width;
+        canvas.height = completedCrop.height;
+        const ctx = canvas.getContext('2d');
+         if (!ctx) throw new Error("Could not get canvas context");
+        ctx.drawImage(
+            image,
+            completedCrop.x * scaleX,
+            completedCrop.y * scaleY,
+            completedCrop.width * scaleX,
+            completedCrop.height * scaleY,
+            0,
+            0,
+            completedCrop.width,
+            completedCrop.height
+        );
+        const croppedDataUrl = canvas.toDataURL('image/webp', 0.8);
+        setPreviewUrl(croppedDataUrl);
+        onUploadComplete(croppedDataUrl); // Pass data URI up
+        setIsCropping(false);
+        setImgSrc('');
     };
     
 
@@ -211,8 +207,6 @@ export function ImageUploader({
         setCrop(newCrop);
       }
     }
-
-    const displayedImage = currentImageUrl || imgSrc;
 
     return (
         <div className={cn("space-y-4", className)}>
@@ -267,11 +261,11 @@ export function ImageUploader({
                     (isUploading || isCropping) ? "cursor-wait" : "cursor-pointer hover:bg-zinc-800/50 hover:border-zinc-600",
                     circularCrop && "rounded-full"
                 )}
-                style={{ aspectRatio: displayedImage ? undefined : (aspect || 'auto') }}
+                style={{ aspectRatio: previewUrl ? undefined : (aspect || 'auto') }}
             >
-                {displayedImage && !isUploading && (
+                {previewUrl && !isUploading && (
                     <>
-                        <ManagedImage src={displayedImage} alt="Imagem atual" layout="fill" objectFit="cover" unoptimized />
+                        <ManagedImage src={previewUrl} alt="Imagem atual" layout="fill" objectFit="cover" unoptimized />
                         <div className="absolute inset-0 z-10 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                             <div className="flex items-center justify-center w-12 h-12 rounded-full bg-zinc-800 text-white border-2 border-white">
                                 <Edit />
@@ -287,7 +281,7 @@ export function ImageUploader({
                     </div>
                 )}
                 
-                {!displayedImage && !isUploading && (
+                {!previewUrl && !isUploading && (
                     <div className="flex flex-col items-center justify-center text-muted-foreground p-4">
                         <UploadCloud className="w-10 h-10" />
                         <span className="mt-2 text-sm font-semibold text-center">Clique para adicionar imagem</span>
