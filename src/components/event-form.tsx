@@ -180,7 +180,7 @@ export function EventForm({ user, firestore, djProfile, eventToEdit, onFinished 
         } else {
             const agendaCollectionRef = collection(firestore, 'djProfiles', user.uid, 'agenda');
             const newDocRef = await addDocument(agendaCollectionRef, { ...eventData, flyerUrl: '' });
-            if (flyerUrl) {
+            if (flyerUrl && flyerUrl.startsWith('data:image')) {
                 // If there's a flyer, we need to re-upload it with the correct new event ID
                 const filePath = `djs/${djProfile.id}/events/${newDocRef.id}/flyer.webp`;
                 const fileRef = storageRef(storage, filePath);
@@ -284,31 +284,33 @@ export function EventForm({ user, firestore, djProfile, eventToEdit, onFinished 
           )}
         />
        
-        <FormItem>
-            <FormLabel>Flyer do Evento</FormLabel>
-             {flyerUrl && (
-                <div className="mt-4 mb-4 relative w-full aspect-[1/1] max-w-sm mx-auto">
-                    <Image 
-                        src={flyerUrl} 
-                        alt="Preview do Flyer" 
-                        layout="fill" 
-                        objectFit="contain" 
-                        className="rounded-md"
+        <div className="bg-zinc-900/50 p-4 rounded-lg space-y-4">
+            <FormItem>
+                <FormLabel>Flyer do Evento</FormLabel>
+                {flyerUrl && (
+                    <div className="mt-4 mb-4 relative w-full aspect-[1/1] max-w-sm mx-auto">
+                        <Image 
+                            src={flyerUrl} 
+                            alt="Preview do Flyer" 
+                            layout="fill" 
+                            objectFit="contain" 
+                            className="rounded-md"
+                        />
+                    </div>
+                )}
+                <FormControl>
+                    <ImageUploader 
+                        onUploadComplete={handleFlyerSelect} 
+                        cropEnabled={false}
+                        isLoading={isUploading}
+                        hasImage={!!flyerUrl}
                     />
-                </div>
-            )}
-            <FormControl>
-                <ImageUploader 
-                    onUploadComplete={handleFlyerSelect} 
-                    cropEnabled={false}
-                    isLoading={isUploading}
-                    hasImage={!!flyerUrl}
-                />
-            </FormControl>
-            <FormDescription>
-                O envio da imagem é feito imediatamente ao selecionar.
-            </FormDescription>
-        </FormItem>
+                </FormControl>
+                <FormDescription>
+                    O envio da imagem é feito imediatamente ao selecionar.
+                </FormDescription>
+            </FormItem>
+        </div>
         
         <FormField
           control={form.control}
