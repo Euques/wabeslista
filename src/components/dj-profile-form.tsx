@@ -31,6 +31,7 @@ import Image from 'next/image';
 import { Avatar, AvatarImage, AvatarFallback } from './ui/avatar';
 import { Switch } from './ui/switch';
 import { setAdminClaim } from '@/firebase/admin-actions';
+import { Label } from '@/components/ui/label';
 
 
 const SUPER_ADMIN_EMAIL = "euques@gmail.com";
@@ -83,8 +84,8 @@ export function DjProfileForm({ user, djProfile, firestore, currentUser }: DjPro
   const isEditing = !!djProfile;
   const [isPending, startTransition] = useTransition();
   
-  const [profilePictureUrl, setProfilePictureUrl] = useState('');
-  const [coverPhotoUrl, setCoverPhotoUrl] = useState('');
+  const [profilePictureUrl, setProfilePictureUrl] = useState(djProfile?.profilePictureUrl || '');
+  const [coverPhotoUrl, setCoverPhotoUrl] = useState(djProfile?.coverPhotoUrl || '');
   const [isSlugManuallyEdited, setIsSlugManuallyEdited] = useState(false);
   
   const [isVerified, setIsVerified] = useState(djProfile?.verified || false);
@@ -94,7 +95,20 @@ export function DjProfileForm({ user, djProfile, firestore, currentUser }: DjPro
 
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileFormSchema),
-    defaultValues: { name: '' },
+    defaultValues: {
+      name: djProfile?.name || '',
+      slug: djProfile?.slug || '',
+      bio: djProfile?.bio || '',
+      tags: djProfile?.tags?.join(', ') || '',
+      location: djProfile?.location || '',
+      whatsapp: djProfile?.whatsapp || '',
+      instagram: djProfile?.socials?.instagram || '',
+      facebook: djProfile?.socials?.facebook || '',
+      tiktok: djProfile?.socials?.tiktok || '',
+      spotify: djProfile?.socials?.spotify || '',
+      soundcloud: djProfile?.socials?.soundcloud || '',
+      twitter: djProfile?.socials?.twitter || '',
+    },
     mode: 'onChange',
   });
   
@@ -102,32 +116,29 @@ export function DjProfileForm({ user, djProfile, firestore, currentUser }: DjPro
   const isSlugValid = !formState.errors.slug && formState.dirtyFields.slug;
   const isCurrentUserSuperAdmin = currentUser.email === SUPER_ADMIN_EMAIL;
 
-  const populateForm = useCallback((profile: DjProfile | null) => {
-    const defaultValues: Partial<ProfileFormValues> = {
-      name: profile?.name || '',
-      slug: profile?.slug || '',
-      bio: profile?.bio || '',
-      tags: profile?.tags?.join(', ') || '',
-      location: profile?.location || '',
-      whatsapp: profile?.whatsapp || '',
-      instagram: profile?.socials?.instagram || '',
-      facebook: profile?.socials?.facebook || '',
-      tiktok: profile?.socials?.tiktok || '',
-      spotify: profile?.socials?.spotify || '',
-      soundcloud: profile?.socials?.soundcloud || '',
-      twitter: profile?.socials?.twitter || '',
-    };
-    reset(defaultValues);
-    setProfilePictureUrl(profile?.profilePictureUrl || '');
-    setCoverPhotoUrl(profile?.coverPhotoUrl || '');
-    setIsVerified(profile?.verified || false);
-    setIsSuperAdminState(profile?.isSuperAdmin || false);
-    setIsSlugManuallyEdited(!!profile?.slug);
-  }, [reset]);
-
   useEffect(() => {
-    populateForm(djProfile);
-  }, [djProfile, populateForm]);
+    if (djProfile) {
+      reset({
+        name: djProfile.name || '',
+        slug: djProfile.slug || '',
+        bio: djProfile.bio || '',
+        tags: djProfile.tags?.join(', ') || '',
+        location: djProfile.location || '',
+        whatsapp: djProfile.whatsapp || '',
+        instagram: djProfile.socials?.instagram || '',
+        facebook: djProfile.socials?.facebook || '',
+        tiktok: djProfile.socials?.tiktok || '',
+        spotify: djProfile.socials?.spotify || '',
+        soundcloud: djProfile.socials?.soundcloud || '',
+        twitter: djProfile.socials?.twitter || '',
+      });
+      setProfilePictureUrl(djProfile.profilePictureUrl || '');
+      setCoverPhotoUrl(djProfile.coverPhotoUrl || '');
+      setIsVerified(djProfile.verified || false);
+      setIsSuperAdminState(djProfile.isSuperAdmin || false);
+      setIsSlugManuallyEdited(!!djProfile.slug);
+    }
+  }, [djProfile, reset]);
   
   const nameValue = form.watch('name');
 
@@ -144,7 +155,7 @@ export function DjProfileForm({ user, djProfile, firestore, currentUser }: DjPro
     imageType: 'profile' | 'cover'
   ) => {
     if (!imageDataUri) return;
-    if (!storage || !user.uid || !djProfile) {
+    if (!storage || !user.uid) {
         toast({ variant: 'destructive', title: 'Erro', description: 'Perfil não está pronto para upload.' });
         return;
     }
