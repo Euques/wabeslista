@@ -31,15 +31,15 @@ function DjCard({ dj }: { dj: DjProfile }) {
                     />
                          <div className="absolute inset-0 bg-gradient-to-t from-card to-transparent" />
                         <div className="absolute top-3 left-3 flex items-center gap-2">
-                             {dj.verified && (
-                                <div className="flex items-center justify-center bg-blue-500/80 backdrop-blur-sm text-white font-bold text-xs p-1.5 rounded-full">
-                                    <ShieldCheck className="w-4 h-4" />
-                                </div>
-                            )}
-                            {eventCount > 0 && (
+                             {eventCount > 0 && (
                                 <div className="flex items-center gap-1.5 bg-red-600/90 backdrop-blur-sm text-white font-bold text-xs px-2 py-1 rounded-full">
                                     <Calendar className="w-4 h-4" />
                                     <span>{eventCount}</span>
+                                </div>
+                            )}
+                            {dj.verified && (
+                                <div className="flex items-center justify-center bg-blue-500/80 backdrop-blur-sm text-white font-bold text-xs p-1.5 rounded-full">
+                                    <ShieldCheck className="w-4 h-4" />
                                 </div>
                             )}
                         </div>
@@ -288,3 +288,5 @@ export default function DjsPage() {
         </DjListLoader>
     );
 }
+
+    
