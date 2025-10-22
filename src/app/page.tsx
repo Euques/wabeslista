@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import Link from 'next/link';
 import { ArrowDown } from "lucide-react";
 import { FeaturedEvents } from "@/components/featured-events";
+import { NewDjs } from "@/components/new-djs";
 
 
 export default function Home() {
@@ -39,6 +40,10 @@ export default function Home() {
 
         <section id="featured-events">
           <FeaturedEvents />
+        </section>
+
+        <section id="new-djs">
+          <NewDjs />
         </section>
 
         <section id="featured-djs">

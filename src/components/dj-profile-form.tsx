@@ -16,7 +16,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { setDocument } from '@/firebase';
-import { collection, doc, getDocs, query, where, type Firestore } from 'firebase/firestore';
+import { collection, doc, getDocs, query, where, type Firestore, serverTimestamp } from 'firebase/firestore';
 import type { DjProfile } from '@/types';
 import { useRouter } from 'next/navigation';
 import { Loader2, CheckCircle2 } from 'lucide-react';
@@ -166,7 +166,7 @@ export function DjProfileForm({ user, djProfile, firestore }: DjProfileFormProps
         
         const tagsArray = (data.tags || '').split(',').map(tag => tag.trim()).filter(Boolean);
 
-        const profileData: DjProfile = {
+        const profileData: Partial<DjProfile> = {
             id: user.uid,
             email: user.email,
             name: data.name || '',
@@ -187,9 +187,13 @@ export function DjProfileForm({ user, djProfile, firestore }: DjProfileFormProps
             coverPhotoUrl: finalCoverPhotoUrl || `https://picsum.photos/seed/${finalSlug}/1200/400`,
             verified: djProfile?.verified || false
         };
+
+        if (!isEditing) {
+            profileData.createdAt = serverTimestamp();
+        }
         
         await setDocument(profileRef, profileData, { merge: true });
-        setProfile(profileData);
+        setProfile(prev => ({...prev, ...profileData} as DjProfile));
 
         toast({
           title: isEditing ? 'Perfil Atualizado!' : 'Perfil Criado!',

@@ -25,6 +25,7 @@ export interface DjProfile {
     verified?: boolean;
     events?: Event[];
     lastEventUpdate?: Timestamp;
+    createdAt?: Timestamp;
 }
 
 export interface Event {

@@ -52,8 +52,8 @@ export function DjListLoader({ children }: DjListLoaderProps) {
             // Perform all sorting on the client-side
             djsWithEventData.sort((a, b) => {
                 // Primary sort: lastEventUpdate timestamp (most recent first)
-                const aTime = a.lastEventUpdate ? (a.lastEventUpdate as Timestamp).toDate().getTime() : 0;
-                const bTime = b.lastEventUpdate ? (b.lastEventUpdate as Timestamp).toDate().getTime() : 0;
+                const aTime = a.lastEventUpdate ? getSafeDate(a.lastEventUpdate)!.getTime() : 0;
+                const bTime = b.lastEventUpdate ? getSafeDate(b.lastEventUpdate)!.getTime() : 0;
                 if (bTime !== aTime) return bTime - aTime;
 
                 // Secondary sort: number of future events
