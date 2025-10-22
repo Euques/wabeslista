@@ -31,20 +31,20 @@ export function AboutSection({ djProfile }: { djProfile: DjProfile }) {
     useLayoutEffect(() => {
         const checkClamp = () => {
           if (bioRef.current) {
+            // A comparação precisa é entre a altura do scroll (conteúdo total) e a altura do cliente (área visível)
             const hasClamp = bioRef.current.scrollHeight > bioRef.current.clientHeight;
             setIsClamped(hasClamp);
           }
         };
 
-        // Run after a short delay to ensure DOM is ready
-        const timeoutId = setTimeout(checkClamp, 100);
+        // Executar após a renderização inicial e em redimensionamentos
+        checkClamp();
         window.addEventListener('resize', checkClamp);
     
         return () => {
-            clearTimeout(timeoutId);
             window.removeEventListener('resize', checkClamp);
         };
-    }, [bioText]);
+    }, [bioText, isBioExpanded]); // Re-verificar quando o texto ou o estado de expansão mudam
 
 
     const handleShare = () => {
@@ -101,7 +101,7 @@ export function AboutSection({ djProfile }: { djProfile: DjProfile }) {
                              <Button
                                 variant="link"
                                 onClick={() => setIsBioExpanded(!isBioExpanded)}
-                                className="text-red-500 hover:text-red-600 p-0 h-auto mt-1"
+                                className="text-primary hover:text-primary/80 p-0 h-auto mt-2 text-sm hover:no-underline"
                             >
                                 {isBioExpanded ? 'Leia menos' : 'Continuar lendo'}
                             </Button>
