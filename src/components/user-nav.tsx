@@ -21,6 +21,7 @@ import { doc } from 'firebase/firestore';
 import type { DjProfile } from '@/types';
 import { LayoutDashboard, User as UserIcon, Calendar, LogOut, Loader2, ChevronDown, Menu, Eye, ShieldCheck } from 'lucide-react';
 import { usePathname } from 'next/navigation';
+import { useEffect, useState } from 'react';
 
 const SUPER_ADMIN_EMAIL = "euques@gmail.com";
 
@@ -28,6 +29,7 @@ function UserNavContent() {
   const { user, isUserLoading } = useUser();
   const auth = useAuth();
   const firestore = useFirestore();
+  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
 
   const djProfileRef = useMemoFirebase(() => {
     if (isUserLoading || !user || !firestore) return null;
@@ -37,6 +39,21 @@ function UserNavContent() {
   const { data: djProfile, isLoading: isProfileLoading } = useDoc<DjProfile>(djProfileRef);
   
   const isLoading = isUserLoading || isProfileLoading;
+
+  useEffect(() => {
+    if (user && !isUserLoading) {
+      if (user.email === SUPER_ADMIN_EMAIL) {
+        setIsSuperAdmin(true);
+        return;
+      }
+      user.getIdTokenResult().then((idTokenResult) => {
+        const isAdminClaim = !!idTokenResult.claims.isSuperAdmin;
+        setIsSuperAdmin(isAdminClaim);
+      });
+    } else {
+      setIsSuperAdmin(false);
+    }
+  }, [user, isUserLoading]);
 
 
   const handleLogout = () => {
@@ -62,7 +79,6 @@ function UserNavContent() {
   
   const avatarUrl = djProfile?.profilePictureUrl;
   const avatarName = djProfile?.name;
-  const isSuperAdmin = user.email === SUPER_ADMIN_EMAIL || djProfile?.isSuperAdmin;
 
   return (
     <DropdownMenu>
