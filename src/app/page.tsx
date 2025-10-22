@@ -42,12 +42,12 @@ export default function Home() {
           <FeaturedEvents />
         </section>
 
-        <section id="new-djs">
-          <NewDjs />
-        </section>
-
         <section id="featured-djs">
           <FeaturedDjs />
+        </section>
+
+        <section id="new-djs">
+          <NewDjs />
         </section>
       </main>
       <footer className="py-8 text-center flex flex-col items-center justify-center gap-4">
