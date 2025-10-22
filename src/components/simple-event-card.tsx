@@ -7,6 +7,7 @@ import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Calendar, ShieldCheck, MapPin } from "lucide-react";
 import { ManagedImage } from "./managed-image";
+import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 
 export function SimpleEventCard({ event }: { event: Event }) {
     const eventDate = getSafeDate(event.date);
@@ -43,10 +44,13 @@ export function SimpleEventCard({ event }: { event: Event }) {
                         <Calendar className="w-4 h-4 shrink-0" />
                         <span>{formattedDate}</span>
                     </div>
-                    <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-2 pt-1 flex-grow items-end">
-                        <span>Por:</span>
-                        <Link href={`/djs/${event.djSlug}`} className="font-semibold hover:underline flex items-center gap-1.5">
-                            <span>{event.djName}</span>
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground mt-2 pt-1 flex-grow items-end">
+                        <Link href={`/djs/${event.djSlug}`} className="flex items-center gap-2 hover:underline">
+                            <Avatar className="h-6 w-6">
+                                <AvatarImage src={event.djProfilePictureUrl} data-ai-hint="dj portrait" />
+                                <AvatarFallback>{event.djName ? event.djName.substring(0, 2) : 'DJ'}</AvatarFallback>
+                            </Avatar>
+                            <span className="font-semibold">{event.djName}</span>
                             {event.djIsVerified && <ShieldCheck className="w-3 h-3 text-blue-500" />}
                         </Link>
                     </div>

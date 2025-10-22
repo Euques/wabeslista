@@ -38,12 +38,9 @@ export function FeaturedEventCard({ event }: { event: Event }) {
                              <AvatarImage src={event.djProfilePictureUrl} data-ai-hint="dj portrait" />
                              <AvatarFallback>{event.djName ? event.djName.substring(0, 2) : 'DJ'}</AvatarFallback>
                         </Avatar>
-                        <div>
+                        <div className="flex items-center gap-2">
                             <p className="font-semibold text-sm text-white">{event.djName}</p>
-                             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                                <span>Deejay</span>
-                                {event.djIsVerified && <ShieldCheck className="w-3 h-3 text-blue-500" />}
-                            </div>
+                            {event.djIsVerified && <ShieldCheck className="w-4 h-4 text-blue-500" />}
                         </div>
                     </div>
                     <div className="border-t border-zinc-800 my-3"/>
