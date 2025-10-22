@@ -13,8 +13,7 @@ import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 
-// TODO: Replace with a more robust solution like custom claims
-const SUPER_ADMIN_UID = "gHZ9n7s2b9X8fJ2kP3s5t8YxVOE2"; // UID de exemplo para o Super Admin
+const SUPER_ADMIN_EMAIL = "euques@gmail.com";
 
 type ProfileContextType = {
     profile: DjProfile | null;
@@ -85,12 +84,12 @@ export default function SuperAdminEditProfilePage() {
     const { data: djProfile } = useDoc<DjProfile>(doc(useFirestore(), 'djProfiles', djId));
 
     useEffect(() => {
-        if (!isUserLoading && (!user || user.uid !== SUPER_ADMIN_UID)) {
+        if (!isUserLoading && (!user || user.email !== SUPER_ADMIN_EMAIL)) {
             router.push('/');
         }
     }, [user, isUserLoading, router]);
 
-     if (isUserLoading || !user || user.uid !== SUPER_ADMIN_UID) {
+     if (isUserLoading || !user || user.email !== SUPER_ADMIN_EMAIL) {
         return (
             <div className="flex flex-col min-h-screen bg-background">
                 <Header />
