@@ -78,13 +78,42 @@ export function ImageUploader({
                 if (cropEnabled) {
                     setIsCropping(true);
                 } else {
-                    handleUpload(result);
+                    uploadOriginalImage(file);
                 }
             });
             reader.readAsDataURL(file);
         }
         input.value = '';
     };
+
+    const uploadOriginalImage = useCallback(async (file: File) => {
+        setIsUploading(true);
+        try {
+            if (!storage) {
+                throw new Error("Serviço de armazenamento não disponível.");
+            }
+            const filePath = `${storagePath}${fileName}`;
+            const fileRef = storageRef(storage, filePath);
+            await uploadBytes(fileRef, file);
+            const url = await getDownloadURL(fileRef);
+
+            onUploadComplete(url);
+            setCurrentImageUrl(url);
+            toast({
+                title: 'Sucesso!',
+                description: 'A imagem foi enviada.',
+            });
+        } catch (error: any) {
+             console.error("Image upload failed", error);
+            toast({
+                variant: 'destructive',
+                title: 'Falha no Upload',
+                description: error.message || "Não foi possível enviar a imagem.",
+            });
+        } finally {
+            setIsUploading(false);
+        }
+    }, [storage, storagePath, fileName, onUploadComplete, toast]);
 
     const handleUpload = useCallback(async (imageDataUri: string, cropData?: PixelCrop) => {
         setIsUploading(true);
