@@ -15,8 +15,6 @@ import { ManagedImage } from './managed-image';
 
 interface ImageUploaderProps {
     onUploadComplete: (url: string) => void;
-    storagePath: string;
-    fileName: string;
     initialImageUrl?: string | null;
     aspect?: number;
     cropEnabled?: boolean;
@@ -32,9 +30,10 @@ export function ImageUploader({
     circularCrop = false,
     className
 }: ImageUploaderProps) {
-    const [isUploading, setIsUploading] = useState(false);
+    const [isProcessing, setIsProcessing] = useState(false);
     
-    const [imgSrc, setImgSrc] = useState('');
+    // For the crop tool
+    const [cropSource, setCropSource] = useState('');
     const [crop, setCrop] = useState<Crop>();
     const [completedCrop, setCompletedCrop] = useState<PixelCrop>();
     const [isCropping, setIsCropping] = useState(false);
@@ -42,6 +41,15 @@ export function ImageUploader({
     const imgRef = useRef<HTMLImageElement>(null);
     const fileInputId = useRef(`file-input-${Math.random().toString(36).substring(2, 9)}`).current;
     const { toast } = useToast();
+
+    // The URL to be displayed (can be remote or local data URI)
+    const [previewUrl, setPreviewUrl] = useState(initialImageUrl || '');
+
+    useEffect(() => {
+        // When the initialImageUrl from props changes (e.g., loading an existing event),
+        // update the previewUrl state.
+        setPreviewUrl(initialImageUrl || '');
+    }, [initialImageUrl]);
 
 
     const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -53,26 +61,28 @@ export function ImageUploader({
             reader.addEventListener('load', () => {
                 const result = reader.result?.toString() || '';
                 if (cropEnabled) {
-                    setImgSrc(result);
+                    setCropSource(result);
                     setIsCropping(true);
                 } else {
+                    // For non-cropped images (like flyers), update preview and parent immediately
+                    setPreviewUrl(result);
                     onUploadComplete(result);
                 }
             });
             reader.readAsDataURL(file);
         }
-        input.value = '';
+        input.value = ''; // Reset input for re-selection of the same file
     };
 
     const handleSaveCrop = async () => {
-        setIsUploading(true);
-        if (!imgSrc || !completedCrop) {
+        setIsProcessing(true);
+        if (!cropSource || !completedCrop) {
             toast({
                 variant: 'destructive',
                 title: 'Erro de Corte',
                 description: 'Nenhuma área de corte foi selecionada.',
             });
-            setIsUploading(false);
+            setIsProcessing(false);
             return;
         }
         
@@ -85,7 +95,7 @@ export function ImageUploader({
         const ctx = canvas.getContext('2d');
          if (!ctx) {
              toast({ variant: 'destructive', title: 'Erro', description: 'Não foi possível processar a imagem.' });
-             setIsUploading(false);
+             setIsProcessing(false);
              return;
          }
         ctx.drawImage(
@@ -100,10 +110,11 @@ export function ImageUploader({
             completedCrop.height
         );
         const croppedDataUrl = canvas.toDataURL('image/webp', 0.8);
-        onUploadComplete(croppedDataUrl);
+        setPreviewUrl(croppedDataUrl); // Update the preview with the cropped image
+        onUploadComplete(croppedDataUrl); // Notify parent component
         setIsCropping(false);
-        setImgSrc('');
-        setIsUploading(false);
+        setCropSource('');
+        setIsProcessing(false);
         toast({
             title: 'Sucesso!',
             description: 'A imagem foi recortada. Salve o formulário para confirmar.',
@@ -139,10 +150,10 @@ export function ImageUploader({
                 accept="image/*"
                 onChange={handleFileSelect}
                 className="hidden"
-                disabled={isUploading || isCropping}
+                disabled={isProcessing}
             />
 
-            {isCropping && imgSrc && (
+            {isCropping && cropSource && (
                  <Drawer open={isCropping} onOpenChange={(open) => !open && setIsCropping(false)}>
                     <DrawerContent className="max-h-[90vh] flex flex-col bg-card">
                         <DrawerHeader className="p-4 border-b">
@@ -160,15 +171,15 @@ export function ImageUploader({
                                 <img
                                     ref={imgRef}
                                     alt="Crop me"
-                                    src={imgSrc}
+                                    src={cropSource}
                                     onLoad={onImageLoad}
                                     style={{ maxHeight: 'calc(90vh - 200px)' }}
                                 />
                             </ReactCrop>
                         </div>
                         <DrawerFooter className="p-4 border-t bg-card flex-col">
-                            <Button onClick={handleSaveCrop} disabled={!completedCrop || isUploading}>
-                                {isUploading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                            <Button onClick={handleSaveCrop} disabled={!completedCrop || isProcessing}>
+                                {isProcessing && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                                 Salvar Imagem
                             </Button>
                             <Button variant="outline" onClick={() => setIsCropping(false)}>Cancelar</Button>
@@ -181,14 +192,14 @@ export function ImageUploader({
                 htmlFor={fileInputId}
                 className={cn(
                     "group relative flex items-center justify-center w-full h-full min-h-[140px] rounded-md overflow-hidden border-2 border-dashed border-zinc-700 bg-zinc-900/50 transition-colors",
-                    (isUploading || isCropping) ? "cursor-wait" : "cursor-pointer hover:bg-zinc-800/50 hover:border-zinc-600",
+                    (isProcessing) ? "cursor-wait" : "cursor-pointer hover:bg-zinc-800/50 hover:border-zinc-600",
                     circularCrop && "rounded-full"
                 )}
-                style={{ aspectRatio: initialImageUrl ? undefined : (aspect || 'auto') }}
+                style={{ aspectRatio: previewUrl ? undefined : (aspect || 'auto') }}
             >
-                {initialImageUrl && (
+                {previewUrl && (
                     <>
-                        <ManagedImage src={initialImageUrl} alt="Imagem atual" layout="fill" objectFit="cover" unoptimized />
+                        <ManagedImage src={previewUrl} alt="Imagem selecionada" layout="fill" objectFit="cover" unoptimized />
                         <div className="absolute inset-0 z-10 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                             <div className="flex items-center justify-center w-12 h-12 rounded-full bg-zinc-800 text-white border-2 border-white">
                                 <Edit />
@@ -197,10 +208,16 @@ export function ImageUploader({
                     </>
                 )}
                 
-                {!initialImageUrl && (
+                {!previewUrl && (
                     <div className="flex flex-col items-center justify-center text-muted-foreground p-4">
-                        <UploadCloud className="w-10 h-10" />
-                        <span className="mt-2 text-sm font-semibold text-center">Clique para adicionar imagem</span>
+                        {isProcessing ? (
+                            <Loader2 className="w-10 h-10 animate-spin" />
+                        ) : (
+                            <>
+                                <UploadCloud className="w-10 h-10" />
+                                <span className="mt-2 text-sm font-semibold text-center">Clique para adicionar imagem</span>
+                            </>
+                        )}
                     </div>
                 )}
             </Label>

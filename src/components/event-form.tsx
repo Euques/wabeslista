@@ -273,8 +273,6 @@ export function EventForm({ user, firestore, djProfile, eventToEdit, onFinished 
                 <div className="min-h-[200px]">
                     <ImageUploader 
                         onUploadComplete={setFlyerUrl} 
-                        storagePath={`djs/${djProfile.id}/events/${eventToEdit?.id || 'new_event'}/`}
-                        fileName="flyer.webp"
                         initialImageUrl={flyerUrl}
                         cropEnabled={false}
                     />

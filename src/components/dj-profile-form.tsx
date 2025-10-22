@@ -26,6 +26,8 @@ import { useState, useEffect, useCallback } from 'react';
 import { generateSlug, cn } from '@/lib/utils';
 import { useDebounceEffect } from '@/components/useDebounceEffect';
 import { useProfileContext } from '@/app/admin/profile/page';
+import { useStorage } from '@/firebase';
+import { ref as storageRef, uploadString, getDownloadURL } from 'firebase/storage';
 
 
 const createProfileFormSchema = (firestore: Firestore, userId: string) => z.object({
@@ -71,6 +73,7 @@ interface DjProfileFormProps {
 export function DjProfileForm({ user, djProfile, firestore }: DjProfileFormProps) {
   const { toast } = useToast();
   const router = useRouter();
+  const storage = useStorage();
   const isEditing = !!djProfile;
   const { setProfile } = useProfileContext();
   
@@ -101,9 +104,29 @@ export function DjProfileForm({ user, djProfile, firestore }: DjProfileFormProps
     mode: 'onChange',
   });
   
-  const { formState } = form;
+  const { formState, handleSubmit } = form;
   const isSlugValid = !formState.errors.slug && formState.dirtyFields.slug;
   
+  const handleImageUpload = async (imageDataUri: string, path: string): Promise<string> => {
+    if (!storage || !imageDataUri.startsWith('data:image')) {
+        return imageDataUri; // Return original if not a data URI or storage is unavailable
+    }
+    try {
+        const fileRef = storageRef(storage, path);
+        await uploadString(fileRef, imageDataUri, 'data_url');
+        return await getDownloadURL(fileRef);
+    } catch (error) {
+        console.error("Image upload failed:", error);
+        toast({
+          variant: 'destructive',
+          title: 'Falha no Upload da Imagem',
+          description: 'Não foi possível salvar uma das imagens. Tente novamente.',
+        });
+        throw error; // Propagate error to stop form submission
+    }
+  };
+
+
   const handleProfilePictureUpload = useCallback((url: string) => {
     setProfilePictureUrl(url);
     setProfile(prev => prev ? { ...prev, profilePictureUrl: url } : null);
@@ -132,35 +155,39 @@ export function DjProfileForm({ user, djProfile, firestore }: DjProfileFormProps
   }, 500, [nameValue, isSlugManuallyEdited, form]);
 
 
-  async function onSubmit(data: ProfileFormValues) {
-    const profileRef = doc(firestore, 'djProfiles', user.uid);
-    const finalSlug = generateSlug(data.slug);
-
-    const tagsArray = (data.tags || '').split(',').map(tag => tag.trim()).filter(Boolean);
-
-    const profileData: DjProfile = {
-      id: user.uid,
-      email: user.email,
-      name: data.name || '',
-      slug: finalSlug,
-      bio: data.bio || '',
-      location: data.location || '',
-      tags: tagsArray,
-      whatsapp: data.whatsapp || '',
-      socials: {
-        instagram: data.instagram || '',
-        facebook: data.facebook || '',
-        tiktok: data.tiktok || '',
-        spotify: data.spotify || '',
-        soundcloud: data.soundcloud || '',
-        twitter: data.twitter || '',
-      },
-      profilePictureUrl: profilePictureUrl || `https://avatar.vercel.sh/${finalSlug}.png`,
-      coverPhotoUrl: coverPhotoUrl || `https://picsum.photos/seed/${finalSlug}/1200/400`,
-      verified: djProfile?.verified || false
-    };
-
+  const onSubmit = async (data: ProfileFormValues) => {
     try {
+        const profileRef = doc(firestore, 'djProfiles', user.uid);
+        const finalSlug = generateSlug(data.slug);
+
+        // Upload images if they are new (data URIs)
+        const finalProfilePicUrl = await handleImageUpload(profilePictureUrl, `djs/${user.uid}/images/profile.webp`);
+        const finalCoverPhotoUrl = await handleImageUpload(coverPhotoUrl, `djs/${user.uid}/images/cover.webp`);
+        
+        const tagsArray = (data.tags || '').split(',').map(tag => tag.trim()).filter(Boolean);
+
+        const profileData: DjProfile = {
+            id: user.uid,
+            email: user.email,
+            name: data.name || '',
+            slug: finalSlug,
+            bio: data.bio || '',
+            location: data.location || '',
+            tags: tagsArray,
+            whatsapp: data.whatsapp || '',
+            socials: {
+                instagram: data.instagram || '',
+                facebook: data.facebook || '',
+                tiktok: data.tiktok || '',
+                spotify: data.spotify || '',
+                soundcloud: data.soundcloud || '',
+                twitter: data.twitter || '',
+            },
+            profilePictureUrl: finalProfilePicUrl || `https://avatar.vercel.sh/${finalSlug}.png`,
+            coverPhotoUrl: finalCoverPhotoUrl || `https://picsum.photos/seed/${finalSlug}/1200/400`,
+            verified: djProfile?.verified || false
+        };
+        
         await setDocument(profileRef, profileData, { merge: true });
         setProfile(profileData);
 
@@ -173,25 +200,26 @@ export function DjProfileForm({ user, djProfile, firestore }: DjProfileFormProps
             router.push('/admin/painel-de-controle');
         }
     } catch(e) {
-        toast({
-          variant: 'destructive',
-          title: 'Falha ao salvar',
-          description: 'Não foi possível salvar seu perfil. Tente novamente.',
-        });
+        // Error toast is handled inside handleImageUpload if it's an upload error
+        if (!(e instanceof Error && e.message.includes("Image upload failed"))) {
+             toast({
+              variant: 'destructive',
+              title: 'Falha ao salvar',
+              description: 'Não foi possível salvar seu perfil. Tente novamente.',
+            });
+        }
     }
   }
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
         
         <div className="space-y-4">
           <FormItem>
               <FormLabel>Foto de Capa</FormLabel>
               <ImageUploader 
                   onUploadComplete={handleCoverPhotoUpload} 
-                  storagePath={`djs/${user.uid}/images/`}
-                  fileName="cover.webp"
                   initialImageUrl={coverPhotoUrl}
                   aspect={16 / 9}
                   className="min-h-[140px]"
@@ -202,8 +230,6 @@ export function DjProfileForm({ user, djProfile, firestore }: DjProfileFormProps
               <div className="w-36 h-36">
                   <ImageUploader
                       onUploadComplete={handleProfilePictureUpload}
-                      storagePath={`djs/${user.uid}/images/`}
-                      fileName="profile.webp"
                       initialImageUrl={profilePictureUrl}
                       aspect={1}
                       circularCrop={true}
