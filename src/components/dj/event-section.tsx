@@ -12,6 +12,7 @@ import Image from 'next/image';
 import { cn } from '@/lib/utils';
 import { Collapsible, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { ManagedImage } from '../managed-image';
 
 
 const formatDayOfWeek = (date: Date) => {
@@ -102,7 +103,7 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
                                 "relative w-full overflow-hidden transition-all duration-300 ease-in-out",
                                 isFlyerOpen ? 'max-h-[800px]' : 'max-h-[250px]'
                             )}>
-                                <Image
+                                <ManagedImage
                                     src={event.flyerUrl}
                                     alt={`Flyer for ${event.title}`}
                                     width={600}

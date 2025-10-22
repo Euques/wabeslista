@@ -13,6 +13,7 @@ import Link from 'next/link';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { DjListLoader } from '@/components/dj-list-loader';
+import { ManagedImage } from '@/components/managed-image';
 
 function DjCard({ dj }: { dj: DjProfile }) {
     const eventCount = dj.events?.length || 0;
@@ -20,14 +21,14 @@ function DjCard({ dj }: { dj: DjProfile }) {
         <Link href={`/djs/${dj.slug}`} className="block group">
             <Card className="overflow-hidden bg-card border-none h-full transition-all duration-300 hover:bg-zinc-800/50 hover:border-zinc-700 border">
                 <div className="relative">
-                    <div className="relative h-40 w-full">
-                        <Image
-                            src={dj.coverPhotoUrl || 'https://picsum.photos/seed/placeholder-lg/800/400'}
-                            alt={dj.name || 'Capa do DJ'}
-                            fill
-                            className="object-cover"
-                            data-ai-hint="dj banner"
-                        />
+                    <ManagedImage
+                        src={dj.coverPhotoUrl || 'https://picsum.photos/seed/placeholder-lg/800/400'}
+                        alt={dj.name || 'Capa do DJ'}
+                        fill
+                        className="object-cover"
+                        data-ai-hint="dj banner"
+                        wrapperClassName="relative h-40 w-full"
+                    />
                          <div className="absolute inset-0 bg-gradient-to-t from-card to-transparent" />
                         <div className="absolute top-3 right-3 flex items-center gap-2">
                              {dj.verified && (
@@ -42,7 +43,6 @@ function DjCard({ dj }: { dj: DjProfile }) {
                                 </div>
                             )}
                         </div>
-                    </div>
                     <div className="absolute inset-x-0 -bottom-14 flex justify-center">
                         <Avatar className="h-28 w-28 border-4 border-card shadow-lg transition-transform duration-300 group-hover:scale-105">
                             <AvatarImage src={dj.profilePictureUrl} data-ai-hint="dj portrait" />

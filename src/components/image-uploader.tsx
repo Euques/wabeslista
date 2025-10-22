@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import Image from 'next/image';
 import { Button } from './ui/button';
 import { UploadCloud, Edit } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
@@ -13,6 +12,7 @@ import { cn } from '@/lib/utils';
 import { Label } from './ui/label';
 import { useStorage } from '@/firebase';
 import { ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { ManagedImage } from './managed-image';
 
 
 interface ImageUploaderProps {
@@ -247,7 +247,7 @@ export function ImageUploader({
             >
                 {currentImageUrl && !isUploading && (
                     <>
-                        <Image src={currentImageUrl} alt="Imagem atual" layout="fill" objectFit="cover" unoptimized />
+                        <ManagedImage src={currentImageUrl} alt="Imagem atual" layout="fill" objectFit="cover" unoptimized />
                         <div className="absolute inset-0 z-10 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                             <div className="flex items-center justify-center w-12 h-12 rounded-full bg-zinc-800 text-white border-2 border-white">
                                 <Edit />

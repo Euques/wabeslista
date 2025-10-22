@@ -15,6 +15,7 @@ import { AboutSection } from '@/components/dj/about-section';
 import { EventSection } from '@/components/dj/event-section';
 import { Card, CardContent } from '@/components/ui/card';
 import Link from 'next/link';
+import { ManagedImage } from '@/components/managed-image';
 
 // Helper para inicializar o Firebase no servidor de forma segura
 const getFirestoreInstance = () => {
@@ -114,7 +115,7 @@ export default async function DjProfilePage({ params }: { params: { slug: string
       <main className="flex-1 container mx-auto p-4 lg:p-6">
         <Card className="bg-card overflow-hidden rounded-lg border-none">
             <div className="relative h-40 sm:h-56 w-full">
-                <Image
+                <ManagedImage
                     src={djProfile.coverPhotoUrl || 'https://picsum.photos/seed/placeholder/1200/400'}
                     alt={`Foto de capa de ${djProfile.name || 'DJ'}`}
                     fill

@@ -5,7 +5,6 @@ import { format, isToday } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Calendar, MapPin, Edit, Trash2 } from "lucide-react";
 import { Button } from "./ui/button";
-import Image from "next/image";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -17,6 +16,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
+import { ManagedImage } from "./managed-image";
 
 interface AdminEventItemProps {
     event: Event;
@@ -50,14 +50,13 @@ export function AdminEventItem({ event, onEdit, onDelete }: AdminEventItemProps)
     return (
         <div className="flex items-start gap-3 p-3 rounded-lg bg-zinc-800/50 transition-colors">
             {event.flyerUrl ? (
-                <div className="relative h-16 w-16 shrink-0 rounded-md overflow-hidden">
-                    <Image
-                        src={event.flyerUrl}
-                        alt={`Flyer do evento ${event.title}`}
-                        fill
-                        className="object-cover"
-                    />
-                </div>
+                <ManagedImage
+                    src={event.flyerUrl}
+                    alt={`Flyer do evento ${event.title}`}
+                    fill
+                    className="object-cover"
+                    wrapperClassName="relative h-16 w-16 shrink-0 rounded-md overflow-hidden"
+                />
             ) : (
                 <div className="h-16 w-16 shrink-0 rounded-md bg-zinc-700/50 flex items-center justify-center">
                     <Calendar className="w-6 h-6 text-muted-foreground" />

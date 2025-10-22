@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 import { Separator } from './ui/separator';
 import { DjListLoader } from './dj-list-loader';
+import { ManagedImage } from './managed-image';
 
 function FeaturedDjCard({ dj }: { dj: DjProfile }) {
     const eventCount = dj.events?.length || 0;
@@ -15,28 +16,27 @@ function FeaturedDjCard({ dj }: { dj: DjProfile }) {
         <Link href={`/djs/${dj.slug}`} className="block group">
             <Card className="overflow-hidden bg-card border-none h-full">
                 <div className="relative">
-                    <div className="relative h-40 w-full">
-                        <Image
-                            src={dj.coverPhotoUrl || 'https://picsum.photos/seed/placeholder-lg/800/400'}
-                            alt={dj.name || 'Capa do DJ'}
-                            fill
-                            className="object-cover"
-                            data-ai-hint="dj banner"
-                        />
-                         <div className="absolute inset-0 bg-gradient-to-t from-card to-transparent" />
-                        <div className="absolute top-3 right-3 flex items-center gap-2">
-                             {dj.verified && (
-                                <div className="flex items-center justify-center bg-blue-500/80 backdrop-blur-sm text-white font-bold text-xs p-1.5 rounded-full">
-                                    <ShieldCheck className="w-4 h-4" />
-                                </div>
-                            )}
-                            {eventCount > 0 && (
-                                <div className="flex items-center gap-1.5 bg-red-600/90 backdrop-blur-sm text-white font-bold text-xs px-2 py-1 rounded-full">
-                                    <Calendar className="w-4 h-4" />
-                                    <span>{eventCount}</span>
-                                </div>
-                            )}
-                        </div>
+                    <ManagedImage
+                        src={dj.coverPhotoUrl || 'https://picsum.photos/seed/placeholder-lg/800/400'}
+                        alt={dj.name || 'Capa do DJ'}
+                        fill
+                        className="object-cover"
+                        data-ai-hint="dj banner"
+                        wrapperClassName="relative h-40 w-full"
+                    />
+                     <div className="absolute inset-0 bg-gradient-to-t from-card to-transparent" />
+                    <div className="absolute top-3 right-3 flex items-center gap-2">
+                         {dj.verified && (
+                            <div className="flex items-center justify-center bg-blue-500/80 backdrop-blur-sm text-white font-bold text-xs p-1.5 rounded-full">
+                                <ShieldCheck className="w-4 h-4" />
+                            </div>
+                        )}
+                        {eventCount > 0 && (
+                            <div className="flex items-center gap-1.5 bg-red-600/90 backdrop-blur-sm text-white font-bold text-xs px-2 py-1 rounded-full">
+                                <Calendar className="w-4 h-4" />
+                                <span>{eventCount}</span>
+                            </div>
+                        )}
                     </div>
                     <div className="absolute inset-x-0 -bottom-16 flex justify-center">
                         <Avatar className="h-32 w-32 border-4 border-card shadow-lg transition-transform duration-300 group-hover:scale-110">
