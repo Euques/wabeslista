@@ -10,7 +10,7 @@ import { DjListLoader } from './dj-list-loader';
 function OtherDjItem({ dj }: { dj: DjProfile }) {
     const eventCount = dj.events?.length || 0;
     return (
-        <Card className="bg-card border-none hover:bg-zinc-800/50">
+        <Card className="bg-card hover:bg-zinc-800/50">
             <Link href={`/djs/${dj.slug}`} className="block group p-3">
                 <div className="flex items-center gap-4">
                     <Avatar className="h-14 w-14 border-2 border-zinc-700">

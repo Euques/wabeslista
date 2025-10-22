@@ -13,7 +13,7 @@ function FeaturedDjCard({ dj }: { dj: DjProfile }) {
     const eventCount = dj.events?.length || 0;
     return (
         <Link href={`/djs/${dj.slug}`} className="block group">
-            <Card className="overflow-hidden bg-card border-none h-full">
+            <Card className="overflow-hidden bg-card h-full">
                 <div className="relative">
                     <ManagedImage
                         src={dj.coverPhotoUrl || 'https://picsum.photos/seed/placeholder-lg/800/400'}

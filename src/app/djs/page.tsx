@@ -19,7 +19,7 @@ function DjCard({ dj }: { dj: DjProfile }) {
     const eventCount = dj.events?.length || 0;
     return (
         <Link href={`/djs/${dj.slug}`} className="block group">
-            <Card className="overflow-hidden bg-card border-none h-full transition-all duration-300 hover:bg-zinc-800/50 hover:border-zinc-700 border">
+            <Card className="overflow-hidden bg-card h-full transition-all duration-300 hover:bg-zinc-800/50 hover:border-zinc-700">
                 <div className="relative">
                     <ManagedImage
                         src={dj.coverPhotoUrl || 'https://picsum.photos/seed/placeholder-lg/800/400'}
@@ -68,7 +68,7 @@ function DjCard({ dj }: { dj: DjProfile }) {
 function CompactDjCard({ dj }: { dj: DjProfile }) {
     const eventCount = dj.events?.length || 0;
     return (
-        <Card className="bg-card border-none hover:bg-zinc-800/50">
+        <Card className="bg-card hover:bg-zinc-800/50">
             <Link href={`/djs/${dj.slug}`} className="block group p-3">
                 <div className="flex items-center gap-4">
                     <Avatar className="h-14 w-14 border-2 border-zinc-700">

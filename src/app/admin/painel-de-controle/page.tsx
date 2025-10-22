@@ -60,7 +60,7 @@ export default function DashboardPage() {
         <div className="flex flex-col min-h-screen bg-background text-white">
             <Header />
             <main className="flex-1 container mx-auto p-4 lg:p-6 space-y-8">
-                <Card className="bg-card border-border">
+                <Card className="bg-card">
                     <CardHeader>
                         <CardTitle className="text-2xl">Bem-vindo(a) ao seu painel, {djProfile.name || 'DJ'}!</CardTitle>
                         <CardDescription>
@@ -70,7 +70,7 @@ export default function DashboardPage() {
                 </Card>
 
                 <div className="grid md:grid-cols-2 gap-8">
-                     <Card className="bg-card border-border flex flex-col">
+                     <Card className="bg-card flex flex-col">
                         <CardHeader>
                             <CardTitle>Gerenciar Perfil</CardTitle>
                             <CardDescription>Edite sua bio, fotos, redes sociais e tags.</CardDescription>
@@ -84,7 +84,7 @@ export default function DashboardPage() {
                             </Link>
                         </CardContent>
                     </Card>
-                     <Card className="bg-card border-border flex flex-col">
+                     <Card className="bg-card flex flex-col">
                         <CardHeader>
                             <CardTitle>Gerenciar Agenda</CardTitle>
                             <CardDescription>Adicione, edite ou remova seus próximos eventos.</CardDescription>

@@ -14,7 +14,7 @@ export function SimpleEventCard({ event }: { event: Event }) {
     const formattedDate = eventDate ? format(eventDate, "dd/MM/yy 'às' HH:mm", { locale: ptBR }) : 'Data a confirmar';
 
     return (
-        <Card className="bg-card border-none hover:bg-zinc-800/50 transition-colors h-full">
+        <Card className="bg-card hover:bg-zinc-800/50 transition-colors h-full">
             <div className="p-4 flex items-start gap-4 h-full">
                  {event.flyerUrl ? (
                     <Link href={`/djs/${event.djSlug}`} className="block">
