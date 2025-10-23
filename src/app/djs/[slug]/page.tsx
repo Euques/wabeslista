@@ -263,3 +263,5 @@ export default async function DjProfilePage({ params }: { params: { slug: string
     </div>
   );
 }
+
+    
