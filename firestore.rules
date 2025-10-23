@@ -1,135 +1,165 @@
 /**
- * @fileoverview Firestore Security Rules for the DJ Studio platform.
+ * @file Firestore Security Rules for DJ Studio Platform
+ * @version 2
  *
- * Core Philosophy:
- * This ruleset enforces a strict user-ownership model, where users have full control over their profile, tracks, and mixes.
+ * @Core Philosophy:
+ * This ruleset enforces a strict user-ownership model for all user-generated content (profiles, tracks, mixes).
+ * Only authenticated users can create, read, update, or delete data under their respective user ID.
  *
- * Data Structure:
- * All data is nested under /users/{userId}, ensuring that all user-related data is scoped to the authenticated user.
+ * @Data Structure:
+ * All data is nested under /users/{userId}, providing a clear ownership hierarchy.
+ * - /users/{userId}/userProfile: User profile information.
+ * - /users/{userId}/tracks/{trackId}: Tracks uploaded by the user.
+ * - /users/{userId}/mixes/{mixId}: Mixes created by the user.
  *
- * Key Security Decisions:
- * - No global admin roles are defined.
- * - Users cannot list all user profiles.
- * - Path-based ownership is used to determine access control.
- * - Data validation is limited to ownership checks and relational integrity.
+ * @Key Security Decisions:
+ * - User data is strictly isolated: Users can only access data under their own user ID.
+ * - List operations on user subcollections are allowed only for the owner.
+ * - Data consistency is enforced by validating ownership fields on create operations.
  *
- * Denormalization for Authorization:
- * The 'userId' is denormalized into the document path for authorization.
+ * @Denormalization for Authorization:
+ * The `userId` is denormalized into the document path `/users/{userId}/...` to enable path-based authorization. This eliminates the need for expensive `get()` calls to verify ownership.
+ *
+ * @Structural Segregation:
+ * All user-specific data (profiles, tracks, mixes) are stored under the `/users/{userId}` path, ensuring clear segregation between users.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Enforces access control for user profiles. Only the authenticated user can read and write their own profile.
+     * @description Secure access to user profile information. Only the authenticated user can manage their own profile.
      * @path /users/{userId}/userProfile
-     * @allow (create) User with ID 'OziGQ80xrJRT4rMVJvbRaaPDkm63' creates their profile.
-     * @deny (create) User with ID 'otherUserId' attempts to create a profile under 'OziGQ80xrJRT4rMVJvbRaaPDkm63'.
+     * @allow (create) User with ID 'user123' creates their profile with matching userId in the document.
+     * @deny (create) User with ID 'user123' attempts to create a profile for 'otherUser'.
+     * @allow (get, update, delete) User with ID 'user123' reads/updates/deletes their own profile.
+     * @deny (get, update, delete) User with ID 'otherUser' attempts to read/update/delete the profile of 'user123'.
      * @principle Enforces document ownership for all operations.
      */
     match /users/{userId}/userProfile {
-      // Helper function to check if the requesting user is the owner of the resource.
+      // Checks if the user is signed in
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      // Helper function to check if the requested user id matches the authenticated user id
       function isOwner(userId) {
-        return request.auth != null && request.auth.uid == userId;
+        return request.auth.uid == userId;
       }
 
-      // Helper function to check if the requesting user is the owner of an existing resource.
+      // Helper function to check if the user is an existing owner
       function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
+          return isOwner(userId) && resource != null;
       }
 
-      // Grants read access to the user's own profile.
-      allow get: if isOwner(userId);
-      allow list: if false; // User profiles are not listable.
+      // Allow a user to create their own profile if the userId in the path matches their auth uid
+      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.id == userId;
 
-      // Allows a user to create their profile if their auth UID matches the document ID.
-      allow create: if isOwner(userId);
+      // Allow a user to get their own profile
+      allow get: if isSignedIn() && isOwner(userId);
 
-      // Allows a user to update their profile if they are the owner and the profile exists.
-      allow update: if isExistingOwner(userId);
+      // Allow a user to list their own profile - this is not a typical use case, but included for completeness
+      allow list: if isSignedIn() && isOwner(userId);
 
-      // Allows a user to delete their profile if they are the owner and the profile exists.
+      // Allow a user to update their own profile if they are signed in and the document exists
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+
+      // Allow a user to delete their own profile if they are signed in and the document exists
       allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description Enforces access control for tracks. Only the authenticated user can manage their own tracks.
+     * @description Secure access to user tracks. Only the authenticated user can manage their own tracks.
      * @path /users/{userId}/tracks/{trackId}
-     * @allow (create) User with ID 'OziGQ80xrJRT4rMVJvbRaaPDkm63' creates a track under their user ID.
-     * @deny (create) User with ID 'otherUserId' attempts to create a track under 'OziGQ80xrJRT4rMVJvbRaaPDkm63'.
-     * @principle Enforces document ownership for writes.
+     * @allow (create) User with ID 'user123' creates a track with matching userId.
+     * @deny (create) User with ID 'user123' attempts to create a track for 'otherUser'.
+     * @allow (get, update, delete) User with ID 'user123' reads/updates/deletes their own track.
+     * @deny (get, update, delete) User with ID 'otherUser' attempts to read/update/delete the track of 'user123'.
+     * @principle Enforces document ownership for all operations.
      */
     match /users/{userId}/tracks/{trackId} {
-      // Helper function to check if the requesting user is the owner of the resource.
+      // Checks if the user is signed in
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      // Helper function to check if the requested user id matches the authenticated user id
       function isOwner(userId) {
-        return request.auth != null && request.auth.uid == userId;
+        return request.auth.uid == userId;
       }
 
-      // Helper function to check if the requesting user is the owner of an existing resource.
-      function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
-      }
+        // Helper function to check if the user is an existing owner
+        function isExistingOwner(userId) {
+            return isOwner(userId) && resource != null;
+        }
 
-      // Grants read access to the user's own tracks.
-      allow get: if isOwner(userId);
-      // Grants list access to the user's own tracks.
-      allow list: if isOwner(userId);
+      // Allow a user to create a track if the userId in the path matches their auth uid
+      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.userProfileId == userId;
 
-      // Allows a user to create a track if they are the owner.
-      allow create: if isOwner(userId);
+      // Allow a user to get their own track
+      allow get: if isSignedIn() && isOwner(userId);
 
-      // Allows a user to update their track if they are the owner and the track exists.
-      allow update: if isExistingOwner(userId);
+      // Allow a user to list their own tracks
+      allow list: if isSignedIn() && isOwner(userId);
 
-      // Allows a user to delete their track if they are the owner and the track exists.
+      // Allow a user to update their own track if they are signed in and the document exists and the ownerId is immutable
+      allow update: if isExistingOwner(userId) && request.resource.data.userProfileId == resource.data.userProfileId;
+
+      // Allow a user to delete their own track if they are signed in and the document exists
       allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description Enforces access control for mixes. Only the authenticated user can manage their own mixes.
+     * @description Secure access to user mixes. Only the authenticated user can manage their own mixes.
      * @path /users/{userId}/mixes/{mixId}
-     * @allow (create) User with ID 'OziGQ80xrJRT4rMVJvbRaaPDkm63' creates a mix under their user ID.
-     * @deny (create) User with ID 'otherUserId' attempts to create a mix under 'OziGQ80xrJRT4rMVJvbRaaPDkm63'.
-     * @principle Enforces document ownership for writes.
+     * @allow (create) User with ID 'user123' creates a mix with matching userId.
+     * @deny (create) User with ID 'user123' attempts to create a mix for 'otherUser'.
+     * @allow (get, update, delete) User with ID 'user123' reads/updates/deletes their own mix.
+     * @deny (get, update, delete) User with ID 'otherUser' attempts to read/update/delete the mix of 'user123'.
+     * @principle Enforces document ownership for all operations.
      */
     match /users/{userId}/mixes/{mixId} {
-      // Helper function to check if the requesting user is the owner of the resource.
+      // Checks if the user is signed in
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      // Helper function to check if the requested user id matches the authenticated user id
       function isOwner(userId) {
-        return request.auth != null && request.auth.uid == userId;
+        return request.auth.uid == userId;
       }
 
-      // Helper function to check if the requesting user is the owner of an existing resource.
+      // Helper function to check if the user is an existing owner
       function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
+          return isOwner(userId) && resource != null;
       }
 
-      // Grants read access to the user's own mixes.
-      allow get: if isOwner(userId);
-      // Grants list access to the user's own mixes.
-      allow list: if isOwner(userId);
+      // Allow a user to create a mix if the userId in the path matches their auth uid
+      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.userProfileId == userId;
 
-      // Allows a user to create a mix if they are the owner.
-      allow create: if isOwner(userId);
+      // Allow a user to get their own mix
+      allow get: if isSignedIn() && isOwner(userId);
 
-      // Allows a user to update their mix if they are the owner and the mix exists.
-      allow update: if isExistingOwner(userId);
+      // Allow a user to list their own mixes
+      allow list: if isSignedIn() && isOwner(userId);
 
-      // Allows a user to delete their mix if they are the owner and the mix exists.
+      // Allow a user to update their own mix if they are signed in and the document exists and the ownerId is immutable
+      allow update: if isExistingOwner(userId) && request.resource.data.userProfileId == resource.data.userProfileId;
+
+      // Allow a user to delete their own mix if they are signed in and the document exists
       allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description Denies access to the 'agenda' collection, as it is not defined in the data model.
-     * @path /agenda
-     * @deny (list) Any user attempts to list the 'agenda' collection.
-     * @principle Explicitly denies access to undefined collections for security.
+     * @description Public read-only access is enabled for the /djProfiles collection, while owner-only writes are enabled.
+     * @path /djProfiles
+     * @allow (get, list) Any user, signed in or not, can read the DJ profiles.
+     * @deny (create, update, delete) Any user cannot manage profiles, as the ownership field is missing.
+     * @principle Public read with owner-only writes. Currently write operations are disabled.
      */
-    match /agenda {
-      allow get: if false;
-      allow list: if false;
-      allow create: if false;
-      allow update: if false;
-      allow delete: if false;
+    match /djProfiles {
+        allow get, list: if true;
+        allow create, update, delete: if false; // TODO: Add owner validation once the schema is updated with an ownership field.
     }
   }
 }
