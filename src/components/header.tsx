@@ -1,3 +1,4 @@
+
 'use client';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -17,7 +18,7 @@ export function Header() {
                 height={33}
                 priority
                 className="transition-opacity hover:opacity-80"
-                style={{ height: 'auto', width: 'auto' }}
+                style={{ height: 'auto' }}
             />
           </Link>
           <nav className="hidden md:flex items-center gap-4">
@@ -36,5 +37,3 @@ export function Header() {
     </header>
   );
 }
-
-    

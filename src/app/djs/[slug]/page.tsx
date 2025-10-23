@@ -1,3 +1,4 @@
+
 'use server';
 
 import { collection, query, where, limit, getDocs, orderBy, Timestamp } from 'firebase/firestore';
@@ -72,10 +73,10 @@ async function getDjProfile(slug: string): Promise<DjProfile | null> {
 
 // Geração de metadados dinâmicos
 export async function generateMetadata(
-  { params }: { params: { slug: string } },
+  { params }: { params: Promise<{ slug: string }> },
   parent: ResolvingMetadata
 ): Promise<Metadata> {
-  const { slug } = params;
+  const { slug } = await params;
   const djProfile = await getDjProfile(slug);
 
   if (!djProfile) {
@@ -153,8 +154,8 @@ async function getDjEvents(djId: string): Promise<Event[]> {
 }
 
 
-export default async function DjProfilePage({ params }: { params: { slug: string } }) {
-  const { slug } = params;
+export default async function DjProfilePage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
   const djProfile = await getDjProfile(slug);
 
   if (!djProfile) {
@@ -263,5 +264,3 @@ export default async function DjProfilePage({ params }: { params: { slug: string
     </div>
   );
 }
-
-    
