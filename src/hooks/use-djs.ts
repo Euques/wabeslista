@@ -1,6 +1,6 @@
 'use client';
 import { useState, useEffect } from 'react';
-import { useFirestore, useMemoFirebase } from '@/firebase';
+import { useFirestore, useMemoFirebase, errorEmitter, FirestorePermissionError } from '@/firebase';
 import {
   collection,
   query,
@@ -36,50 +36,72 @@ export function useDjs() {
     const unsubscribe = onSnapshot(
       djsCollectionRef,
       async (snapshot: QuerySnapshot<DocumentData>) => {
-        const fetchedDjs = snapshot.docs.map(doc => {
-            const data = { id: doc.id, ...doc.data() } as DjProfile;
-            return data;
-        });
+        try {
+          const fetchedDjs = snapshot.docs.map(doc => {
+              const data = { id: doc.id, ...doc.data() } as DjProfile;
+              return data;
+          });
 
-        // Otimização: Buscar contagem de todos os eventos futuros de uma só vez
-        const agendaCollection = collectionGroup(firestore, 'agenda');
-        const futureEventsQuery = query(agendaCollection, where('date', '>=', Timestamp.now()));
-        const futureEventsSnapshot = await getDocs(futureEventsQuery);
+          // Otimização: Buscar contagem de todos os eventos futuros de uma só vez
+          const agendaCollection = collectionGroup(firestore, 'agenda');
+          const futureEventsQuery = query(agendaCollection, where('date', '>=', Timestamp.now()));
+          const futureEventsSnapshot = await getDocs(futureEventsQuery);
 
-        const eventCounts = new Map<string, number>();
-        futureEventsSnapshot.forEach(eventDoc => {
-            const djId = eventDoc.ref.parent.parent?.id;
-            if (djId) {
-                eventCounts.set(djId, (eventCounts.get(djId) || 0) + 1);
+          const eventCounts = new Map<string, number>();
+          futureEventsSnapshot.forEach(eventDoc => {
+              const djId = eventDoc.ref.parent.parent?.id;
+              if (djId) {
+                  eventCounts.set(djId, (eventCounts.get(djId) || 0) + 1);
+              }
+          });
+          
+          const djsWithEventCount = fetchedDjs.map(dj => ({
+              ...dj,
+              eventCount: eventCounts.get(dj.id) || 0,
+          }));
+          
+          // Ordenação no lado do cliente
+          djsWithEventCount.sort((a, b) => {
+              const aTime = a.lastEventUpdate ? new Date(a.lastEventUpdate.toString()).getTime() : 0;
+              const bTime = b.lastEventUpdate ? new Date(b.lastEventUpdate.toString()).getTime() : 0;
+              if (bTime !== aTime) return bTime - aTime;
+
+              if (b.verified && !a.verified) return 1;
+              if (!b.verified && a.verified) return -1;
+              
+              return (a.name || '').localeCompare(b.name || '');
+          });
+
+          djsWithEventCount.forEach(dj => djProfileCache.set(dj.id, dj));
+
+          setDjs(djsWithEventCount);
+          setError(null);
+        } catch (e) {
+            const err = e as FirestoreError;
+            console.error("useDjs - Erro ao buscar contagem de eventos:", err);
+            setError(err);
+            if (err.code === 'permission-denied') {
+                 const contextualError = new FirestorePermissionError({
+                    operation: 'list',
+                    path: 'agenda', // Representing the collection group
+                });
+                errorEmitter.emit('permission-error', contextualError);
             }
-        });
-        
-        const djsWithEventCount = fetchedDjs.map(dj => ({
-            ...dj,
-            eventCount: eventCounts.get(dj.id) || 0,
-        }));
-        
-        // Ordenação no lado do cliente
-        djsWithEventCount.sort((a, b) => {
-            const aTime = a.lastEventUpdate ? new Date(a.lastEventUpdate.toString()).getTime() : 0;
-            const bTime = b.lastEventUpdate ? new Date(b.lastEventUpdate.toString()).getTime() : 0;
-            if (bTime !== aTime) return bTime - aTime;
-
-            if (b.verified && !a.verified) return 1;
-            if (!b.verified && a.verified) return -1;
-            
-            return (a.name || '').localeCompare(b.name || '');
-        });
-
-        djsWithEventCount.forEach(dj => djProfileCache.set(dj.id, dj));
-
-        setDjs(djsWithEventCount);
-        setIsLoading(false);
+        } finally {
+            setIsLoading(false);
+        }
       },
       (err: FirestoreError) => {
         console.error("useDjs - Erro ao buscar perfis de DJ:", err);
         setError(err);
         setIsLoading(false);
+         if (err.code === 'permission-denied') {
+            const contextualError = new FirestorePermissionError({
+                operation: 'list',
+                path: 'djProfiles',
+            });
+            errorEmitter.emit('permission-error', contextualError);
+        }
       }
     );
 
