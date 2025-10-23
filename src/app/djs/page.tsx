@@ -12,8 +12,8 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import Link from 'next/link';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
-import { DjListLoader } from '@/components/dj-list-loader';
 import { ManagedImage } from '@/components/managed-image';
+import { useDjs } from '@/hooks/use-djs'; // Importa o novo hook
 
 function DjCard({ dj }: { dj: DjProfile }) {
     const eventCount = dj.events?.length || 0;
@@ -102,7 +102,8 @@ function CompactDjCard({ dj }: { dj: DjProfile }) {
 const INITIAL_LOAD = 15;
 const LOAD_MORE_COUNT = 16;
 
-function DjsPageContent({ allDjs, isLoading }: { allDjs: DjProfile[], isLoading: boolean }) {
+function DjsPageContent() {
+    const { djs: allDjs, isLoading } = useDjs(); // Usa o novo hook
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedTag, setSelectedTag] = useState<string | null>(null);
     const [visibleCount, setVisibleCount] = useState(INITIAL_LOAD);
@@ -281,12 +282,6 @@ function DjsPageContent({ allDjs, isLoading }: { allDjs: DjProfile[], isLoading:
 
 export default function DjsPage() {
     return (
-        <DjListLoader>
-            {({ djs, isLoading }) => (
-                <DjsPageContent allDjs={djs} isLoading={isLoading} />
-            )}
-        </DjListLoader>
+        <DjsPageContent />
     );
 }
-
-    

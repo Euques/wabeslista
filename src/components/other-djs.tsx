@@ -5,7 +5,7 @@ import type { DjProfile } from '@/types';
 import { Loader2, MapPin, Calendar, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import { Separator } from './ui/separator';
-import { DjListLoader } from './dj-list-loader';
+import { useDjs } from '@/hooks/use-djs';
 
 function OtherDjItem({ dj }: { dj: DjProfile }) {
     const eventCount = dj.events?.length || 0;
@@ -42,7 +42,8 @@ function OtherDjItem({ dj }: { dj: DjProfile }) {
 }
 
 
-function OtherDjsContent({ djs, isLoading }: { djs: DjProfile[], isLoading: boolean }) {
+function OtherDjsContent() {
+    const { djs, isLoading } = useDjs();
     const activeDjs = djs.filter(dj => dj.lastEventUpdate);
     const inactiveDjs = djs.filter(dj => !dj.lastEventUpdate);
     
@@ -71,11 +72,5 @@ function OtherDjsContent({ djs, isLoading }: { djs: DjProfile[], isLoading: bool
 
 
 export function OtherDjs() {
-    return (
-        <DjListLoader>
-            {({ djs, isLoading }) => (
-                <OtherDjsContent djs={djs} isLoading={isLoading} />
-            )}
-        </DjListLoader>
-    )
+    return <OtherDjsContent />;
 }

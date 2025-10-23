@@ -8,7 +8,6 @@ import { Loader2, ShieldCheck, Edit, Calendar, Copy, Search, X, Trash2 } from 'l
 import { Card, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import Link from 'next/link';
-import { DjListLoader } from '@/components/dj-list-loader';
 import { Button } from '@/components/ui/button';
 import { useUser, useFirestore, useDoc, useMemoFirebase, updateDocument } from '@/firebase';
 import { useRouter } from 'next/navigation';
@@ -32,6 +31,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { deleteDj, setAdminClaim } from '@/firebase/admin-actions';
 import { getAuth } from 'firebase/auth';
+import { useDjs } from '@/hooks/use-djs';
 
 
 const SUPER_ADMIN_EMAIL = "euques@gmail.com";
@@ -209,7 +209,8 @@ function DjAdminCard({ dj, currentUser, onDjDeleted }: { dj: DjProfile, currentU
     );
 }
 
-function SuperAdminDashboard({ djs: initialDjs, isLoading, currentUser }: { djs: DjProfile[], isLoading: boolean, currentUser: any }) {
+function SuperAdminDashboard({ currentUser }: { currentUser: any }) {
+    const { djs: initialDjs, isLoading } = useDjs();
     const [searchTerm, setSearchTerm] = useState('');
     const [visibleCount, setVisibleCount] = useState(DJS_PER_PAGE);
     const [djs, setDjs] = useState(initialDjs);
@@ -339,11 +340,7 @@ export default function SuperAdminPage() {
          <div className="flex flex-col min-h-screen bg-background">
             <Header />
             <main className="flex-1 container mx-auto p-4 lg:p-6 space-y-12">
-                 <DjListLoader>
-                    {({ djs, isLoading }) => (
-                        <SuperAdminDashboard djs={djs} isLoading={isLoading} currentUser={user} />
-                    )}
-                </DjListLoader>
+                 <SuperAdminDashboard currentUser={user} />
             </main>
              <footer className="py-8 text-center flex flex-col items-center justify-center gap-4">
                 <Image src="/logo.png" alt="Logo GoDJ" width={100} height={33} className="brightness-0 invert" />

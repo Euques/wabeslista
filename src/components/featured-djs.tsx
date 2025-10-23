@@ -6,8 +6,8 @@ import { Loader2, MapPin, Calendar, ShieldCheck } from 'lucide-react';
 import Image from 'next/image';
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
-import { DjListLoader } from './dj-list-loader';
 import { ManagedImage } from './managed-image';
+import { useDjs } from '@/hooks/use-djs';
 
 function FeaturedDjCard({ dj }: { dj: DjProfile }) {
     const eventCount = dj.events?.length || 0;
@@ -66,7 +66,8 @@ function FeaturedDjCard({ dj }: { dj: DjProfile }) {
 }
 
 
-function FeaturedDjsContent({ djs, isLoading }: { djs: DjProfile[], isLoading: boolean }) {
+function FeaturedDjsContent() {
+    const { djs, isLoading } = useDjs();
     const featuredDjs = djs.filter(dj => dj.lastEventUpdate).slice(0, 6);
     
     return (
@@ -83,8 +84,8 @@ function FeaturedDjsContent({ djs, isLoading }: { djs: DjProfile[], isLoading: b
                     <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
                 </div>
             )}
-            {!isLoading && djs.length === 0 && (
-                <p className="text-muted-foreground text-center py-10">Nenhum DJ encontrado. Seja o primeiro a se cadastrar!</p>
+            {!isLoading && featuredDjs.length === 0 && (
+                <p className="text-muted-foreground text-center py-10">Nenhum DJ em destaque no momento.</p>
             )}
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -96,13 +97,5 @@ function FeaturedDjsContent({ djs, isLoading }: { djs: DjProfile[], isLoading: b
 
 
 export function FeaturedDjs() {
-    return (
-        <DjListLoader>
-            {({ djs, isLoading }) => (
-                <FeaturedDjsContent djs={djs} isLoading={isLoading} />
-            )}
-        </DjListLoader>
-    )
+    return <FeaturedDjsContent />
 }
-
-    

@@ -9,14 +9,16 @@ import {
 import Autoplay from "embla-carousel-autoplay"
 import type { DjProfile } from '@/types';
 import { Loader2 } from 'lucide-react';
-import { DjListLoader } from './dj-list-loader';
 import Link from "next/link";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { getSafeDate } from "@/lib/utils";
+import { useDjs } from "@/hooks/use-djs";
 
 const MAX_DJS = 12;
 
-function NewDjsContent({ djs, isLoading }: { djs: DjProfile[], isLoading: boolean }) {
+function NewDjsContent() {
+    const { djs, isLoading } = useDjs();
+
     // 1. Filter for DJs with profile picture and createdAt timestamp
     const recentDjsWithPics = djs.filter(dj => dj.profilePictureUrl && dj.createdAt);
 
@@ -84,11 +86,5 @@ function NewDjsContent({ djs, isLoading }: { djs: DjProfile[], isLoading: boolea
 }
 
 export function NewDjs() {
-    return (
-        <DjListLoader>
-            {({ djs, isLoading }) => (
-                <NewDjsContent djs={djs} isLoading={isLoading} />
-            )}
-        </DjListLoader>
-    )
+    return <NewDjsContent />
 }
