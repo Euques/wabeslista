@@ -24,7 +24,7 @@ export interface DjProfile {
     whatsapp?: string;
     verified?: boolean;
     isSuperAdmin?: boolean;
-    events?: Event[];
+    eventCount?: number;
     lastEventUpdate?: Timestamp | string;
     createdAt?: Timestamp | string;
 }

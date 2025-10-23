@@ -8,7 +8,7 @@ import { Separator } from './ui/separator';
 import { useDjs } from '@/hooks/use-djs';
 
 function OtherDjItem({ dj }: { dj: DjProfile }) {
-    const eventCount = dj.events?.length || 0;
+    const eventCount = dj.eventCount || 0;
     return (
         <Card className="bg-card hover:bg-zinc-800/50">
             <Link href={`/djs/${dj.slug}`} className="block group p-3">

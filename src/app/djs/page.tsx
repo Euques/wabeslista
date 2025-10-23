@@ -16,7 +16,7 @@ import { ManagedImage } from '@/components/managed-image';
 import { useDjs } from '@/hooks/use-djs'; // Importa o novo hook
 
 function DjCard({ dj }: { dj: DjProfile }) {
-    const eventCount = dj.events?.length || 0;
+    const eventCount = dj.eventCount || 0;
     return (
         <Link href={`/djs/${dj.slug}`} className="block group">
             <Card className="overflow-hidden bg-card h-full transition-all duration-300 hover:bg-zinc-800/50 hover:border-zinc-700">
@@ -66,7 +66,7 @@ function DjCard({ dj }: { dj: DjProfile }) {
 
 
 function CompactDjCard({ dj }: { dj: DjProfile }) {
-    const eventCount = dj.events?.length || 0;
+    const eventCount = dj.eventCount || 0;
     return (
         <Card className="bg-card hover:bg-zinc-800/50">
             <Link href={`/djs/${dj.slug}`} className="block group p-3">

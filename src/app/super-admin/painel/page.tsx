@@ -40,7 +40,7 @@ const DJS_PER_PAGE = 10;
 function DjAdminCard({ dj, currentUser, onDjDeleted }: { dj: DjProfile, currentUser: any, onDjDeleted: (djId: string) => void }) {
     const firestore = useFirestore();
     const { toast } = useToast();
-    const eventCount = dj.events?.length || 0;
+    const eventCount = dj.eventCount || 0;
     const [isPending, startTransition] = useTransition();
 
     const [isVerified, setIsVerified] = useState(dj.verified || false);

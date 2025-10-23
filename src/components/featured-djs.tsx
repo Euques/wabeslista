@@ -10,7 +10,7 @@ import { ManagedImage } from './managed-image';
 import { useDjs } from '@/hooks/use-djs';
 
 function FeaturedDjCard({ dj }: { dj: DjProfile }) {
-    const eventCount = dj.events?.length || 0;
+    const eventCount = dj.eventCount || 0;
     return (
         <Link href={`/djs/${dj.slug}`} className="block group">
             <Card className="overflow-hidden bg-card h-full">

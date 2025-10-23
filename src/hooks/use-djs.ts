@@ -7,9 +7,13 @@ import {
   onSnapshot,
   FirestoreError,
   DocumentData,
-  QuerySnapshot
+  QuerySnapshot,
+  collectionGroup,
+  where,
+  getDocs,
+  Timestamp,
 } from 'firebase/firestore';
-import type { DjProfile } from '@/types';
+import type { DjProfile, Event } from '@/types';
 
 // Cache para perfis de DJ
 const djProfileCache = new Map<string, DjProfile>();
@@ -26,20 +30,37 @@ export function useDjs() {
   }, [firestore]);
 
   useEffect(() => {
-    if (!djsCollectionRef) return;
+    if (!djsCollectionRef || !firestore) return;
 
     setIsLoading(true);
     const unsubscribe = onSnapshot(
       djsCollectionRef,
-      (snapshot: QuerySnapshot<DocumentData>) => {
+      async (snapshot: QuerySnapshot<DocumentData>) => {
         const fetchedDjs = snapshot.docs.map(doc => {
             const data = { id: doc.id, ...doc.data() } as DjProfile;
-            djProfileCache.set(doc.id, data);
             return data;
         });
 
+        // Otimização: Buscar contagem de todos os eventos futuros de uma só vez
+        const agendaCollection = collectionGroup(firestore, 'agenda');
+        const futureEventsQuery = query(agendaCollection, where('date', '>=', Timestamp.now()));
+        const futureEventsSnapshot = await getDocs(futureEventsQuery);
+
+        const eventCounts = new Map<string, number>();
+        futureEventsSnapshot.forEach(eventDoc => {
+            const djId = eventDoc.ref.parent.parent?.id;
+            if (djId) {
+                eventCounts.set(djId, (eventCounts.get(djId) || 0) + 1);
+            }
+        });
+        
+        const djsWithEventCount = fetchedDjs.map(dj => ({
+            ...dj,
+            eventCount: eventCounts.get(dj.id) || 0,
+        }));
+        
         // Ordenação no lado do cliente
-        fetchedDjs.sort((a, b) => {
+        djsWithEventCount.sort((a, b) => {
             const aTime = a.lastEventUpdate ? new Date(a.lastEventUpdate.toString()).getTime() : 0;
             const bTime = b.lastEventUpdate ? new Date(b.lastEventUpdate.toString()).getTime() : 0;
             if (bTime !== aTime) return bTime - aTime;
@@ -50,7 +71,9 @@ export function useDjs() {
             return (a.name || '').localeCompare(b.name || '');
         });
 
-        setDjs(fetchedDjs);
+        djsWithEventCount.forEach(dj => djProfileCache.set(dj.id, dj));
+
+        setDjs(djsWithEventCount);
         setIsLoading(false);
       },
       (err: FirestoreError) => {
@@ -61,7 +84,7 @@ export function useDjs() {
     );
 
     return () => unsubscribe();
-  }, [djsCollectionRef]);
+  }, [djsCollectionRef, firestore]);
 
   return { djs, isLoading, error };
 }
