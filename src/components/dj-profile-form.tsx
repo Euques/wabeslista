@@ -63,14 +63,15 @@ type ProfileFormValues = z.infer<ReturnType<typeof createProfileFormSchema>>;
 
 interface DjProfileFormProps {
     user: User;
+    currentUser?: User;
     firestore: Firestore;
     djProfile: DjProfile | null;
-    isEditing: boolean;
-    onImageUpload: (imageDataUri: string | null, imageType: 'profile' | 'cover') => Promise<string | null>;
+    isEditing?: boolean;
+    onImageUpload?: (imageDataUri: string | null, imageType: 'profile' | 'cover') => Promise<string | null>;
 }
 
 
-export function DjProfileForm({ user, djProfile, firestore, isEditing, onImageUpload }: DjProfileFormProps) {
+export function DjProfileForm({ user, currentUser, djProfile, firestore, isEditing = false, onImageUpload }: DjProfileFormProps) {
   const { toast } = useToast();
   const router = useRouter();
   
@@ -209,11 +210,11 @@ export function DjProfileForm({ user, djProfile, firestore, isEditing, onImageUp
                     />
                  )}
                  <div className="absolute bottom-2 right-2 z-10">
-                     <ImageUploader 
+                     {onImageUpload && <ImageUploader 
                         onUploadComplete={(url) => onImageUpload(url, 'cover')} 
                         initialImageUrl={djProfile?.coverPhotoUrl}
                         aspect={2}
-                    />
+                    />}
                  </div>
             </div>
 
@@ -224,12 +225,12 @@ export function DjProfileForm({ user, djProfile, firestore, isEditing, onImageUp
                         <AvatarFallback>{form.getValues('name')?.substring(0, 2) || 'DJ'}</AvatarFallback>
                     </Avatar>
                     <div className="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity rounded-full p-2">
-                         <ImageUploader
+                         {onImageUpload && <ImageUploader
                             onUploadComplete={(url) => onImageUpload(url, 'profile')}
                             initialImageUrl={djProfile?.profilePictureUrl}
                             aspect={1}
                             circularCrop={true}
-                        />
+                        />}
                     </div>
                 </div>
             </div>

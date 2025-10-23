@@ -1,9 +1,9 @@
 'use client';
 
-import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
-import { doc } from 'firebase/firestore';
+import { useUser, useFirestore, useDoc, useMemoFirebase, updateDocument, setDocument } from '@/firebase';
+import { doc, serverTimestamp } from 'firebase/firestore';
 import { useRouter, useParams } from 'next/navigation';
-import React, { useEffect, use } from 'react';
+import React, { useEffect, use, useState } from 'react';
 import { Loader2, ShieldCheck, ArrowLeft } from 'lucide-react';
 import { Header } from '@/components/header';
 import type { DjProfile } from '@/types';
@@ -12,11 +12,16 @@ import type { User } from 'firebase/auth';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
+import { useStorage } from '@/firebase';
+import { ref as storageRef, uploadString, getDownloadURL } from 'firebase/storage';
+import { useToast } from '@/hooks/use-toast';
 
 const SUPER_ADMIN_EMAIL = "euques@gmail.com";
 
 function AdminProfileFormWrapper({ djId, currentUser }: { djId: string, currentUser: User }) {
     const firestore = useFirestore();
+    const storage = useStorage();
+    const { toast } = useToast();
 
     const djProfileRef = useMemoFirebase(() => {
         if (!firestore) return null;
@@ -31,6 +36,39 @@ function AdminProfileFormWrapper({ djId, currentUser }: { djId: string, currentU
         return { uid: djId, email: djProfile.email } as User;
     }, [djId, djProfile]);
 
+    const handleImageUploadAndUpdate = async (
+        imageDataUri: string | null,
+        imageType: 'profile' | 'cover'
+      ) => {
+        if (!imageDataUri || !storage || !djId) {
+            toast({ variant: 'destructive', title: 'Erro', description: 'Serviço de upload indisponível.' });
+            return null;
+        }
+
+        const toastId = toast({ title: 'Enviando imagem...', description: 'Aguarde, por favor.' }).id;
+
+        try {
+            const filePath = `djs/${djId}/images/${imageType}-${Date.now()}.webp`;
+            const fileRef = storageRef(storage, filePath);
+            
+            await uploadString(fileRef, imageDataUri, 'data_url');
+            const downloadUrl = await getDownloadURL(fileRef);
+
+            const profileRef = doc(firestore, 'djProfiles', djId);
+            const fieldToUpdate = imageType === 'profile' ? 'profilePictureUrl' : 'coverPhotoUrl';
+            await updateDocument(profileRef, { [fieldToUpdate]: downloadUrl });
+
+            toast({ id: toastId, title: 'Sucesso!', description: 'Imagem atualizada.' });
+            return downloadUrl;
+
+        } catch (error) {
+            console.error('Falha no upload da imagem:', error);
+            toast({ id: toastId, variant: 'destructive', title: 'Falha no Upload', description: 'Não foi possível salvar a imagem. Tente novamente.'});
+            return null;
+        }
+    };
+
+
     if (isProfileLoading || !firestore || !djProfile || !fakeUser) {
         return (
             <div className="flex justify-center items-center py-10">
@@ -42,7 +80,14 @@ function AdminProfileFormWrapper({ djId, currentUser }: { djId: string, currentU
     
     return (
         <div className="max-w-2xl mx-auto">
-            <DjProfileForm user={fakeUser} currentUser={currentUser} djProfile={djProfile} firestore={firestore} />
+            <DjProfileForm 
+                user={fakeUser} 
+                currentUser={currentUser} 
+                djProfile={djProfile} 
+                firestore={firestore} 
+                isEditing={true}
+                onImageUpload={handleImageUploadAndUpdate}
+            />
         </div>
     );
 }

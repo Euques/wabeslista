@@ -32,7 +32,7 @@ function AdminProfileFormWrapper() {
       ) => {
         if (!imageDataUri || !storage || !user?.uid) {
             toast({ variant: 'destructive', title: 'Erro', description: 'Serviço de upload indisponível.' });
-            return;
+            return null;
         }
 
         const toastId = toast({ title: 'Enviando imagem...', description: 'Aguarde, por favor.' }).id;
