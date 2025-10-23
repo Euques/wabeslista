@@ -2,179 +2,134 @@
  * @fileoverview Firestore Security Rules for the DJ Studio platform.
  *
  * Core Philosophy:
- * This ruleset enforces a strict user-ownership model for user profiles, tracks, and mixes,
- * ensuring that only the authenticated user can access their own data. Superadmin have total access, ownership is validated through path-based rules.
+ * This ruleset enforces a strict user-ownership model, where users have full control over their profile, tracks, and mixes.
  *
  * Data Structure:
- * - /users/{userId}/userProfile: Stores user profile information, accessible only to the user.
- * - /users/{userId}/tracks/{trackId}: Stores tracks uploaded by users, accessible only to the user.
- * - /users/{userId}/mixes/{mixId}: Stores mixes created by users, accessible only to the user.
- * - /djProfiles/{djId}: DJ profiles, publicly readable, manageable by the DJ or superadmin.
- * - /djProfiles/{djId}/agenda/{eventId}: Events in a DJ's agenda, publicly readable, manageable by the DJ or superadmin.
- * - /djProfiles/{djId}/contractRequests/{requestId}: Contract requests to a DJ, read/write permissions only for the DJ or superadmin.
- * - /platform/{contentId}: Platform content, publicly readable, manageable only by superadmins.
+ * All data is nested under /users/{userId}, ensuring that all user-related data is scoped to the authenticated user.
  *
  * Key Security Decisions:
- * - User data is strictly private and accessible only to the authenticated user.
- * - Superadmins have privileged access to manage platform content and DJ profiles.
- * - Path-based ownership is used to simplify security rules and improve performance.
- * - Public read access is granted where appropriate (e.g., DJ profiles, platform content).
+ * - No global admin roles are defined.
+ * - Users cannot list all user profiles.
+ * - Path-based ownership is used to determine access control.
+ * - Data validation is limited to ownership checks and relational integrity.
  *
  * Denormalization for Authorization:
- * - User ownership is enforced by nesting data under `/users/{userId}` and validating the `userId` against `request.auth.uid`.
+ * The 'userId' is denormalized into the document path for authorization.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Checks if the user is signed in.
-     * @param {none}
-     * @return {boolean} True if the user is signed in, false otherwise.
-     */
-    function isSignedIn() {
-      return request.auth != null;
-    }
-
-    /**
-     * @description Checks if the user is the owner of the resource, based on the provided userId.
-     * @param {string} userId The user ID to compare against the authenticated user's ID.
-     * @return {boolean} True if the user is the owner, false otherwise.
-     */
-    function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
-    }
-
-    /**
-     * @description Checks if the user is a superadmin by verifying the existence and 'isSuperAdmin' field of their djProfile.
-     * @param {string} userId The user ID to check for superadmin status.
-     * @return {boolean} True if the user is a superadmin, false otherwise.
-     */
-    function isSuperAdmin(userId) {
-      return exists(/databases/$(database)/documents/djProfiles/$(userId)) &&
-             get(/databases/$(database)/documents/djProfiles/$(userId)).data.isSuperAdmin == true;
-    }
-
-    /**
-     * @description Checks if the user is the existing owner of the resource.
-     * @param {string} userId The user ID to compare against the authenticated user's ID.
-     * @return {boolean} True if the user is the owner, false otherwise.
-     */
-    function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
-    }
-
-    /**
-     * @description Manages DJ profiles, allowing public reads, and create/update/delete operations only by the DJ or a superadmin.
-     * @path /djProfiles/{djId}
-     * @allow (get, list) All users can read DJ profiles.
-     * @allow (create) User 'user123' can create their profile if authenticated and their UID matches the document ID, or if they are a superadmin.
-     * @allow (update, delete) User 'user123' can update or delete their profile if they are the owner or a superadmin.
-     * @deny (create) User 'user456' cannot create a DJ profile with djId 'user123'.
-     * @principle Allows DJs to manage their profiles, with superadmin override.
-     */
-    match /djProfiles/{djId} {
-      allow get, list: if true;
-
-      allow create: if isSignedIn() && (request.auth.uid == djId || isSuperAdmin(request.auth.uid));
-      allow update: if isExistingOwner(djId) || isSuperAdmin(request.auth.uid);
-      allow delete: if isExistingOwner(djId) || isSuperAdmin(request.auth.uid);
-    }
-
-    /**
-     * @description Manages events in a DJ's agenda.
-     * @path /djProfiles/{djId}/agenda/{eventId}
-     * @allow (get) All users can read event details.
-     * @allow (list) The DJ can list events in their agenda.
-     * @allow (create) The DJ or a superadmin can create an event in the agenda.
-     * @allow (update, delete) The DJ or a superadmin can update or delete events in the agenda.
-     * @deny (create) Another user cannot create events in someone else's agenda.
-     * @principle Enforces ownership for creating, updating, and deleting events in a DJ's agenda.
-     */
-    match /djProfiles/{djId}/agenda/{eventId} {
-      allow get: if true;
-      allow list: if isOwner(djId);
-
-      allow create: if isSignedIn() && (request.auth.uid == djId || isSuperAdmin(request.auth.uid));
-      allow update: if isExistingOwner(djId) || isSuperAdmin(request.auth.uid);
-      allow delete: if isExistingOwner(djId) || isSuperAdmin(request.auth.uid);
-    }
-
-    /**
-     * @description Manages contract requests to a DJ.
-     * @path /djProfiles/{djId}/contractRequests/{requestId}
-     * @allow (create) Any signed-in user can create a contract request.
-     * @allow (get, update, delete) The DJ or a superadmin can manage contract requests.
-     * @allow (list) The DJ can list their contract requests.
-     * @deny (update) User 'otherUser' can not update contract request 'req123' for DJ 'dj123'.
-     * @principle Limits management of contract requests to the DJ or a superadmin.
-     */
-    match /djProfiles/{djId}/contractRequests/{requestId} {
-      allow create: if isSignedIn();
-      allow get, update, delete: if isExistingOwner(djId) || isSuperAdmin(request.auth.uid);
-      allow list: if isOwner(djId);
-    }
-
-    /**
-     * @description Manages user-specific data, including profile, tracks and mixes, ensuring only the owner can perform read and write operations.
-     * @path /users/{userId}
-     * @allow (get, create, update, delete) User 'user123' can manage their own data if authenticated and their UID matches the document ID.
-     * @allow (list) User 'user123' can list their own documents.
-     * @deny (create) User 'user456' cannot create a document under 'user123''s node.
-     * @principle Restricts access to a user's data tree to only the authenticated user.
-     */
-    match /users/{userId} {
-      allow get, create, update, delete: if isOwner(userId);
-      allow list: if isOwner(userId);
-    }
-
-    /**
-     * @description Manages platform content, allowing public reads, and create/update/delete operations only by superadmins.
-     * @path /platform/{contentId}
-     * @allow (get, list) All users can read platform content.
-     * @allow (create, update, delete) Only superadmins can manage platform content.
-     * @deny (update) Normal user 'user123' cannot update platform content 'content456'.
-     * @principle Restricts content management to superadmins.
-     */
-    match /platform/{contentId} {
-       allow get, list: if true;
-       allow create, update, delete: if isSignedIn() && isSuperAdmin(request.auth.uid);
-    }
-
-    /**
-     * @description Enforces user-ownership for user profile documents stored under /users/{userId}/userProfile.
+     * @description Enforces access control for user profiles. Only the authenticated user can read and write their own profile.
      * @path /users/{userId}/userProfile
-     * @allow get, create, update, delete: if isOwner(userId)
-     * @allow list: if isOwner(userId);
-     * @principle Secures UserProfile using path-based ownership.
+     * @allow (create) User with ID 'OziGQ80xrJRT4rMVJvbRaaPDkm63' creates their profile.
+     * @deny (create) User with ID 'otherUserId' attempts to create a profile under 'OziGQ80xrJRT4rMVJvbRaaPDkm63'.
+     * @principle Enforces document ownership for all operations.
      */
-     match /users/{userId}/userProfile {
-        allow get, create, update, delete: if isOwner(userId);
-        allow list: if isOwner(userId);
-     }
+    match /users/{userId}/userProfile {
+      // Helper function to check if the requesting user is the owner of the resource.
+      function isOwner(userId) {
+        return request.auth != null && request.auth.uid == userId;
+      }
+
+      // Helper function to check if the requesting user is the owner of an existing resource.
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+
+      // Grants read access to the user's own profile.
+      allow get: if isOwner(userId);
+      allow list: if false; // User profiles are not listable.
+
+      // Allows a user to create their profile if their auth UID matches the document ID.
+      allow create: if isOwner(userId);
+
+      // Allows a user to update their profile if they are the owner and the profile exists.
+      allow update: if isExistingOwner(userId);
+
+      // Allows a user to delete their profile if they are the owner and the profile exists.
+      allow delete: if isExistingOwner(userId);
+    }
 
     /**
-     * @description Enforces user-ownership for tracks stored under /users/{userId}/tracks/{trackId}.
+     * @description Enforces access control for tracks. Only the authenticated user can manage their own tracks.
      * @path /users/{userId}/tracks/{trackId}
-     * @allow get, create, update, delete: if isOwner(userId)
-     * @allow list: if isOwner(userId);
-     * @principle Secures Tracks using path-based ownership.
+     * @allow (create) User with ID 'OziGQ80xrJRT4rMVJvbRaaPDkm63' creates a track under their user ID.
+     * @deny (create) User with ID 'otherUserId' attempts to create a track under 'OziGQ80xrJRT4rMVJvbRaaPDkm63'.
+     * @principle Enforces document ownership for writes.
      */
-     match /users/{userId}/tracks/{trackId} {
-        allow get, create, update, delete: if isOwner(userId);
-        allow list: if isOwner(userId);
-     }
-
-      /**
-       * @description Enforces user-ownership for mixes stored under /users/{userId}/mixes/{mixId}.
-       * @path /users/{userId}/mixes/{mixId}
-       * @allow get, create, update, delete: if isOwner(userId)
-       * @allow list: if isOwner(userId);
-       * @principle Secures Mixes using path-based ownership.
-       */
-      match /users/{userId}/mixes/{mixId} {
-          allow get, create, update, delete: if isOwner(userId);
-          allow list: if isOwner(userId);
+    match /users/{userId}/tracks/{trackId} {
+      // Helper function to check if the requesting user is the owner of the resource.
+      function isOwner(userId) {
+        return request.auth != null && request.auth.uid == userId;
       }
+
+      // Helper function to check if the requesting user is the owner of an existing resource.
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+
+      // Grants read access to the user's own tracks.
+      allow get: if isOwner(userId);
+      // Grants list access to the user's own tracks.
+      allow list: if isOwner(userId);
+
+      // Allows a user to create a track if they are the owner.
+      allow create: if isOwner(userId);
+
+      // Allows a user to update their track if they are the owner and the track exists.
+      allow update: if isExistingOwner(userId);
+
+      // Allows a user to delete their track if they are the owner and the track exists.
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Enforces access control for mixes. Only the authenticated user can manage their own mixes.
+     * @path /users/{userId}/mixes/{mixId}
+     * @allow (create) User with ID 'OziGQ80xrJRT4rMVJvbRaaPDkm63' creates a mix under their user ID.
+     * @deny (create) User with ID 'otherUserId' attempts to create a mix under 'OziGQ80xrJRT4rMVJvbRaaPDkm63'.
+     * @principle Enforces document ownership for writes.
+     */
+    match /users/{userId}/mixes/{mixId} {
+      // Helper function to check if the requesting user is the owner of the resource.
+      function isOwner(userId) {
+        return request.auth != null && request.auth.uid == userId;
+      }
+
+      // Helper function to check if the requesting user is the owner of an existing resource.
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+
+      // Grants read access to the user's own mixes.
+      allow get: if isOwner(userId);
+      // Grants list access to the user's own mixes.
+      allow list: if isOwner(userId);
+
+      // Allows a user to create a mix if they are the owner.
+      allow create: if isOwner(userId);
+
+      // Allows a user to update their mix if they are the owner and the mix exists.
+      allow update: if isExistingOwner(userId);
+
+      // Allows a user to delete their mix if they are the owner and the mix exists.
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Denies access to the 'agenda' collection, as it is not defined in the data model.
+     * @path /agenda
+     * @deny (list) Any user attempts to list the 'agenda' collection.
+     * @principle Explicitly denies access to undefined collections for security.
+     */
+    match /agenda {
+      allow get: if false;
+      allow list: if false;
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
   }
 }
