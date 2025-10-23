@@ -15,7 +15,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { addDocument, setDocument, updateDocument } from '@/firebase';
+import { addDocument, setDocument, updateDocument, useStorage } from '@/firebase';
 import { collection, doc, Timestamp, getDoc, Firestore, serverTimestamp } from 'firebase/firestore';
 import type { User } from 'firebase/auth';
 import type { DjProfile, Event } from '@/types';
@@ -23,7 +23,6 @@ import { useEffect, useState, useCallback } from 'react';
 import { ImageUploader } from './image-uploader';
 import { Loader2 } from 'lucide-react';
 import { formatForInput, generateSlug } from '@/lib/utils';
-import { useStorage } from '@/firebase';
 import { ref as storageRef, uploadString, getDownloadURL } from 'firebase/storage';
 import Image from 'next/image';
 
@@ -124,6 +123,7 @@ export function EventForm({ user, firestore, djProfile, eventToEdit, onFinished 
     try {
        // Only upload if flyerUrl is a new data URI
       if (flyerUrl && flyerUrl.startsWith('data:image')) {
+        if (!storage) throw new Error("Serviço de Storage não está disponível.");
         const eventId = eventToEdit?.id || doc(collection(firestore, 'dummy')).id;
         const filePath = `djs/${djProfile.id}/events/${eventId}/flyer.webp`;
         const fileRef = storageRef(storage, filePath);

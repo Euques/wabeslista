@@ -55,6 +55,5 @@ export * from './firestore/use-collection';
 export * from './firestore/use-doc';
 export * from './firestore-reads';
 export * from './firestore-updates';
-export * from './storage';
 export * from './errors';
 export * from './error-emitter';

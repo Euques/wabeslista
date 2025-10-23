@@ -1,6 +1,6 @@
 'use client';
 
-import { useUser, useFirestore, useDoc, useMemoFirebase, updateDocument, setDocument } from '@/firebase';
+import { useUser, useFirestore, useDoc, useMemoFirebase, updateDocument, setDocument, useStorage } from '@/firebase';
 import { doc, serverTimestamp } from 'firebase/firestore';
 import { useRouter, useParams } from 'next/navigation';
 import React, { useEffect, use, useState } from 'react';
@@ -12,7 +12,6 @@ import type { User } from 'firebase/auth';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { useStorage } from '@/firebase';
 import { ref as storageRef, uploadString, getDownloadURL } from 'firebase/storage';
 import { useToast } from '@/hooks/use-toast';
 

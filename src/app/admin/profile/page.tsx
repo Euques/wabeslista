@@ -1,6 +1,6 @@
 'use client';
 
-import { useUser, useFirestore, useDoc, useMemoFirebase, updateDocument } from '@/firebase';
+import { useUser, useFirestore, useDoc, useMemoFirebase, updateDocument, useStorage } from '@/firebase';
 import { doc, serverTimestamp } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
 import React, { useEffect, useState } from 'react';
@@ -9,7 +9,6 @@ import { Header } from '@/components/header';
 import type { DjProfile } from '@/types';
 import { DjProfileForm } from '@/components/dj-profile-form';
 import Image from 'next/image';
-import { useStorage } from '@/firebase';
 import { ref as storageRef, uploadString, getDownloadURL } from 'firebase/storage';
 import { useToast } from '@/hooks/use-toast';
 
