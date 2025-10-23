@@ -1,6 +1,6 @@
 'use client';
 import { useState, useEffect, useMemo } from 'react';
-import { useFirestore, useMemoFirebase } from '@/firebase';
+import { useFirestore, useMemoFirebase, FirestorePermissionError, errorEmitter } from '@/firebase';
 import {
   collection,
   collectionGroup,
@@ -10,6 +10,7 @@ import {
   Timestamp,
   doc,
   getDoc,
+  type FirestoreError,
 } from 'firebase/firestore';
 import type { Event, DjProfile } from '@/types';
 import { getSafeDate } from '@/lib/utils';
@@ -94,7 +95,18 @@ export function useEvents() {
 
       } catch (e: any) {
         console.error("Failed to fetch events with collectionGroup query:", e);
-        setError(e);
+        const firebaseError = e as FirestoreError;
+        // Check if it's a permission error
+        if (firebaseError.code === 'permission-denied') {
+            const contextualError = new FirestorePermissionError({
+                operation: 'list',
+                path: 'djProfiles/{djId}/agenda', // Representing the collection group path
+            });
+            setError(contextualError);
+            errorEmitter.emit('permission-error', contextualError);
+        } else {
+            setError(e);
+        }
       } finally {
         setIsLoading(false);
       }
