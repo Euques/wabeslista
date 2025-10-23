@@ -20,18 +20,18 @@ function EventsPageContent() {
     const [visibleCount, setVisibleCount] = useState(EVENTS_PER_PAGE);
 
     const { featuredEvents, otherEvents } = useMemo(() => {
-        if (!events) return { featuredEvents: [], otherEvents: [] };
-        
         const featured: Event[] = [];
         const others: Event[] = [];
         
-        events.forEach(event => {
-            if (event.flyerUrl) {
-                featured.push(event);
-            } else {
-                others.push(event);
-            }
-        });
+        if (events) {
+            events.forEach(event => {
+                if (event.flyerUrl) {
+                    featured.push(event);
+                } else {
+                    others.push(event);
+                }
+            });
+        }
         
         return { featuredEvents: featured, otherEvents: others };
     }, [events]);

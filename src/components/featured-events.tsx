@@ -40,7 +40,9 @@ function FeaturedEventsContent() {
             )}
 
             {!isLoading && featuredEvents.length === 0 && (
-                <p className="text-muted-foreground text-center py-10">Nenhum evento com flyer encontrado.</p>
+                 <div className="text-center py-10 px-4 rounded-lg bg-card border-border">
+                    <p className="text-muted-foreground">Nenhum evento com flyer encontrado no momento.</p>
+                </div>
             )}
 
             {!isLoading && featuredEvents.length > 0 && (
