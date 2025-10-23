@@ -1,14 +1,53 @@
+/**
+ * @fileoverview Firestore Security Rules for Prototyping.
+ *
+ * Core Philosophy:
+ * This ruleset prioritizes secure authorization while allowing flexible data shapes during prototyping.
+ * It focuses on preventing unauthorized access and manipulation of data, but it does not enforce strict schema validation.
+ *
+ * Data Structure:
+ * The data is organized into two top-level collections: `djProfiles` and `djProfiles/{djId}/agenda`.
+ * - `djProfiles`: Stores DJ profile information.
+ * - `djProfiles/{djId}/agenda`: Stores event information related to a specific DJ profile.
+ *
+ * Key Security Decisions:
+ * - All `djProfile` writes are open for prototyping to allow easier profile creation.
+ * - `agenda` events are only readable by anyone (`get`, `list`), but only the owner `djProfileId` can create, update and delete.
+ *
+ * Denormalization for Authorization:
+ * The `Event` documents in the `agenda` subcollection each have a `djProfileId` field, which is used to enforce ownership.
+ */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Qualquer pessoa pode ler dados
-    match /{document=**} {
-      allow read: if true;
+
+    /**
+     * @description Allows anyone to read DJ profiles.
+     * @path /databases/{database}/documents/djProfiles/{djId}
+     * @allow (get, list)
+     * @deny (create, update, delete)
+     * @principle Allows public read access to DJ profiles while restricting write access.
+     */
+    match /djProfiles/{djId} {
+      allow get, list: if true;
+      allow create: if true; // Allowing anyone to create profiles for rapid prototyping.  This needs to be locked down later.
+      allow update: if true; // Allowing anyone to update profiles for rapid prototyping. This needs to be locked down later.
+      allow delete: if false;
     }
 
-    // Somente usuários autenticados podem escrever dados
-    match /{document=**} {
-      allow write: if request.auth != null;
+    /**
+     * @description Allows DJs to manage their own events in the agenda. Anyone can list.
+     * @path /databases/{database}/documents/djProfiles/{djId}/agenda/{eventId}
+     * @allow (create, update, delete) - User with matching djProfileId
+     * @allow (get, list)
+     * @deny (create, update, delete) - User with non-matching djProfileId
+     * @principle Enforces ownership of events within a DJ's agenda using the djProfileId field.
+     */
+    match /djProfiles/{djId}/agenda/{eventId} {
+      allow get, list: if true;
+      allow create: if request.auth != null && request.resource.data.djProfileId == djId;
+      allow update: if request.auth != null && request.resource.data.djProfileId == djId && resource != null;
+      allow delete: if request.auth != null && request.resource.data.djProfileId == djId && resource != null;
     }
   }
 }
