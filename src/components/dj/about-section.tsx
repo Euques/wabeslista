@@ -94,7 +94,7 @@ export function AboutSection({ djProfile }: { djProfile: DjProfile }) {
                                 </DialogHeader>
                                 <DialogFooter className="sm:justify-center mt-2">
                                     <DialogClose asChild>
-                                        <Button type="button">OK</Button>
+                                        <Button type="button" variant="default">OK</Button>
                                     </DialogClose>
                                 </DialogFooter>
                             </DialogContent>
