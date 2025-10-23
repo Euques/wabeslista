@@ -1,68 +1,63 @@
 /**
  * @file Firestore Security Rules
- * @description This ruleset enforces a strict user-ownership model for djProfiles and their agenda.
+ * @description This ruleset allows anyone to read DjProfiles and Events, but only authenticated users can create, update, or delete them.
  *
  * Data Structure:
- * - /djProfiles/{djId}: Stores public DJ profiles.
- * - /djProfiles/{djId}/agenda/{eventId}: Stores individual event documents for a DJ.
+ * - /djProfiles/{djId}: Stores public profiles for DJs.
+ * - /djProfiles/{djId}/agenda/{eventId}: Stores the events for a specific DJ.
  *
  * Key Security Decisions:
- * - djProfiles are readable by everyone but writable only by the authenticated owner.
- * - Each DJ can only manage (create, update, delete) events in their own agenda subcollection.
- * - Listing djProfiles is allowed for everyone.
+ * - Unauthenticated users can read (get, list) all djProfiles and events.
+ * - Only authenticated users can create, update, or delete djProfiles and events.
+ * - No data validation is enforced during this prototyping phase.
  *
  * Denormalization for Authorization:
- * - DjProfile.id is enforced to be equal to {djId} path.
- *
- * Structural Segregation:
- * - Private user data (e.g., email, internal settings) should NOT be stored in the public djProfiles collection.
+ * - The djProfileId field is denormalized into the Event documents to simplify owner checks and prevent the need for expensive `get()` calls.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Controls access to the djProfiles collection.
+     * @description Allows anyone to read DjProfiles, but only logged in users can create, update, or delete them.
      * @path /djProfiles/{djId}
-     * @allow (get, list): Any user can read djProfiles.
-     * @allow (create): Only the user with matching {djId} can create a djProfile.
-     * @allow (update, delete): Only the user who owns the djProfile (matching {djId}) can update or delete it.
-     * @deny (create): A user cannot create a djProfile with an ID that doesn't match their auth UID.
-     * @deny (update, delete): A user cannot update or delete a djProfile that they don't own.
-     * @principle Enforces document ownership for writes, public reads.
+     * @allow (get, list): Anyone can read a DjProfile.
+     * @allow (create): Authenticated user can create a DjProfile.
+     * @allow (update): Authenticated user can update a DjProfile.
+     * @allow (delete): Authenticated user can delete a DjProfile.
+     * @deny (create): Unauthenticated user attempts to create a DjProfile.
+     * @deny (update): Unauthenticated user attempts to update a DjProfile.
+     * @deny (delete): Unauthenticated user attempts to delete a DjProfile.
+     * @principle Allows public read access while restricting write access to logged in users.
      */
     match /djProfiles/{djId} {
       allow get, list: if true;
-      allow create: if isSignedIn() && request.auth.uid == djId && request.resource.data.id == djId;
-      allow update, delete: if isExistingOwner(djId) && request.resource.data.id == resource.data.id;
+      allow create: if isSignedIn();
+      allow update: if isSignedIn() && resource != null;
+      allow delete: if isSignedIn() && resource != null;
     }
 
     /**
-     * @description Controls access to the agenda subcollection for a specific DJ.
+     * @description Allows anyone to read Events, but only logged in users can create, update, or delete them.
      * @path /djProfiles/{djId}/agenda/{eventId}
-     * @allow (get, list): Only the DJ who owns the djProfile can read their agenda.
-     * @allow (create): Only the DJ who owns the djProfile can create events in their agenda.
-     * @allow (update, delete): Only the DJ who owns the djProfile can update or delete events in their agenda.
-     * @deny (create, update, delete): A user cannot create, update, or delete events in another DJ's agenda.
-     * @principle Restricts access to a user's own data tree.
+     * @allow (get, list): Anyone can read an Event.
+     * @allow (create): Authenticated user can create an Event.
+     * @allow (update): Authenticated user can update an Event.
+     * @allow (delete): Authenticated user can delete an Event.
+     * @deny (create): Unauthenticated user attempts to create an Event.
+     * @deny (update): Unauthenticated user attempts to update an Event.
+     * @deny (delete): Unauthenticated user attempts to delete an Event.
+     * @principle Allows public read access while restricting write access to logged in users.
      */
     match /djProfiles/{djId}/agenda/{eventId} {
-      allow get, list: if isSignedIn() && isOwner(djId);
-      allow create: if isSignedIn() && isOwner(djId);
-      allow update, delete: if isExistingOwner(djId);
+      allow get, list: if true;
+      allow create: if isSignedIn();
+      allow update: if isSignedIn() && resource != null;
+      allow delete: if isSignedIn() && resource != null;
     }
 
-    // Helper functions
     function isSignedIn() {
       return request.auth != null;
-    }
-
-    function isOwner(userId) {
-      return request.auth.uid == userId;
-    }
-
-    function isExistingOwner(userId) {
-        return isSignedIn() && isOwner(userId) && resource != null;
     }
   }
 }
