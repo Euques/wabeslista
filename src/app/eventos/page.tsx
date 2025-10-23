@@ -19,35 +19,41 @@ function EventsPageContent() {
     const [searchTerm, setSearchTerm] = useState('');
     const [visibleCount, setVisibleCount] = useState(EVENTS_PER_PAGE);
 
-    const { eventsWithFlyer, eventsWithoutFlyer } = useMemo(() => {
-        if (!events) return { eventsWithFlyer: [], eventsWithoutFlyer: [] };
-        const withFlyer: Event[] = [];
-        const withoutFlyer: Event[] = [];
+    const { featuredEvents, otherEvents } = useMemo(() => {
+        if (!events) return { featuredEvents: [], otherEvents: [] };
+        
+        const featured: Event[] = [];
+        const others: Event[] = [];
+        
         events.forEach(event => {
             if (event.flyerUrl) {
-                withFlyer.push(event);
+                featured.push(event);
             } else {
-                withoutFlyer.push(event);
+                others.push(event);
             }
         });
-        return { eventsWithFlyer: withFlyer, eventsWithoutFlyer: withoutFlyer };
+        
+        return { featuredEvents: featured, otherEvents: others };
     }, [events]);
 
-    const filteredEventsWithoutFlyer = useMemo(() => {
-        if (!searchTerm) return eventsWithoutFlyer;
+    const filteredOtherEvents = useMemo(() => {
+        if (!searchTerm) return otherEvents;
         const lowercasedTerm = searchTerm.toLowerCase();
-        return eventsWithoutFlyer.filter(event => 
+        return otherEvents.filter(event => 
             event.title?.toLowerCase().includes(lowercasedTerm) ||
             event.venue?.toLowerCase().includes(lowercasedTerm) ||
             event.city?.toLowerCase().includes(lowercasedTerm) ||
             event.djName?.toLowerCase().includes(lowercasedTerm)
         );
-    }, [eventsWithoutFlyer, searchTerm]);
+    }, [otherEvents, searchTerm]);
     
-    const visibleEventsWithoutFlyer = useMemo(() => {
-        return filteredEventsWithoutFlyer.slice(0, visibleCount);
-    }, [filteredEventsWithoutFlyer, visibleCount]);
+    const visibleOtherEvents = useMemo(() => {
+        return filteredOtherEvents.slice(0, visibleCount);
+    }, [filteredOtherEvents, visibleCount]);
 
+    const handleLoadMore = () => {
+        setVisibleCount(prev => prev + EVENTS_PER_PAGE);
+    }
 
     return (
         <div className="flex flex-col min-h-screen bg-background">
@@ -78,15 +84,15 @@ function EventsPageContent() {
                     </div>
                 )}
                 
-                {!isLoading && eventsWithFlyer.length > 0 && (
+                {!isLoading && featuredEvents.length > 0 && (
                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {eventsWithFlyer.map((event, index) => (
+                        {featuredEvents.map((event, index) => (
                            event && <FeaturedEventCard key={event.id || index} event={event} />
                         ))}
                     </div>
                 )}
 
-                {!isLoading && eventsWithoutFlyer.length > 0 && (
+                {!isLoading && otherEvents.length > 0 && (
                     <div className="space-y-4 pt-8">
                         <div className="flex items-center gap-4">
                             <Separator className="flex-1 bg-zinc-700" />
@@ -117,9 +123,9 @@ function EventsPageContent() {
                             )}
                         </div>
                         
-                        {filteredEventsWithoutFlyer.length > 0 ? (
+                        {filteredOtherEvents.length > 0 ? (
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-                               {visibleEventsWithoutFlyer.map((event) => (
+                               {visibleOtherEvents.map((event) => (
                                     event && <SimpleEventCard key={event.id} event={event} />
                                 ))}
                             </div>
@@ -129,9 +135,9 @@ function EventsPageContent() {
                             </p>
                         )}
                         
-                        {visibleCount < filteredEventsWithoutFlyer.length && (
+                        {visibleCount < filteredOtherEvents.length && (
                             <div className="text-center pt-8">
-                                <Button onClick={() => setVisibleCount(prev => prev + EVENTS_PER_PAGE)}>
+                                <Button onClick={handleLoadMore}>
                                     Carregar Mais
                                 </Button>
                             </div>
