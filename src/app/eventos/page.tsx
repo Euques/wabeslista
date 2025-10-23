@@ -4,21 +4,23 @@ import { Header } from "@/components/header";
 import { Loader2, Calendar, Search, X } from "lucide-react";
 import Image from 'next/image';
 import type { Event } from "@/types";
-import { EventListLoader } from "@/components/event-list-loader";
 import { FeaturedEventCard } from "@/components/featured-event-card";
 import { useMemo, useState } from "react";
 import { SimpleEventCard } from "@/components/simple-event-card";
 import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { useEvents } from "@/hooks/use-events";
 
 const EVENTS_PER_PAGE = 18;
 
-function EventsPageContent({ events, isLoading }: { events: Event[], isLoading: boolean }) {
+function EventsPageContent() {
+    const { events, isLoading } = useEvents();
     const [searchTerm, setSearchTerm] = useState('');
     const [visibleCount, setVisibleCount] = useState(EVENTS_PER_PAGE);
 
     const { eventsWithFlyer, eventsWithoutFlyer } = useMemo(() => {
+        if (!events) return { eventsWithFlyer: [], eventsWithoutFlyer: [] };
         const withFlyer: Event[] = [];
         const withoutFlyer: Event[] = [];
         events.forEach(event => {
@@ -156,10 +158,6 @@ function EventsPageContent({ events, isLoading }: { events: Event[], isLoading: 
 
 export default function EventosPage() {
     return (
-        <EventListLoader>
-            {({ events, isLoading }) => (
-                <EventsPageContent events={events} isLoading={isLoading} />
-            )}
-        </EventListLoader>
+        <EventsPageContent />
     );
 }

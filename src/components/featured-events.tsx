@@ -9,7 +9,7 @@ import {
 import Autoplay from "embla-carousel-autoplay"
 import type { Event } from '@/types';
 import { Loader2 } from 'lucide-react';
-import { EventListLoader } from './event-list-loader';
+import { useEvents } from '@/hooks/use-events';
 import { FeaturedEventCard } from './featured-event-card';
 import { Button } from "./ui/button";
 import Link from "next/link";
@@ -18,9 +18,11 @@ import { ArrowRight } from "lucide-react";
 
 const MAX_EVENTS = 10;
 
-function FeaturedEventsContent({ events, isLoading }: { events: Event[], isLoading: boolean }) {
+function FeaturedEventsContent() {
+    const { events, isLoading } = useEvents();
+    
     // Filter for events that have a flyerUrl and then slice
-    const featuredEvents = events.filter(event => event.flyerUrl).slice(0, MAX_EVENTS);
+    const featuredEvents = (events || []).filter(event => event.flyerUrl).slice(0, MAX_EVENTS);
     
     return (
         <div className="space-y-8">
@@ -79,11 +81,5 @@ function FeaturedEventsContent({ events, isLoading }: { events: Event[], isLoadi
 }
 
 export function FeaturedEvents() {
-    return (
-        <EventListLoader>
-            {({ events, isLoading }) => (
-                <FeaturedEventsContent events={events} isLoading={isLoading} />
-            )}
-        </EventListLoader>
-    )
+    return <FeaturedEventsContent />;
 }
