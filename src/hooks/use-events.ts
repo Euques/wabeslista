@@ -11,6 +11,7 @@ import {
   doc,
   type FirestoreError,
   orderBy,
+  collection,
 } from 'firebase/firestore';
 import type { Event, DjProfile } from '@/types';
 import { getSafeDate } from '@/lib/utils';
