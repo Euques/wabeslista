@@ -1,6 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
-import { useFirestore, useMemoFirebase, getDocument } from '@/firebase';
+import { useFirestore, useMemoFirebase } from '@/firebase';
+import { getDocument } from '@/firebase/firestore-reads';
 import {
   collectionGroup,
   query,
