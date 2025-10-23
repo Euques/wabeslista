@@ -44,8 +44,8 @@ function OtherDjItem({ dj }: { dj: DjProfile }) {
 
 function OtherDjsContent() {
     const { djs, isLoading } = useDjs();
-    const activeDjs = djs.filter(dj => dj.lastEventUpdate);
-    const inactiveDjs = djs.filter(dj => !dj.lastEventUpdate);
+    const activeDjs = (djs || []).filter(dj => dj.lastEventUpdate);
+    const inactiveDjs = (djs || []).filter(dj => !dj.lastEventUpdate);
     
     // Skip the first 6 active djs, as they are in the featured section
     const otherDjs = [...activeDjs.slice(6), ...inactiveDjs];

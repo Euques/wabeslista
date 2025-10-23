@@ -68,7 +68,7 @@ function FeaturedDjCard({ dj }: { dj: DjProfile }) {
 
 function FeaturedDjsContent() {
     const { djs, isLoading } = useDjs();
-    const featuredDjs = djs.filter(dj => dj.lastEventUpdate).slice(0, 6);
+    const featuredDjs = (djs || []).filter(dj => dj.lastEventUpdate).slice(0, 6);
     
     return (
         <div className="space-y-8">

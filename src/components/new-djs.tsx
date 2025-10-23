@@ -20,7 +20,7 @@ function NewDjsContent() {
     const { djs, isLoading } = useDjs();
 
     // 1. Filter for DJs with profile picture and createdAt timestamp
-    const recentDjsWithPics = djs.filter(dj => dj.profilePictureUrl && dj.createdAt);
+    const recentDjsWithPics = (djs || []).filter(dj => dj.profilePictureUrl && dj.createdAt);
 
     // 2. Sort by creation date (most recent first)
     recentDjsWithPics.sort((a, b) => {
