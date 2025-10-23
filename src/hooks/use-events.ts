@@ -1,6 +1,6 @@
 'use client';
 import { useState, useEffect, useMemo } from 'react';
-import { useFirestore, useMemoFirebase, FirestorePermissionError, errorEmitter } from '@/firebase';
+import { useFirestore, useMemoFirebase, FirestorePermissionError, errorEmitter, getDocuments } from '@/firebase';
 import {
   collection,
   collectionGroup,
@@ -43,12 +43,16 @@ export function useEvents() {
         const now = Timestamp.now();
         // Query all future events from all 'agenda' subcollections
         const q = query(agendaCollectionGroup, where('date', '>=', now));
-        const querySnapshot = await getDocs(q);
+        
+        // Use the new getDocuments function for contextual error handling
+        const querySnapshotDocs = await getDocuments(q);
 
         const fetchedEvents: Event[] = await Promise.all(
-          querySnapshot.docs.map(async (eventDoc) => {
-            const eventData = eventDoc.data() as Omit<Event, 'id'>;
-            const djProfileId = eventDoc.ref.parent.parent?.id;
+          querySnapshotDocs.map(async (eventDoc) => {
+            const eventData = eventDoc as Omit<Event, 'id'>;
+            // The parent of a doc in a collection group is the collection, its parent is the document.
+            // This is fragile. A better way might be to store djProfileId in the event doc itself.
+            const djProfileId = (eventDoc as any)._key?.path?.segments?.[1];
 
             if (!djProfileId) {
               return null;
@@ -66,10 +70,6 @@ export function useEvents() {
             }
             
             if (!djProfile) return null;
-
-            // Fetch event count for the DJ if not already cached in a reasonable timeframe
-            // For simplicity in this hook, we will just pass basic DJ info.
-            // A more complex implementation could also fetch event counts here.
 
             return {
               id: eventDoc.id,
@@ -95,15 +95,16 @@ export function useEvents() {
 
       } catch (e: any) {
         console.error("Failed to fetch events with collectionGroup query:", e);
+        // The error is now thrown by getDocuments and caught here, but also emitted globally.
+        // We can still set a local error state if needed for the UI.
         const firebaseError = e as FirestoreError;
-        // Check if it's a permission error
         if (firebaseError.code === 'permission-denied') {
             const contextualError = new FirestorePermissionError({
                 operation: 'list',
                 path: 'djProfiles/{djId}/agenda', // Representing the collection group path
             });
             setError(contextualError);
-            errorEmitter.emit('permission-error', contextualError);
+            // No need to emit here, getDocuments already did it.
         } else {
             setError(e);
         }
