@@ -19,12 +19,23 @@ function EventsPageContent() {
     const [searchTerm, setSearchTerm] = useState('');
     const [visibleCount, setVisibleCount] = useState(EVENTS_PER_PAGE);
 
+    const filteredEvents = useMemo(() => {
+        if (!searchTerm) return events;
+        const lowercasedTerm = searchTerm.toLowerCase();
+        return (events || []).filter(event => 
+            event.title?.toLowerCase().includes(lowercasedTerm) ||
+            event.venue?.toLowerCase().includes(lowercasedTerm) ||
+            event.city?.toLowerCase().includes(lowercasedTerm) ||
+            event.djName?.toLowerCase().includes(lowercasedTerm)
+        );
+    }, [events, searchTerm]);
+    
     const { featuredEvents, otherEvents } = useMemo(() => {
         const featured: Event[] = [];
         const others: Event[] = [];
         
-        if (events) {
-            events.forEach(event => {
+        if (filteredEvents) {
+            filteredEvents.forEach(event => {
                 if (event.flyerUrl) {
                     featured.push(event);
                 } else {
@@ -34,22 +45,11 @@ function EventsPageContent() {
         }
         
         return { featuredEvents: featured, otherEvents: others };
-    }, [events]);
+    }, [filteredEvents]);
 
-    const filteredOtherEvents = useMemo(() => {
-        if (!searchTerm) return otherEvents;
-        const lowercasedTerm = searchTerm.toLowerCase();
-        return otherEvents.filter(event => 
-            event.title?.toLowerCase().includes(lowercasedTerm) ||
-            event.venue?.toLowerCase().includes(lowercasedTerm) ||
-            event.city?.toLowerCase().includes(lowercasedTerm) ||
-            event.djName?.toLowerCase().includes(lowercasedTerm)
-        );
-    }, [otherEvents, searchTerm]);
-    
     const visibleOtherEvents = useMemo(() => {
-        return filteredOtherEvents.slice(0, visibleCount);
-    }, [filteredOtherEvents, visibleCount]);
+        return otherEvents.slice(0, visibleCount);
+    }, [otherEvents, visibleCount]);
 
     const handleLoadMore = () => {
         setVisibleCount(prev => prev + EVENTS_PER_PAGE);
@@ -68,6 +68,28 @@ function EventsPageContent() {
                             Fique por dentro do que está rolando na cena.
                         </p>
                     </div>
+                    <div className="relative max-w-lg mx-auto my-8">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                        <Input 
+                            placeholder="Buscar por evento, local, cidade ou DJ..."
+                            className="pl-10 h-11"
+                            value={searchTerm}
+                            onChange={(e) => {
+                                setSearchTerm(e.target.value);
+                                setVisibleCount(EVENTS_PER_PAGE); // Reset pagination on new search
+                            }}
+                        />
+                        {searchTerm && (
+                            <Button 
+                                variant="ghost" 
+                                size="icon" 
+                                className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8"
+                                onClick={() => setSearchTerm('')}
+                            >
+                                <X className="h-5 w-5 text-muted-foreground" />
+                            </Button>
+                        )}
+                    </div>
                 </section>
 
                 {isLoading && (
@@ -76,11 +98,15 @@ function EventsPageContent() {
                     </div>
                 )}
 
-                {!isLoading && (!events || events.length === 0) && (
+                {!isLoading && (!filteredEvents || filteredEvents.length === 0) && (
                     <div className="text-center py-10 px-4 rounded-lg bg-card border-border">
                         <Calendar className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-                        <h3 className="text-xl font-semibold text-white">Nenhum evento futuro encontrado.</h3>
-                        <p className="text-muted-foreground mt-2">Volte em breve para conferir as novidades!</p>
+                        <h3 className="text-xl font-semibold text-white">
+                            {searchTerm ? `Nenhum evento encontrado para "${searchTerm}"` : 'Nenhum evento futuro encontrado.'}
+                        </h3>
+                        <p className="text-muted-foreground mt-2">
+                            {searchTerm ? 'Tente uma busca diferente.' : 'Volte em breve para conferir as novidades!'}
+                        </p>
                     </div>
                 )}
                 
@@ -96,46 +122,19 @@ function EventsPageContent() {
                     <div className="space-y-4 pt-8">
                         <div className="flex items-center gap-4">
                             <Separator className="flex-1 bg-zinc-700" />
-                            <h3 className="text-center font-semibold text-muted-foreground tracking-widest text-sm">OUTROS EVENTOS</h3>
+                            <h3 className="text-center font-semibold text-muted-foreground tracking-widest text-sm">
+                                {featuredEvents.length > 0 ? 'OUTROS EVENTOS' : 'EVENTOS'}
+                            </h3>
                             <Separator className="flex-1 bg-zinc-700" />
                         </div>
                         
-                        <div className="relative max-w-lg mx-auto">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                            <Input 
-                                placeholder="Buscar em outros eventos..."
-                                className="pl-10 h-11"
-                                value={searchTerm}
-                                onChange={(e) => {
-                                    setSearchTerm(e.target.value);
-                                    setVisibleCount(EVENTS_PER_PAGE); // Reset pagination on new search
-                                }}
-                            />
-                            {searchTerm && (
-                                <Button 
-                                    variant="ghost" 
-                                    size="icon" 
-                                    className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8"
-                                    onClick={() => setSearchTerm('')}
-                                >
-                                    <X className="h-5 w-5 text-muted-foreground" />
-                                </Button>
-                            )}
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+                           {visibleOtherEvents.map((event) => (
+                                event && <SimpleEventCard key={event.id} event={event} />
+                            ))}
                         </div>
                         
-                        {filteredOtherEvents.length > 0 ? (
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-                               {visibleOtherEvents.map((event) => (
-                                    event && <SimpleEventCard key={event.id} event={event} />
-                                ))}
-                            </div>
-                        ) : (
-                            <p className="text-muted-foreground text-center py-10">
-                                Nenhum evento encontrado para "{searchTerm}".
-                            </p>
-                        )}
-                        
-                        {visibleCount < filteredOtherEvents.length && (
+                        {visibleCount < otherEvents.length && (
                             <div className="text-center pt-8">
                                 <Button onClick={handleLoadMore}>
                                     Carregar Mais
