@@ -11,24 +11,57 @@ import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useEvents } from "@/hooks/use-events";
+import { getDay } from "date-fns";
+import { getSafeDate, cn } from "@/lib/utils";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 const EVENTS_PER_PAGE = 18;
+
+const weekDays = [
+    { label: 'DOM', mobileLabel: 'D', value: 0 },
+    { label: 'SEG', mobileLabel: 'S', value: 1 },
+    { label: 'TER', mobileLabel: 'T', value: 2 },
+    { label: 'QUA', mobileLabel: 'Q', value: 3 },
+    { label: 'QUI', mobileLabel: 'Q', value: 4 },
+    { label: 'SEX', mobileLabel: 'S', value: 5 },
+    { label: 'SAB', mobileLabel: 'S', value: 6 },
+];
+
 
 function EventsPageContent() {
     const { events, isLoading } = useEvents();
     const [searchTerm, setSearchTerm] = useState('');
+    const [selectedDay, setSelectedDay] = useState<number | null>(null);
     const [visibleCount, setVisibleCount] = useState(EVENTS_PER_PAGE);
+    const isMobile = useIsMobile();
+
 
     const filteredEvents = useMemo(() => {
-        if (!searchTerm) return events;
-        const lowercasedTerm = searchTerm.toLowerCase();
-        return (events || []).filter(event => 
-            event.title?.toLowerCase().includes(lowercasedTerm) ||
-            event.venue?.toLowerCase().includes(lowercasedTerm) ||
-            event.city?.toLowerCase().includes(lowercasedTerm) ||
-            event.djName?.toLowerCase().includes(lowercasedTerm)
-        );
-    }, [events, searchTerm]);
+        let results = events || [];
+
+        // Filter by search term first
+        if (searchTerm) {
+            const lowercasedTerm = searchTerm.toLowerCase();
+            results = results.filter(event => 
+                event.title?.toLowerCase().includes(lowercasedTerm) ||
+                event.venue?.toLowerCase().includes(lowercasedTerm) ||
+                event.city?.toLowerCase().includes(lowercasedTerm) ||
+                event.djName?.toLowerCase().includes(lowercasedTerm)
+            );
+        }
+
+        // Then, filter by selected day
+        if (selectedDay !== null) {
+            results = results.filter(event => {
+                const eventDate = getSafeDate(event.date);
+                if (!eventDate) return false;
+                return getDay(eventDate) === selectedDay;
+            });
+        }
+        
+        return results;
+
+    }, [events, searchTerm, selectedDay]);
     
     const { featuredEvents, otherEvents } = useMemo(() => {
         const featured: Event[] = [];
@@ -54,6 +87,18 @@ function EventsPageContent() {
     const handleLoadMore = () => {
         setVisibleCount(prev => prev + EVENTS_PER_PAGE);
     }
+    
+     const handleSearchChange = (term: string) => {
+        setSearchTerm(term);
+        setVisibleCount(EVENTS_PER_PAGE);
+        setSelectedDay(null);
+    };
+
+    const handleDaySelect = (day: number | null) => {
+        setSelectedDay(day);
+        setVisibleCount(EVENTS_PER_PAGE);
+    };
+
 
     return (
         <div className="flex flex-col min-h-screen bg-background">
@@ -68,27 +113,54 @@ function EventsPageContent() {
                             Fique por dentro do que está rolando na cena.
                         </p>
                     </div>
-                    <div className="relative max-w-lg mx-auto my-8">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                        <Input 
-                            placeholder="Buscar por evento, local, cidade ou DJ..."
-                            className="pl-10 h-11"
-                            value={searchTerm}
-                            onChange={(e) => {
-                                setSearchTerm(e.target.value);
-                                setVisibleCount(EVENTS_PER_PAGE); // Reset pagination on new search
-                            }}
-                        />
-                        {searchTerm && (
-                            <Button 
-                                variant="ghost" 
-                                size="icon" 
-                                className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8"
-                                onClick={() => setSearchTerm('')}
+                     <div className="max-w-lg mx-auto my-8 space-y-4">
+                        <div className="relative">
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                            <Input 
+                                placeholder="Buscar por evento, local, cidade ou DJ..."
+                                className="pl-10 h-11"
+                                value={searchTerm}
+                                onChange={(e) => handleSearchChange(e.target.value)}
+                            />
+                            {searchTerm && (
+                                <Button 
+                                    variant="ghost" 
+                                    size="icon" 
+                                    className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8"
+                                    onClick={() => handleSearchChange('')}
+                                >
+                                    <X className="h-5 w-5 text-muted-foreground" />
+                                </Button>
+                            )}
+                        </div>
+                        <div className="flex flex-wrap justify-center gap-2">
+                             <Button 
+                                onClick={() => handleDaySelect(null)}
+                                variant={selectedDay === null ? 'default' : 'secondary'}
+                                size="sm"
+                                className={cn(
+                                    "rounded-full w-9 h-9 p-0",
+                                    selectedDay !== null && "bg-[#151515] hover:bg-zinc-800"
+                                )}
                             >
-                                <X className="h-5 w-5 text-muted-foreground" />
+                                <Calendar className="w-4 h-4" />
                             </Button>
-                        )}
+                            {weekDays.map(day => (
+                                <Button 
+                                    key={day.value}
+                                    onClick={() => handleDaySelect(day.value)}
+                                    variant={selectedDay === day.value ? 'default' : 'secondary'}
+                                    size="sm"
+                                   className={cn(
+                                        "rounded-full text-sm h-9", 
+                                        isMobile ? 'w-9 px-0' : 'px-3',
+                                        selectedDay !== day.value && "bg-[#151515] hover:bg-zinc-800"
+                                    )}
+                                >
+                                    {isMobile ? day.mobileLabel : day.label}
+                                </Button>
+                            ))}
+                        </div>
                     </div>
                 </section>
 
@@ -103,9 +175,10 @@ function EventsPageContent() {
                         <Calendar className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
                         <h3 className="text-xl font-semibold text-white">
                             {searchTerm ? `Nenhum evento encontrado para "${searchTerm}"` : 'Nenhum evento futuro encontrado.'}
+                            {selectedDay !== null && ` para este dia.`}
                         </h3>
                         <p className="text-muted-foreground mt-2">
-                            {searchTerm ? 'Tente uma busca diferente.' : 'Volte em breve para conferir as novidades!'}
+                            {searchTerm ? 'Tente uma busca diferente ou limpe os filtros.' : 'Volte em breve para conferir as novidades!'}
                         </p>
                     </div>
                 )}
