@@ -8,6 +8,8 @@ import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 import { ManagedImage } from './managed-image';
 import { useDjs } from '@/hooks/use-djs';
+import { getSafeDate } from '@/lib/utils';
+import { useMemo } from 'react';
 
 function FeaturedDjCard({ dj }: { dj: DjProfile }) {
     const eventCount = dj.eventCount || 0;
@@ -68,7 +70,19 @@ function FeaturedDjCard({ dj }: { dj: DjProfile }) {
 
 function FeaturedDjsContent() {
     const { djs, isLoading } = useDjs();
-    const featuredDjs = (djs || []).filter(dj => dj.lastEventUpdate).slice(0, 6);
+    
+    const featuredDjs = useMemo(() => {
+        if (!djs) return [];
+        // Filter for DJs who have updated their events, sort them by the most recent update, and take the top 6.
+        return djs
+            .filter(dj => dj.lastEventUpdate)
+            .sort((a, b) => {
+                const timeA = getSafeDate(a.lastEventUpdate)?.getTime() || 0;
+                const timeB = getSafeDate(b.lastEventUpdate)?.getTime() || 0;
+                return timeB - timeA; // Sort descending
+            })
+            .slice(0, 6);
+    }, [djs]);
     
     return (
         <div className="space-y-8">
