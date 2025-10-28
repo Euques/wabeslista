@@ -24,15 +24,6 @@ export default function DashboardPage() {
     const { data: djProfile, isLoading: isProfileLoading } = useDoc<DjProfile>(djProfileRef);
     const isLoading = isUserLoading || isProfileLoading;
 
-    useEffect(() => {
-        if (!isUserLoading && !user) {
-            router.push('/');
-        }
-        if (!isLoading && user && !djProfile) {
-            router.push('/admin/profile');
-        }
-    }, [user, isUserLoading, djProfile, isLoading, router]);
-
     if (isLoading || !user) {
         return (
             <div className="flex flex-col min-h-screen bg-background">
