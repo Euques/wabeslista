@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { format, isToday, getDay } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Calendar, Clock, Info, ExternalLink, MapPin, Maximize, Minimize, Loader2 } from 'lucide-react';
@@ -32,22 +32,34 @@ const formatDayOfWeek = (date: Date) => {
 function PublicEventItem({ event, index }: { event: Event, index: number }) {
     if (!event) return null;
 
-    const eventDate = getSafeDate(event.date);
-    const now = new Date();
-    const isEventToday = eventDate ? isToday(eventDate) : false;
-
-    const eventEndTime = eventDate ? new Date(eventDate.getTime() + 6 * 60 * 60 * 1000) : null;
-    const isHappeningNow = eventDate && now >= eventDate && now <= eventEndTime;
-    
-    const dateParts = eventDate ? {
-        dayOfWeek: formatDayOfWeek(eventDate),
-        day: format(eventDate, 'dd'),
-        month: format(eventDate, 'MMM', { locale: ptBR }).toUpperCase(),
-    } : null;
-
+    const [isClient, setIsClient] = useState(false);
     const [isFlyerOpen, setIsFlyerOpen] = useState(false);
     const [isAccordionOpen, setIsAccordionOpen] = useState(false);
     const [isFlyerLoading, setIsFlyerLoading] = useState(true);
+
+    useEffect(() => {
+        setIsClient(true);
+    }, []);
+
+    const { eventDate, dateParts, isEventToday, isHappeningNow } = useMemo(() => {
+        const date = getSafeDate(event.date);
+        if (!date) {
+            return { eventDate: null, dateParts: null, isEventToday: false, isHappeningNow: false };
+        }
+        
+        const now = new Date();
+        const today = isToday(date);
+        const eventEndTime = new Date(date.getTime() + 6 * 60 * 60 * 1000);
+        const happeningNow = now >= date && now <= eventEndTime;
+        
+        const parts = {
+            dayOfWeek: formatDayOfWeek(date),
+            day: format(date, 'dd'),
+            month: format(date, 'MMM', { locale: ptBR }).toUpperCase(),
+        };
+
+        return { eventDate: date, dateParts: parts, isEventToday: today, isHappeningNow: happeningNow };
+    }, [event.date]);
 
     const dayLabel = () => {
         if (!dateParts) return null;
@@ -67,7 +79,11 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
                 <AccordionTrigger className="p-4 w-full cursor-pointer hover:no-underline [&>svg]:hidden">
                      <div className="flex justify-between items-center gap-3 flex-1 min-w-0">
                         <div className="flex items-center gap-4 flex-1">
-                             {dateParts ? (
+                             {!isClient ? (
+                                <div className="w-12 h-12 shrink-0 flex items-center justify-center">
+                                    <Loader2 className="w-5 h-5 animate-spin" />
+                                </div>
+                             ) : dateParts ? (
                                 <div className="font-bold text-sm text-center text-muted-foreground w-12 shrink-0 flex flex-col">
                                     <span className={(isEventToday || isHappeningNow) ? "text-xs font-bold text-red-500" : "text-xs"}>
                                         {dayLabel()}
