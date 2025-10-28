@@ -94,15 +94,6 @@ export default function AdminAgendaPage() {
 
     const isLoading = isUserLoading || isProfileLoading;
 
-    useEffect(() => {
-        if (!isUserLoading && !user) {
-            router.push('/');
-        }
-         if (!isUserLoading && user && !isProfileLoading && !djProfile) {
-            router.push('/admin/profile');
-        }
-    }, [user, isUserLoading, djProfile, isProfileLoading, router]);
-
     const handleAddNew = () => {
         setEditingEvent(null);
         setSheetOpen(true);
