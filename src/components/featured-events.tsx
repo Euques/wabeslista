@@ -47,31 +47,29 @@ function FeaturedEventsContent() {
             )}
 
             {!isLoading && featuredEvents.length > 0 && (
-                <div className="space-y-4">
-                    <Carousel
-                        opts={{
-                            align: "start",
-                            loop: featuredEvents.length > 3,
-                        }}
-                        plugins={[
-                            Autoplay({
-                              delay: 5000,
-                            }),
-                          ]}
-                        className="w-full"
-                    >
-                        <CarouselContent className="-ml-4">
-                            {featuredEvents.map((event, index) => (
-                               event && <CarouselItem key={event.id || index} className="md:basis-1/2 lg:basis-1/3 pl-4">
-                                    <FeaturedEventCard event={event} />
-                                </CarouselItem>
-                            ))}
-                        </CarouselContent>
-                        <CarouselPrevious className="hidden sm:flex" />
-                        <CarouselNext className="hidden sm:flex" />
-                        <CarouselDots className="pt-4" />
-                    </Carousel>
-                </div>
+                <Carousel
+                    opts={{
+                        align: "start",
+                        loop: featuredEvents.length > 3,
+                    }}
+                    plugins={[
+                        Autoplay({
+                          delay: 5000,
+                        }),
+                      ]}
+                    className="w-full"
+                >
+                    <CarouselContent className="-ml-4">
+                        {featuredEvents.map((event, index) => (
+                           event && <CarouselItem key={event.id || index} className="md:basis-1/2 lg:basis-1/3 pl-4">
+                                <FeaturedEventCard event={event} />
+                            </CarouselItem>
+                        ))}
+                    </CarouselContent>
+                    <CarouselPrevious className="hidden sm:flex" />
+                    <CarouselNext className="hidden sm:flex" />
+                    <CarouselDots className="pt-4" />
+                </Carousel>
             )}
             
             <div className="text-center pt-4">
