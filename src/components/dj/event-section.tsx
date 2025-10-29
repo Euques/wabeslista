@@ -7,27 +7,12 @@ import { Calendar, Clock, Info, ExternalLink, MapPin, Maximize, Minimize, Loader
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
 import type { Event } from '@/types';
-import { getSafeDate } from '@/lib/utils';
+import { getSafeDate, formatDayOfWeek } from '@/lib/utils';
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@/components/ui/collapsible';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { ManagedImage } from '../managed-image';
-
-
-const formatDayOfWeek = (date: Date) => {
-    const day = format(date, 'EEEE', { locale: ptBR });
-    const abbreviations: { [key: string]: string } = {
-        'Domingo': 'DOM',
-        'Segunda-feira': 'SEG',
-        'Terça-feira': 'TER',
-        'Quarta-feira': 'QUA',
-        'Quinta-feira': 'QUI',
-        'Sexta-feira': 'SEX',
-        'Sábado': 'SAB',
-    };
-    return abbreviations[day] || day.substring(0, 3).toUpperCase();
-};
 
 function PublicEventItem({ event, index }: { event: Event, index: number }) {
     if (!event) return null;
