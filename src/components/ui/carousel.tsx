@@ -284,7 +284,7 @@ const CarouselDots = React.forwardRef<
       className={cn("flex items-center justify-center gap-2", className)}
       {...props}
     >
-      {scrollSnaps.map((_, index) => (
+      {(scrollSnaps || []).map((_, index) => (
         <Button
           key={index}
           variant="ghost"
