@@ -54,9 +54,7 @@ export function SimpleEventCard({ event }: { event: Event }) {
                     </div>
                 )}
                  <div className="border-l border-zinc-700 pl-4 flex-1 min-w-0 flex flex-col h-full">
-                    <Link href={`/djs/${event.djSlug}`} className="block">
-                        <h3 className="font-bold truncate text-white hover:underline">{event.title}</h3>
-                    </Link>
+                    <h3 className="font-bold truncate text-white">{event.title}</h3>
                     <div className="flex items-center gap-1.5 text-sm text-muted-foreground mt-1">
                         <MapPin className="w-4 h-4 shrink-0" />
                         <span className="truncate">{event.venue}, {event.city}</span>
@@ -67,7 +65,7 @@ export function SimpleEventCard({ event }: { event: Event }) {
                                 <AvatarImage src={event.djProfilePictureUrl} data-ai-hint="dj portrait" />
                                 <AvatarFallback>{event.djName ? event.djName.substring(0, 2) : 'DJ'}</AvatarFallback>
                             </Avatar>
-                            <span className="font-semibold">{event.djIsVerified && <ShieldCheck className="w-3 h-3 text-blue-500 inline-block mr-1" />} {event.djName}</span>
+                            <span className="font-semibold text-white">{event.djIsVerified && <ShieldCheck className="w-3 h-3 text-blue-500 inline-block mr-1" />} {event.djName}</span>
                         </Link>
                     </div>
                 </div>
