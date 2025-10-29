@@ -22,7 +22,7 @@ export function FeaturedEventCard({ event }: { event: Event }) {
                         alt={event.title || 'Flyer do evento'}
                         width={600}
                         height={600}
-                        className="object-cover aspect-square w-full"
+                        className="object-cover object-top aspect-square w-full"
                         data-ai-hint="event flyer"
                     />
                     <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-card to-transparent" />
