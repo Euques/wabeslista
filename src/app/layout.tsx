@@ -1,4 +1,3 @@
-'use client';
 import type { Metadata } from 'next';
 import { Space_Grotesk } from 'next/font/google';
 import './globals.css';
@@ -10,8 +9,33 @@ const spaceGrotesk = Space_Grotesk({
   variable: '--font-space-grotesk',
 });
 
-// Metadata cannot be defined in a client component layout.
-// We handle title and meta tags directly in the <head> element.
+export const metadata: Metadata = {
+  title: 'GoDJ - Domine a Cena',
+  description: 'A plataforma para encontrar os próximos eventos dos seus DJs favoritos.',
+  openGraph: {
+    title: 'GoDJ - Domine a Cena',
+    description: 'Encontre os eventos, descubra novos talentos e conecte-se com a comunidade. Sua agenda de DJs, em um só lugar.',
+    url: 'https://godj.com.br', // Substitua pela URL de produção real
+    siteName: 'GoDJ',
+    images: [
+      {
+        url: '/tumb.jpg', // Caminho para a imagem na pasta public
+        width: 1200,
+        height: 630,
+        alt: 'GoDJ - Domine a Cena',
+      },
+    ],
+    locale: 'pt_BR',
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'GoDJ - Domine a Cena',
+    description: 'A plataforma para encontrar os próximos eventos dos seus DJs favoritos.',
+    images: ['/tumb.jpg'],
+  },
+};
+
 
 export default function RootLayout({
   children,
@@ -21,8 +45,6 @@ export default function RootLayout({
   return (
     <html lang="pt-BR" className="dark" suppressHydrationWarning>
       <head>
-        <title>Agenda de DJs</title>
-        <meta name="description" content="A plataforma para encontrar os próximos eventos dos seus DJs favoritos." />
         <link rel="icon" href="/favicon.png" />
       </head>
       <body className={`${spaceGrotesk.variable} font-sans antialiased`}>
