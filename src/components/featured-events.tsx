@@ -50,7 +50,6 @@ function FeaturedEventsContent() {
                 <Carousel
                     opts={{
                         align: "start",
-                        loop: featuredEvents.length > 3,
                     }}
                     plugins={[
                         Autoplay({
