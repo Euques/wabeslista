@@ -69,8 +69,8 @@ function FeaturedEventsContent() {
                         </CarouselContent>
                         <CarouselPrevious className="hidden sm:flex" />
                         <CarouselNext className="hidden sm:flex" />
+                        <CarouselDots className="pt-4" />
                     </Carousel>
-                    <CarouselDots />
                 </div>
             )}
             
