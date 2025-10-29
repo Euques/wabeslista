@@ -5,6 +5,7 @@ import {
   CarouselItem,
   CarouselNext,
   CarouselPrevious,
+  CarouselDots
 } from "@/components/ui/carousel"
 import Autoplay from "embla-carousel-autoplay"
 import type { Event } from '@/types';
@@ -46,28 +47,31 @@ function FeaturedEventsContent() {
             )}
 
             {!isLoading && featuredEvents.length > 0 && (
-                <Carousel
-                    opts={{
-                        align: "start",
-                        loop: featuredEvents.length > 3,
-                    }}
-                    plugins={[
-                        Autoplay({
-                          delay: 5000,
-                        }),
-                      ]}
-                    className="w-full"
-                >
-                    <CarouselContent className="-ml-4">
-                        {featuredEvents.map((event, index) => (
-                           event && <CarouselItem key={event.id || index} className="md:basis-1/2 lg:basis-1/3 pl-4">
-                                <FeaturedEventCard event={event} />
-                            </CarouselItem>
-                        ))}
-                    </CarouselContent>
-                    <CarouselPrevious className="hidden sm:flex" />
-                    <CarouselNext className="hidden sm:flex" />
-                </Carousel>
+                <div className="space-y-4">
+                    <Carousel
+                        opts={{
+                            align: "start",
+                            loop: featuredEvents.length > 3,
+                        }}
+                        plugins={[
+                            Autoplay({
+                              delay: 5000,
+                            }),
+                          ]}
+                        className="w-full"
+                    >
+                        <CarouselContent className="-ml-4">
+                            {featuredEvents.map((event, index) => (
+                               event && <CarouselItem key={event.id || index} className="md:basis-1/2 lg:basis-1/3 pl-4">
+                                    <FeaturedEventCard event={event} />
+                                </CarouselItem>
+                            ))}
+                        </CarouselContent>
+                        <CarouselPrevious className="hidden sm:flex" />
+                        <CarouselNext className="hidden sm:flex" />
+                    </Carousel>
+                    <CarouselDots />
+                </div>
             )}
             
             <div className="text-center pt-4">
