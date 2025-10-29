@@ -124,10 +124,10 @@ const Carousel = React.forwardRef<
       }
 
       onSelect(api)
-      setScrollSnaps(api.scrollSnaps())
+      setScrollSnaps(api.scrollSnaps)
       api.on("reInit", () => {
         onSelect(api)
-        setScrollSnaps(api.scrollSnaps())
+        setScrollSnaps(api.scrollSnaps)
       })
       api.on("select", onSelect)
 
@@ -284,7 +284,7 @@ const CarouselDots = React.forwardRef<
       className={cn("flex items-center justify-center gap-2", className)}
       {...props}
     >
-      {scrollSnaps.map((_, index) => (
+      {(scrollSnaps || []).map((_, index) => (
         <Button
           key={index}
           variant="ghost"
