@@ -157,12 +157,7 @@ export function EventForm({ user, firestore, djProfile, eventToEdit, onFinished 
           });
       } else {
           const agendaCollectionRef = collection(firestore, 'djProfiles', user.uid, 'agenda');
-          // Create doc with placeholder flyer, then update if needed
-          const newDocRef = await addDocument(agendaCollectionRef, { ...eventData, flyerUrl: '' });
-          
-          if (finalFlyerUrl) {
-             await setDocument(newDocRef, { flyerUrl: finalFlyerUrl }, { merge: true });
-          }
+          const newDocRef = await addDocument(agendaCollectionRef, eventData);
           toast({
             title: 'Evento Criado!',
             description: 'Seu evento foi adicionado à agenda.',

@@ -47,8 +47,8 @@ export function useEvents() {
 
       try {
         const now = Timestamp.now();
-        // Ordena por 'lastUpdatedAt' para obter os mais recentes primeiro
-        const q = query(agendaCollectionGroup, where('date', '>=', now), orderBy('lastUpdatedAt', 'desc'));
+        // Query for all future events, ordering by their event date
+        const q = query(agendaCollectionGroup, where('date', '>=', now), orderBy('date', 'asc'));
         
         const querySnapshot = await getDocs(q);
 
@@ -94,8 +94,12 @@ export function useEvents() {
         
         const validEvents = fetchedEvents.filter((e): e is Event => e !== null);
         
-        // A ordenação principal já é feita pela query, mas se precisar de ordenação secundária, faça aqui.
-        // validEvents.sort((a, b) => (getSafeDate(b.lastUpdatedAt)?.getTime() || 0) - (getSafeDate(a.lastUpdatedAt)?.getTime() || 0));
+        // Client-side sorting to prioritize recently updated events
+        validEvents.sort((a, b) => {
+            const timeA = a.lastUpdatedAt ? getSafeDate(a.lastUpdatedAt)!.getTime() : getSafeDate(a.date)!.getTime();
+            const timeB = b.lastUpdatedAt ? getSafeDate(b.lastUpdatedAt)!.getTime() : getSafeDate(b.date)!.getTime();
+            return timeB - timeA;
+        });
 
         setEvents(validEvents);
 
