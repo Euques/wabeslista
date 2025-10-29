@@ -125,8 +125,8 @@ const Carousel = React.forwardRef<
 
       onSelect(api)
       api.on("reInit", (api) => {
-        onSelect(api);
         setScrollSnaps(api.scrollSnaps);
+        onSelect(api);
       });
       api.on("select", onSelect)
 
@@ -291,7 +291,7 @@ const CarouselDots = React.forwardRef<
           size="icon"
           className={cn(
             "h-2 w-2 rounded-full p-0",
-            "bg-muted-foreground/30",
+            "bg-zinc-700",
             "transition-all duration-300",
             index === selectedIndex && "w-4 bg-primary"
           )}
