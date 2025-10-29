@@ -145,6 +145,7 @@ export function EventForm({ user, firestore, djProfile, eventToEdit, onFinished 
           djName: freshDjProfile.name,
           djSlug: slug,
           djProfilePictureUrl: freshDjProfile.profilePictureUrl,
+          lastUpdatedAt: serverTimestamp(),
       };
 
       if (isEditing && eventToEdit?.id) {

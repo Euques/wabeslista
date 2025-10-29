@@ -45,6 +45,7 @@ export interface Event {
     address?: string;
     flyerUrl?: string;
     url?: string;
+    lastUpdatedAt?: Timestamp | string;
 }
 
 export const PixelCropSchema = z.object({
