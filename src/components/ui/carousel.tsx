@@ -121,12 +121,12 @@ const Carousel = React.forwardRef<
       if (!api) {
         return
       }
-       setScrollSnaps(api.scrollSnaps());
+       setScrollSnaps(api.scrollSnaps);
 
       onSelect(api)
       api.on("reInit", (api) => {
         onSelect(api);
-        setScrollSnaps(api.scrollSnaps());
+        setScrollSnaps(api.scrollSnaps);
       });
       api.on("select", onSelect)
 
