@@ -74,13 +74,13 @@ export function FeaturedEventCard({ event }: { event: Event }) {
                         )}
                         <div className="border-l border-zinc-700 pl-4 flex-1 min-w-0 flex flex-col h-full justify-center">
                             <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                                <Link href={`/djs/${event.djSlug}`} className="flex items-center gap-2 hover:underline">
+                                <div className="flex items-center gap-2 hover:underline">
                                     <Avatar className="h-6 w-6">
                                         <AvatarImage src={event.djProfilePictureUrl} data-ai-hint="dj portrait" />
                                         <AvatarFallback>{event.djName ? event.djName.substring(0, 2) : 'DJ'}</AvatarFallback>
                                     </Avatar>
                                     <span className="font-semibold">{event.djIsVerified && <ShieldCheck className="w-3 h-3 text-blue-500 inline-block mr-1" />} {event.djName}</span>
-                                </Link>
+                                </div>
                                 {event.djEventCount !== undefined && event.djEventCount > 0 && (
                                     <div className="flex items-center gap-1.5 bg-red-600 text-white font-bold text-xs px-2 py-1 rounded-full shrink-0 ml-auto">
                                         <Calendar className="w-3 h-3" />
