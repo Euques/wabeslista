@@ -39,7 +39,7 @@ export function FeaturedEventCard({ event }: { event: Event }) {
     };
 
     return (
-        <Link href={`/djs/${event.djSlug}`} className="block group h-full">
+        <div className="block group h-full">
             <Card className="overflow-hidden bg-card h-full flex flex-col">
                 <div className="relative">
                     <ManagedImage
@@ -82,7 +82,7 @@ export function FeaturedEventCard({ event }: { event: Event }) {
                                     <span className="font-semibold">{event.djIsVerified && <ShieldCheck className="w-3 h-3 text-blue-500 inline-block mr-1" />} {event.djName}</span>
                                 </div>
                                 {event.djEventCount !== undefined && event.djEventCount > 0 && (
-                                    <div className="flex items-center gap-1.5 bg-red-600 text-white font-bold text-xs px-2 py-1 rounded-full shrink-0 ml-auto">
+                                    <div className="flex flex-col items-center bg-red-600 text-white font-bold text-xs p-1 rounded-md shrink-0 ml-auto leading-none">
                                         <Calendar className="w-3 h-3" />
                                         <span>{event.djEventCount}</span>
                                     </div>
@@ -98,6 +98,6 @@ export function FeaturedEventCard({ event }: { event: Event }) {
                     </div>
                 </CardContent>
             </Card>
-        </Link>
+        </div>
     )
 }
