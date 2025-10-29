@@ -18,7 +18,7 @@ export function SimpleEventCard({ event }: { event: Event }) {
         
         const now = new Date();
         const today = isToday(date);
-        const eventEndTime = new Date(date.getTime() + 6 * 60 * 60 * 1000); // Adiciona 6 horas
+        const eventEndTime = new Date(date.getTime() + 6 * 60 * 60 * 1000);
         const happeningNow = now >= date && now <= eventEndTime;
         
         const parts = {
@@ -37,11 +37,9 @@ export function SimpleEventCard({ event }: { event: Event }) {
         return dateParts.dayOfWeek;
     };
 
-    const formattedTime = eventDate ? format(eventDate, "HH:mm", { locale: ptBR }) : '';
-
     return (
         <Card className="bg-card hover:bg-zinc-800/50 transition-colors h-full">
-            <div className="p-4 flex items-center gap-4 h-full">
+             <div className="p-4 flex items-center gap-4 h-full">
                 {dateParts ? (
                     <div className="font-bold text-sm text-center text-muted-foreground w-12 shrink-0 flex flex-col">
                         <span className={(isEventToday || isHappeningNow) ? "text-xs font-bold text-red-500" : "text-xs"}>
@@ -62,10 +60,6 @@ export function SimpleEventCard({ event }: { event: Event }) {
                     <div className="flex items-center gap-1.5 text-sm text-muted-foreground mt-1">
                         <MapPin className="w-4 h-4 shrink-0" />
                         <span className="truncate">{event.venue}, {event.city}</span>
-                    </div>
-                     <div className="flex items-center gap-1.5 text-sm text-muted-foreground mt-1">
-                        <Calendar className="w-4 h-4 shrink-0" />
-                        <span>às {formattedTime}</span>
                     </div>
                     <div className="flex items-center gap-2 text-xs text-muted-foreground mt-2 pt-1 flex-grow items-end">
                         <Link href={`/djs/${event.djSlug}`} className="flex items-center gap-2 hover:underline">
