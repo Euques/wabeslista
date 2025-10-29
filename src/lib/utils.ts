@@ -2,6 +2,7 @@ import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
 import { format, toDate } from 'date-fns';
 import { Timestamp } from 'firebase/firestore';
+import { ptBR } from 'date-fns/locale';
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
@@ -56,4 +57,18 @@ export const generateSlug = (name: string) => {
     .replace(/[^a-z0-9\s-]/g, '')
     .replace(/\s+/g, '-')
     .replace(/-+/g, '-');
+};
+
+export const formatDayOfWeek = (date: Date) => {
+    const day = format(date, 'EEEE', { locale: ptBR });
+    const abbreviations: { [key: string]: string } = {
+        'Domingo': 'DOM',
+        'Segunda-feira': 'SEG',
+        'Terça-feira': 'TER',
+        'Quarta-feira': 'QUA',
+        'Quinta-feira': 'QUI',
+        'Sexta-feira': 'SEX',
+        'Sábado': 'SAB',
+    };
+    return abbreviations[day] || day.substring(0, 3).toUpperCase();
 };
