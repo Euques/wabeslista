@@ -18,13 +18,13 @@ import { useIsMobile } from "@/hooks/use-mobile";
 const EVENTS_PER_PAGE = 18;
 
 const weekDays = [
-    { label: 'DOM', mobileLabel: 'D', value: 0 },
-    { label: 'SEG', mobileLabel: 'S', value: 1 },
-    { label: 'TER', mobileLabel: 'T', value: 2 },
-    { label: 'QUA', mobileLabel: 'Q', value: 3 },
-    { label: 'QUI', mobileLabel: 'Q', value: 4 },
-    { label: 'SEX', mobileLabel: 'S', value: 5 },
-    { label: 'SAB', mobileLabel: 'S', value: 6 },
+    { label: 'DOM', mobileLabel: 'D', value: 0, fullName: 'DOMINGO' },
+    { label: 'SEG', mobileLabel: 'S', value: 1, fullName: 'SEGUNDA' },
+    { label: 'TER', mobileLabel: 'T', value: 2, fullName: 'TERÇA' },
+    { label: 'QUA', mobileLabel: 'Q', value: 3, fullName: 'QUARTA' },
+    { label: 'QUI', mobileLabel: 'Q', value: 4, fullName: 'QUINTA' },
+    { label: 'SEX', mobileLabel: 'S', value: 5, fullName: 'SEXTA' },
+    { label: 'SAB', mobileLabel: 'S', value: 6, fullName: 'SÁBADO' },
 ];
 
 
@@ -62,6 +62,17 @@ function EventsPageContent() {
         return results;
 
     }, [events, searchTerm, selectedDay]);
+
+    const eventCountText = useMemo(() => {
+        const count = filteredEvents.length;
+        if (selectedDay !== null) {
+            const dayName = weekDays.find(d => d.value === selectedDay)?.fullName || '';
+            const eventLabel = count === 1 ? 'EVENTO' : 'EVENTOS';
+            return `${count} ${eventLabel} ${dayName}`;
+        }
+        const eventLabel = count === 1 ? 'PRÓXIMO EVENTO' : 'PRÓXIMOS EVENTOS';
+        return `${count} ${eventLabel}`;
+    }, [filteredEvents, selectedDay]);
     
     const { featuredEvents, otherEvents } = useMemo(() => {
         const featured: Event[] = [];
@@ -97,6 +108,10 @@ function EventsPageContent() {
     const handleDaySelect = (day: number | null) => {
         setSelectedDay(day);
         setVisibleCount(EVENTS_PER_PAGE);
+        // Clear search when a day is selected to avoid confusion
+        if (day !== null && searchTerm) {
+            setSearchTerm('');
+        }
     };
 
 
@@ -136,7 +151,7 @@ function EventsPageContent() {
                         <div className="flex flex-wrap justify-center gap-2">
                              <Button 
                                 onClick={() => handleDaySelect(null)}
-                                variant={selectedDay === null ? 'default' : 'secondary'}
+                                variant={selectedDay === null ? 'destructive' : 'secondary'}
                                 size="sm"
                                 className={cn(
                                     "rounded-full w-9 h-9 p-0",
@@ -149,7 +164,7 @@ function EventsPageContent() {
                                 <Button 
                                     key={day.value}
                                     onClick={() => handleDaySelect(day.value)}
-                                    variant={selectedDay === day.value ? 'default' : 'secondary'}
+                                    variant={selectedDay === day.value ? 'destructive' : 'secondary'}
                                     size="sm"
                                    className={cn(
                                         "rounded-full text-sm h-9", 
@@ -160,6 +175,10 @@ function EventsPageContent() {
                                     {isMobile ? day.mobileLabel : day.label}
                                 </Button>
                             ))}
+                        </div>
+                         <div className="flex items-center justify-center gap-2 text-sm font-semibold text-muted-foreground pt-2">
+                            <Calendar className="w-4 h-4" />
+                            <span>{eventCountText}</span>
                         </div>
                     </div>
                 </section>
