@@ -15,11 +15,11 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'GoDJ - Domine a Cena',
     description: 'Encontre os eventos, descubra novos talentos e conecte-se com a comunidade. Sua agenda de DJs, em um só lugar.',
-    url: 'https://godj.com.br', // Substitua pela URL de produção real
+    url: 'https://godj.com.br',
     siteName: 'GoDJ',
     images: [
       {
-        url: '/tumb.jpg', // Caminho para a imagem na pasta public
+        url: 'https://godj.com.br/tumb.jpg',
         width: 1200,
         height: 630,
         alt: 'GoDJ - Domine a Cena',
@@ -32,7 +32,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'GoDJ - Domine a Cena',
     description: 'A plataforma para encontrar os próximos eventos dos seus DJs favoritos.',
-    images: ['/tumb.jpg'],
+    images: ['https://godj.com.br/tumb.jpg'],
   },
 };
 
