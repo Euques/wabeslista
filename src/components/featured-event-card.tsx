@@ -74,7 +74,7 @@ export function FeaturedEventCard({ event }: { event: Event }) {
                         )}
                         <div className="border-l border-zinc-700 pl-4 flex-1 min-w-0 flex flex-col h-full justify-center">
                             <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                                <div className="flex items-center gap-2 group-hover:underline">
+                                <div className="flex items-center gap-2 hover:underline">
                                     <Avatar className="h-6 w-6">
                                         <AvatarImage src={event.djProfilePictureUrl} data-ai-hint="dj portrait" />
                                         <AvatarFallback>{event.djName ? event.djName.substring(0, 2) : 'DJ'}</AvatarFallback>
@@ -88,7 +88,7 @@ export function FeaturedEventCard({ event }: { event: Event }) {
                                     </div>
                                 )}
                             </div>
-                             <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-2">
+                             <div className="flex items-center gap-1.5 text-xs text-white mt-2">
                                 <MapPin className="w-4 h-4" />
                                 <span className="truncate">{event.venue}, {event.city}</span>
                             </div>
