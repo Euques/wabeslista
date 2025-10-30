@@ -11,7 +11,6 @@ import { getSafeDate, formatDayOfWeek } from '@/lib/utils';
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@/components/ui/collapsible';
-import { useIsMobile } from '@/hooks/use-mobile';
 import { ManagedImage } from '../managed-image';
 
 function PublicEventItem({ event, index }: { event: Event, index: number }) {
@@ -200,7 +199,6 @@ const weekDays = [
 
 export function EventSection({ events }: { events: Event[] }) {
     const [selectedDay, setSelectedDay] = useState<number | null>(null);
-    const isMobile = useIsMobile();
 
     const filteredEvents = useMemo(() => {
         if (selectedDay === null) {
@@ -247,12 +245,12 @@ export function EventSection({ events }: { events: Event[] }) {
                             variant={selectedDay === day.value ? 'default' : 'secondary'}
                             size="sm"
                            className={cn(
-                                "rounded-full text-sm h-9", 
-                                isMobile ? 'w-9 px-0' : 'px-3',
+                                "rounded-full text-sm h-9 w-9 sm:w-auto sm:px-3", 
                                 selectedDay !== day.value && "bg-[#151515] hover:bg-zinc-800"
                             )}
                         >
-                            {isMobile ? day.mobileLabel : day.label}
+                            <span className="hidden sm:inline">{day.label}</span>
+                            <span className="sm:hidden">{day.mobileLabel}</span>
                         </Button>
                     ))}
                 </div>

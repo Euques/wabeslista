@@ -13,7 +13,6 @@ import { Button } from "@/components/ui/button";
 import { useEvents } from "@/hooks/use-events";
 import { getDay } from "date-fns";
 import { getSafeDate, cn } from "@/lib/utils";
-import { useIsMobile } from "@/hooks/use-mobile";
 import { Skeleton } from "@/components/ui/skeleton";
 
 const EVENTS_PER_PAGE = 18;
@@ -49,7 +48,6 @@ function EventsPageContent() {
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedDay, setSelectedDay] = useState<number | null>(null);
     const [visibleCount, setVisibleCount] = useState(EVENTS_PER_PAGE);
-    const isMobile = useIsMobile();
 
 
     const filteredEvents = useMemo(() => {
@@ -183,12 +181,12 @@ function EventsPageContent() {
                                     variant={selectedDay === day.value ? 'destructive' : 'secondary'}
                                     size="sm"
                                    className={cn(
-                                        "rounded-full text-sm h-9", 
-                                        isMobile ? 'w-9 px-0' : 'px-3',
+                                        "rounded-full text-sm h-9 w-9 sm:w-auto sm:px-3", 
                                         selectedDay !== day.value && "bg-[#151515] hover:bg-zinc-800"
                                     )}
                                 >
-                                    {isMobile ? day.mobileLabel : day.label}
+                                    <span className="hidden sm:inline">{day.label}</span>
+                                    <span className="sm:hidden">{day.mobileLabel}</span>
                                 </Button>
                             ))}
                         </div>
