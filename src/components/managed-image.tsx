@@ -34,10 +34,10 @@ export function ManagedImage({ wrapperClassName, className, onLoadingStateChange
     );
   }
 
-  // If width/height are used, no extra wrapper is needed unless provided
+  // If width/height are used, apply w-full and h-auto to ensure responsiveness.
   return (
     <Image
-      className={cn(className, wrapperClassName)}
+      className={cn("w-full h-auto", className, wrapperClassName)}
       onLoad={handleLoadingComplete}
       onError={handleLoadingComplete}
       {...props}

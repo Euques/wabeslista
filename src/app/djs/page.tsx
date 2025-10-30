@@ -45,7 +45,7 @@ function DjCard({ dj }: { dj: DjProfile }) {
                         alt={dj.name || 'Capa do DJ'}
                         width={800}
                         height={400}
-                        className="object-cover w-full h-auto aspect-[2/1]"
+                        className="object-cover w-full"
                         data-ai-hint="dj banner"
                     />
                          <div className="absolute inset-0 bg-gradient-to-t from-card to-transparent" />
