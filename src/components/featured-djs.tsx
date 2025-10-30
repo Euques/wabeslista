@@ -39,7 +39,7 @@ function FeaturedDjCard({ dj }: { dj: DjProfile }) {
                         src={dj.coverPhotoUrl || 'https://picsum.photos/seed/placeholder-lg/800/800'}
                         alt={dj.name || 'Capa do DJ'}
                         fill
-                        className="object-contain"
+                        className="object-contain object-top"
                         data-ai-hint="dj banner"
                     />
                      <div className="absolute inset-0 bg-gradient-to-t from-card to-transparent" />
