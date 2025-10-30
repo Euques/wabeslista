@@ -18,15 +18,21 @@ import {
   DialogTrigger,
   DialogClose
 } from "@/components/ui/dialog"
+import Head from 'next/head';
 
 
 function QRCode({ url }: { url: string }) {
     if (!url) return null;
     const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(url)}&qzone=1&bgcolor=FFFFFF&color=000000`;
     return (
-        <div className="bg-white p-2 rounded-lg w-40 h-40 mx-auto flex items-center justify-center">
-            <Image src={qrUrl} alt="QR Code do perfil" width={150} height={150} />
-        </div>
+        <>
+            <Head>
+                <link rel="preload" href={qrUrl} as="image" />
+            </Head>
+            <div className="bg-white p-2 rounded-lg w-40 h-40 mx-auto flex items-center justify-center">
+                <Image src={qrUrl} alt="QR Code do perfil" width={150} height={150} priority />
+            </div>
+        </>
     )
 }
 
@@ -59,7 +65,7 @@ export function AboutSection({ djProfile }: { djProfile: DjProfile }) {
 
 
     return (
-        <Accordion type="single" collapsible className="w-full bg-card rounded-lg border-border">
+        <Accordion type="single" collapsible className="w-full bg-card rounded-lg border-border" defaultValue='item-1'>
             <AccordionItem value="item-1" className="border-b-0">
             <AccordionTrigger className="p-4 hover:no-underline">
                 <div className="flex items-center gap-3">
