@@ -47,7 +47,7 @@ export function FeaturedEventCard({ event }: { event: Event }) {
                         alt={event.title || 'Flyer do evento'}
                         width={600}
                         height={600}
-                        className="object-cover object-top aspect-[4/3] w-full"
+                        className="object-cover object-top w-full h-auto"
                         data-ai-hint="event flyer"
                     />
                      <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-card to-transparent" />
@@ -84,7 +84,7 @@ export function FeaturedEventCard({ event }: { event: Event }) {
                                         <span className="font-semibold text-white truncate">{event.djName}</span>
                                         {event.djIsVerified && <ShieldCheck className="w-4 h-4 text-blue-500 shrink-0" />}
                                     </div>
-                                    <div className="text-xs text-white flex items-center gap-1.5">
+                                    <div className="text-xs text-white flex items-center gap-1.5 mt-1">
                                         <MapPin className="w-3 h-3" />
                                         <span>{event.city}</span>
                                     </div>
