@@ -86,9 +86,6 @@ export async function generateMetadata(
     }
   }
 
-  // Opcional: obter metadados do pai (layout)
-  const previousImages = (await parent).openGraph?.images || []
-
   return {
     title: `${djProfile.name} | GoDJ`,
     description: djProfile.bio || `Confira o perfil e a agenda de ${djProfile.name}, um(a) DJ de ${djProfile.location}.`,
@@ -103,7 +100,6 @@ export async function generateMetadata(
           height: 800,
           alt: `Foto de perfil de ${djProfile.name}`,
         },
-        ...previousImages,
       ],
       type: 'profile',
       profile: {
