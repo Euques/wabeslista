@@ -54,8 +54,7 @@ export function FeaturedEventCard({ event }: { event: Event }) {
                      <div className="absolute bottom-4 left-4 text-white space-y-1">
                         <h3 className="text-xl font-bold drop-shadow-lg">{event.title}</h3>
                         <div className="flex items-center gap-1.5 text-sm drop-shadow-lg">
-                            <MapPin className="w-4 h-4" />
-                            <span className="truncate">{event.venue}</span>
+                            <span className="truncate uppercase">{event.venue}</span>
                         </div>
                      </div>
                 </div>
