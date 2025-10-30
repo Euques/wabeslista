@@ -20,7 +20,7 @@ function DjCardSkeleton() {
     return (
       <div className="flex flex-col space-y-3 h-full">
         <div className="relative">
-            <Skeleton className="h-auto w-full aspect-[2/1] rounded-t-lg" />
+            <Skeleton className="h-auto w-full aspect-[1/2] rounded-t-lg" />
             <div className="absolute inset-x-0 -bottom-14 flex justify-center">
                 <Skeleton className="h-28 w-28 rounded-full border-4 border-card" />
             </div>
@@ -39,7 +39,7 @@ function DjCard({ dj }: { dj: DjProfile }) {
     return (
         <Link href={`/djs/${dj.slug}`} className="block group">
             <Card className="overflow-hidden bg-card h-full transition-all duration-300 hover:bg-zinc-800/50 hover:border-zinc-700">
-                <div className="relative aspect-[2/1]">
+                <div className="relative aspect-[1/2]">
                     <ManagedImage
                         src={dj.coverPhotoUrl || 'https://picsum.photos/seed/placeholder-lg/800/800'}
                         alt={dj.name || 'Capa do DJ'}
