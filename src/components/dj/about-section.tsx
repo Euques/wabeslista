@@ -31,7 +31,7 @@ function QRCode({ url }: { url: string }) {
     )
 }
 
-const BIO_CHAR_LIMIT = 180;
+const BIO_CHAR_LIMIT = 150;
 
 export function AboutSection({ djProfile }: { djProfile: DjProfile }) {
     const [isBioExpanded, setIsBioExpanded] = useState(false);
