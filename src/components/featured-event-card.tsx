@@ -51,8 +51,12 @@ export function FeaturedEventCard({ event }: { event: Event }) {
                         data-ai-hint="event flyer"
                     />
                      <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-card to-transparent" />
-                     <div className="absolute bottom-4 left-4 text-white">
+                     <div className="absolute bottom-4 left-4 text-white space-y-1">
                         <h3 className="text-xl font-bold drop-shadow-lg">{event.title}</h3>
+                        <div className="flex items-center gap-1.5 text-sm drop-shadow-lg">
+                            <MapPin className="w-4 h-4" />
+                            <span className="truncate">{event.venue}, {event.city}</span>
+                        </div>
                      </div>
                 </div>
 
@@ -80,10 +84,6 @@ export function FeaturedEventCard({ event }: { event: Event }) {
                                     <div className="flex items-center gap-2">
                                         <span className="font-semibold text-white truncate">{event.djName}</span>
                                         {event.djIsVerified && <ShieldCheck className="w-4 h-4 text-blue-500 shrink-0" />}
-                                    </div>
-                                    <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                                        <MapPin className="w-4 h-4" />
-                                        <span className="truncate">{event.city}</span>
                                     </div>
                                 </div>
                                 {event.djEventCount !== undefined && event.djEventCount > 0 && (
