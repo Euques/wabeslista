@@ -41,13 +41,12 @@ export function FeaturedEventCard({ event }: { event: Event }) {
     return (
         <Link href={`/djs/${event.djSlug}`} className="block group h-full">
             <Card className="overflow-hidden bg-card h-full flex flex-col">
-                <div className="relative">
+                <div className="relative aspect-[4/3]">
                     <ManagedImage
-                        src={event.flyerUrl || 'https://picsum.photos/seed/event-placeholder/600/600'}
+                        src={event.flyerUrl || 'https://picsum.photos/seed/event-placeholder/600/800'}
                         alt={event.title || 'Flyer do evento'}
-                        width={600}
-                        height={600}
-                        className="object-cover object-top w-full h-auto"
+                        fill
+                        className="object-cover object-top"
                         data-ai-hint="event flyer"
                     />
                      <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-card to-transparent" />
