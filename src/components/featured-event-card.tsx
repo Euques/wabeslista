@@ -61,7 +61,7 @@ export function FeaturedEventCard({ event }: { event: Event }) {
                      <div className="p-0 flex items-center gap-4 h-full">
                         {dateParts ? (
                             <div className="font-bold text-sm text-center text-muted-foreground w-12 shrink-0 flex flex-col">
-                                <span className={(isEventToday || isHappeningNow) ? "text-xs font-bold text-red-500" : "text-xs"}>
+                                <span className={(isEventToday || isHappeningNow) ? "text-xs font-bold text-red-500" : "text-xs text-white"}>
                                     {dayLabel()}
                                 </span>
                                 <span className="text-2xl text-white font-bold tracking-tight">{dateParts.day}</span>
@@ -73,7 +73,7 @@ export function FeaturedEventCard({ event }: { event: Event }) {
                             </div>
                         )}
                         <div className="border-l border-zinc-700 pl-4 flex-1 min-w-0 flex flex-col h-full justify-center">
-                                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                                <div className="flex items-center gap-2 text-xs">
                                     <div className="flex items-center gap-2 hover:underline">
                                         <Avatar className="h-6 w-6">
                                             <AvatarImage src={event.djProfilePictureUrl} data-ai-hint="dj portrait" />
