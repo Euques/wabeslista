@@ -35,21 +35,26 @@ function FeaturedEventsContent() {
                 </p>
             </div>
 
-            {isLoading && (
-                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    <EventCardSkeleton />
-                    <EventCardSkeleton />
-                    <EventCardSkeleton />
-                </div>
-            )}
-
-            {!isLoading && featuredEvents.length === 0 && (
+            {isLoading ? (
+                 <Carousel
+                    opts={{
+                        align: "start",
+                    }}
+                    className="w-full"
+                >
+                    <CarouselContent className="-ml-4">
+                        {Array.from({ length: 6 }).map((_, index) => (
+                            <CarouselItem key={`skeleton-${index}`} className="md:basis-1/2 lg:basis-1/3 pl-4">
+                                <EventCardSkeleton />
+                            </CarouselItem>
+                        ))}
+                    </CarouselContent>
+                </Carousel>
+            ) : !isLoading && featuredEvents.length === 0 ? (
                  <div className="text-center py-10 px-4 rounded-lg bg-card border-border">
                     <p className="text-muted-foreground">Nenhum evento com flyer encontrado no momento.</p>
                 </div>
-            )}
-
-            {!isLoading && featuredEvents.length > 0 && (
+            ) : (
                 <Carousel
                     opts={{
                         align: "start",
