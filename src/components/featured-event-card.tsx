@@ -53,12 +53,12 @@ export function FeaturedEventCard({ event }: { event: Event }) {
                      <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-card to-transparent" />
                      <div className="absolute bottom-4 left-4 text-white">
                         <h3 className="text-xl font-bold drop-shadow-lg">{event.title}</h3>
-                        <p className="text-sm text-white/90 drop-shadow-md">{event.venue}</p>
+                        <p className="text-sm text-white drop-shadow-md">{event.city}</p>
                     </div>
                 </div>
 
-                <CardContent className="p-4 flex-grow flex flex-col">
-                     <div className="flex items-center gap-4 h-full">
+                <CardContent className="p-4 flex-grow flex items-center">
+                     <div className="flex items-center gap-4 h-full w-full">
                         {dateParts ? (
                             <div className="font-bold text-sm text-center text-muted-foreground w-12 shrink-0 flex flex-col">
                                 <span className={(isEventToday || isHappeningNow) ? "text-xs font-bold text-red-500" : "text-xs text-white"}>
