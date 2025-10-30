@@ -60,11 +60,11 @@ export function FeaturedEventCard({ event }: { event: Event }) {
                      <div className="flex items-center gap-4 h-full w-full">
                         {dateParts ? (
                             <div className="font-bold text-sm text-center text-muted-foreground w-12 shrink-0 flex flex-col">
-                                <span className={(isEventToday || isHappeningNow) ? "text-xs font-bold text-red-500" : "text-xs text-white"}>
+                                <span className={(isEventToday || isHappeningNow) ? "text-xs font-bold text-red-500" : "text-xs"}>
                                     {dayLabel()}
                                 </span>
                                 <span className="text-2xl text-white font-bold tracking-tight">{dateParts.day}</span>
-                                <span className="text-xs text-white">{dateParts.month}</span>
+                                <span className="text-xs">{dateParts.month}</span>
                             </div>
                         ) : (
                             <div className="flex items-center justify-center w-12 shrink-0">
@@ -81,7 +81,7 @@ export function FeaturedEventCard({ event }: { event: Event }) {
                                         <span className="font-semibold text-white truncate">{event.djName}</span>
                                         {event.djIsVerified && <ShieldCheck className="w-4 h-4 text-blue-500 shrink-0" />}
                                     </div>
-                                    <div className="flex items-center gap-1.5 text-sm text-white">
+                                    <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
                                         <MapPin className="w-4 h-4" />
                                         <span className="truncate">{event.city}</span>
                                     </div>
