@@ -14,14 +14,18 @@ import { Skeleton } from './ui/skeleton';
 
 function DjCardSkeleton() {
     return (
-        <div className="flex flex-col space-y-3">
-            <Skeleton className="h-[200px] w-full rounded-xl" />
-            <div className="space-y-2 text-center flex flex-col items-center pt-10">
-                <Skeleton className="h-8 w-8 rounded-full absolute -translate-y-[85px]" />
-                <Skeleton className="h-6 w-[200px]" />
-                <Skeleton className="h-4 w-[150px]" />
+      <div className="flex flex-col space-y-3 h-full">
+        <div className="relative">
+            <Skeleton className="h-auto w-full aspect-[2/1] rounded-t-lg" />
+            <div className="absolute inset-x-0 -bottom-16 flex justify-center">
+                <Skeleton className="h-32 w-32 rounded-full border-4 border-card" />
             </div>
         </div>
+        <div className="space-y-2 text-center flex flex-col items-center pt-20 flex-grow p-4">
+            <Skeleton className="h-6 w-3/4" />
+            <Skeleton className="h-4 w-1/2" />
+        </div>
+      </div>
     );
 }
 
@@ -36,7 +40,7 @@ function FeaturedDjCard({ dj }: { dj: DjProfile }) {
                         alt={dj.name || 'Capa do DJ'}
                         width={800}
                         height={400}
-                        className="object-cover object-top w-full aspect-[2/1]"
+                        className="object-cover object-top w-full h-auto aspect-[2/1]"
                         data-ai-hint="dj banner"
                     />
                      <div className="absolute inset-0 bg-gradient-to-t from-card to-transparent" />
