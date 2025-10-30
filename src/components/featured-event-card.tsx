@@ -47,14 +47,13 @@ export function FeaturedEventCard({ event }: { event: Event }) {
                         alt={event.title || 'Flyer do evento'}
                         width={600}
                         height={600}
-                        className="object-cover object-top aspect-[4/5] w-full"
+                        className="object-cover object-top aspect-[2/1] w-full"
                         data-ai-hint="event flyer"
                     />
                      <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-card to-transparent" />
                      <div className="absolute bottom-4 left-4 text-white">
                         <h3 className="text-xl font-bold drop-shadow-lg">{event.title}</h3>
-                        <p className="text-sm text-white drop-shadow-md">{event.city}</p>
-                    </div>
+                     </div>
                 </div>
 
                 <CardContent className="p-4 flex-grow flex items-center">
@@ -73,26 +72,26 @@ export function FeaturedEventCard({ event }: { event: Event }) {
                             </div>
                         )}
                         <div className="border-l border-zinc-700 pl-4 flex-1 min-w-0 flex items-center gap-3">
-                            <Avatar className="h-12 w-12 border-2 border-zinc-700 shrink-0">
-                                <AvatarImage src={event.djProfilePictureUrl} data-ai-hint="dj portrait" />
-                                <AvatarFallback>{event.djName ? event.djName.substring(0, 2) : 'DJ'}</AvatarFallback>
-                            </Avatar>
-                            <div className="flex-1 min-w-0">
-                                <div className="flex items-center gap-2">
-                                    <span className="font-semibold text-white truncate">{event.djName}</span>
-                                    {event.djIsVerified && <ShieldCheck className="w-4 h-4 text-blue-500 shrink-0" />}
+                                <Avatar className="h-12 w-12 border-2 border-zinc-700 shrink-0">
+                                    <AvatarImage src={event.djProfilePictureUrl} data-ai-hint="dj portrait" />
+                                    <AvatarFallback>{event.djName ? event.djName.substring(0, 2) : 'DJ'}</AvatarFallback>
+                                </Avatar>
+                                <div className="flex-1 min-w-0">
+                                    <div className="flex items-center gap-2">
+                                        <span className="font-semibold text-white truncate">{event.djName}</span>
+                                        {event.djIsVerified && <ShieldCheck className="w-4 h-4 text-blue-500 shrink-0" />}
+                                    </div>
+                                    <div className="flex items-center gap-1.5 text-sm text-white">
+                                        <MapPin className="w-4 h-4" />
+                                        <span className="truncate">{event.city}</span>
+                                    </div>
                                 </div>
-                                <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                                    <MapPin className="w-4 h-4" />
-                                    <span className="truncate">{event.city}</span>
-                                </div>
-                            </div>
-                            {event.djEventCount !== undefined && event.djEventCount > 0 && (
-                                <div className="flex items-center gap-1.5 bg-red-600 text-white font-bold text-xs px-2 py-1 rounded-full shrink-0 ml-auto">
-                                    <Calendar className="w-3 h-3" />
-                                    <span>{event.djEventCount}</span>
-                                </div>
-                            )}
+                                {event.djEventCount !== undefined && event.djEventCount > 0 && (
+                                    <div className="flex items-center gap-1.5 bg-red-600 text-white font-bold text-xs px-2 py-1 rounded-full shrink-0 ml-auto">
+                                        <Calendar className="w-3 h-3" />
+                                        <span>{event.djEventCount}</span>
+                                    </div>
+                                )}
                         </div>
                     </div>
                 </CardContent>
