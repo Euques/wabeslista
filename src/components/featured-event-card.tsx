@@ -55,7 +55,7 @@ export function FeaturedEventCard({ event }: { event: Event }) {
                         <h3 className="text-xl font-bold drop-shadow-lg">{event.title}</h3>
                         <div className="flex items-center gap-1.5 text-sm drop-shadow-lg">
                             <MapPin className="w-4 h-4" />
-                            <span className="truncate">{event.venue}, {event.city}</span>
+                            <span className="truncate">{event.venue}</span>
                         </div>
                      </div>
                 </div>
@@ -81,9 +81,13 @@ export function FeaturedEventCard({ event }: { event: Event }) {
                                     <AvatarFallback>{event.djName ? event.djName.substring(0, 2) : 'DJ'}</AvatarFallback>
                                 </Avatar>
                                 <div className="flex-1 min-w-0">
-                                    <div className="flex items-center gap-2">
+                                     <div className="flex items-center gap-2">
                                         <span className="font-semibold text-white truncate">{event.djName}</span>
                                         {event.djIsVerified && <ShieldCheck className="w-4 h-4 text-blue-500 shrink-0" />}
+                                    </div>
+                                    <div className="text-xs text-muted-foreground flex items-center gap-1.5">
+                                        <MapPin className="w-3 h-3" />
+                                        <span>{event.city}</span>
                                     </div>
                                 </div>
                                 {event.djEventCount !== undefined && event.djEventCount > 0 && (
