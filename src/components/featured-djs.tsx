@@ -34,12 +34,11 @@ function FeaturedDjCard({ dj }: { dj: DjProfile }) {
     return (
         <Link href={`/djs/${dj.slug}`} className="block group">
             <Card className="overflow-hidden bg-card h-full">
-                <div className="relative">
+                <div className="relative aspect-square">
                     <ManagedImage
-                        src={dj.coverPhotoUrl || 'https://picsum.photos/seed/placeholder-lg/800/400'}
+                        src={dj.coverPhotoUrl || 'https://picsum.photos/seed/placeholder-lg/800/800'}
                         alt={dj.name || 'Capa do DJ'}
-                        width={800}
-                        height={400}
+                        fill
                         className="object-cover object-top"
                         data-ai-hint="dj banner"
                     />
