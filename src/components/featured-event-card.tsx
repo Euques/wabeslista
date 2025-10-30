@@ -47,7 +47,7 @@ export function FeaturedEventCard({ event }: { event: Event }) {
                         alt={event.title || 'Flyer do evento'}
                         width={600}
                         height={600}
-                        className="object-cover object-top aspect-square w-full"
+                        className="object-cover object-top aspect-[4/3] w-full"
                         data-ai-hint="event flyer"
                     />
                      <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-card to-transparent" />
@@ -73,15 +73,19 @@ export function FeaturedEventCard({ event }: { event: Event }) {
                             </div>
                         )}
                         <div className="border-l border-zinc-700 pl-4 flex-1 min-w-0 flex items-center gap-3">
-                            <Avatar className="h-12 w-12 border-2 border-zinc-700 shrink-0">
-                                <AvatarImage src={event.djProfilePictureUrl} data-ai-hint="dj portrait" />
-                                <AvatarFallback>{event.djName ? event.djName.substring(0, 2) : 'DJ'}</AvatarFallback>
-                            </Avatar>
+                            <Link href={`/djs/${event.djSlug}`} className="block group">
+                                <Avatar className="h-12 w-12 border-2 border-zinc-700 shrink-0">
+                                    <AvatarImage src={event.djProfilePictureUrl} data-ai-hint="dj portrait" />
+                                    <AvatarFallback>{event.djName ? event.djName.substring(0, 2) : 'DJ'}</AvatarFallback>
+                                </Avatar>
+                            </Link>
                             <div className="flex-1 min-w-0">
-                                <div className="flex items-center gap-2">
-                                    <span className="font-semibold text-white truncate">{event.djName}</span>
-                                    {event.djIsVerified && <ShieldCheck className="w-4 h-4 text-blue-500 shrink-0" />}
-                                </div>
+                                <Link href={`/djs/${event.djSlug}`} className="block group">
+                                    <div className="flex items-center gap-2">
+                                        <span className="font-semibold text-white truncate">{event.djName}</span>
+                                        {event.djIsVerified && <ShieldCheck className="w-4 h-4 text-blue-500 shrink-0" />}
+                                    </div>
+                                </Link>
                                 <div className="flex items-center gap-1.5 text-xs text-white">
                                     <MapPin className="w-4 h-4" />
                                     <span className="truncate">{event.city}</span>
