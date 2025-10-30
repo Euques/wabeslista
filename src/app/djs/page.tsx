@@ -24,10 +24,10 @@ function DjCard({ dj }: { dj: DjProfile }) {
                     <ManagedImage
                         src={dj.coverPhotoUrl || 'https://picsum.photos/seed/placeholder-lg/800/400'}
                         alt={dj.name || 'Capa do DJ'}
-                        fill
-                        className="object-cover"
+                        width={800}
+                        height={400}
+                        className="object-cover w-full aspect-[2/1]"
                         data-ai-hint="dj banner"
-                        wrapperClassName="relative h-40 w-full"
                     />
                          <div className="absolute inset-0 bg-gradient-to-t from-card to-transparent" />
                         <div className="absolute top-3 left-3 flex items-center gap-2">

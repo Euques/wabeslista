@@ -20,16 +20,27 @@ export function ManagedImage({ wrapperClassName, className, onLoadingStateChange
     }
   };
 
+  // If fill is used, the wrapper is necessary for layout, but Image doesn't need w/h
+  if (props.fill) {
+    return (
+      <div className={cn("relative h-full w-full", wrapperClassName)}>
+        <Image
+          className={cn(className)}
+          onLoad={handleLoadingComplete}
+          onError={handleLoadingComplete}
+          {...props}
+        />
+      </div>
+    );
+  }
+
+  // If width/height are used, no extra wrapper is needed unless provided
   return (
-    <div className={cn("relative h-full w-full", wrapperClassName)}>
-      <Image
-        className={cn(
-          className
-        )}
-        onLoad={handleLoadingComplete}
-        onError={handleLoadingComplete}
-        {...props}
-      />
-    </div>
+    <Image
+      className={cn(className, wrapperClassName)}
+      onLoad={handleLoadingComplete}
+      onError={handleLoadingComplete}
+      {...props}
+    />
   );
 }
