@@ -10,6 +10,20 @@ import { ManagedImage } from './managed-image';
 import { useDjs } from '@/hooks/use-djs';
 import { getSafeDate } from '@/lib/utils';
 import { useMemo } from 'react';
+import { Skeleton } from './ui/skeleton';
+
+function DjCardSkeleton() {
+    return (
+        <div className="flex flex-col space-y-3">
+            <Skeleton className="h-[200px] w-full rounded-xl" />
+            <div className="space-y-2 text-center flex flex-col items-center pt-10">
+                <Skeleton className="h-8 w-8 rounded-full absolute -translate-y-[85px]" />
+                <Skeleton className="h-6 w-[200px]" />
+                <Skeleton className="h-4 w-[150px]" />
+            </div>
+        </div>
+    );
+}
 
 function FeaturedDjCard({ dj }: { dj: DjProfile }) {
     const eventCount = dj.eventCount || 0;
@@ -94,8 +108,10 @@ function FeaturedDjsContent() {
             </div>
 
             {isLoading && (
-                <div className="flex justify-center items-center h-40">
-                    <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <DjCardSkeleton />
+                    <DjCardSkeleton />
+                    <DjCardSkeleton />
                 </div>
             )}
             {!isLoading && featuredDjs.length === 0 && (
@@ -103,7 +119,7 @@ function FeaturedDjsContent() {
             )}
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {featuredDjs.map((dj) => (dj && <FeaturedDjCard key={dj.id} dj={dj} />))}
+                {!isLoading && featuredDjs.map((dj) => (dj && <FeaturedDjCard key={dj.id} dj={dj} />))}
             </div>
         </div>
     );

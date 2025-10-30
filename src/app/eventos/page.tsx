@@ -14,6 +14,7 @@ import { useEvents } from "@/hooks/use-events";
 import { getDay } from "date-fns";
 import { getSafeDate, cn } from "@/lib/utils";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const EVENTS_PER_PAGE = 18;
 
@@ -26,6 +27,21 @@ const weekDays = [
     { label: 'SEX', mobileLabel: 'S', value: 5, fullName: 'SEXTA' },
     { label: 'SAB', mobileLabel: 'S', value: 6, fullName: 'SÁBADO' },
 ];
+
+function EventCardSkeleton() {
+    return (
+        <div className="flex flex-col space-y-3">
+            <Skeleton className="h-[240px] w-full rounded-xl" />
+            <div className="flex items-center space-x-4 p-4">
+                 <Skeleton className="h-12 w-12" />
+                <div className="space-y-2">
+                    <Skeleton className="h-4 w-[200px]" />
+                    <Skeleton className="h-4 w-[150px]" />
+                </div>
+            </div>
+        </div>
+    );
+}
 
 
 function EventsPageContent() {
@@ -184,8 +200,10 @@ function EventsPageContent() {
                 </section>
 
                 {isLoading && (
-                    <div className="flex justify-center items-center h-40">
-                        <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <EventCardSkeleton />
+                        <EventCardSkeleton />
+                        <EventCardSkeleton />
                     </div>
                 )}
 
