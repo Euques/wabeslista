@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
@@ -40,6 +40,11 @@ const BIO_CHAR_LIMIT = 250;
 
 export function AboutSection({ djProfile }: { djProfile: DjProfile }) {
     const [isBioExpanded, setIsBioExpanded] = useState(false);
+    const [isClient, setIsClient] = useState(false);
+
+    useEffect(() => {
+        setIsClient(true);
+    }, []);
     
     const bioText = djProfile.bio || 'Biografia não disponível.';
     const isBioLong = bioText.length > BIO_CHAR_LIMIT;
@@ -59,7 +64,7 @@ export function AboutSection({ djProfile }: { djProfile: DjProfile }) {
         }
     };
     
-    const canShare = typeof navigator !== 'undefined' && !!navigator.share;
+    const canShare = isClient && typeof navigator !== 'undefined' && !!navigator.share;
     
     const productionUrl = `https://godj.com.br/djs/${djProfile.slug}`;
 
