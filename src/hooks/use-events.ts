@@ -94,13 +94,6 @@ export function useEvents() {
         
         const validEvents = fetchedEvents.filter((e): e is Event => e !== null);
         
-        // Client-side sorting to prioritize recently updated events
-        validEvents.sort((a, b) => {
-            const timeA = a.lastUpdatedAt ? getSafeDate(a.lastUpdatedAt)!.getTime() : getSafeDate(a.date)!.getTime();
-            const timeB = b.lastUpdatedAt ? getSafeDate(b.lastUpdatedAt)!.getTime() : getSafeDate(b.date)!.getTime();
-            return timeB - timeA;
-        });
-
         setEvents(validEvents);
 
       } catch (e: any) {
