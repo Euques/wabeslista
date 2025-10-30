@@ -72,26 +72,27 @@ export function FeaturedEventCard({ event }: { event: Event }) {
                                 <Calendar className="w-6 h-6 text-muted-foreground" />
                             </div>
                         )}
-                        <div className="border-l border-zinc-700 pl-4 flex-1 min-w-0 flex flex-col h-full justify-center">
-                                <div className="flex items-center gap-2 text-xs">
-                                    <div className="flex items-center gap-2 hover:underline">
-                                        <Avatar className="h-6 w-6">
-                                            <AvatarImage src={event.djProfilePictureUrl} data-ai-hint="dj portrait" />
-                                            <AvatarFallback>{event.djName ? event.djName.substring(0, 2) : 'DJ'}</AvatarFallback>
-                                        </Avatar>
-                                        <span className="font-semibold text-white">{event.djIsVerified && <ShieldCheck className="w-3 h-3 text-blue-500 inline-block mr-1" />} {event.djName}</span>
-                                    </div>
-                                    {event.djEventCount !== undefined && event.djEventCount > 0 && (
-                                        <div className="flex items-center gap-1.5 bg-red-600 text-white font-bold text-xs px-2 py-1 rounded-full shrink-0 ml-auto">
-                                            <Calendar className="w-3 h-3" />
-                                            <span>{event.djEventCount}</span>
-                                        </div>
-                                    )}
+                        <div className="border-l border-zinc-700 pl-4 flex-1 min-w-0 flex flex-row items-center gap-3">
+                            <Avatar className="h-12 w-12 border-2 border-zinc-700">
+                                <AvatarImage src={event.djProfilePictureUrl} data-ai-hint="dj portrait" />
+                                <AvatarFallback>{event.djName ? event.djName.substring(0, 2) : 'DJ'}</AvatarFallback>
+                            </Avatar>
+                            <div className="flex-1 min-w-0">
+                                <div className="flex items-center gap-2">
+                                    <span className="font-semibold text-white truncate">{event.djName}</span>
+                                    {event.djIsVerified && <ShieldCheck className="w-4 h-4 text-blue-500 shrink-0" />}
                                 </div>
-                             <div className="flex items-center gap-1.5 text-xs text-white mt-2">
-                                <MapPin className="w-4 h-4" />
-                                <span className="truncate">{event.venue}, {event.city}</span>
+                                <div className="flex items-center gap-1.5 text-xs text-white">
+                                    <MapPin className="w-4 h-4" />
+                                    <span className="truncate">{event.venue}, {event.city}</span>
+                                </div>
                             </div>
+                            {event.djEventCount !== undefined && event.djEventCount > 0 && (
+                                <div className="flex items-center gap-1.5 bg-red-600 text-white font-bold text-xs px-2 py-1 rounded-full shrink-0 ml-auto">
+                                    <Calendar className="w-3 h-3" />
+                                    <span>{event.djEventCount}</span>
+                                </div>
+                            )}
                         </div>
                     </div>
                 </CardContent>
