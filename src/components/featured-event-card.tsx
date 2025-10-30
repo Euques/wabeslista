@@ -58,7 +58,7 @@ export function FeaturedEventCard({ event }: { event: Event }) {
                 </div>
 
                 <CardContent className="p-4 flex-grow flex flex-col">
-                     <div className="p-0 flex items-center gap-4 h-full">
+                     <div className="flex items-center gap-4 h-full">
                         {dateParts ? (
                             <div className="font-bold text-sm text-center text-muted-foreground w-12 shrink-0 flex flex-col">
                                 <span className={(isEventToday || isHappeningNow) ? "text-xs font-bold text-red-500" : "text-xs text-white"}>
@@ -72,8 +72,8 @@ export function FeaturedEventCard({ event }: { event: Event }) {
                                 <Calendar className="w-6 h-6 text-muted-foreground" />
                             </div>
                         )}
-                        <div className="border-l border-zinc-700 pl-4 flex-1 min-w-0 flex flex-row items-center gap-3">
-                            <Avatar className="h-12 w-12 border-2 border-zinc-700">
+                        <div className="border-l border-zinc-700 pl-4 flex-1 min-w-0 flex items-center gap-3">
+                            <Avatar className="h-12 w-12 border-2 border-zinc-700 shrink-0">
                                 <AvatarImage src={event.djProfilePictureUrl} data-ai-hint="dj portrait" />
                                 <AvatarFallback>{event.djName ? event.djName.substring(0, 2) : 'DJ'}</AvatarFallback>
                             </Avatar>
@@ -84,7 +84,7 @@ export function FeaturedEventCard({ event }: { event: Event }) {
                                 </div>
                                 <div className="flex items-center gap-1.5 text-xs text-white">
                                     <MapPin className="w-4 h-4" />
-                                    <span className="truncate">{event.venue}, {event.city}</span>
+                                    <span className="truncate">{event.city}</span>
                                 </div>
                             </div>
                             {event.djEventCount !== undefined && event.djEventCount > 0 && (
