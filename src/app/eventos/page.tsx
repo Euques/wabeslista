@@ -27,15 +27,21 @@ const weekDays = [
     { label: 'SAB', mobileLabel: 'S', value: 6, fullName: 'SÁBADO' },
 ];
 
-function EventCardSkeleton() {
+export function EventCardSkeleton() {
     return (
-        <div className="flex flex-col space-y-3">
-            <Skeleton className="h-[240px] w-full rounded-xl" />
+        <div className="flex flex-col space-y-3 h-full">
+            <div className="relative">
+                <Skeleton className="h-auto w-full aspect-[4/3] rounded-t-lg" />
+                 <div className="absolute bottom-4 left-4 space-y-2">
+                    <Skeleton className="h-6 w-40" />
+                    <Skeleton className="h-4 w-24" />
+                 </div>
+            </div>
             <div className="flex items-center space-x-4 p-4">
-                 <Skeleton className="h-12 w-12" />
-                <div className="space-y-2">
-                    <Skeleton className="h-4 w-[200px]" />
-                    <Skeleton className="h-4 w-[150px]" />
+                 <Skeleton className="h-12 w-12 flex-shrink-0" />
+                <div className="space-y-2 flex-grow">
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="h-4 w-1/2" />
                 </div>
             </div>
         </div>

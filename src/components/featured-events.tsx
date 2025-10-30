@@ -15,26 +15,10 @@ import { FeaturedEventCard } from './featured-event-card';
 import { Button } from "./ui/button";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { Skeleton } from "./ui/skeleton";
+import { EventCardSkeleton } from "@/app/eventos/page";
 
 
 const MAX_EVENTS = 10;
-
-function EventCardSkeleton() {
-    return (
-        <div className="flex flex-col space-y-3">
-            <Skeleton className="h-[240px] w-full rounded-xl" />
-            <div className="flex items-center space-x-4 p-4">
-                 <Skeleton className="h-12 w-12" />
-                <div className="space-y-2">
-                    <Skeleton className="h-4 w-[200px]" />
-                    <Skeleton className="h-4 w-[150px]" />
-                </div>
-            </div>
-        </div>
-    );
-}
-
 
 function FeaturedEventsContent() {
     const { events, isLoading } = useEvents();
