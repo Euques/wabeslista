@@ -15,7 +15,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { setDocument } from '@/firebase';
+import { setDocument, updateDocument } from '@/firebase';
 import { collection, doc, getDocs, query, where, type Firestore, serverTimestamp } from 'firebase/firestore';
 import type { DjProfile } from '@/types';
 import { useRouter } from 'next/navigation';
@@ -69,6 +69,32 @@ interface DjProfileFormProps {
     isEditing?: boolean;
     onImageUpload?: (imageDataUri: string | null, imageType: 'profile' | 'cover') => Promise<string | null>;
 }
+
+
+const updateDjProfile = async (firestore: Firestore, userId: string, data: ProfileFormValues) => {
+    const profileRef = doc(firestore, 'djProfiles', userId);
+    const finalSlug = generateSlug(data.slug);
+    const tagsArray = (data.tags || '').split(',').map(tag => tag.trim()).filter(Boolean);
+
+    const profileData: Partial<DjProfile> = {
+        name: data.name || '',
+        slug: finalSlug,
+        bio: data.bio || '',
+        location: data.location || '',
+        tags: tagsArray,
+        whatsapp: data.whatsapp || '',
+        socials: {
+            instagram: data.instagram || '',
+            facebook: data.facebook || '',
+            tiktok: data.tiktok || '',
+            spotify: data.spotify || '',
+            soundcloud: data.soundcloud || '',
+            twitter: data.twitter || '',
+        },
+    };
+
+    await updateDocument(profileRef, profileData);
+};
 
 
 export function DjProfileForm({ user, currentUser, djProfile, firestore, isEditing = false, onImageUpload }: DjProfileFormProps) {
@@ -139,38 +165,38 @@ export function DjProfileForm({ user, currentUser, djProfile, firestore, isEditi
 
   const onSubmit = async (data: ProfileFormValues) => {
     try {
-        const profileRef = doc(firestore, 'djProfiles', user.uid);
-        const finalSlug = generateSlug(data.slug);
-        const tagsArray = (data.tags || '').split(',').map(tag => tag.trim()).filter(Boolean);
+        if (isEditing) {
+            await updateDjProfile(firestore, user.uid, data);
+        } else {
+             const profileRef = doc(firestore, 'djProfiles', user.uid);
+            const finalSlug = generateSlug(data.slug);
+            const tagsArray = (data.tags || '').split(',').map(tag => tag.trim()).filter(Boolean);
 
-        const profileData: Partial<DjProfile> = {
-            id: user.uid,
-            email: user.email,
-            name: data.name || '',
-            slug: finalSlug,
-            bio: data.bio || '',
-            location: data.location || '',
-            tags: tagsArray,
-            whatsapp: data.whatsapp || '',
-            socials: {
-                instagram: data.instagram || '',
-                facebook: data.facebook || '',
-                tiktok: data.tiktok || '',
-                spotify: data.spotify || '',
-                soundcloud: data.soundcloud || '',
-                twitter: data.twitter || '',
-            },
-            profilePictureUrl: djProfile?.profilePictureUrl || `https://avatar.vercel.sh/${finalSlug}.png`,
-            coverPhotoUrl: djProfile?.coverPhotoUrl || `https://picsum.photos/seed/${finalSlug}/1200/400`,
-        };
-
-        if (!isEditing) {
-            profileData.createdAt = serverTimestamp();
-            profileData.verified = false;
-            profileData.isSuperAdmin = false;
+            const profileData: Partial<DjProfile> = {
+                id: user.uid,
+                email: user.email,
+                name: data.name || '',
+                slug: finalSlug,
+                bio: data.bio || '',
+                location: data.location || '',
+                tags: tagsArray,
+                whatsapp: data.whatsapp || '',
+                socials: {
+                    instagram: data.instagram || '',
+                    facebook: data.facebook || '',
+                    tiktok: data.tiktok || '',
+                    spotify: data.spotify || '',
+                    soundcloud: data.soundcloud || '',
+                    twitter: data.twitter || '',
+                },
+                profilePictureUrl: djProfile?.profilePictureUrl || `https://avatar.vercel.sh/${finalSlug}.png`,
+                coverPhotoUrl: djProfile?.coverPhotoUrl || `https://picsum.photos/seed/${finalSlug}/1200/400`,
+                createdAt: serverTimestamp(),
+                verified: false,
+                isSuperAdmin: false,
+            };
+            await setDocument(profileRef, profileData, { merge: true });
         }
-
-        await setDocument(profileRef, profileData, { merge: true });
         
         toast({
           title: isEditing ? 'Perfil Atualizado!' : 'Perfil Criado!',
@@ -443,5 +469,3 @@ export function DjProfileForm({ user, currentUser, djProfile, firestore, isEditi
     </Form>
   );
 }
-
-    
