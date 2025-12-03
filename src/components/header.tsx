@@ -1,4 +1,3 @@
-
 'use client';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -11,15 +10,9 @@ export function Header() {
       <div className="container mx-auto flex items-center justify-between px-4">
         <div className="flex items-center gap-6">
           <Link href="/">
-            <Image 
-                src="/logo.png" 
-                alt="Logo Club" 
-                width={100} 
-                height={33}
-                priority
-                className="transition-opacity hover:opacity-80"
-                style={{ height: 'auto' }}
-            />
+            <div className="text-2xl font-bold tracking-wider text-white transition-opacity hover:opacity-80">
+              CLUB
+            </div>
           </Link>
           <nav className="hidden md:flex items-center gap-4">
               <Link href="/eventos">

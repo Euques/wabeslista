@@ -286,7 +286,7 @@ function ClubsPageContent() {
                 )}
             </main>
              <footer className="py-8 text-center flex flex-col items-center justify-center gap-4">
-                <Image src="/logo.png" alt="Logo Club" width={100} height={33} className="brightness-0 invert" />
+                <div className="text-2xl font-bold tracking-wider text-white">CLUB</div>
                 <a 
                   href="https://wabes.com.br" 
                   target="_blank" 
