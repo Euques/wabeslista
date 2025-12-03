@@ -16,10 +16,16 @@ service cloud.firestore {
       return isSignedIn() && get(/databases/$(database)/documents/nightclubProfiles/$(request.auth.uid)).data.isSuperAdmin == true;
     }
 
-    // Rules for Nightclub Profiles collection
+    // Match the entire collection for list operations
+    match /nightclubProfiles {
+      // Allow public list for the entire collection
+      allow list: if true;
+    }
+
+    // Rules for individual Nightclub Profiles documents
     match /nightclubProfiles/{clubId} {
-      // Allow public read for individual profiles (get) and the entire collection (list)
-      allow get, list: if true;
+      // Allow public read for individual profiles
+      allow get: if true;
       
       // Allow any authenticated user to create a profile for themselves
       allow create: if isOwner(clubId);
