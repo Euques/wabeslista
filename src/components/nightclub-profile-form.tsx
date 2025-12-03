@@ -47,6 +47,7 @@ const createProfileFormSchema = (firestore: Firestore, userId: string, isEditing
         return snapshot.empty || (isEditing && snapshot.docs[0].id === userId);
     }, 'Este endereço já está em uso. Tente outro.'),
   bio: z.string().max(500, "A biografia é muito longa.").optional().or(z.literal('')),
+  address: z.string().optional().or(z.literal('')),
   tags: z.string().optional().or(z.literal('')),
   location: z.string().min(1, 'A cidade é obrigatória.'),
   whatsapp: z.string().min(10, 'O número deve ter no mínimo 10 dígitos.').regex(/^\d+$/, 'Apenas números são permitidos.'),
@@ -80,6 +81,7 @@ const updateNightclubProfile = async (firestore: Firestore, userId: string, data
         name: data.name || '',
         slug: finalSlug,
         bio: data.bio || '',
+        address: data.address || '',
         location: data.location || '',
         tags: tagsArray,
         whatsapp: data.whatsapp || '',
@@ -111,6 +113,7 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
       name: '',
       slug: '',
       bio: '',
+      address: '',
       tags: '',
       location: '',
       whatsapp: '',
@@ -133,6 +136,7 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
         name: clubProfile.name || '',
         slug: clubProfile.slug || '',
         bio: clubProfile.bio || '',
+        address: clubProfile.address || '',
         tags: clubProfile.tags?.join(', ') || '',
         location: clubProfile.location || '',
         whatsapp: clubProfile.whatsapp || '',
@@ -146,7 +150,7 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
       setIsSlugManuallyEdited(!!clubProfile.slug);
     } else {
       reset({
-        name: '', slug: '', bio: '', tags: '', location: '', whatsapp: '',
+        name: '', slug: '', bio: '', address: '', tags: '', location: '', whatsapp: '',
         instagram: '', facebook: '', tiktok: '', spotify: '', soundcloud: '', twitter: ''
       });
       setIsSlugManuallyEdited(false);
@@ -178,6 +182,7 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
                 name: data.name || '',
                 slug: finalSlug,
                 bio: data.bio || '',
+                address: data.address || '',
                 location: data.location || '',
                 tags: tagsArray,
                 whatsapp: data.whatsapp || '',
@@ -346,6 +351,22 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
               <FormControl>
                 <Input placeholder="São Paulo, SP" {...field} />
               </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="address"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Endereço Completo (Opcional)</FormLabel>
+              <FormControl>
+                <Input placeholder="Avenida Principal, 123 - Bairro, Cidade - Estado" {...field} />
+              </FormControl>
+               <FormDescription>
+                Usado para o botão "Como Chegar" no seu perfil.
+              </FormDescription>
               <FormMessage />
             </FormItem>
           )}

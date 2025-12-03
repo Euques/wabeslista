@@ -27,6 +27,10 @@
           "type": "string",
           "description": "Uma breve descrição da casa noturna."
         },
+        "address": {
+          "type": "string",
+          "description": "O endereço da casa noturna."
+        },
         "tags": {
           "type": "array",
           "description": "Estilos musicais ou outras tags que descrevem a casa noturna.",

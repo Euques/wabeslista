@@ -9,6 +9,7 @@ export interface NightclubProfile {
     name: string;
     email: string | null;
     bio?: string;
+    address?: string;
     tags?: string[];
     location?: string;
     profilePictureUrl?: string;
