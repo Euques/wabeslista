@@ -18,8 +18,8 @@ service cloud.firestore {
 
     // Rules for Nightclub Profiles
     match /nightclubProfiles/{clubId} {
-      // Allow public read for individual profiles and the entire collection list
-      allow read: if true;
+      // Allow public read for individual profiles (get) and the entire collection list (list)
+      allow get, list: if true;
       
       // Allow any authenticated user to create a profile for themselves
       allow create: if isOwner(clubId);
