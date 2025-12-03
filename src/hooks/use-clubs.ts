@@ -14,6 +14,7 @@ import {
   Timestamp,
 } from 'firebase/firestore';
 import type { NightclubProfile, Event } from '@/types';
+import type { InternalQuery } from '@/firebase/firestore/use-collection';
 
 // Cache for club profiles
 const clubProfileCache = new Map<string, NightclubProfile>();
@@ -91,9 +92,10 @@ export function useClubs() {
         setError(err);
         setIsLoading(false);
          if (err.code === 'permission-denied') {
+            const path = (clubsCollectionRef as unknown as InternalQuery)._query.path.canonicalString();
             const contextualError = new FirestorePermissionError({
                 operation: 'list',
-                path: 'nightclubProfiles',
+                path: path,
             });
             errorEmitter.emit('permission-error', contextualError);
         }
