@@ -12,26 +12,25 @@ service cloud.firestore {
     }
 
     function isSuperAdmin() {
-      // Check for isSuperAdmin flag on the user's own profile document
       return isSignedIn() && get(/databases/$(database)/documents/nightclubProfiles/$(request.auth.uid)).data.isSuperAdmin == true;
     }
 
-    // Rules for Nightclub Profiles collection
-    match /nightclubProfiles/{clubId} {
-      // Allow public read access for listing all profiles and getting a single one
+    // Rules for Nightclub Profiles and all subcollections
+    match /nightclubProfiles/{document=**} {
+      // Allow public read access for all profiles and events
       allow read: if true;
+    }
 
+    // Rules for writing to Nightclub Profiles
+    match /nightclubProfiles/{clubId} {
       // Allow any authenticated user to create their own profile
       allow create: if isOwner(clubId);
 
       // Allow updates and deletes only by the profile owner or a super admin
       allow update, delete: if isOwner(clubId) || isSuperAdmin();
 
-      // Rules for the 'agenda' subcollection
+      // Rules for writing to the 'agenda' subcollection
       match /agenda/{eventId} {
-        // Allow public read access for all events
-        allow read: if true;
-
         // Allow write (create, update, delete) only by the club's owner or a super admin
         allow write: if isOwner(clubId) || isSuperAdmin();
       }
