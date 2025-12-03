@@ -2,6 +2,10 @@
 import type { Timestamp } from 'firebase/firestore';
 import { z } from 'zod';
 
+export interface LinkItem {
+    title: string;
+    url: string;
+}
 
 export interface NightclubProfile {
     id: string;
@@ -26,6 +30,7 @@ export interface NightclubProfile {
     verified?: boolean;
     isSuperAdmin?: boolean;
     eventCount?: number;
+    links?: LinkItem[];
     lastEventUpdate?: Timestamp | string;
     createdAt?: Timestamp | string;
 }

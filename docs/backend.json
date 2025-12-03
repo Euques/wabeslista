@@ -75,6 +75,18 @@
           "type": "boolean",
           "description": "Indica se o usuário tem privilégios de super administrador."
         },
+        "links": {
+            "type": "array",
+            "description": "Uma lista de links importantes (ex: ingressos, sets).",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "title": { "type": "string" },
+                    "url": { "type": "string", "format": "uri" }
+                },
+                "required": ["title", "url"]
+            }
+        },
         "createdAt": {
             "type": "string",
             "format": "date-time",

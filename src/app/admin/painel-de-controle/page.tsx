@@ -10,6 +10,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/com
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import Image from 'next/image';
+import { LinkManager } from '@/components/link-manager';
 
 export default function DashboardPage() {
     const { user, isUserLoading } = useUser();
@@ -90,6 +91,11 @@ export default function DashboardPage() {
                         </CardContent>
                     </Card>
                 </div>
+                
+                <div className="space-y-8">
+                    <LinkManager clubProfile={clubProfile} />
+                </div>
+
             </main>
             <footer className="py-8 text-center flex flex-col items-center justify-center gap-4">
                 <div className="text-2xl font-bold tracking-wider text-white">CLUB</div>

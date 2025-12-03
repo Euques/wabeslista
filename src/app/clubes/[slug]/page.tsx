@@ -13,6 +13,7 @@ import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Facebook, MapPin, Twitter, ShieldCheck } from 'lucide-react';
 import { AboutSection } from '@/components/club/about-section';
 import { EventSection } from '@/components/club/event-section';
+import { LinkSection } from '@/components/club/link-section';
 import { Card, CardContent } from '@/components/ui/card';
 import Link from 'next/link';
 import { ManagedImage } from '@/components/managed-image';
@@ -246,6 +247,9 @@ export default async function ClubProfilePage({ params }: { params: Promise<{ sl
         <div className="space-y-8 mt-8">
             <section>
                 <EventSection events={events} />
+            </section>
+             <section>
+                <LinkSection clubProfile={clubProfile} />
             </section>
             <section>
                 <AboutSection clubProfile={clubProfile} />
