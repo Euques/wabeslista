@@ -49,7 +49,7 @@ export function AboutSection({ clubProfile }: { clubProfile: NightclubProfile })
         ? `${bioText.substring(0, BIO_CHAR_LIMIT)}...` 
         : bioText;
         
-    const productionUrl = isClient ? `${window.location.origin}/clubes/${clubProfile.slug}` : `https://club.com.br/clubes/${clubProfile.slug}`;
+    const productionUrl = `https://agenda.hotelcambridge.com.br/clubes/${clubProfile.slug}`;
     const canShare = isClient && typeof navigator.share === 'function';
 
     const handleShare = () => {
