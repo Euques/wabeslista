@@ -12,12 +12,12 @@ service cloud.firestore {
     }
 
     function isSuperAdmin() {
+      // Check for the custom claim OR if the user is the designated super admin in the database
       return isSignedIn() && (request.auth.token.isSuperAdmin == true || get(/databases/$(database)/documents/nightclubProfiles/$(request.auth.uid)).data.isSuperAdmin == true);
     }
-
+    
     // --- Public Read Rules ---
-    // Allow anyone to read the list of nightclub profiles, any individual profile,
-    // and any document within any subcollection of a profile (e.g., events).
+    // Allow anyone to read the list of profiles, any individual profile, and the agenda of any club.
     match /nightclubProfiles/{document=**} {
       allow read: if true;
     }
@@ -26,7 +26,6 @@ service cloud.firestore {
     // Match individual nightclub profile documents for write operations.
     match /nightclubProfiles/{clubId} {
       // Allow any authenticated user to create their own profile.
-      // The `isOwner` function ensures the user can only create a document with their own UID.
       allow create: if isOwner(clubId);
 
       // Allow updates and deletes only by the profile owner or a super admin.
