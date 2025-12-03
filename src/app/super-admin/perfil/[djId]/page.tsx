@@ -95,7 +95,7 @@ export default function SuperAdminEditProfilePage() {
     const { user, isUserLoading } = useUser();
     const router = useRouter();
     const params = useParams();
-    const clubId = params.djId as string; // djId is now clubId
+    const clubId = params.clubId as string;
     const firestore = useFirestore();
 
     const clubProfileRef = useMemoFirebase(() => {

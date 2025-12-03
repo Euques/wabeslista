@@ -61,7 +61,7 @@ export default function SuperAdminAgendaPage() {
     const firestore = useFirestore();
     const router = useRouter();
     const params = useParams();
-    const clubId = params.djId as string; // djId is now clubId
+    const clubId = params.clubId as string;
     const { toast } = useToast();
     
     const [sheetOpen, setSheetOpen] = useState(false);

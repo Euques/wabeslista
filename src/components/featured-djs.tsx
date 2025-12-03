@@ -129,6 +129,6 @@ function FeaturedClubsContent() {
 }
 
 
-export function FeaturedDjs() {
+export function FeaturedClubs() {
     return <FeaturedClubsContent />
 }

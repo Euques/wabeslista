@@ -85,6 +85,6 @@ function NewClubsContent() {
     );
 }
 
-export function NewDjs() {
+export function NewClubs() {
     return <NewClubsContent />
 }

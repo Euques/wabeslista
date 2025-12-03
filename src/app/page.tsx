@@ -1,13 +1,13 @@
 'use client';
 import { Header } from "@/components/header";
-import { FeaturedDjs } from "@/components/featured-djs";
+import { FeaturedClubs } from "@/components/featured-djs";
 import Image from 'next/image';
 import { Button } from "@/components/ui/button";
 import Link from 'next/link';
 import { Loader2 } from "lucide-react";
 import { FeaturedEvents } from "@/components/featured-events";
-import { NewDjs } from "@/components/new-djs";
-import { OtherDjs } from "@/components/other-djs";
+import { NewClubs } from "@/components/new-djs";
+import { OtherClubs } from "@/components/other-djs";
 import { useUser } from "@/firebase";
 
 
@@ -52,16 +52,16 @@ export default function Home() {
           <FeaturedEvents />
         </section>
 
-        <section id="featured-djs">
-          <FeaturedDjs />
+        <section id="featured-clubs">
+          <FeaturedClubs />
         </section>
 
-        <section id="new-djs">
-          <NewDjs />
+        <section id="new-clubs">
+          <NewClubs />
         </section>
 
-        <section id="other-djs">
-            <OtherDjs />
+        <section id="other-clubs">
+            <OtherClubs />
         </section>
       </main>
       <footer className="py-8 text-center flex flex-col items-center justify-center gap-4">

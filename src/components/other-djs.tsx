@@ -71,6 +71,6 @@ function OtherClubsContent() {
 }
 
 
-export function OtherDjs() {
+export function OtherClubs() {
     return <OtherClubsContent />;
 }
