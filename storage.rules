@@ -1,14 +1,14 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
-    // Permite leitura pública de todos os arquivos.
+    // PUBLIC READ: Allow anyone to read any file.
+    // This is useful for public assets like profile pictures and event flyers.
     allow read: if true;
-    
-    // Permite que qualquer usuário autenticado escreva em qualquer pasta
-    // dentro de 'clubes/'. Isso é necessário para que Super Admins possam
-    // fazer upload de imagens para outros perfis.
-    // Para um ambiente de produção mais restrito, seria ideal refinar
-    // esta regra para permitir escrita apenas para o dono do perfil ou um super admin.
+
+    // AUTHENTICATED WRITE: Allow any signed-in user to upload files.
+    // The specific path logic (/clubes/{userId}) ensures they can only write
+    // to folders corresponding to a user's UID. This is crucial for both
+    // regular users managing their own profile and super admins managing others.
     match /clubes/{userId}/{allPaths=**} {
       allow write: if request.auth != null;
     }

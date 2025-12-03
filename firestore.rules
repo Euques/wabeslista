@@ -2,7 +2,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Helper functions
+    // --- Helper Functions ---
     function isSignedIn() {
       return request.auth != null;
     }
@@ -17,7 +17,7 @@ service cloud.firestore {
     }
     
     // --- Public Read Rules ---
-    // Allow anyone to read the list of profiles, any individual profile, and the agenda of any club.
+    // Allow anyone to read all documents in nightclubProfiles and their subcollections (like agenda)
     match /nightclubProfiles/{document=**} {
       allow read: if true;
     }
@@ -26,6 +26,7 @@ service cloud.firestore {
     // Match individual nightclub profile documents for write operations.
     match /nightclubProfiles/{clubId} {
       // Allow any authenticated user to create their own profile.
+      // The user can only create a document where the ID matches their own UID.
       allow create: if isOwner(clubId);
 
       // Allow updates and deletes only by the profile owner or a super admin.
