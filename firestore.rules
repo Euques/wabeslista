@@ -22,6 +22,12 @@ service cloud.firestore {
       allow read: if true;
     }
 
+    // Allow collection group queries on 'agenda' for any visitor.
+    // This is required for the useEvents hook to fetch all upcoming events.
+    match /{path=**}/agenda/{eventId} {
+      allow read: if true;
+    }
+
     // --- Write Rules ---
     // Match individual nightclub profile documents for write operations.
     match /nightclubProfiles/{clubId} {
