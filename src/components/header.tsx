@@ -4,14 +4,14 @@ import Image from 'next/image';
 import { UserNav } from '@/components/user-nav';
 import { Button } from './ui/button';
 
-export function Header() {
+export function Header({ title }: { title?: string }) {
   return (
     <header className="py-4 bg-background">
       <div className="container mx-auto flex items-center justify-between px-4">
         <div className="flex items-center gap-6">
           <Link href="/">
             <div className="text-2xl font-bold tracking-wider text-white transition-opacity hover:opacity-80">
-              CLUB
+              {title || 'CLUB'}
             </div>
           </Link>
           <nav className="hidden md:flex items-center gap-4">

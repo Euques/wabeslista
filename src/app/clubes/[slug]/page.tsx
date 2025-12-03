@@ -173,7 +173,7 @@ export default async function ClubProfilePage({ params }: { params: Promise<{ sl
 
   return (
     <div className="flex flex-col min-h-screen bg-background text-white">
-      <Header />
+      <Header title={clubProfile.name} />
       <Head>
         {clubProfile.coverPhotoUrl && <link rel="preload" href={clubProfile.coverPhotoUrl} as="image" />}
       </Head>
@@ -252,7 +252,7 @@ export default async function ClubProfilePage({ params }: { params: Promise<{ sl
         </div>
       </main>
        <footer className="py-8 text-center flex flex-col items-center justify-center gap-4">
-        <div className="text-2xl font-bold tracking-wider text-white">CLUB</div>
+        <div className="text-2xl font-bold tracking-wider text-white">{clubProfile.name}</div>
         <a 
           href="https://wabes.com.br" 
           target="_blank" 
