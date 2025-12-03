@@ -13,7 +13,7 @@ export function Header() {
           <Link href="/">
             <Image 
                 src="/logo.png" 
-                alt="Logo GoDJ" 
+                alt="Logo Club" 
                 width={100} 
                 height={33}
                 priority

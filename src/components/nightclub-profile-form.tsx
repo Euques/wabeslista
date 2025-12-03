@@ -290,7 +290,7 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
                         formState.errors.slug && "border-destructive focus-visible:ring-destructive focus-within:ring-destructive"
                     )}>
                         <span className="pl-3 pr-2 text-muted-foreground">
-                            godj.com.br/clubes/
+                            club.com.br/clubes/
                         </span>
                         <Input 
                             placeholder="club-xyz" 

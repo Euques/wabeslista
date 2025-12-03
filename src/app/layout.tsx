@@ -10,19 +10,19 @@ const spaceGrotesk = Space_Grotesk({
 });
 
 export const metadata: Metadata = {
-  title: 'GoDJ - Domine a Cena',
+  title: 'Club - Domine a Cena',
   description: 'A plataforma para encontrar os próximos eventos dos seus DJs favoritos.',
   openGraph: {
-    title: 'GoDJ - Domine a Cena',
+    title: 'Club - Domine a Cena',
     description: 'Encontre os eventos, descubra novos talentos e conecte-se com a comunidade. Sua agenda de DJs, em um só lugar.',
     url: 'https://godj.com.br',
-    siteName: 'GoDJ',
+    siteName: 'Club',
     images: [
       {
         url: 'https://godj.com.br/tumb.jpg',
         width: 1200,
         height: 630,
-        alt: 'GoDJ - Domine a Cena',
+        alt: 'Club - Domine a Cena',
       },
     ],
     locale: 'pt_BR',
@@ -30,7 +30,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'GoDJ - Domine a Cena',
+    title: 'Club - Domine a Cena',
     description: 'A plataforma para encontrar os próximos eventos dos seus DJs favoritos.',
     images: ['https://godj.com.br/tumb.jpg'],
   },

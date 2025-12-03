@@ -53,7 +53,7 @@ export function AboutSection({ clubProfile }: { clubProfile: NightclubProfile })
         if (navigator.share && productionUrl) {
             navigator.share({
                 title: `Perfil de ${clubProfile.name}`,
-                text: `Confira o perfil e a agenda de ${clubProfile.name} no GoDJ!`,
+                text: `Confira o perfil e a agenda de ${clubProfile.name} no Club!`,
                 url: productionUrl,
             }).catch((error) => console.log('Erro ao compartilhar', error));
         }
@@ -95,7 +95,7 @@ export function AboutSection({ clubProfile }: { clubProfile: NightclubProfile })
                                      <CheckCircle className="w-16 h-16 text-blue-500 mb-4" />
                                     <DialogTitle>Local Verificado</DialogTitle>
                                     <DialogDescription className="text-center pt-2 text-zinc-400">
-                                        Nós do GoDj asseguramos que <strong>{clubProfile.name}</strong> é um local ativo na cena.
+                                        Nós do Club asseguramos que <strong>{clubProfile.name}</strong> é um local ativo na cena.
                                     </DialogDescription>
                                 </DialogHeader>
                                 <DialogFooter className="sm:justify-center mt-2">
