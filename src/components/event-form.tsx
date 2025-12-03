@@ -85,15 +85,15 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
         form.reset({
           title: '',
           date: '',
-          venue: '',
-          city: '',
-          address: '',
+          venue: clubProfile?.name || '',
+          city: clubProfile?.location || '',
+          address: clubProfile?.address || '',
           description: '',
           url: '',
         });
         setFlyerUrl('');
     }
-  }, [eventToEdit, form]);
+  }, [eventToEdit, form, clubProfile]);
 
  const handleFlyerUpload = useCallback((url: string | null) => {
     if (url) {
@@ -125,7 +125,7 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
       if (flyerUrl && flyerUrl.startsWith('data:image')) {
         if (!storage) throw new Error("Serviço de Storage não está disponível.");
         const eventId = eventToEdit?.id || doc(collection(firestore, 'dummy')).id;
-        const filePath = `clubes/${clubProfile.id}/events/${eventId}/flyer.webp`;
+        const filePath = `clubes/${user.uid}/events/${eventId}/flyer.webp`;
         const fileRef = storageRef(storage, filePath);
         
         await uploadString(fileRef, flyerUrl, 'data_url');
@@ -141,10 +141,12 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
           description: data.description || '',
           flyerUrl: finalFlyerUrl || '',
           url: data.url || '',
+          // Denormalized club data
           clubProfileId: user.uid,
           clubName: freshClubProfile.name,
           clubSlug: slug,
-          clubProfilePictureUrl: freshClubProfile.profilePictureUrl,
+          clubProfilePictureUrl: freshClubProfile.profilePictureUrl || '',
+          clubIsVerified: freshClubProfile.verified || false,
           lastUpdatedAt: serverTimestamp(),
       };
 

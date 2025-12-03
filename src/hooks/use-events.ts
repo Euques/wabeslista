@@ -10,13 +10,11 @@ import {
   orderBy,
   onSnapshot,
 } from 'firebase/firestore';
-import type { Event, NightclubProfile } from '@/types';
-import { useClubs } from './use-clubs';
+import type { Event } from '@/types';
 
 
 export function useEvents() {
   const firestore = useFirestore();
-  const { clubs: allClubs, isLoading: areClubsLoading } = useClubs();
   const [events, setEvents] = useState<Event[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
@@ -27,16 +25,13 @@ export function useEvents() {
   }, [firestore]);
 
   useEffect(() => {
-    if (areClubsLoading || !agendaCollectionGroup || !firestore) {
+    if (!agendaCollectionGroup) {
+      setIsLoading(false);
       return;
     }
 
     setIsLoading(true);
     
-    // Create a map of clubs for efficient lookup
-    const clubsMap = new Map<string, NightclubProfile>();
-    allClubs.forEach(club => clubsMap.set(club.id, club));
-
     const now = Timestamp.now();
     const q = query(agendaCollectionGroup, where('date', '>=', now), orderBy('date', 'asc'));
 
@@ -45,32 +40,14 @@ export function useEvents() {
       (querySnapshot) => {
         const fetchedEvents = querySnapshot.docs
           .map((eventDoc) => {
-            const eventData = eventDoc.data() as Omit<Event, 'id'>;
-            const clubProfileId = eventDoc.ref.parent.parent?.id;
-
-            if (!clubProfileId) {
-              return null;
-            }
-
-            const clubProfile = clubsMap.get(clubProfileId);
-            if (!clubProfile) {
-                // This can happen if clubs are loaded but the specific club for an event isn't available yet.
-                // Or if an event exists for a deleted club. We'll just skip it.
-                return null;
-            }
-
+            const eventData = eventDoc.data();
+            
             return {
               id: eventDoc.id,
               ...eventData,
-              clubProfileId: clubProfile.id,
-              clubName: clubProfile.name,
-              clubSlug: clubProfile.slug,
-              clubProfilePictureUrl: clubProfile.profilePictureUrl,
-              clubIsVerified: clubProfile.verified || false,
-              clubEventCount: clubProfile.eventCount || 0, // Use pre-calculated count from useClubs
-            };
+            } as Event;
           })
-          .filter((e): e is Event => e !== null);
+          .filter(Boolean);
 
         setEvents(fetchedEvents);
         setError(null);
@@ -85,7 +62,7 @@ export function useEvents() {
 
     return () => unsubscribe(); // Cleanup the listener on unmount
 
-  }, [agendaCollectionGroup, firestore, allClubs, areClubsLoading]);
+  }, [agendaCollectionGroup]);
 
-  return { events, isLoading: isLoading || areClubsLoading, error };
+  return { events, isLoading, error };
 }
