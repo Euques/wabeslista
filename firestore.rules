@@ -16,9 +16,9 @@ service cloud.firestore {
       return isSignedIn() && get(/databases/$(database)/documents/nightclubProfiles/$(request.auth.uid)).data.isSuperAdmin == true;
     }
 
-    // Rules for Nightclub Profiles
+    // Rules for Nightclub Profiles collection
     match /nightclubProfiles/{clubId} {
-      // Allow public read for individual profiles (get) and the entire collection list (list)
+      // Allow public read for individual profiles (get) and the entire collection (list)
       allow get, list: if true;
       
       // Allow any authenticated user to create a profile for themselves
@@ -27,7 +27,7 @@ service cloud.firestore {
       // Allow updates and deletes only by the profile owner or a super admin
       allow update, delete: if isOwner(clubId) || isSuperAdmin();
 
-      // Rules for Events within a club's agenda subcollection
+      // Rules for Events subcollection
       match /agenda/{eventId} {
         // Allow public read for events
         allow read: if true;
