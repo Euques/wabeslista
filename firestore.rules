@@ -12,26 +12,30 @@ service cloud.firestore {
     }
 
     function isSuperAdmin() {
-      return isSignedIn() && get(/databases/$(database)/documents/nightclubProfiles/$(request.auth.uid)).data.isSuperAdmin == true;
+      // Check for custom claim first, then fall back to Firestore document for safety
+      return isSignedIn() && (request.auth.token.isSuperAdmin == true || get(/databases/$(database)/documents/nightclubProfiles/$(request.auth.uid)).data.isSuperAdmin == true);
     }
-
-    // Rules for Nightclub Profiles and all subcollections
+    
+    // --- Public Read Rules ---
+    // Allow anyone to read the list of nightclub profiles and any individual profile.
+    // Also allow reading any document within any subcollection of a profile (e.g., events).
     match /nightclubProfiles/{document=**} {
-      // Allow public read access for all profiles and events
       allow read: if true;
     }
 
-    // Rules for writing to Nightclub Profiles
+    // --- Write Rules ---
+    // Match individual nightclub profile documents for write operations.
     match /nightclubProfiles/{clubId} {
-      // Allow any authenticated user to create their own profile
+      // Allow any authenticated user to create their own profile.
+      // The `isOwner` function ensures the user can only create a document with their own UID.
       allow create: if isOwner(clubId);
 
-      // Allow updates and deletes only by the profile owner or a super admin
+      // Allow updates and deletes only by the profile owner or a super admin.
       allow update, delete: if isOwner(clubId) || isSuperAdmin();
 
-      // Rules for writing to the 'agenda' subcollection
+      // Match documents in the 'agenda' subcollection for write operations.
       match /agenda/{eventId} {
-        // Allow write (create, update, delete) only by the club's owner or a super admin
+        // Allow creating, updating, and deleting events only by the club's owner or a super admin.
         allow write: if isOwner(clubId) || isSuperAdmin();
       }
     }
