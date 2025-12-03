@@ -17,6 +17,7 @@ service cloud.firestore {
 
     // Rules for Nightclub Profiles
     match /nightclubProfiles/{clubId} {
+      // Allow public reads of individual documents and the entire collection
       allow get, list: if true;
       allow create: if isSignedIn(); // Any signed-in user can create a profile for themselves
       allow update: if isOwner(clubId) || isSuperAdmin();
