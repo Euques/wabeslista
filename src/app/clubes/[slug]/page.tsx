@@ -19,6 +19,7 @@ import { ManagedImage } from '@/components/managed-image';
 import type { Metadata, ResolvingMetadata } from 'next';
 import { getSafeDate } from '@/lib/utils';
 import Head from 'next/head';
+import { Button } from '@/components/ui/button';
 
 // Helper to initialize Firebase on the server safely
 const getFirestoreInstance = () => {
@@ -253,11 +254,22 @@ export default async function ClubProfilePage({ params }: { params: Promise<{ sl
       </main>
        <footer className="py-8 text-center flex flex-col items-center justify-center gap-4">
         <div className="text-2xl font-bold tracking-wider text-white">{clubProfile.name.toUpperCase()}</div>
+        {clubProfile.address && (
+            <div className='text-center space-y-2'>
+                <p className="text-sm text-muted-foreground">{clubProfile.address}</p>
+                <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(clubProfile.address)}`} target="_blank" rel="noopener noreferrer">
+                    <Button variant="secondary" size="sm">
+                        <MapPin className="mr-2 h-4 w-4" />
+                        Como Chegar
+                    </Button>
+                </a>
+            </div>
+        )}
         <a 
           href="https://wabes.com.br" 
           target="_blank" 
           rel="noopener noreferrer"
-          className="text-[10px] text-muted-foreground/60 hover:text-muted-foreground transition-colors"
+          className="text-[10px] text-muted-foreground/60 hover:text-muted-foreground transition-colors pt-4"
         >
           © {new Date().getFullYear()} - CLUB BY WABES - TODOS OS DIREITOS RESERVADOS
         </a>
