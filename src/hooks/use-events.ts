@@ -7,10 +7,10 @@ import {
   where,
   Timestamp,
   type FirestoreError,
-  orderBy,
   onSnapshot,
 } from 'firebase/firestore';
 import type { Event } from '@/types';
+import { getSafeDate } from '@/lib/utils';
 
 
 export function useEvents() {
@@ -33,7 +33,9 @@ export function useEvents() {
     setIsLoading(true);
     
     const now = Timestamp.now();
-    const q = query(agendaCollectionGroup, where('date', '>=', now), orderBy('date', 'asc'));
+    // REMOVED orderBy from the query to avoid needing a composite index.
+    // Sorting will be done on the client-side.
+    const q = query(agendaCollectionGroup, where('date', '>=', now));
 
     const unsubscribe = onSnapshot(
       q,
@@ -48,6 +50,13 @@ export function useEvents() {
             } as Event;
           })
           .filter(Boolean);
+
+        // Sort events on the client-side
+        fetchedEvents.sort((a, b) => {
+            const dateA = getSafeDate(a.date)?.getTime() || 0;
+            const dateB = getSafeDate(b.date)?.getTime() || 0;
+            return dateA - dateB;
+        });
 
         setEvents(fetchedEvents);
         setError(null);
