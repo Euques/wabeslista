@@ -1,200 +1,187 @@
 {
   "entities": {
-    "UserProfile": {
+    "NightclubProfile": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "UserProfile",
+      "title": "NightclubProfile",
       "type": "object",
-      "description": "Represents a DJ's profile on the platform.",
+      "description": "Representa o perfil de uma casa noturna na plataforma.",
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the UserProfile entity."
+          "description": "Identificador único do perfil da casa noturna (corresponde ao UID do usuário)."
         },
-        "displayName": {
+        "slug": {
           "type": "string",
-          "description": "The display name of the DJ."
+          "description": "URL amigável para o perfil da casa noturna."
+        },
+        "name": {
+          "type": "string",
+          "description": "O nome da casa noturna."
         },
         "email": {
           "type": "string",
-          "description": "The DJ's email address.",
+          "description": "O e-mail de contato da casa noturna.",
           "format": "email"
         },
         "bio": {
           "type": "string",
-          "description": "A short biography of the DJ."
+          "description": "Uma breve descrição da casa noturna."
         },
-        "profileImageUrl": {
-          "type": "string",
-          "description": "URL of the DJ's profile image.",
-          "format": "uri"
-        }
-      },
-      "required": [
-        "id",
-        "displayName",
-        "email"
-      ]
-    },
-    "Track": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Track",
-      "type": "object",
-      "description": "Represents a music track uploaded by a DJ.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the Track entity."
-        },
-        "userProfileId": {
-          "type": "string",
-          "description": "Reference to UserProfile. (Relationship: UserProfile 1:N Track)"
-        },
-        "title": {
-          "type": "string",
-          "description": "The title of the track."
-        },
-        "artist": {
-          "type": "string",
-          "description": "The artist of the track."
-        },
-        "genre": {
-          "type": "string",
-          "description": "The genre of the track."
-        },
-        "trackUrl": {
-          "type": "string",
-          "description": "URL of the track file.",
-          "format": "uri"
-        },
-        "uploadDate": {
-          "type": "string",
-          "description": "The date and time when the track was uploaded.",
-          "format": "date-time"
-        }
-      },
-      "required": [
-        "id",
-        "userProfileId",
-        "title",
-        "artist",
-        "trackUrl",
-        "uploadDate"
-      ]
-    },
-    "Mix": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Mix",
-      "type": "object",
-      "description": "Represents a mix created by a DJ.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the Mix entity."
-        },
-        "userProfileId": {
-          "type": "string",
-          "description": "Reference to UserProfile. (Relationship: UserProfile 1:N Mix)"
-        },
-        "title": {
-          "type": "string",
-          "description": "The title of the mix."
-        },
-        "description": {
-          "type": "string",
-          "description": "A description of the mix."
-        },
-        "mixUrl": {
-          "type": "string",
-          "description": "URL of the mix file.",
-          "format": "uri"
-        },
-        "creationDate": {
-          "type": "string",
-          "description": "The date and time when the mix was created.",
-          "format": "date-time"
-        },
-        "trackIds": {
+        "tags": {
           "type": "array",
-          "description": "References to Tracks included in this mix. (Relationship: Mix N:N Track)",
+          "description": "Estilos musicais ou outras tags que descrevem a casa noturna.",
           "items": {
             "type": "string"
           }
+        },
+        "location": {
+          "type": "string",
+          "description": "A cidade e estado da casa noturna (ex: São Paulo, SP)."
+        },
+        "profilePictureUrl": {
+          "type": "string",
+          "description": "URL da imagem de perfil da casa noturna.",
+          "format": "uri"
+        },
+        "coverPhotoUrl": {
+          "type": "string",
+          "description": "URL da imagem de capa do perfil.",
+          "format": "uri"
+        },
+        "socials": {
+          "type": "object",
+          "properties": {
+            "instagram": { "type": "string", "format": "uri" },
+            "facebook": { "type": "string", "format": "uri" },
+            "tiktok": { "type": "string", "format": "uri" },
+            "spotify": { "type": "string", "format": "uri" },
+            "soundcloud": { "type": "string", "format": "uri" },
+            "twitter": { "type": "string", "format": "uri" }
+          }
+        },
+        "whatsapp": {
+          "type": "string",
+          "description": "Número de WhatsApp para contato e reservas."
+        },
+        "verified": {
+          "type": "boolean",
+          "description": "Indica se o perfil foi verificado pela plataforma."
+        },
+        "isSuperAdmin": {
+          "type": "boolean",
+          "description": "Indica se o usuário tem privilégios de super administrador."
+        },
+        "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "A data de criação do perfil."
+        },
+        "lastEventUpdate": {
+            "type": "string",
+            "format": "date-time",
+            "description": "A data da última atualização de evento, para destacar perfis ativos."
         }
       },
-      "required": [
-        "id",
-        "userProfileId",
-        "title",
-        "mixUrl",
-        "creationDate"
-      ]
+      "required": ["id", "slug", "name", "email", "location", "whatsapp"]
+    },
+    "Event": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Event",
+      "type": "object",
+      "description": "Representa um evento na agenda de uma casa noturna.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Identificador único do evento."
+        },
+        "clubProfileId": {
+          "type": "string",
+          "description": "Referência ao NightclubProfile (relação NightclubProfile 1:N Event)."
+        },
+        "title": {
+          "type": "string",
+          "description": "O título do evento."
+        },
+        "date": {
+          "type": "string",
+          "description": "Data e hora do evento.",
+          "format": "date-time"
+        },
+        "venue": {
+          "type": "string",
+          "description": "Nome do local do evento (pode ser a própria casa noturna ou outro local)."
+        },
+        "city": {
+          "type": "string",
+          "description": "Cidade do evento."
+        },
+        "description": {
+          "type": "string",
+          "description": "Descrição do evento (line-up, etc.)."
+        },
+        "address": {
+          "type": "string",
+          "description": "Endereço do evento."
+        },
+        "flyerUrl": {
+          "type": "string",
+          "description": "URL da imagem do flyer do evento.",
+          "format": "uri"
+        },
+        "url": {
+          "type": "string",
+          "description": "URL para mais informações ou ingressos.",
+          "format": "uri"
+        }
+      },
+      "required": ["id", "clubProfileId", "title", "date", "venue", "city"]
     }
   },
   "auth": {
     "providers": [
       "password",
-      "anonymous"
+      "google.com"
     ]
   },
   "firestore": {
     "structure": [
       {
-        "path": "/users/{userId}/userProfile",
+        "path": "/nightclubProfiles/{clubId}",
         "definition": {
-          "entityName": "UserProfile",
+          "entityName": "NightclubProfile",
           "schema": {
-            "$ref": "#/backend/entities/UserProfile"
+            "$ref": "#/entities/NightclubProfile"
           },
-          "description": "Stores user profile information.  Accessible only to the user. Includes denormalized 'userId' in the path for authorization.",
+          "description": "Armazena os perfis das casas noturnas. A leitura é pública, mas a escrita é restrita ao dono do perfil ou a um super admin.",
           "params": [
             {
-              "name": "userId",
-              "description": "The unique identifier of the user."
+              "name": "clubId",
+              "description": "O UID do usuário que gerencia a casa noturna."
             }
           ]
         }
       },
       {
-        "path": "/users/{userId}/tracks/{trackId}",
+        "path": "/nightclubProfiles/{clubId}/agenda/{eventId}",
         "definition": {
-          "entityName": "Track",
+          "entityName": "Event",
           "schema": {
-            "$ref": "#/backend/entities/Track"
+            "$ref": "#/entities/Event"
           },
-          "description": "Stores tracks uploaded by users. Accessible only to the user. Includes denormalized 'userId' in the path for authorization.",
+          "description": "Armazena os eventos da agenda de uma casa noturna. A leitura é pública, mas a escrita é restrita ao dono do perfil do clube ou a um super admin.",
           "params": [
             {
-              "name": "userId",
-              "description": "The unique identifier of the user."
+              "name": "clubId",
+              "description": "O UID do usuário que gerencia a casa noturna."
             },
             {
-              "name": "trackId",
-              "description": "The unique identifier of the track."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/users/{userId}/mixes/{mixId}",
-        "definition": {
-          "entityName": "Mix",
-          "schema": {
-            "$ref": "#/backend/entities/Mix"
-          },
-          "description": "Stores mixes created by users. Accessible only to the user. Includes denormalized 'userId' in the path for authorization.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier of the user."
-            },
-            {
-              "name": "mixId",
-              "description": "The unique identifier of the mix."
+              "name": "eventId",
+              "description": "O identificador único do evento."
             }
           ]
         }
       }
     ],
-    "reasoning": "The Firestore structure is designed to support the DJ Studio platform, focusing on user profiles, tracks, and mixes. It prioritizes authorization independence by using path-based ownership for user-related data. This eliminates the need for `get()` calls in security rules, allowing for atomic operations and easier debugging.\n\n- `/users/{userId}/userProfile`: Stores user profile information. Path-based ownership ensures that only the user can modify their profile.\n- `/users/{userId}/tracks/{trackId}`: Stores tracks uploaded by users.  Path-based ownership ensures only the user can manage these tracks. The `userProfileId` field within each track document reinforces this ownership. QAPs are achieved as `list` operations are secured by the path.\n- `/users/{userId}/mixes/{mixId}`: Stores mixes created by users. Path-based ownership ensures only the user can manage these mixes.  The `userProfileId` field within each mix document reinforces this ownership.  QAPs are achieved as `list` operations are secured by the path.\n\nThis structure allows secure `list` operations because each collection's access is determined solely by the path and the user's authentication status, adhering to the \"Rules are not Filters\" principle. Denormalization of authorization context is achieved because the path itself establishes ownership."
+    "reasoning": "A estrutura foi projetada para ser simples e segura. A coleção principal 'nightclubProfiles' é pública para leitura, permitindo que qualquer visitante veja os perfis. A escrita é protegida, garantindo que apenas o proprietário autenticado (cujo UID corresponde ao clubId) ou um super admin possa modificar os dados. A subcoleção 'agenda' segue a mesma lógica, herdando o contexto de segurança do seu documento pai."
   }
 }

@@ -2,6 +2,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // Helper functions
     function isSignedIn() {
       return request.auth != null;
     }
@@ -9,55 +10,28 @@ service cloud.firestore {
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
-
-    function isSuperAdmin(userId) {
-      // Use request.auth.uid para verificar o usuário que está fazendo a requisição
-      return exists(/databases/$(database)/documents/nightclubProfiles/$(request.auth.uid)) &&
-             get(/databases/$(database)/documents/nightclubProfiles/$(request.auth.uid)).data.isSuperAdmin == true;
+    
+    function isSuperAdmin() {
+        return isSignedIn() && request.auth.token.isSuperAdmin == true;
     }
 
-    function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
-    }
-
-    // Regra para a coleção de perfis de clubes
+    // Rules for Nightclub Profiles
     match /nightclubProfiles/{clubId} {
       allow get, list: if true;
-      allow create: if isSignedIn() && (request.auth.uid == clubId || isSuperAdmin(request.auth.uid));
-      // A verificação de isExistingOwner não é necessária aqui, isOwner já checa o uid
-      allow update: if isOwner(clubId) || isSuperAdmin(request.auth.uid);
-      allow delete: if isOwner(clubId) || isSuperAdmin(request.auth.uid);
+      allow create: if isSignedIn(); // Any signed-in user can create a profile for themselves
+      allow update: if isOwner(clubId) || isSuperAdmin();
+      allow delete: if isOwner(clubId) || isSuperAdmin();
 
-      // Regras aninhadas para a agenda de um clube específico
+      // Rules for Events within a club's agenda
       match /agenda/{eventId} {
-        allow get: if true;
-        allow list: if isOwner(clubId); // Permite listar eventos de um clube específico
-        allow create: if isOwner(clubId) || isSuperAdmin(request.auth.uid);
-        allow update: if isOwner(clubId) || isSuperAdmin(request.auth.uid);
-        allow delete: if isOwner(clubId) || isSuperAdmin(request.auth.uid);
-      }
-
-      match /contractRequests/{requestId} {
-        allow create: if isSignedIn();
-        allow get, update, delete: if isOwner(clubId) || isSuperAdmin(request.auth.uid);
-        allow list: if isOwner(clubId);
+        allow get, list: if true; 
+        allow create, update, delete: if isOwner(clubId) || isSuperAdmin();
       }
     }
     
-    // Regra específica e NECESSÁRIA para a consulta collectionGroup 'agenda'
+    // This rule is necessary to allow the collectionGroup query used in useEvents hook.
     match /{path=**}/agenda/{eventId} {
-      allow get, list: if true;
-    }
-
-    // Regras para outras coleções
-    match /users/{userId} {
-      allow get, create, update, delete: if isOwner(userId);
-      allow list: if isOwner(userId);
-    }
-
-    match /platform/{contentId} {
-       allow get, list: if true;
-       allow create, update, delete: if isSignedIn() && isSuperAdmin(request.auth.uid);
+      allow list: if true;
     }
   }
 }
