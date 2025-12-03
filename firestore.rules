@@ -12,13 +12,12 @@ service cloud.firestore {
     }
 
     function isSuperAdmin() {
-      // Check for custom claim first, then fall back to Firestore document for safety
       return isSignedIn() && (request.auth.token.isSuperAdmin == true || get(/databases/$(database)/documents/nightclubProfiles/$(request.auth.uid)).data.isSuperAdmin == true);
     }
-    
+
     // --- Public Read Rules ---
-    // Allow anyone to read the list of nightclub profiles and any individual profile.
-    // Also allow reading any document within any subcollection of a profile (e.g., events).
+    // Allow anyone to read the list of nightclub profiles, any individual profile,
+    // and any document within any subcollection of a profile (e.g., events).
     match /nightclubProfiles/{document=**} {
       allow read: if true;
     }
