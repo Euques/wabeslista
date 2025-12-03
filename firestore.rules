@@ -21,8 +21,8 @@ service cloud.firestore {
       // Allow anyone to read profiles and list all clubs
       allow get, list: if true;
       
-      // Allow any authenticated user to create a profile document
-      allow create: if isSignedIn();
+      // Allow any authenticated user to create a profile document for themselves
+      allow create: if isOwner(clubId);
       
       // Allow updates and deletes only by the profile owner or a super admin
       allow update, delete: if isOwner(clubId) || isSuperAdmin();
