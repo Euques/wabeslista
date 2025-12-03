@@ -11,10 +11,10 @@ const spaceGrotesk = Space_Grotesk({
 
 export const metadata: Metadata = {
   title: 'Club - Domine a Cena',
-  description: 'A plataforma para encontrar os próximos eventos dos seus DJs favoritos.',
+  description: 'A plataforma para encontrar os próximos eventos dos seus clubes favoritos.',
   openGraph: {
     title: 'Club - Domine a Cena',
-    description: 'Encontre os eventos, descubra novos talentos e conecte-se com a comunidade. Sua agenda de DJs, em um só lugar.',
+    description: 'Encontre os eventos, descubra novos locais e conecte-se com a comunidade. Sua agenda da noite, em um só lugar.',
     url: 'https://club.com.br',
     siteName: 'Club',
     images: [
@@ -31,7 +31,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'Club - Domine a Cena',
-    description: 'A plataforma para encontrar os próximos eventos dos seus DJs favoritos.',
+    description: 'A plataforma para encontrar os próximos eventos dos seus clubes favoritos.',
     images: ['https://club.com.br/tumb.jpg'],
   },
 };
