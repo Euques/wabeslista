@@ -18,7 +18,7 @@ service cloud.firestore {
 
     // Rules for Nightclub Profiles
     match /nightclubProfiles/{clubId} {
-      // Allow anyone to read profiles and list all clubs
+      // Allow public read for individual profiles and the entire collection list
       allow get, list: if true;
       
       // Allow any authenticated user to create a profile document for themselves
@@ -29,11 +29,11 @@ service cloud.firestore {
 
       // Rules for Events within a club's agenda subcollection
       match /agenda/{eventId} {
-        // Allow anyone to read events and list all events for a club
+        // Allow public read for events
         allow get, list: if true;
         
         // Allow create, update, and delete only by the club's owner or a super admin
-        allow create, update, delete: if isOwner(clubId) || isSuperAdmin();
+        allow write: if isOwner(clubId) || isSuperAdmin();
       }
     }
   }
