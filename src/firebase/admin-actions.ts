@@ -35,37 +35,37 @@ export async function setAdminClaim(uid: string, isSuperAdmin: boolean) {
 }
 
 /**
- * Deletes a DJ and all their associated data from Firestore, Storage, and Auth.
+ * Deletes a Club and all their associated data from Firestore, Storage, and Auth.
  * This is a destructive and irreversible action.
- * @param djId The UID of the DJ to delete.
+ * @param clubId The UID of the Club to delete.
  */
-export async function deleteDj(djId: string) {
-    if (!djId) {
-        throw new Error("ID do DJ é obrigatório para a exclusão.");
+export async function deleteDj(clubId: string) {
+    if (!clubId) {
+        throw new Error("ID do Clube é obrigatório para a exclusão.");
     }
 
     try {
         // 1. Delete Firestore data (profile and subcollections)
-        const djDocRef = adminFirestore.collection('djProfiles').doc(djId);
+        const clubDocRef = adminFirestore.collection('nightclubProfiles').doc(clubId);
         
         // Recursively delete subcollections (like 'agenda')
-        await adminFirestore.recursiveDelete(djDocRef);
+        await adminFirestore.recursiveDelete(clubDocRef);
         
         // The recursiveDelete also deletes the document itself. If it fails or if you
-        // want to be explicit, you could call: await djDocRef.delete();
+        // want to be explicit, you could call: await clubDocRef.delete();
 
         // 2. Delete Firebase Storage files
-        const folderPath = `djs/${djId}/`;
+        const folderPath = `clubes/${clubId}/`;
         await adminStorage.deleteFiles({ prefix: folderPath });
 
         // 3. Delete user from Firebase Auth
-        await adminAuth.deleteUser(djId);
+        await adminAuth.deleteUser(clubId);
 
-        console.log(`DJ with UID ${djId} has been successfully deleted.`);
-        return { success: true, message: `DJ ${djId} excluído com sucesso.` };
+        console.log(`Club with UID ${clubId} has been successfully deleted.`);
+        return { success: true, message: `Clube ${clubId} excluído com sucesso.` };
 
     } catch (error: any) {
-        console.error(`Falha ao excluir DJ com UID ${djId}:`, error);
+        console.error(`Falha ao excluir clube com UID ${clubId}:`, error);
 
         // Provide more specific error messages
         if (error.code === 'auth/user-not-found') {
@@ -74,6 +74,6 @@ export async function deleteDj(djId: string) {
              throw new Error('Permissão negada. Verifique as credenciais do Admin SDK.');
         }
 
-        throw new Error(`Ocorreu um erro ao excluir o DJ: ${error.message}`);
+        throw new Error(`Ocorreu um erro ao excluir o clube: ${error.message}`);
     }
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import type { DjProfile } from '@/types';
+import type { NightclubProfile } from '@/types';
 import { Header } from '@/components/header';
 import Image from 'next/image';
 import { Loader2, ShieldCheck, Edit, Calendar, Copy, Search, X, Trash2 } from 'lucide-react';
@@ -31,20 +31,20 @@ import {
 } from "@/components/ui/alert-dialog"
 import { deleteDj, setAdminClaim } from '@/firebase/admin-actions';
 import { getAuth } from 'firebase/auth';
-import { useDjs } from '@/hooks/use-djs';
+import { useClubs } from '@/hooks/use-clubs';
 
 
 const SUPER_ADMIN_EMAIL = "euques@gmail.com";
-const DJS_PER_PAGE = 10;
+const CLUBS_PER_PAGE = 10;
 
-function DjAdminCard({ dj, currentUser, onDjDeleted }: { dj: DjProfile, currentUser: any, onDjDeleted: (djId: string) => void }) {
+function ClubAdminCard({ club, currentUser, onClubDeleted }: { club: NightclubProfile, currentUser: any, onClubDeleted: (clubId: string) => void }) {
     const firestore = useFirestore();
     const { toast } = useToast();
-    const eventCount = dj.eventCount || 0;
+    const eventCount = club.eventCount || 0;
     const [isPending, startTransition] = useTransition();
 
-    const [isVerified, setIsVerified] = useState(dj.verified || false);
-    const [isSuperAdmin, setIsSuperAdmin] = useState(dj.isSuperAdmin || false);
+    const [isVerified, setIsVerified] = useState(club.verified || false);
+    const [isSuperAdmin, setIsSuperAdmin] = useState(club.isSuperAdmin || false);
     
     const handleStatusChange = async (field: 'verified' | 'isSuperAdmin', value: boolean) => {
         if (!firestore) return;
@@ -52,31 +52,31 @@ function DjAdminCard({ dj, currentUser, onDjDeleted }: { dj: DjProfile, currentU
         startTransition(async () => {
              try {
                 if (field === 'isSuperAdmin') {
-                    await setAdminClaim(dj.id, value);
+                    await setAdminClaim(club.id, value);
                 }
 
-                const djRef = doc(firestore, 'djProfiles', dj.id) as DocumentReference<DjProfile>;
-                await updateDocument(djRef, { [field]: value });
+                const clubRef = doc(firestore, 'nightclubProfiles', club.id) as DocumentReference<NightclubProfile>;
+                await updateDocument(clubRef, { [field]: value });
 
                 if (field === 'verified') setIsVerified(value);
                 if (field === 'isSuperAdmin') setIsSuperAdmin(value);
 
                 // If the current user is changing their own admin status, force a token refresh
-                if (dj.id === currentUser.uid) {
+                if (club.id === currentUser.uid) {
                     const auth = getAuth();
                     await auth.currentUser?.getIdToken(true);
                 }
 
                 toast({
-                    title: 'Status do DJ atualizado!',
-                    description: `O status de ${dj.name} foi alterado com sucesso.`,
+                    title: 'Status do Clube atualizado!',
+                    description: `O status de ${club.name} foi alterado com sucesso.`,
                 });
             } catch (error: any) {
-                console.error(`Failed to update DJ status for field ${field}:`, error);
+                console.error(`Failed to update club status for field ${field}:`, error);
                 toast({
                     variant: "destructive",
                     title: 'Falha ao atualizar',
-                    description: error.message || `Não foi possível alterar o status do DJ.`,
+                    description: error.message || `Não foi possível alterar o status do clube.`,
                 });
                 // Revert UI on failure
                 if (field === 'verified') setIsVerified(!value);
@@ -89,7 +89,7 @@ function DjAdminCard({ dj, currentUser, onDjDeleted }: { dj: DjProfile, currentU
         navigator.clipboard.writeText(text).then(() => {
              toast({
                 title: 'UID Copiado!',
-                description: 'O UID do DJ foi copiado para a área de transferência.',
+                description: 'O UID do clube foi copiado para a área de transferência.',
             });
         });
     }
@@ -97,17 +97,17 @@ function DjAdminCard({ dj, currentUser, onDjDeleted }: { dj: DjProfile, currentU
     const handleDelete = () => {
         startTransition(async () => {
             try {
-                await deleteDj(dj.id);
+                await deleteDj(club.id);
                 toast({
-                    title: 'DJ Excluído!',
-                    description: `${dj.name} foi removido(a) permanentemente da plataforma.`
+                    title: 'Clube Excluído!',
+                    description: `${club.name} foi removido(a) permanentemente da plataforma.`
                 });
-                onDjDeleted(dj.id);
+                onClubDeleted(club.id);
             } catch (error: any) {
-                console.error("Failed to delete DJ:", error);
+                console.error("Failed to delete club:", error);
                  toast({
                     variant: "destructive",
-                    title: 'Falha ao excluir DJ',
+                    title: 'Falha ao excluir clube',
                     description: error.message || 'Ocorreu um erro inesperado.',
                 });
             }
@@ -118,22 +118,22 @@ function DjAdminCard({ dj, currentUser, onDjDeleted }: { dj: DjProfile, currentU
     return (
          <Card className="bg-card hover:bg-zinc-800/50 transition-colors">
             <div className="p-4 flex flex-col gap-4">
-                {/* DJ Info */}
+                {/* Club Info */}
                 <div className='flex items-center gap-4 min-w-0'>
                     <Avatar className="h-14 w-14 border-2 border-zinc-700">
-                        <AvatarImage src={dj.profilePictureUrl} data-ai-hint="dj portrait" />
-                        <AvatarFallback>{dj.name ? dj.name.substring(0, 2) : 'DJ'}</AvatarFallback>
+                        <AvatarImage src={club.profilePictureUrl} data-ai-hint="club logo" />
+                        <AvatarFallback>{club.name ? club.name.substring(0, 2) : 'CL'}</AvatarFallback>
                     </Avatar>
                     <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
                            {isVerified && <ShieldCheck className="w-4 h-4 text-blue-500 shrink-0" />}
-                            <h4 className="font-bold truncate text-white">{dj.name || 'DJ sem nome'}</h4>
+                            <h4 className="font-bold truncate text-white">{club.name || 'Clube sem nome'}</h4>
                         </div>
-                        <p className="text-sm text-muted-foreground truncate">{dj.email}</p>
+                        <p className="text-sm text-muted-foreground truncate">{club.email}</p>
                          {isSuperAdmin && <p className="text-xs font-bold text-primary truncate mt-1">SUPER ADMIN</p>}
                          <div className="flex items-center gap-2 mt-1">
-                            <p className="text-xs text-muted-foreground/60 font-mono truncate">UID: {dj.id}</p>
-                             <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground/60 hover:text-muted-foreground" onClick={() => copyToClipboard(dj.id)}>
+                            <p className="text-xs text-muted-foreground/60 font-mono truncate">UID: {club.id}</p>
+                             <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground/60 hover:text-muted-foreground" onClick={() => copyToClipboard(club.id)}>
                                 <Copy className="h-3 w-3" />
                             </Button>
                         </div>
@@ -144,13 +144,13 @@ function DjAdminCard({ dj, currentUser, onDjDeleted }: { dj: DjProfile, currentU
 
                 {/* Actions */}
                 <div className='grid grid-cols-2 gap-2'>
-                    <Link href={`/super-admin/agenda/${dj.id}`} className="flex-1">
+                    <Link href={`/super-admin/agenda/${club.id}`} className="flex-1">
                         <Button variant="outline" size="sm" className="w-full">
                             <Calendar className="mr-2 h-4 w-4"/>
                             Eventos ({eventCount})
                         </Button>
                     </Link>
-                    <Link href={`/super-admin/perfil/${dj.id}`} className="flex-1">
+                    <Link href={`/super-admin/perfil/${club.id}`} className="flex-1">
                         <Button variant="secondary" size="sm" className="w-full">
                             <Edit className="mr-2 h-4 w-4"/>
                             Editar Perfil
@@ -163,21 +163,21 @@ function DjAdminCard({ dj, currentUser, onDjDeleted }: { dj: DjProfile, currentU
                     <div className='flex gap-4 items-center'>
                       <div className="flex items-center space-x-2">
                           <Switch 
-                              id={`verified-${dj.id}`} 
+                              id={`verified-${club.id}`} 
                               checked={isVerified}
                               onCheckedChange={(value) => handleStatusChange('verified', value)}
                               disabled={isPending}
                           />
-                          <Label htmlFor={`verified-${dj.id}`} className="text-xs">Verificado</Label>
+                          <Label htmlFor={`verified-${club.id}`} className="text-xs">Verificado</Label>
                       </div>
                       <div className="flex items-center space-x-2">
                           <Switch 
-                              id={`superadmin-${dj.id}`}
+                              id={`superadmin-${club.id}`}
                               checked={isSuperAdmin}
                               onCheckedChange={(value) => handleStatusChange('isSuperAdmin', value)}
-                              disabled={isPending || dj.email === SUPER_ADMIN_EMAIL}
+                              disabled={isPending || club.email === SUPER_ADMIN_EMAIL}
                           />
-                          <Label htmlFor={`superadmin-${dj.id}`} className="text-xs">Super Admin</Label>
+                          <Label htmlFor={`superadmin-${club.id}`} className="text-xs">Super Admin</Label>
                       </div>
                     </div>
 
@@ -191,14 +191,14 @@ function DjAdminCard({ dj, currentUser, onDjDeleted }: { dj: DjProfile, currentU
                             <AlertDialogHeader>
                                 <AlertDialogTitle>Confirmar Exclusão</AlertDialogTitle>
                                 <AlertDialogDescription>
-                                    Você tem certeza que deseja excluir permanentemente <strong>{dj.name}</strong>? Todos os seus dados, incluindo perfil, eventos, e arquivos (fotos, flyers) serão apagados. O acesso será revogado. <strong>Esta ação não pode ser desfeita.</strong>
+                                    Você tem certeza que deseja excluir permanentemente <strong>{club.name}</strong>? Todos os seus dados, incluindo perfil, eventos, e arquivos (fotos, flyers) serão apagados. O acesso será revogado. <strong>Esta ação não pode ser desfeita.</strong>
                                 </AlertDialogDescription>
                             </AlertDialogHeader>
                             <AlertDialogFooter>
                                 <AlertDialogCancel>Cancelar</AlertDialogCancel>
                                 <AlertDialogAction onClick={handleDelete} disabled={isPending}>
                                     {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                    Excluir DJ
+                                    Excluir Clube
                                 </AlertDialogAction>
                             </AlertDialogFooter>
                         </AlertDialogContent>
@@ -210,38 +210,38 @@ function DjAdminCard({ dj, currentUser, onDjDeleted }: { dj: DjProfile, currentU
 }
 
 function SuperAdminDashboard({ currentUser }: { currentUser: any }) {
-    const { djs: initialDjs, isLoading } = useDjs();
+    const { clubs: initialClubs, isLoading } = useClubs();
     const [searchTerm, setSearchTerm] = useState('');
-    const [visibleCount, setVisibleCount] = useState(DJS_PER_PAGE);
-    const [djs, setDjs] = useState(initialDjs);
+    const [visibleCount, setVisibleCount] = useState(CLUBS_PER_PAGE);
+    const [clubs, setClubs] = useState(initialClubs);
 
     useEffect(() => {
-        setDjs(initialDjs);
-    }, [initialDjs]);
+        setClubs(initialClubs);
+    }, [initialClubs]);
 
-    const handleDjDeleted = (djId: string) => {
-        setDjs(prevDjs => prevDjs.filter(dj => dj.id !== djId));
+    const handleClubDeleted = (clubId: string) => {
+        setClubs(prevClubs => prevClubs.filter(club => club.id !== clubId));
     };
 
-    const filteredDjs = useMemo(() => {
-        if (!djs) return [];
-        return djs.filter(dj => {
-            if (!dj) return false;
+    const filteredClubs = useMemo(() => {
+        if (!clubs) return [];
+        return clubs.filter(club => {
+            if (!club) return false;
             const term = searchTerm.toLowerCase();
             return (
-                dj.name?.toLowerCase().includes(term) ||
-                dj.email?.toLowerCase().includes(term) ||
-                dj.id.toLowerCase().includes(term)
+                club.name?.toLowerCase().includes(term) ||
+                club.email?.toLowerCase().includes(term) ||
+                club.id.toLowerCase().includes(term)
             );
         });
-    }, [djs, searchTerm]);
+    }, [clubs, searchTerm]);
 
-    const visibleDjs = useMemo(() => {
-        return filteredDjs.slice(0, visibleCount);
-    }, [filteredDjs, visibleCount]);
+    const visibleClubs = useMemo(() => {
+        return filteredClubs.slice(0, visibleCount);
+    }, [filteredClubs, visibleCount]);
 
     const handleLoadMore = () => {
-        setVisibleCount(prev => prev + DJS_PER_PAGE);
+        setVisibleCount(prev => prev + CLUBS_PER_PAGE);
     };
 
     return (
@@ -249,7 +249,7 @@ function SuperAdminDashboard({ currentUser }: { currentUser: any }) {
             <div className="text-left">
                 <h1 className="text-3xl font-bold text-white tracking-wider">Painel Super Admin</h1>
                 <p className="text-md text-muted-foreground mt-1">
-                    Gerencie todos os DJs da plataforma.
+                    Gerencie todos os clubes da plataforma.
                 </p>
             </div>
             
@@ -261,7 +261,7 @@ function SuperAdminDashboard({ currentUser }: { currentUser: any }) {
                     value={searchTerm}
                     onChange={(e) => {
                         setSearchTerm(e.target.value);
-                        setVisibleCount(DJS_PER_PAGE); // Reset pagination on new search
+                        setVisibleCount(CLUBS_PER_PAGE); // Reset pagination on new search
                     }}
                 />
                 {searchTerm && (
@@ -281,19 +281,19 @@ function SuperAdminDashboard({ currentUser }: { currentUser: any }) {
                     <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
                 </div>
             )}
-            {!isLoading && filteredDjs.length === 0 && (
+            {!isLoading && filteredClubs.length === 0 && (
                 <p className="text-muted-foreground text-center py-10">
-                    {searchTerm ? `Nenhum DJ encontrado para "${searchTerm}".` : "Nenhum DJ cadastrado na plataforma."}
+                    {searchTerm ? `Nenhum clube encontrado para "${searchTerm}".` : "Nenhum clube cadastrado na plataforma."}
                 </p>
             )}
 
             <div className="space-y-3">
-                {!isLoading && visibleDjs.map((dj) => (
-                    dj && <DjAdminCard key={dj.id} dj={dj} currentUser={currentUser} onDjDeleted={handleDjDeleted} />
+                {!isLoading && visibleClubs.map((club) => (
+                    club && <ClubAdminCard key={club.id} club={club} currentUser={currentUser} onClubDeleted={handleClubDeleted} />
                 ))}
             </div>
             
-            {!isLoading && visibleCount < filteredDjs.length && (
+            {!isLoading && visibleCount < filteredClubs.length && (
                 <div className="text-center pt-8">
                     <Button onClick={handleLoadMore}>Carregar mais</Button>
                 </div>
@@ -308,22 +308,22 @@ export default function SuperAdminPage() {
     const firestore = useFirestore();
     const router = useRouter();
 
-    const djProfileRef = useMemoFirebase(() => {
+    const nightclubProfileRef = useMemoFirebase(() => {
         if (!isUserLoading && user && firestore) {
-            return doc(firestore, 'djProfiles', user.uid);
+            return doc(firestore, 'nightclubProfiles', user.uid);
         }
         return null;
     }, [user, isUserLoading, firestore]);
 
-    const { data: djProfile, isLoading: isProfileLoading } = useDoc<DjProfile>(djProfileRef);
+    const { data: nightclubProfile, isLoading: isProfileLoading } = useDoc<NightclubProfile>(nightclubProfileRef);
     
     useEffect(() => {
         if (!isUserLoading && !isProfileLoading) {
-            if (!user || (user.email !== SUPER_ADMIN_EMAIL && !djProfile?.isSuperAdmin)) {
+            if (!user || (user.email !== SUPER_ADMIN_EMAIL && !nightclubProfile?.isSuperAdmin)) {
                 router.push('/');
             }
         }
-    }, [user, isUserLoading, djProfile, isProfileLoading, router]);
+    }, [user, isUserLoading, nightclubProfile, isProfileLoading, router]);
 
     if (isUserLoading || isProfileLoading || !user) {
         return (

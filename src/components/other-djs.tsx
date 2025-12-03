@@ -1,31 +1,31 @@
 'use client';
 import { Card } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import type { DjProfile } from '@/types';
+import type { NightclubProfile } from '@/types';
 import { Loader2, MapPin, Calendar, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import { Separator } from './ui/separator';
-import { useDjs } from '@/hooks/use-djs';
+import { useClubs } from '@/hooks/use-clubs';
 
-function OtherDjItem({ dj }: { dj: DjProfile }) {
-    const eventCount = dj.eventCount || 0;
+function OtherClubItem({ club }: { club: NightclubProfile }) {
+    const eventCount = club.eventCount || 0;
     return (
         <Card className="bg-card hover:bg-zinc-800/50">
-            <Link href={`/djs/${dj.slug}`} className="block group p-3">
+            <Link href={`/clubes/${club.slug}`} className="block group p-3">
                 <div className="flex items-center gap-4">
                     <Avatar className="h-14 w-14 border-2 border-zinc-700">
-                        <AvatarImage src={dj.profilePictureUrl} data-ai-hint="dj portrait" />
-                        <AvatarFallback>{dj.name ? dj.name.substring(0, 2) : 'DJ'}</AvatarFallback>
+                        <AvatarImage src={club.profilePictureUrl} data-ai-hint="club logo" />
+                        <AvatarFallback>{club.name ? club.name.substring(0, 2) : 'CL'}</AvatarFallback>
                     </Avatar>
                     <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
-                            {dj.verified && <ShieldCheck className="w-4 h-4 text-blue-500 shrink-0" />}
-                            <h4 className="font-bold truncate text-white">{dj.name || 'DJ sem nome'}</h4>
+                            {club.verified && <ShieldCheck className="w-4 h-4 text-blue-500 shrink-0" />}
+                            <h4 className="font-bold truncate text-white">{club.name || 'Clube sem nome'}</h4>
                         </div>
-                        {dj.location && (
+                        {club.location && (
                             <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
                                 <MapPin className="w-3 h-3" />
-                                <span className="truncate">{dj.location}</span>
+                                <span className="truncate">{club.location}</span>
                             </div>
                         )}
                     </div>
@@ -42,15 +42,15 @@ function OtherDjItem({ dj }: { dj: DjProfile }) {
 }
 
 
-function OtherDjsContent() {
-    const { djs, isLoading } = useDjs();
-    const activeDjs = (djs || []).filter(dj => dj.lastEventUpdate);
-    const inactiveDjs = (djs || []).filter(dj => !dj.lastEventUpdate);
+function OtherClubsContent() {
+    const { clubs, isLoading } = useClubs();
+    const activeClubs = (clubs || []).filter(club => club.lastEventUpdate);
+    const inactiveClubs = (clubs || []).filter(club => !club.lastEventUpdate);
     
-    // Skip the first 6 active djs, as they are in the featured section
-    const otherDjs = [...activeDjs.slice(6), ...inactiveDjs];
+    // Skip the first 6 active clubs, as they are in the featured section
+    const otherClubs = [...activeClubs.slice(6), ...inactiveClubs];
     
-    if (isLoading || otherDjs.length === 0) {
+    if (isLoading || otherClubs.length === 0) {
         return null;
     }
     
@@ -58,12 +58,12 @@ function OtherDjsContent() {
         <div className="space-y-4 pt-8">
             <div className="flex items-center gap-4">
                 <Separator className="flex-1 bg-zinc-700" />
-                <h3 className="text-center font-semibold text-muted-foreground tracking-widest text-sm">OUTROS DJS NA PLATAFORMA</h3>
+                <h3 className="text-center font-semibold text-muted-foreground tracking-widest text-sm">OUTROS CLUBES NA PLATAFORMA</h3>
                     <Separator className="flex-1 bg-zinc-700" />
             </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {otherDjs.map(dj => (
-                    dj && <OtherDjItem key={dj.id} dj={dj} />
+                {otherClubs.map(club => (
+                    club && <OtherClubItem key={club.id} club={club} />
                 ))}
             </div>
         </div>
@@ -72,5 +72,5 @@ function OtherDjsContent() {
 
 
 export function OtherDjs() {
-    return <OtherDjsContent />;
+    return <OtherClubsContent />;
 }

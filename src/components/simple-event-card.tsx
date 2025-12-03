@@ -38,7 +38,7 @@ export function SimpleEventCard({ event }: { event: Event }) {
     };
 
     return (
-        <Link href={`/djs/${event.djSlug}`} className="block group h-full">
+        <Link href={`/clubes/${event.clubSlug}`} className="block group h-full">
             <Card className="bg-card hover:bg-zinc-800/50 transition-colors h-full">
                  <div className="p-4 flex items-center gap-4 h-full">
                     {dateParts ? (
@@ -63,10 +63,10 @@ export function SimpleEventCard({ event }: { event: Event }) {
                         <div className="flex items-center gap-2 text-xs text-muted-foreground mt-2 pt-1 flex-grow items-end">
                             <div className="flex items-center gap-2 hover:underline">
                                 <Avatar className="h-6 w-6">
-                                    <AvatarImage src={event.djProfilePictureUrl} data-ai-hint="dj portrait" />
-                                    <AvatarFallback>{event.djName ? event.djName.substring(0, 2) : 'DJ'}</AvatarFallback>
+                                    <AvatarImage src={event.clubProfilePictureUrl} data-ai-hint="club logo" />
+                                    <AvatarFallback>{event.clubName ? event.clubName.substring(0, 2) : 'CL'}</AvatarFallback>
                                 </Avatar>
-                                <span className="font-semibold text-white">{event.djIsVerified && <ShieldCheck className="w-3 h-3 text-blue-500 inline-block mr-1" />} {event.djName}</span>
+                                <span className="font-semibold text-white">{event.clubIsVerified && <ShieldCheck className="w-3 h-3 text-blue-500 inline-block mr-1" />} {event.clubName}</span>
                             </div>
                         </div>
                     </div>

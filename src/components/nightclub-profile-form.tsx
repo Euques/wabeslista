@@ -17,7 +17,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { setDocument, updateDocument } from '@/firebase';
 import { collection, doc, getDocs, query, where, type Firestore, serverTimestamp } from 'firebase/firestore';
-import type { DjProfile } from '@/types';
+import type { NightclubProfile } from '@/types';
 import { useRouter } from 'next/navigation';
 import { Loader2, CheckCircle2 } from 'lucide-react';
 import { ImageUploader } from './image-uploader';
@@ -32,15 +32,15 @@ const createProfileFormSchema = (firestore: Firestore, userId: string, isEditing
   name: z
     .string()
     .min(2, {
-      message: 'O nome de exibição deve ter pelo menos 2 caracteres.',
+      message: 'O nome deve ter pelo menos 2 caracteres.',
     })
     .max(50, {
-      message: 'O nome de exibição não deve ter mais de 50 caracteres.',
+      message: 'O nome não deve ter mais de 50 caracteres.',
     }),
   slug: z.string().min(3, "O slug deve ter pelo menos 3 caracteres.").refine(async (slug) => {
         if (!slug) return true;
         const sanitizedSlug = generateSlug(slug);
-        const q = query(collection(firestore, 'djProfiles'), where('slug', '==', sanitizedSlug));
+        const q = query(collection(firestore, 'nightclubProfiles'), where('slug', '==', sanitizedSlug));
         const snapshot = await getDocs(q);
         // If snapshot is empty, the slug is available.
         // If not empty and editing, check if the found doc belongs to the current user.
@@ -61,22 +61,22 @@ const createProfileFormSchema = (firestore: Firestore, userId: string, isEditing
 
 type ProfileFormValues = z.infer<ReturnType<typeof createProfileFormSchema>>;
 
-interface DjProfileFormProps {
+interface NightclubProfileFormProps {
     user: User;
     currentUser?: User;
     firestore: Firestore;
-    djProfile: DjProfile | null;
+    clubProfile: NightclubProfile | null;
     isEditing?: boolean;
     onImageUpload?: (imageDataUri: string | null, imageType: 'profile' | 'cover') => Promise<string | null>;
 }
 
 
-const updateDjProfile = async (firestore: Firestore, userId: string, data: ProfileFormValues) => {
-    const profileRef = doc(firestore, 'djProfiles', userId);
+const updateNightclubProfile = async (firestore: Firestore, userId: string, data: ProfileFormValues) => {
+    const profileRef = doc(firestore, 'nightclubProfiles', userId);
     const finalSlug = generateSlug(data.slug);
     const tagsArray = (data.tags || '').split(',').map(tag => tag.trim()).filter(Boolean);
 
-    const profileData: Partial<DjProfile> = {
+    const profileData: Partial<NightclubProfile> = {
         name: data.name || '',
         slug: finalSlug,
         bio: data.bio || '',
@@ -97,7 +97,7 @@ const updateDjProfile = async (firestore: Firestore, userId: string, data: Profi
 };
 
 
-export function DjProfileForm({ user, currentUser, djProfile, firestore, isEditing = false, onImageUpload }: DjProfileFormProps) {
+export function NightclubProfileForm({ user, currentUser, clubProfile, firestore, isEditing = false, onImageUpload }: NightclubProfileFormProps) {
   const { toast } = useToast();
   const router = useRouter();
   
@@ -128,22 +128,22 @@ export function DjProfileForm({ user, currentUser, djProfile, firestore, isEditi
   const isSlugValid = !formState.errors.slug && formState.dirtyFields.slug;
 
   useEffect(() => {
-    if (djProfile) {
+    if (clubProfile) {
       reset({
-        name: djProfile.name || '',
-        slug: djProfile.slug || '',
-        bio: djProfile.bio || '',
-        tags: djProfile.tags?.join(', ') || '',
-        location: djProfile.location || '',
-        whatsapp: djProfile.whatsapp || '',
-        instagram: djProfile.socials?.instagram || '',
-        facebook: djProfile.socials?.facebook || '',
-        tiktok: djProfile.socials?.tiktok || '',
-        spotify: djProfile.socials?.spotify || '',
-        soundcloud: djProfile.socials?.soundcloud || '',
-        twitter: djProfile.socials?.twitter || '',
+        name: clubProfile.name || '',
+        slug: clubProfile.slug || '',
+        bio: clubProfile.bio || '',
+        tags: clubProfile.tags?.join(', ') || '',
+        location: clubProfile.location || '',
+        whatsapp: clubProfile.whatsapp || '',
+        instagram: clubProfile.socials?.instagram || '',
+        facebook: clubProfile.socials?.facebook || '',
+        tiktok: clubProfile.socials?.tiktok || '',
+        spotify: clubProfile.socials?.spotify || '',
+        soundcloud: clubProfile.socials?.soundcloud || '',
+        twitter: clubProfile.socials?.twitter || '',
       });
-      setIsSlugManuallyEdited(!!djProfile.slug);
+      setIsSlugManuallyEdited(!!clubProfile.slug);
     } else {
       reset({
         name: '', slug: '', bio: '', tags: '', location: '', whatsapp: '',
@@ -151,7 +151,7 @@ export function DjProfileForm({ user, currentUser, djProfile, firestore, isEditi
       });
       setIsSlugManuallyEdited(false);
     }
-  }, [djProfile, reset]);
+  }, [clubProfile, reset]);
   
   const nameValue = form.watch('name');
 
@@ -166,13 +166,13 @@ export function DjProfileForm({ user, currentUser, djProfile, firestore, isEditi
   const onSubmit = async (data: ProfileFormValues) => {
     try {
         if (isEditing) {
-            await updateDjProfile(firestore, user.uid, data);
+            await updateNightclubProfile(firestore, user.uid, data);
         } else {
-             const profileRef = doc(firestore, 'djProfiles', user.uid);
+             const profileRef = doc(firestore, 'nightclubProfiles', user.uid);
             const finalSlug = generateSlug(data.slug);
             const tagsArray = (data.tags || '').split(',').map(tag => tag.trim()).filter(Boolean);
 
-            const profileData: Partial<DjProfile> = {
+            const profileData: Partial<NightclubProfile> = {
                 id: user.uid,
                 email: user.email,
                 name: data.name || '',
@@ -189,8 +189,8 @@ export function DjProfileForm({ user, currentUser, djProfile, firestore, isEditi
                     soundcloud: data.soundcloud || '',
                     twitter: data.twitter || '',
                 },
-                profilePictureUrl: djProfile?.profilePictureUrl || `https://avatar.vercel.sh/${finalSlug}.png`,
-                coverPhotoUrl: djProfile?.coverPhotoUrl || `https://picsum.photos/seed/${finalSlug}/1200/400`,
+                profilePictureUrl: clubProfile?.profilePictureUrl || `https://avatar.vercel.sh/${finalSlug}.png`,
+                coverPhotoUrl: clubProfile?.coverPhotoUrl || `https://picsum.photos/seed/${finalSlug}/1200/400`,
                 createdAt: serverTimestamp(),
                 verified: false,
                 isSuperAdmin: false,
@@ -226,19 +226,19 @@ export function DjProfileForm({ user, currentUser, djProfile, firestore, isEditi
             </FormDescription>
 
             <div className="relative w-full aspect-[2/1] rounded-md overflow-hidden bg-muted flex items-center justify-center">
-                 {djProfile?.coverPhotoUrl && (
+                 {clubProfile?.coverPhotoUrl && (
                     <Image
-                        src={djProfile.coverPhotoUrl}
+                        src={clubProfile.coverPhotoUrl}
                         alt="Foto de Capa"
                         layout="fill"
                         objectFit="cover"
-                        key={djProfile.coverPhotoUrl} 
+                        key={clubProfile.coverPhotoUrl} 
                     />
                  )}
                  <div className="absolute bottom-2 right-2 z-10">
                      {onImageUpload && <ImageUploader 
                         onUploadComplete={(url) => onImageUpload(url, 'cover')} 
-                        initialImageUrl={djProfile?.coverPhotoUrl}
+                        initialImageUrl={clubProfile?.coverPhotoUrl}
                         aspect={2}
                     />}
                  </div>
@@ -247,13 +247,13 @@ export function DjProfileForm({ user, currentUser, djProfile, firestore, isEditi
             <div className="flex justify-center -mt-20">
                 <div className="relative group w-40 h-40">
                     <Avatar className="w-full h-full border-4 border-white/50 shadow-lg">
-                        <AvatarImage src={djProfile?.profilePictureUrl} key={djProfile?.profilePictureUrl} />
-                        <AvatarFallback>{form.getValues('name')?.substring(0, 2) || 'DJ'}</AvatarFallback>
+                        <AvatarImage src={clubProfile?.profilePictureUrl} key={clubProfile?.profilePictureUrl} />
+                        <AvatarFallback>{form.getValues('name')?.substring(0, 2) || 'CL'}</AvatarFallback>
                     </Avatar>
                     <div className="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity rounded-full p-2">
                          {onImageUpload && <ImageUploader
                             onUploadComplete={(url) => onImageUpload(url, 'profile')}
-                            initialImageUrl={djProfile?.profilePictureUrl}
+                            initialImageUrl={clubProfile?.profilePictureUrl}
                             aspect={1}
                             circularCrop={true}
                         />}
@@ -269,9 +269,9 @@ export function DjProfileForm({ user, currentUser, djProfile, firestore, isEditi
             name="name"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Nome Artístico</FormLabel>
+                <FormLabel>Nome da Casa Noturna</FormLabel>
                 <FormControl>
-                  <Input placeholder="DJ Sparkle" {...field} />
+                  <Input placeholder="Ex: Club XYZ" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -290,10 +290,10 @@ export function DjProfileForm({ user, currentUser, djProfile, firestore, isEditi
                         formState.errors.slug && "border-destructive focus-visible:ring-destructive focus-within:ring-destructive"
                     )}>
                         <span className="pl-3 pr-2 text-muted-foreground">
-                            godj.com.br/djs/
+                            godj.com.br/clubes/
                         </span>
                         <Input 
-                            placeholder="dj-sparkle" 
+                            placeholder="club-xyz" 
                             {...field}
                             onChange={(e) => {
                                 setIsSlugManuallyEdited(true);
@@ -321,17 +321,17 @@ export function DjProfileForm({ user, currentUser, djProfile, firestore, isEditi
           name="bio"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Bio (Opcional)</FormLabel>
+              <FormLabel>Sobre o Clube (Opcional)</FormLabel>
               <FormControl>
                 <Textarea
-                  placeholder="Conte-nos um pouco sobre sua trajetória..."
+                  placeholder="Conte-nos um pouco sobre a casa..."
                   className="resize-none"
                   rows={5}
                   {...field}
                 />
               </FormControl>
               <FormDescription>
-                Uma breve descrição do seu estilo e carreira.
+                Uma breve descrição do seu espaço, estilo musical, etc.
               </FormDescription>
               <FormMessage />
             </FormItem>
@@ -355,7 +355,7 @@ export function DjProfileForm({ user, currentUser, djProfile, firestore, isEditi
           name="tags"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Gêneros / Tags (Opcional)</FormLabel>
+              <FormLabel>Estilos / Tags (Opcional)</FormLabel>
               <FormControl>
                 <Input placeholder="Techno, House, Hip Hop" {...field} />
               </FormControl>
@@ -376,7 +376,7 @@ export function DjProfileForm({ user, currentUser, djProfile, firestore, isEditi
                 <Input placeholder="DDD + Número (só números)" {...field} />
               </FormControl>
               <FormDescription>
-                Seu número será usado para que possíveis contratantes entrem em contato.
+                Seu número será usado para reservas e contato.
               </FormDescription>
               <FormMessage />
             </FormItem>
@@ -389,7 +389,7 @@ export function DjProfileForm({ user, currentUser, djProfile, firestore, isEditi
             <FormItem>
               <FormLabel>Instagram URL (Opcional)</FormLabel>
               <FormControl>
-                <Input placeholder="https://instagram.com/seudj" {...field} />
+                <Input placeholder="https://instagram.com/seuclube" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -402,7 +402,7 @@ export function DjProfileForm({ user, currentUser, djProfile, firestore, isEditi
             <FormItem>
               <FormLabel>Facebook URL (Opcional)</FormLabel>
               <FormControl>
-                <Input placeholder="https://facebook.com/seudj" {...field} />
+                <Input placeholder="https://facebook.com/seuclube" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -415,7 +415,7 @@ export function DjProfileForm({ user, currentUser, djProfile, firestore, isEditi
             <FormItem>
               <FormLabel>TikTok URL (Opcional)</FormLabel>
               <FormControl>
-                <Input placeholder="https://tiktok.com/@seudj" {...field} />
+                <Input placeholder="https://tiktok.com/@seuclube" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -428,7 +428,7 @@ export function DjProfileForm({ user, currentUser, djProfile, firestore, isEditi
             <FormItem>
               <FormLabel>Spotify URL (Opcional)</FormLabel>
               <FormControl>
-                <Input placeholder="https://open.spotify.com/artist/..." {...field} />
+                <Input placeholder="https://open.spotify.com/playlist/..." {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -441,7 +441,7 @@ export function DjProfileForm({ user, currentUser, djProfile, firestore, isEditi
             <FormItem>
               <FormLabel>SoundCloud URL (Opcional)</FormLabel>
               <FormControl>
-                <Input placeholder="https://soundcloud.com/seudj" {...field} />
+                <Input placeholder="https://soundcloud.com/seuclube" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -454,7 +454,7 @@ export function DjProfileForm({ user, currentUser, djProfile, firestore, isEditi
             <FormItem>
               <FormLabel>Twitter/X URL (Opcional)</FormLabel>
               <FormControl>
-                <Input placeholder="https://x.com/seudj" {...field} />
+                <Input placeholder="https://x.com/seuclube" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>

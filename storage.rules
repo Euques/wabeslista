@@ -1,8 +1,8 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
-    // Permite leitura pública de todos os arquivos de perfis de DJ
-    match /djs/{userId}/{allPaths=**} {
+    // Permite leitura pública de todos os arquivos de perfis de clubes
+    match /clubes/{userId}/{allPaths=**} {
       allow read;
       allow write: if request.auth != null && request.auth.uid == userId;
     }

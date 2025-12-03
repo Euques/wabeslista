@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
-import type { DjProfile } from '@/types';
+import type { NightclubProfile } from '@/types';
 import { Header } from '@/components/header';
 import Image from 'next/image';
 import { Loader2, Search, MapPin, Calendar, ShieldCheck, X } from 'lucide-react';
@@ -13,10 +13,10 @@ import Link from 'next/link';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { ManagedImage } from '@/components/managed-image';
-import { useDjs } from '@/hooks/use-djs'; // Importa o novo hook
+import { useClubs } from '@/hooks/use-clubs'; // Importa o novo hook
 import { Skeleton } from '@/components/ui/skeleton';
 
-function DjCardSkeleton() {
+function ClubCardSkeleton() {
     return (
       <div className="flex flex-col space-y-3 h-full">
         <div className="relative">
@@ -34,18 +34,18 @@ function DjCardSkeleton() {
 }
 
 
-function DjCard({ dj }: { dj: DjProfile }) {
-    const eventCount = dj.eventCount || 0;
+function ClubCard({ club }: { club: NightclubProfile }) {
+    const eventCount = club.eventCount || 0;
     return (
-        <Link href={`/djs/${dj.slug}`} className="block group">
+        <Link href={`/clubes/${club.slug}`} className="block group">
             <Card className="overflow-hidden bg-card h-full transition-all duration-300 hover:bg-zinc-800/50 hover:border-zinc-700">
                 <div className="relative aspect-[2/1]">
                     <ManagedImage
-                        src={dj.coverPhotoUrl || 'https://picsum.photos/seed/placeholder-lg/800/800'}
-                        alt={dj.name || 'Capa do DJ'}
+                        src={club.coverPhotoUrl || 'https://picsum.photos/seed/placeholder-lg/800/800'}
+                        alt={club.name || 'Capa do Clube'}
                         fill
-                        className="object-contain object-top"
-                        data-ai-hint="dj banner"
+                        className="object-top object-contain"
+                        data-ai-hint="club banner"
                     />
                          <div className="absolute inset-0 bg-gradient-to-t from-card to-transparent" />
                         <div className="absolute top-3 left-3 flex items-center gap-2">
@@ -55,7 +55,7 @@ function DjCard({ dj }: { dj: DjProfile }) {
                                     <span>{eventCount}</span>
                                 </div>
                             )}
-                            {dj.verified && (
+                            {club.verified && (
                                 <div className="flex items-center justify-center bg-blue-500/80 backdrop-blur-sm text-white font-bold text-xs p-1.5 rounded-full">
                                     <ShieldCheck className="w-4 h-4" />
                                 </div>
@@ -63,17 +63,17 @@ function DjCard({ dj }: { dj: DjProfile }) {
                         </div>
                     <div className="absolute inset-x-0 -bottom-14 flex justify-center">
                         <Avatar className="h-28 w-28 border-4 border-card shadow-lg transition-transform duration-300 group-hover:scale-105">
-                            <AvatarImage src={dj.profilePictureUrl} data-ai-hint="dj portrait" />
-                            <AvatarFallback>{dj.name ? dj.name.substring(0, 2) : 'DJ'}</AvatarFallback>
+                            <AvatarImage src={club.profilePictureUrl} data-ai-hint="club logo" />
+                            <AvatarFallback>{club.name ? club.name.substring(0, 2) : 'CL'}</AvatarFallback>
                         </Avatar>
                     </div>
                 </div>
                 <CardContent className="p-4 pt-16 text-center">
-                    <h3 className="text-xl font-bold truncate text-white">{dj.name || 'DJ sem nome'}</h3>
-                    {dj.location && (
+                    <h3 className="text-xl font-bold truncate text-white">{club.name || 'Clube sem nome'}</h3>
+                    {club.location && (
                         <div className="flex items-center justify-center gap-1.5 text-sm text-muted-foreground mt-1">
                             <MapPin className="w-4 h-4" />
-                            <span className="truncate">{dj.location}</span>
+                            <span className="truncate">{club.location}</span>
                         </div>
                     )}
                 </CardContent>
@@ -83,25 +83,25 @@ function DjCard({ dj }: { dj: DjProfile }) {
 }
 
 
-function CompactDjCard({ dj }: { dj: DjProfile }) {
-    const eventCount = dj.eventCount || 0;
+function CompactClubCard({ club }: { club: NightclubProfile }) {
+    const eventCount = club.eventCount || 0;
     return (
         <Card className="bg-card hover:bg-zinc-800/50">
-            <Link href={`/djs/${dj.slug}`} className="block group p-3">
+            <Link href={`/clubes/${club.slug}`} className="block group p-3">
                 <div className="flex items-center gap-4">
                     <Avatar className="h-14 w-14 border-2 border-zinc-700">
-                        <AvatarImage src={dj.profilePictureUrl} data-ai-hint="dj portrait" />
-                        <AvatarFallback>{dj.name ? dj.name.substring(0, 2) : 'DJ'}</AvatarFallback>
+                        <AvatarImage src={club.profilePictureUrl} data-ai-hint="club logo" />
+                        <AvatarFallback>{club.name ? club.name.substring(0, 2) : 'CL'}</AvatarFallback>
                     </Avatar>
                     <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
-                            {dj.verified && <ShieldCheck className="w-4 h-4 text-blue-500 shrink-0" />}
-                            <h4 className="font-bold truncate text-white">{dj.name || 'DJ sem nome'}</h4>
+                            {club.verified && <ShieldCheck className="w-4 h-4 text-blue-500 shrink-0" />}
+                            <h4 className="font-bold truncate text-white">{club.name || 'Clube sem nome'}</h4>
                         </div>
-                        {dj.location && (
+                        {club.location && (
                             <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
                                 <MapPin className="w-3 h-3" />
-                                <span className="truncate">{dj.location}</span>
+                                <span className="truncate">{club.location}</span>
                             </div>
                         )}
                     </div>
@@ -120,16 +120,16 @@ function CompactDjCard({ dj }: { dj: DjProfile }) {
 const INITIAL_LOAD = 15;
 const LOAD_MORE_COUNT = 16;
 
-function DjsPageContent() {
-    const { djs: allDjs, isLoading } = useDjs(); // Usa o novo hook
+function ClubsPageContent() {
+    const { clubs: allClubs, isLoading } = useClubs(); // Usa o novo hook
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedTag, setSelectedTag] = useState<string | null>(null);
     const [visibleCount, setVisibleCount] = useState(INITIAL_LOAD);
     
     const allTags = useMemo(() => {
         const tagCounts = new Map<string, number>();
-        allDjs.forEach(dj => {
-            dj.tags?.forEach(tag => {
+        allClubs.forEach(club => {
+            club.tags?.forEach(tag => {
                 if (tag) {
                    tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1);
                 }
@@ -140,47 +140,47 @@ function DjsPageContent() {
             .sort(([, countA], [, countB]) => countB - countA)
             .map(([tag]) => tag);
 
-    }, [allDjs]);
+    }, [allClubs]);
 
-    const filteredDjs = useMemo(() => {
-        return allDjs.filter(dj => {
+    const filteredClubs = useMemo(() => {
+        return allClubs.filter(club => {
             const lowercasedTerm = searchTerm.toLowerCase();
             const matchesSearchTerm = !searchTerm ||
-                dj.name?.toLowerCase().includes(lowercasedTerm) ||
-                dj.location?.toLowerCase().includes(lowercasedTerm);
+                club.name?.toLowerCase().includes(lowercasedTerm) ||
+                club.location?.toLowerCase().includes(lowercasedTerm);
             
-            const matchesTag = !selectedTag || dj.tags?.includes(selectedTag);
+            const matchesTag = !selectedTag || club.tags?.includes(selectedTag);
 
             return matchesSearchTerm && matchesTag;
         });
-    }, [allDjs, searchTerm, selectedTag]);
+    }, [allClubs, searchTerm, selectedTag]);
 
     useEffect(() => {
         setVisibleCount(INITIAL_LOAD);
     }, [searchTerm, selectedTag]);
     
-    const visibleDjs = useMemo(() => {
-        return filteredDjs.slice(0, visibleCount);
-    }, [filteredDjs, visibleCount]);
+    const visibleClubs = useMemo(() => {
+        return filteredClubs.slice(0, visibleCount);
+    }, [filteredClubs, visibleCount]);
 
-    const featuredDjs = visibleDjs.slice(0, 3);
-    const otherDjs = visibleDjs.slice(3);
+    const featuredClubs = visibleClubs.slice(0, 3);
+    const otherClubs = visibleClubs.slice(3);
 
     const noResultsMessage = useMemo(() => {
-        if (allDjs.length === 0) {
-            return "Nenhum DJ cadastrado ainda.";
+        if (allClubs.length === 0) {
+            return "Nenhum clube cadastrado ainda.";
         }
         if (searchTerm && selectedTag) {
-            return `Nenhum DJ encontrado para "${searchTerm}" na tag "${selectedTag}".`;
+            return `Nenhum clube encontrado para "${searchTerm}" na tag "${selectedTag}".`;
         }
         if (searchTerm) {
-            return `Nenhum DJ encontrado para "${searchTerm}".`;
+            return `Nenhum clube encontrado para "${searchTerm}".`;
         }
         if (selectedTag) {
-            return `Nenhum DJ encontrado na tag "${selectedTag}".`;
+            return `Nenhum clube encontrado na tag "${selectedTag}".`;
         }
-        return "Nenhum DJ encontrado para sua busca.";
-    }, [allDjs.length, searchTerm, selectedTag]);
+        return "Nenhum clube encontrado para sua busca.";
+    }, [allClubs.length, searchTerm, selectedTag]);
 
     const handleLoadMore = () => {
         setVisibleCount(prev => prev + LOAD_MORE_COUNT);
@@ -192,9 +192,9 @@ function DjsPageContent() {
             <Header />
             <main className="flex-1 container mx-auto p-4 lg:p-6 space-y-8">
                 <div className="space-y-4 text-center">
-                    <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">Encontre DJs</h1>
+                    <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">Encontre Clubes</h1>
                     <p className="max-w-2xl mx-auto text-muted-foreground">
-                        Procure por nome, gênero musical, cidade ou descubra novos artistas.
+                        Procure por nome, estilo musical, cidade ou descubra novos locais.
                     </p>
                 </div>
 
@@ -248,38 +248,38 @@ function DjsPageContent() {
 
                  {isLoading && (
                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                        <DjCardSkeleton />
-                        <DjCardSkeleton />
-                        <DjCardSkeleton />
+                        <ClubCardSkeleton />
+                        <ClubCardSkeleton />
+                        <ClubCardSkeleton />
                     </div>
                 )}
-                {!isLoading && filteredDjs.length === 0 && (
+                {!isLoading && filteredClubs.length === 0 && (
                     <p className="text-muted-foreground text-center py-10">
                         {noResultsMessage}
                     </p>
                 )}
 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {!isLoading && featuredDjs.map((dj) => (
-                        dj && <DjCard key={dj.id} dj={dj} />
+                    {!isLoading && featuredClubs.map((club) => (
+                        club && <ClubCard key={club.id} club={club} />
                     ))}
                 </div>
-                 {otherDjs.length > 0 && (
+                 {otherClubs.length > 0 && (
                     <div className="space-y-4 pt-8">
                         <div className="flex items-center gap-4">
                             <Separator className="flex-1 bg-zinc-700" />
-                            <h3 className="text-center font-semibold text-muted-foreground tracking-widest text-sm">OUTROS DEEJAYS</h3>
+                            <h3 className="text-center font-semibold text-muted-foreground tracking-widest text-sm">OUTROS CLUBES</h3>
                             <Separator className="flex-1 bg-zinc-700" />
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-                           {!isLoading && otherDjs.map((dj) => (
-                                dj && <CompactDjCard key={dj.id} dj={dj} />
+                           {!isLoading && otherClubs.map((club) => (
+                                club && <CompactClubCard key={club.id} club={club} />
                             ))}
                         </div>
                     </div>
                 )}
                 
-                {!isLoading && visibleCount < filteredDjs.length && (
+                {!isLoading && visibleCount < filteredClubs.length && (
                     <div className="text-center pt-8">
                         <Button onClick={handleLoadMore}>Carregar mais</Button>
                     </div>
@@ -300,8 +300,8 @@ function DjsPageContent() {
     );
 }
 
-export default function DjsPage() {
+export default function ClubsPage() {
     return (
-        <DjsPageContent />
+        <ClubsPageContent />
     );
 }

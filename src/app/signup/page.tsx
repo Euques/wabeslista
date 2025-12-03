@@ -13,7 +13,7 @@ export default function SignUpPage() {
             <CardHeader>
                 <CardTitle>Crie sua Conta</CardTitle>
                 <CardDescription>
-                    Cadastre-se para criar e gerenciar seu perfil de DJ.
+                    Cadastre-se para criar e gerenciar o perfil do seu clube.
                 </CardDescription>
             </CardHeader>
             <CardContent>

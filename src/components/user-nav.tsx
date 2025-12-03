@@ -18,7 +18,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useAuth, useUser, useFirestore, useMemoFirebase, useDoc } from '@/firebase';
 import { doc } from 'firebase/firestore';
-import type { DjProfile } from '@/types';
+import type { NightclubProfile } from '@/types';
 import { LayoutDashboard, User as UserIcon, Calendar, LogOut, Loader2, ChevronDown, Menu, Eye, ShieldCheck } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -31,12 +31,12 @@ function UserNavContent() {
   const firestore = useFirestore();
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
 
-  const djProfileRef = useMemoFirebase(() => {
+  const clubProfileRef = useMemoFirebase(() => {
     if (isUserLoading || !user || !firestore) return null;
-    return doc(firestore, 'djProfiles', user.uid);
+    return doc(firestore, 'nightclubProfiles', user.uid);
   }, [isUserLoading, user, firestore]);
 
-  const { data: djProfile, isLoading: isProfileLoading } = useDoc<DjProfile>(djProfileRef);
+  const { data: clubProfile, isLoading: isProfileLoading } = useDoc<NightclubProfile>(clubProfileRef);
   
   const isLoading = isUserLoading || isProfileLoading;
 
@@ -71,14 +71,14 @@ function UserNavContent() {
        <Link href="/login">
          <Button variant="ghost" size="icon">
             <Menu className="h-6 w-6" />
-            <span className="sr-only">Área do DJ</span>
+            <span className="sr-only">Área do Clube</span>
          </Button>
        </Link>
     );
   }
   
-  const avatarUrl = djProfile?.profilePictureUrl;
-  const avatarName = djProfile?.name;
+  const avatarUrl = clubProfile?.profilePictureUrl;
+  const avatarName = clubProfile?.name;
 
   return (
     <DropdownMenu>
@@ -87,7 +87,7 @@ function UserNavContent() {
           <span className="text-sm font-medium">{avatarName || user.email}</span>
           <Avatar className="h-8 w-8">
             <AvatarImage src={avatarUrl} alt={avatarName || ''} />
-            <AvatarFallback>{avatarName ? avatarName.substring(0, 2).toUpperCase() : 'DJ'}</AvatarFallback>
+            <AvatarFallback>{avatarName ? avatarName.substring(0, 2).toUpperCase() : 'CL'}</AvatarFallback>
           </Avatar>
           <ChevronDown className="w-4 h-4 text-muted-foreground" />
         </Button>
@@ -123,8 +123,8 @@ function UserNavContent() {
               <span>Editar Perfil</span>
             </DropdownMenuItem>
           </Link>
-          {djProfile?.slug && (
-              <Link href={`/djs/${djProfile.slug}`}>
+          {clubProfile?.slug && (
+              <Link href={`/clubes/${clubProfile.slug}`}>
                   <DropdownMenuItem>
                       <Eye className="mr-2 h-4 w-4" />
                       <span>Visualizar perfil</span>

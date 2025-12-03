@@ -24,7 +24,7 @@ export default function Home() {
               Domine a Cena
             </h1>
             <p className="mt-4 max-w-2xl mx-auto text-lg leading-8 text-muted-foreground">
-              Encontre os eventos, descubra novos talentos e conecte-se com a comunidade. Sua agenda de DJs, em um só lugar.
+              Encontre os eventos, descubra novos locais e conecte-se com a comunidade. Sua agenda da noite, em um só lugar.
             </p>
             <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
                 {isUserLoading ? (
@@ -35,13 +35,13 @@ export default function Home() {
                       <Button size="lg" className="w-full">Entrar</Button>
                     </Link>
                     <Link href="/signup" className="w-full sm:w-auto">
-                        <Button variant="secondary" size="lg" className="w-full">Cadastrar</Button>
+                        <Button variant="secondary" size="lg" className="w-full">Cadastrar meu Local</Button>
                     </Link>
                   </>
                 ) : null}
-                <Link href="/djs" className="w-full sm:w-auto">
+                <Link href="/clubes" className="w-full sm:w-auto">
                   <Button variant="outline" size="lg" className="w-full sm:w-auto border-foreground/50 hover:bg-foreground/10 rounded-full">
-                    Encontrar DJs
+                    Encontrar Clubes
                   </Button>
                 </Link>
             </div>

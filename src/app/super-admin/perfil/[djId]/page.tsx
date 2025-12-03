@@ -6,8 +6,8 @@ import { useRouter, useParams } from 'next/navigation';
 import React, { useEffect, useState } from 'react';
 import { Loader2, ShieldCheck, ArrowLeft } from 'lucide-react';
 import { Header } from '@/components/header';
-import type { DjProfile } from '@/types';
-import { DjProfileForm } from '@/components/dj-profile-form';
+import type { NightclubProfile } from '@/types';
+import { NightclubProfileForm } from '@/components/nightclub-profile-form';
 import type { User } from 'firebase/auth';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
@@ -17,29 +17,29 @@ import { useToast } from '@/hooks/use-toast';
 
 const SUPER_ADMIN_EMAIL = "euques@gmail.com";
 
-function AdminProfileFormWrapper({ djId, currentUser }: { djId: string, currentUser: User }) {
+function AdminProfileFormWrapper({ clubId, currentUser }: { clubId: string, currentUser: User }) {
     const firestore = useFirestore();
     const storage = useStorage();
     const { toast } = useToast();
 
-    const djProfileRef = useMemoFirebase(() => {
+    const clubProfileRef = useMemoFirebase(() => {
         if (!firestore) return null;
-        return doc(firestore, 'djProfiles', djId);
-    }, [firestore, djId]);
+        return doc(firestore, 'nightclubProfiles', clubId);
+    }, [firestore, clubId]);
 
-    const { data: djProfile, isLoading: isProfileLoading } = useDoc<DjProfile>(djProfileRef);
+    const { data: clubProfile, isLoading: isProfileLoading } = useDoc<NightclubProfile>(clubProfileRef);
     
-    // This is the user object for the DJ being edited.
+    // This is the user object for the Club being edited.
     const fakeUser = React.useMemo(() => {
-        if (!djProfile) return null;
-        return { uid: djId, email: djProfile.email } as User;
-    }, [djId, djProfile]);
+        if (!clubProfile) return null;
+        return { uid: clubId, email: clubProfile.email } as User;
+    }, [clubId, clubProfile]);
 
     const handleImageUploadAndUpdate = async (
         imageDataUri: string | null,
         imageType: 'profile' | 'cover'
       ) => {
-        if (!imageDataUri || !storage || !djId) {
+        if (!imageDataUri || !storage || !clubId) {
             toast({ variant: 'destructive', title: 'Erro', description: 'Serviço de upload indisponível.' });
             return null;
         }
@@ -47,13 +47,13 @@ function AdminProfileFormWrapper({ djId, currentUser }: { djId: string, currentU
         const toastId = toast({ title: 'Enviando imagem...', description: 'Aguarde, por favor.' }).id;
 
         try {
-            const filePath = `djs/${djId}/images/${imageType}-${Date.now()}.webp`;
+            const filePath = `clubes/${clubId}/images/${imageType}-${Date.now()}.webp`;
             const fileRef = storageRef(storage, filePath);
             
             await uploadString(fileRef, imageDataUri, 'data_url');
             const downloadUrl = await getDownloadURL(fileRef);
 
-            const profileRef = doc(firestore, 'djProfiles', djId);
+            const profileRef = doc(firestore, 'nightclubProfiles', clubId);
             const fieldToUpdate = imageType === 'profile' ? 'profilePictureUrl' : 'coverPhotoUrl';
             await updateDocument(profileRef, { [fieldToUpdate]: downloadUrl });
 
@@ -68,21 +68,21 @@ function AdminProfileFormWrapper({ djId, currentUser }: { djId: string, currentU
     };
 
 
-    if (isProfileLoading || !firestore || !djProfile || !fakeUser) {
+    if (isProfileLoading || !firestore || !clubProfile || !fakeUser) {
         return (
             <div className="flex justify-center items-center py-10">
                 <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-                 <p className="ml-4 text-muted-foreground">Carregando perfil do DJ...</p>
+                 <p className="ml-4 text-muted-foreground">Carregando perfil do clube...</p>
             </div>
         );
     }
     
     return (
         <div className="max-w-2xl mx-auto">
-            <DjProfileForm 
+            <NightclubProfileForm 
                 user={fakeUser} 
                 currentUser={currentUser} 
-                djProfile={djProfile} 
+                clubProfile={clubProfile} 
                 firestore={firestore} 
                 isEditing={true}
                 onImageUpload={handleImageUploadAndUpdate}
@@ -95,23 +95,23 @@ export default function SuperAdminEditProfilePage() {
     const { user, isUserLoading } = useUser();
     const router = useRouter();
     const params = useParams();
-    const djId = params.djId as string;
+    const clubId = params.djId as string; // djId is now clubId
     const firestore = useFirestore();
 
-    const djProfileRef = useMemoFirebase(() => {
-        if (!firestore || !djId) return null;
-        return doc(firestore, 'djProfiles', djId);
-    }, [firestore, djId]);
+    const clubProfileRef = useMemoFirebase(() => {
+        if (!firestore || !clubId) return null;
+        return doc(firestore, 'nightclubProfiles', clubId);
+    }, [firestore, clubId]);
     
-    const { data: djProfile, isLoading: isProfileLoading } = useDoc<DjProfile>(djProfileRef);
+    const { data: clubProfile, isLoading: isProfileLoading } = useDoc<NightclubProfile>(clubProfileRef);
 
     const currentUserProfileRef = useMemoFirebase(() => {
         if (!isUserLoading && user && firestore) {
-            return doc(firestore, 'djProfiles', user.uid);
+            return doc(firestore, 'nightclubProfiles', user.uid);
         }
         return null;
     }, [user, isUserLoading, firestore]);
-    const { data: currentUserProfile, isLoading: isCurrentUserProfileLoading } = useDoc<DjProfile>(currentUserProfileRef);
+    const { data: currentUserProfile, isLoading: isCurrentUserProfileLoading } = useDoc<NightclubProfile>(currentUserProfileRef);
 
     useEffect(() => {
          if (!isUserLoading && !isCurrentUserProfileLoading) {
@@ -144,15 +144,15 @@ export default function SuperAdminEditProfilePage() {
                             </Button>
                         </Link>
                         <h1 className="text-3xl font-bold flex items-center gap-2">
-                            {djProfile?.verified && <ShieldCheck className="w-6 h-6 text-blue-500" />}
-                            Editando Perfil de: {djProfile?.name || '...'}
+                            {clubProfile?.verified && <ShieldCheck className="w-6 h-6 text-blue-500" />}
+                            Editando Perfil de: {clubProfile?.name || '...'}
                         </h1>
                         <p className="text-muted-foreground mt-2">
-                           Faça alterações no perfil deste DJ como Super Admin.
+                           Faça alterações no perfil deste clube como Super Admin.
                         </p>
                     </div>
                 </div>
-                <AdminProfileFormWrapper djId={djId} currentUser={user} />
+                <AdminProfileFormWrapper clubId={clubId} currentUser={user} />
             </main>
             <footer className="py-8 text-center flex flex-col items-center justify-center gap-4">
                 <Image src="/logo.png" alt="Logo GoDJ" width={100} height={33} className="brightness-0 invert" />

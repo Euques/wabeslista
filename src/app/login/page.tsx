@@ -13,7 +13,7 @@ export default function LoginPage() {
             <CardHeader>
                 <CardTitle>Acesso Restrito</CardTitle>
                 <CardDescription>
-                    Faça login para gerenciar seu perfil de DJ.
+                    Faça login para gerenciar o perfil do seu clube.
                 </CardDescription>
             </CardHeader>
             <CardContent>

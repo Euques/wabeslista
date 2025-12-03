@@ -6,8 +6,8 @@ import { useRouter } from 'next/navigation';
 import React, { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Header } from '@/components/header';
-import type { DjProfile } from '@/types';
-import { DjProfileForm } from '@/components/dj-profile-form';
+import type { NightclubProfile } from '@/types';
+import { NightclubProfileForm } from '@/components/nightclub-profile-form';
 import Image from 'next/image';
 import { ref as storageRef, uploadString, getDownloadURL } from 'firebase/storage';
 import { useToast } from '@/hooks/use-toast';
@@ -18,12 +18,12 @@ function AdminProfileFormWrapper() {
     const storage = useStorage();
     const { toast } = useToast();
 
-    const djProfileRef = useMemoFirebase(() => {
+    const clubProfileRef = useMemoFirebase(() => {
         if (!user || !firestore) return null;
-        return doc(firestore, 'djProfiles', user.uid);
+        return doc(firestore, 'nightclubProfiles', user.uid);
     }, [user, firestore]);
 
-    const { data: djProfile, isLoading: isProfileLoading } = useDoc<DjProfile>(djProfileRef);
+    const { data: clubProfile, isLoading: isProfileLoading } = useDoc<NightclubProfile>(clubProfileRef);
     
     const handleImageUploadAndUpdate = async (
         imageDataUri: string | null,
@@ -37,13 +37,13 @@ function AdminProfileFormWrapper() {
         const toastId = toast({ title: 'Enviando imagem...', description: 'Aguarde, por favor.' }).id;
 
         try {
-            const filePath = `djs/${user.uid}/images/${imageType}-${Date.now()}.webp`;
+            const filePath = `clubes/${user.uid}/images/${imageType}-${Date.now()}.webp`;
             const fileRef = storageRef(storage, filePath);
             
             await uploadString(fileRef, imageDataUri, 'data_url');
             const downloadUrl = await getDownloadURL(fileRef);
 
-            const profileRef = doc(firestore, 'djProfiles', user.uid);
+            const profileRef = doc(firestore, 'nightclubProfiles', user.uid);
             const fieldToUpdate = imageType === 'profile' ? 'profilePictureUrl' : 'coverPhotoUrl';
             await updateDocument(profileRef, { [fieldToUpdate]: downloadUrl });
 
@@ -67,19 +67,19 @@ function AdminProfileFormWrapper() {
         );
     }
     
-    const isEditing = !!djProfile;
+    const isEditing = !!clubProfile;
 
     return (
         <div className="max-w-2xl mx-auto">
             <div className="text-center mb-8">
-                <h1 className="text-3xl font-bold">{isEditing ? 'Editar Perfil' : 'Criar seu Perfil de DJ'}</h1>
+                <h1 className="text-3xl font-bold">{isEditing ? 'Editar Perfil' : 'Criar seu Perfil'}</h1>
                 <p className="text-muted-foreground mt-2">
-                    {isEditing ? 'Atualize suas informações para manter seus fãs informados.' : 'Preencha as informações abaixo para que todos possam te conhecer.'}
+                    {isEditing ? 'Atualize suas informações para manter seus clientes informados.' : 'Preencha as informações abaixo para que todos possam conhecer seu espaço.'}
                 </p>
             </div>
-            <DjProfileForm 
+            <NightclubProfileForm 
                 user={user} 
-                djProfile={djProfile} 
+                clubProfile={clubProfile} 
                 firestore={firestore}
                 isEditing={isEditing}
                 onImageUpload={handleImageUploadAndUpdate}

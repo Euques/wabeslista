@@ -13,17 +13,16 @@ import {
   orderBy,
   collection,
 } from 'firebase/firestore';
-import type { Event, DjProfile } from '@/types';
-import { getSafeDate } from '@/lib/utils';
-import { useDjs } from './use-djs';
+import type { Event, NightclubProfile } from '@/types';
+import { useClubs } from './use-clubs';
 
 
-// Cache para perfis de DJ para evitar re-fetching desnecessário
-const djProfileCache = new Map<string, DjProfile>();
+// Cache para perfis de clubes para evitar re-fetching desnecessário
+const clubProfileCache = new Map<string, NightclubProfile>();
 
 export function useEvents() {
   const firestore = useFirestore();
-  const { djs: allDjs, isLoading: areDjsLoading } = useDjs();
+  const { clubs: allClubs, isLoading: areClubsLoading } = useClubs();
   const [events, setEvents] = useState<Event[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
@@ -34,7 +33,7 @@ export function useEvents() {
   }, [firestore]);
 
   useEffect(() => {
-    if (areDjsLoading || !agendaCollectionGroup || !firestore) {
+    if (areClubsLoading || !agendaCollectionGroup || !firestore) {
       return;
     }
 
@@ -42,8 +41,8 @@ export function useEvents() {
       setIsLoading(true);
       setError(null);
 
-      // Pré-popular o cache com os DJs já carregados
-      allDjs.forEach(dj => djProfileCache.set(dj.id, dj));
+      // Pré-popular o cache com os clubes já carregados
+      allClubs.forEach(club => clubProfileCache.set(club.id, club));
 
       try {
         const now = Timestamp.now();
@@ -55,26 +54,26 @@ export function useEvents() {
         const fetchedEvents: Event[] = await Promise.all(
           querySnapshot.docs.map(async (eventDoc) => {
             const eventData = eventDoc.data() as Omit<Event, 'id'>;
-            const djProfileId = eventDoc.ref.parent.parent?.id;
+            const clubProfileId = eventDoc.ref.parent.parent?.id;
 
-            if (!djProfileId) {
+            if (!clubProfileId) {
               return null;
             }
 
-            let djProfile: DjProfile | undefined = djProfileCache.get(djProfileId);
+            let clubProfile: NightclubProfile | undefined = clubProfileCache.get(clubProfileId);
 
-            if (!djProfile) {
-              const djDocSnap = await getDocument(doc(firestore, 'djProfiles', djProfileId));
-              if (djDocSnap) {
-                  djProfile = { id: djDocSnap.id, ...djDocSnap } as DjProfile;
-                  djProfileCache.set(djProfileId, djProfile);
+            if (!clubProfile) {
+              const clubDocSnap = await getDocument(doc(firestore, 'nightclubProfiles', clubProfileId));
+              if (clubDocSnap) {
+                  clubProfile = { id: clubDocSnap.id, ...clubDocSnap } as NightclubProfile;
+                  clubProfileCache.set(clubProfileId, clubProfile);
               }
             }
             
-            if (!djProfile) return null;
+            if (!clubProfile) return null;
 
-            // Contar eventos futuros para este DJ (se necessário)
-            const agendaSnapshot = await getDocs(query(collection(firestore, `djProfiles/${djProfileId}/agenda`), where('date', '>=', now)));
+            // Contar eventos futuros para este clube (se necessário)
+            const agendaSnapshot = await getDocs(query(collection(firestore, `nightclubProfiles/${clubProfileId}/agenda`), where('date', '>=', now)));
             const futureEventCount = agendaSnapshot.size;
 
             return {
@@ -82,12 +81,12 @@ export function useEvents() {
               ...eventData,
               date: eventData.date, // Mantém o formato original
               lastUpdatedAt: eventData.lastUpdatedAt, // Mantém o formato original
-              djProfileId: djProfile.id,
-              djName: djProfile.name,
-              djSlug: djProfile.slug,
-              djProfilePictureUrl: djProfile.profilePictureUrl,
-              djIsVerified: djProfile.verified || false,
-              djEventCount: futureEventCount,
+              clubProfileId: clubProfile.id,
+              clubName: clubProfile.name,
+              clubSlug: clubProfile.slug,
+              clubProfilePictureUrl: clubProfile.profilePictureUrl,
+              clubIsVerified: clubProfile.verified || false,
+              clubEventCount: futureEventCount,
             };
           })
         );
@@ -105,7 +104,7 @@ export function useEvents() {
     };
 
     fetchEvents();
-  }, [agendaCollectionGroup, firestore, allDjs, areDjsLoading]);
+  }, [agendaCollectionGroup, firestore, allClubs, areClubsLoading]);
 
-  return { events, isLoading: isLoading || areDjsLoading, error };
+  return { events, isLoading: isLoading || areClubsLoading, error };
 }

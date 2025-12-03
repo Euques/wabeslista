@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { Loader2, Edit, Calendar } from 'lucide-react';
 import { Header } from '@/components/header';
-import type { DjProfile } from '@/types';
+import type { NightclubProfile } from '@/types';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
@@ -16,12 +16,12 @@ export default function DashboardPage() {
     const firestore = useFirestore();
     const router = useRouter();
 
-    const djProfileRef = useMemoFirebase(() => {
+    const clubProfileRef = useMemoFirebase(() => {
         if (!user || !firestore) return null;
-        return doc(firestore, 'djProfiles', user.uid);
+        return doc(firestore, 'nightclubProfiles', user.uid);
     }, [user, firestore]);
 
-    const { data: djProfile, isLoading: isProfileLoading } = useDoc<DjProfile>(djProfileRef);
+    const { data: clubProfile, isLoading: isProfileLoading } = useDoc<NightclubProfile>(clubProfileRef);
     const isLoading = isUserLoading || isProfileLoading;
 
     if (isLoading || !user) {
@@ -35,7 +35,7 @@ export default function DashboardPage() {
         );
     }
     
-    if (!djProfile) {
+    if (!clubProfile) {
         return (
              <div className="flex flex-col min-h-screen bg-background">
                 <Header />
@@ -53,9 +53,9 @@ export default function DashboardPage() {
             <main className="flex-1 container mx-auto p-4 lg:p-6 space-y-8">
                 <Card className="bg-card">
                     <CardHeader>
-                        <CardTitle className="text-2xl">Bem-vindo(a) ao seu painel, {djProfile.name || 'DJ'}!</CardTitle>
+                        <CardTitle className="text-2xl">Bem-vindo(a) ao seu painel, {clubProfile.name || 'Clube'}!</CardTitle>
                         <CardDescription>
-                            Aqui você pode gerenciar seu perfil, agenda e muito mais. Este é o seu espaço para controlar todas as informações que seus fãs veem. Mantenha tudo atualizado!
+                            Aqui você pode gerenciar seu perfil, agenda e muito mais. Este é o seu espaço para controlar todas as informações que seus clientes veem. Mantenha tudo atualizado!
                         </CardDescription>
                     </CardHeader>
                 </Card>

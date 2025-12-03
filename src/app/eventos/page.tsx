@@ -66,7 +66,7 @@ function EventsPageContent() {
                 event.title?.toLowerCase().includes(lowercasedTerm) ||
                 event.venue?.toLowerCase().includes(lowercasedTerm) ||
                 event.city?.toLowerCase().includes(lowercasedTerm) ||
-                event.djName?.toLowerCase().includes(lowercasedTerm)
+                event.clubName?.toLowerCase().includes(lowercasedTerm)
             );
         }
 
@@ -152,7 +152,7 @@ function EventsPageContent() {
                         <div className="relative">
                             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                             <Input 
-                                placeholder="Buscar por evento, local, cidade ou DJ..."
+                                placeholder="Buscar por evento, local, cidade ou clube..."
                                 className="pl-10 h-11"
                                 value={searchTerm}
                                 onChange={(e) => handleSearchChange(e.target.value)}

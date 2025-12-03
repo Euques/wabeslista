@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState, useMemo } from 'react';
 import { Loader2, PlusCircle } from 'lucide-react';
 import { Header } from '@/components/header';
-import type { DjProfile, Event } from '@/types';
+import type { NightclubProfile, Event } from '@/types';
 import { EventForm } from '@/components/event-form';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -26,12 +26,12 @@ import Image from 'next/image';
 
 function AdminEventFormWrapper({ 
     user, 
-    djProfile, 
+    clubProfile, 
     eventToEdit,
     onFinished
 }: { 
     user: User, 
-    djProfile: DjProfile, 
+    clubProfile: NightclubProfile, 
     eventToEdit: Event | null,
     onFinished: () => void
 }) {
@@ -43,7 +43,7 @@ function AdminEventFormWrapper({
         <EventForm 
             user={user}
             firestore={firestore}
-            djProfile={djProfile} 
+            clubProfile={clubProfile} 
             eventToEdit={eventToEdit}
             onFinished={onFinished}
         />
@@ -59,16 +59,16 @@ export default function AdminAgendaPage() {
     const [sheetOpen, setSheetOpen] = useState(false);
     const [editingEvent, setEditingEvent] = useState<Event | null>(null);
 
-    const djProfileRef = useMemoFirebase(() => {
+    const clubProfileRef = useMemoFirebase(() => {
         if (!user || !firestore) return null;
-        return doc(firestore, 'djProfiles', user.uid);
+        return doc(firestore, 'nightclubProfiles', user.uid);
     }, [user, firestore]);
 
-    const { data: djProfile, isLoading: isProfileLoading } = useDoc<DjProfile>(djProfileRef);
+    const { data: clubProfile, isLoading: isProfileLoading } = useDoc<NightclubProfile>(clubProfileRef);
     
     const agendaQuery = useMemoFirebase(() => {
         if (!firestore || !user?.uid) return null;
-        return query(collection(firestore, 'djProfiles', user.uid, 'agenda'), orderBy('date', 'desc'));
+        return query(collection(firestore, 'nightclubProfiles', user.uid, 'agenda'), orderBy('date', 'desc'));
     }, [firestore, user?.uid]);
 
     const {data: allEvents, isLoading: areEventsLoading} = useCollection<Event>(agendaQuery);
@@ -111,7 +111,7 @@ export default function AdminAgendaPage() {
 
     const handleDelete = async (eventId: string) => {
         if (!firestore || !user?.uid || !eventId) return;
-        const eventRef = doc(firestore, 'djProfiles', user.uid, 'agenda', eventId);
+        const eventRef = doc(firestore, 'nightclubProfiles', user.uid, 'agenda', eventId);
         try {
             await deleteDocument(eventRef);
             toast({
@@ -138,7 +138,7 @@ export default function AdminAgendaPage() {
         );
     }
     
-    if (!djProfile) {
+    if (!clubProfile) {
          return (
             <div className="flex flex-col min-h-screen bg-background">
                 <Header />
@@ -178,7 +178,7 @@ export default function AdminAgendaPage() {
                             <div className="mt-6">
                                 <AdminEventFormWrapper 
                                     user={user}
-                                    djProfile={djProfile} 
+                                    clubProfile={clubProfile} 
                                     eventToEdit={editingEvent}
                                     onFinished={handleSheetClose}
                                 />

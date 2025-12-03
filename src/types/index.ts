@@ -3,7 +3,7 @@ import type { Timestamp } from 'firebase/firestore';
 import { z } from 'zod';
 
 
-export interface DjProfile {
+export interface NightclubProfile {
     id: string;
     slug: string;
     name: string;
@@ -31,12 +31,12 @@ export interface DjProfile {
 
 export interface Event {
     id: string;
-    djProfileId: string;
-    djName: string;
-    djSlug: string;
-    djProfilePictureUrl?: string;
-    djIsVerified?: boolean;
-    djEventCount?: number;
+    clubProfileId: string;
+    clubName: string;
+    clubSlug: string;
+    clubProfilePictureUrl?: string;
+    clubIsVerified?: boolean;
+    clubEventCount?: number;
     title: string;
     date: Timestamp | string; // Allow string for serialized dates from server
     venue: string;

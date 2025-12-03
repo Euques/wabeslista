@@ -13,55 +13,55 @@ import {
   getDocs,
   Timestamp,
 } from 'firebase/firestore';
-import type { DjProfile, Event } from '@/types';
+import type { NightclubProfile, Event } from '@/types';
 
-// Cache para perfis de DJ
-const djProfileCache = new Map<string, DjProfile>();
+// Cache for club profiles
+const clubProfileCache = new Map<string, NightclubProfile>();
 
-export function useDjs() {
+export function useClubs() {
   const firestore = useFirestore();
-  const [djs, setDjs] = useState<DjProfile[]>([]);
+  const [clubs, setClubs] = useState<NightclubProfile[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<FirestoreError | null>(null);
 
-  const djsCollectionRef = useMemoFirebase(() => {
+  const clubsCollectionRef = useMemoFirebase(() => {
     if (!firestore) return null;
-    return query(collection(firestore, 'djProfiles'));
+    return query(collection(firestore, 'nightclubProfiles'));
   }, [firestore]);
 
   useEffect(() => {
-    if (!djsCollectionRef || !firestore) return;
+    if (!clubsCollectionRef || !firestore) return;
 
     setIsLoading(true);
     const unsubscribe = onSnapshot(
-      djsCollectionRef,
+      clubsCollectionRef,
       async (snapshot: QuerySnapshot<DocumentData>) => {
         try {
-          const fetchedDjs = snapshot.docs.map(doc => {
-              const data = { id: doc.id, ...doc.data() } as DjProfile;
+          const fetchedClubs = snapshot.docs.map(doc => {
+              const data = { id: doc.id, ...doc.data() } as NightclubProfile;
               return data;
           });
 
-          // Otimização: Buscar contagem de todos os eventos futuros de uma só vez
+          // Optimization: Fetch all future event counts in one go
           const agendaCollection = collectionGroup(firestore, 'agenda');
           const futureEventsQuery = query(agendaCollection, where('date', '>=', Timestamp.now()));
           const futureEventsSnapshot = await getDocs(futureEventsQuery);
 
           const eventCounts = new Map<string, number>();
           futureEventsSnapshot.forEach(eventDoc => {
-              const djId = eventDoc.ref.parent.parent?.id;
-              if (djId) {
-                  eventCounts.set(djId, (eventCounts.get(djId) || 0) + 1);
+              const clubId = eventDoc.ref.parent.parent?.id;
+              if (clubId) {
+                  eventCounts.set(clubId, (eventCounts.get(clubId) || 0) + 1);
               }
           });
           
-          const djsWithEventCount = fetchedDjs.map(dj => ({
-              ...dj,
-              eventCount: eventCounts.get(dj.id) || 0,
+          const clubsWithEventCount = fetchedClubs.map(club => ({
+              ...club,
+              eventCount: eventCounts.get(club.id) || 0,
           }));
           
-          // Ordenação no lado do cliente
-          djsWithEventCount.sort((a, b) => {
+          // Client-side sorting
+          clubsWithEventCount.sort((a, b) => {
               const aTime = a.lastEventUpdate ? new Date(a.lastEventUpdate.toString()).getTime() : 0;
               const bTime = b.lastEventUpdate ? new Date(b.lastEventUpdate.toString()).getTime() : 0;
               if (bTime !== aTime) return bTime - aTime;
@@ -72,13 +72,13 @@ export function useDjs() {
               return (a.name || '').localeCompare(b.name || '');
           });
 
-          djsWithEventCount.forEach(dj => djProfileCache.set(dj.id, dj));
+          clubsWithEventCount.forEach(club => clubProfileCache.set(club.id, club));
 
-          setDjs(djsWithEventCount);
+          setClubs(clubsWithEventCount);
           setError(null);
         } catch (e) {
             const err = e as FirestoreError;
-            console.error("useDjs - Erro ao buscar contagem de eventos:", err);
+            console.error("useClubs - Error fetching event counts:", err);
             setError(err);
             if (err.code === 'permission-denied') {
                  const contextualError = new FirestorePermissionError({
@@ -92,13 +92,13 @@ export function useDjs() {
         }
       },
       (err: FirestoreError) => {
-        console.error("useDjs - Erro ao buscar perfis de DJ:", err);
+        console.error("useClubs - Error fetching club profiles:", err);
         setError(err);
         setIsLoading(false);
          if (err.code === 'permission-denied') {
             const contextualError = new FirestorePermissionError({
                 operation: 'list',
-                path: 'djProfiles',
+                path: 'nightclubProfiles',
             });
             errorEmitter.emit('permission-error', contextualError);
         }
@@ -106,7 +106,7 @@ export function useDjs() {
     );
 
     return () => unsubscribe();
-  }, [djsCollectionRef, firestore]);
+  }, [clubsCollectionRef, firestore]);
 
-  return { djs, isLoading, error };
+  return { clubs, isLoading, error };
 }

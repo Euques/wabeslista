@@ -12,35 +12,35 @@ service cloud.firestore {
 
     function isSuperAdmin(userId) {
       // Use request.auth.uid para verificar o usuário que está fazendo a requisição
-      return exists(/databases/$(database)/documents/djProfiles/$(request.auth.uid)) &&
-             get(/databases/$(database)/documents/djProfiles/$(request.auth.uid)).data.isSuperAdmin == true;
+      return exists(/databases/$(database)/documents/nightclubProfiles/$(request.auth.uid)) &&
+             get(/databases/$(database)/documents/nightclubProfiles/$(request.auth.uid)).data.isSuperAdmin == true;
     }
 
     function isExistingOwner(userId) {
         return isOwner(userId) && resource != null;
     }
 
-    // Regra para a coleção de perfis de DJ
-    match /djProfiles/{djId} {
+    // Regra para a coleção de perfis de clubes
+    match /nightclubProfiles/{clubId} {
       allow get, list: if true;
-      allow create: if isSignedIn() && (request.auth.uid == djId || isSuperAdmin(request.auth.uid));
+      allow create: if isSignedIn() && (request.auth.uid == clubId || isSuperAdmin(request.auth.uid));
       // A verificação de isExistingOwner não é necessária aqui, isOwner já checa o uid
-      allow update: if isOwner(djId) || isSuperAdmin(request.auth.uid);
-      allow delete: if isOwner(djId) || isSuperAdmin(request.auth.uid);
+      allow update: if isOwner(clubId) || isSuperAdmin(request.auth.uid);
+      allow delete: if isOwner(clubId) || isSuperAdmin(request.auth.uid);
 
-      // Regras aninhadas para a agenda de um DJ específico
+      // Regras aninhadas para a agenda de um clube específico
       match /agenda/{eventId} {
         allow get: if true;
-        allow list: if isOwner(djId); // Permite listar eventos de um DJ específico
-        allow create: if isOwner(djId) || isSuperAdmin(request.auth.uid);
-        allow update: if isOwner(djId) || isSuperAdmin(request.auth.uid);
-        allow delete: if isOwner(djId) || isSuperAdmin(request.auth.uid);
+        allow list: if isOwner(clubId); // Permite listar eventos de um clube específico
+        allow create: if isOwner(clubId) || isSuperAdmin(request.auth.uid);
+        allow update: if isOwner(clubId) || isSuperAdmin(request.auth.uid);
+        allow delete: if isOwner(clubId) || isSuperAdmin(request.auth.uid);
       }
 
       match /contractRequests/{requestId} {
         allow create: if isSignedIn();
-        allow get, update, delete: if isOwner(djId) || isSuperAdmin(request.auth.uid);
-        allow list: if isOwner(djId);
+        allow get, update, delete: if isOwner(clubId) || isSuperAdmin(request.auth.uid);
+        allow list: if isOwner(clubId);
       }
     }
     

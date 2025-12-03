@@ -39,7 +39,7 @@ export function FeaturedEventCard({ event }: { event: Event }) {
     };
 
     return (
-        <Link href={`/djs/${event.djSlug}`} className="block group h-full">
+        <Link href={`/clubes/${event.clubSlug}`} className="block group h-full">
             <Card className="overflow-hidden bg-card h-full flex flex-col">
                 <div className="relative aspect-[4/3]">
                     <ManagedImage
@@ -75,23 +75,23 @@ export function FeaturedEventCard({ event }: { event: Event }) {
                         )}
                         <div className="border-l border-zinc-700 pl-4 flex-1 min-w-0 flex items-center gap-3">
                                 <Avatar className="h-12 w-12 border-2 border-zinc-700 shrink-0">
-                                    <AvatarImage src={event.djProfilePictureUrl} data-ai-hint="dj portrait" />
-                                    <AvatarFallback>{event.djName ? event.djName.substring(0, 2) : 'DJ'}</AvatarFallback>
+                                    <AvatarImage src={event.clubProfilePictureUrl} data-ai-hint="club logo" />
+                                    <AvatarFallback>{event.clubName ? event.clubName.substring(0, 2) : 'CL'}</AvatarFallback>
                                 </Avatar>
                                 <div className="flex-1 min-w-0">
                                      <div className="flex items-center gap-2">
-                                        <span className="font-semibold text-white truncate">{event.djName}</span>
-                                        {event.djIsVerified && <ShieldCheck className="w-4 h-4 text-blue-500 shrink-0" />}
+                                        <span className="font-semibold text-white truncate">{event.clubName}</span>
+                                        {event.clubIsVerified && <ShieldCheck className="w-4 h-4 text-blue-500 shrink-0" />}
                                     </div>
                                     <div className="text-xs text-white flex items-center gap-1.5 mt-1">
                                         <MapPin className="w-3 h-3" />
                                         <span>{event.city}</span>
                                     </div>
                                 </div>
-                                {event.djEventCount !== undefined && event.djEventCount > 0 && (
+                                {event.clubEventCount !== undefined && event.clubEventCount > 0 && (
                                     <div className="flex items-center gap-1.5 bg-red-600 text-white font-bold text-xs px-2 py-1 rounded-full shrink-0 ml-auto">
                                         <Calendar className="w-3 h-3" />
-                                        <span>{event.djEventCount}</span>
+                                        <span>{event.clubEventCount}</span>
                                     </div>
                                 )}
                         </div>

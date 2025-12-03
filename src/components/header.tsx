@@ -25,8 +25,8 @@ export function Header() {
               <Link href="/eventos">
                   <Button variant="link" className="text-muted-foreground hover:text-white">Eventos</Button>
               </Link>
-              <Link href="/djs">
-                  <Button variant="link" className="text-muted-foreground hover:text-white">Deejays</Button>
+              <Link href="/clubes">
+                  <Button variant="link" className="text-muted-foreground hover:text-white">Clubes</Button>
               </Link>
           </nav>
         </div>

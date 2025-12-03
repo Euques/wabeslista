@@ -6,7 +6,7 @@ import { useRouter, useParams } from 'next/navigation';
 import { useEffect, useState, useMemo } from 'react';
 import { Loader2, PlusCircle, ArrowLeft, ShieldCheck } from 'lucide-react';
 import { Header } from '@/components/header';
-import type { DjProfile, Event } from '@/types';
+import type { NightclubProfile, Event } from '@/types';
 import { EventForm } from '@/components/event-form';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -29,19 +29,19 @@ import Link from 'next/link';
 const SUPER_ADMIN_EMAIL = "euques@gmail.com";
 
 function AdminEventFormWrapper({ 
-    djId,
-    djProfile, 
+    clubId,
+    clubProfile, 
     eventToEdit,
     onFinished
 }: { 
-    djId: string,
-    djProfile: DjProfile, 
+    clubId: string,
+    clubProfile: NightclubProfile, 
     eventToEdit: Event | null,
     onFinished: () => void
 }) {
     const firestore = useFirestore();
     const { user } = useUser(); // use the currently logged-in user
-    const fakeUser = useMemo(() => ({ uid: djId } as User), [djId]);
+    const fakeUser = useMemo(() => ({ uid: clubId } as User), [clubId]);
 
     if (!firestore || !user) return <Loader2 className="w-6 h-6 animate-spin" />;
 
@@ -49,7 +49,7 @@ function AdminEventFormWrapper({
         <EventForm 
             user={fakeUser} // The user being edited
             firestore={firestore}
-            djProfile={djProfile} 
+            clubProfile={clubProfile} 
             eventToEdit={eventToEdit}
             onFinished={onFinished}
         />
@@ -61,7 +61,7 @@ export default function SuperAdminAgendaPage() {
     const firestore = useFirestore();
     const router = useRouter();
     const params = useParams();
-    const djId = params.djId as string;
+    const clubId = params.djId as string; // djId is now clubId
     const { toast } = useToast();
     
     const [sheetOpen, setSheetOpen] = useState(false);
@@ -69,23 +69,23 @@ export default function SuperAdminAgendaPage() {
 
     const currentUserProfileRef = useMemoFirebase(() => {
         if (!isUserLoading && user && firestore) {
-            return doc(firestore, 'djProfiles', user.uid);
+            return doc(firestore, 'nightclubProfiles', user.uid);
         }
         return null;
     }, [user, isUserLoading, firestore]);
-    const { data: currentUserProfile, isLoading: isCurrentUserProfileLoading } = useDoc<DjProfile>(currentUserProfileRef);
+    const { data: currentUserProfile, isLoading: isCurrentUserProfileLoading } = useDoc<NightclubProfile>(currentUserProfileRef);
 
-    const djProfileRef = useMemoFirebase(() => {
-        if (!firestore || !djId) return null;
-        return doc(firestore, 'djProfiles', djId);
-    }, [firestore, djId]);
+    const clubProfileRef = useMemoFirebase(() => {
+        if (!firestore || !clubId) return null;
+        return doc(firestore, 'nightclubProfiles', clubId);
+    }, [firestore, clubId]);
 
-    const { data: djProfile, isLoading: isProfileLoading } = useDoc<DjProfile>(djProfileRef);
+    const { data: clubProfile, isLoading: isProfileLoading } = useDoc<NightclubProfile>(clubProfileRef);
     
     const agendaQuery = useMemoFirebase(() => {
-        if (!firestore || !djId) return null;
-        return query(collection(firestore, 'djProfiles', djId, 'agenda'), orderBy('date', 'desc'));
-    }, [firestore, djId]);
+        if (!firestore || !clubId) return null;
+        return query(collection(firestore, 'nightclubProfiles', clubId, 'agenda'), orderBy('date', 'desc'));
+    }, [firestore, clubId]);
 
     const {data: allEvents, isLoading: areEventsLoading} = useCollection<Event>(agendaQuery);
 
@@ -132,13 +132,13 @@ export default function SuperAdminAgendaPage() {
     }
 
     const handleDelete = async (eventId: string) => {
-        if (!firestore || !djId || !eventId) return;
-        const eventRef = doc(firestore, 'djProfiles', djId, 'agenda', eventId);
+        if (!firestore || !clubId || !eventId) return;
+        const eventRef = doc(firestore, 'nightclubProfiles', clubId, 'agenda', eventId);
         try {
             await deleteDocument(eventRef);
             toast({
                 title: "Evento Removido",
-                description: "O evento foi removido da agenda do DJ."
+                description: "O evento foi removido da agenda do clube."
             })
         } catch(e) {
             toast({
@@ -160,12 +160,12 @@ export default function SuperAdminAgendaPage() {
         );
     }
     
-    if (!djProfile) {
+    if (!clubProfile) {
          return (
             <div className="flex flex-col min-h-screen bg-background">
                 <Header />
                 <div className="flex-1 flex justify-center items-center">
-                   <p>Perfil de DJ não encontrado.</p>
+                   <p>Perfil de clube não encontrado.</p>
                 </div>
             </div>
         );
@@ -184,11 +184,11 @@ export default function SuperAdminAgendaPage() {
                             </Button>
                         </Link>
                         <h1 className="text-3xl font-bold flex items-center gap-2">
-                            {djProfile.verified && <ShieldCheck className="w-6 h-6 text-blue-500" />}
-                            Agenda de: {djProfile.name}
+                            {clubProfile.verified && <ShieldCheck className="w-6 h-6 text-blue-500" />}
+                            Agenda de: {clubProfile.name}
                         </h1>
                         <p className="text-muted-foreground mt-2">
-                           Adicione, visualize e remova eventos para este DJ.
+                           Adicione, visualize e remova eventos para este clube.
                         </p>
                     </div>
                     <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
@@ -207,8 +207,8 @@ export default function SuperAdminAgendaPage() {
                             </SheetHeader>
                             <div className="mt-6">
                                 <AdminEventFormWrapper 
-                                    djId={djId}
-                                    djProfile={djProfile} 
+                                    clubId={clubId}
+                                    clubProfile={clubProfile} 
                                     eventToEdit={editingEvent}
                                     onFinished={handleSheetClose}
                                 />
@@ -221,7 +221,7 @@ export default function SuperAdminAgendaPage() {
                      <div className="text-left">
                         <h2 className="text-2xl font-bold">Próximos Eventos</h2>
                         <p className="text-muted-foreground mt-1 text-sm">
-                            {upcomingEvents && upcomingEvents.length > 0 ? `${djProfile.name} tem ${upcomingEvents.length} próximo(s) evento(s).` : "Nenhum próximo evento cadastrado."}
+                            {upcomingEvents && upcomingEvents.length > 0 ? `${clubProfile.name} tem ${upcomingEvents.length} próximo(s) evento(s).` : "Nenhum próximo evento cadastrado."}
                         </p>
                     </div>
                     
@@ -240,7 +240,7 @@ export default function SuperAdminAgendaPage() {
                         </div>
                     ) : (
                         <div className="text-center text-muted-foreground py-10 px-4 rounded-lg bg-card border border-border">
-                          <p>Nenhum evento na agenda futura deste DJ.</p>
+                          <p>Nenhum evento na agenda futura deste clube.</p>
                           <Button onClick={handleAddNew} size="sm" className="mt-4">
                             <PlusCircle className="mr-2 h-4 w-4" />
                             Adicionar primeiro evento

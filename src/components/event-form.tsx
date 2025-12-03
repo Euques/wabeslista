@@ -18,7 +18,7 @@ import { useToast } from '@/hooks/use-toast';
 import { addDocument, setDocument, updateDocument, useStorage } from '@/firebase';
 import { collection, doc, Timestamp, getDoc, Firestore, serverTimestamp } from 'firebase/firestore';
 import type { User } from 'firebase/auth';
-import type { DjProfile, Event } from '@/types';
+import type { NightclubProfile, Event } from '@/types';
 import { useEffect, useState, useCallback } from 'react';
 import { ImageUploader } from './image-uploader';
 import { Loader2 } from 'lucide-react';
@@ -43,12 +43,12 @@ type EventFormValues = z.infer<typeof eventFormSchema>;
 interface EventFormProps {
   user: User;
   firestore: Firestore;
-  djProfile: DjProfile;
+  clubProfile: NightclubProfile;
   eventToEdit?: Event | null;
   onFinished?: () => void;
 }
 
-export function EventForm({ user, firestore, djProfile, eventToEdit, onFinished }: EventFormProps) {
+export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinished }: EventFormProps) {
   const { toast } = useToast();
   const storage = useStorage();
   const isEditing = !!eventToEdit;
@@ -104,20 +104,20 @@ export function EventForm({ user, firestore, djProfile, eventToEdit, onFinished 
   async function onSubmit(data: EventFormValues) {
     if (!user || !firestore) return;
     
-    const profileRef = doc(firestore, 'djProfiles', user.uid);
-    const freshDjProfileSnap = await getDoc(profileRef);
+    const profileRef = doc(firestore, 'nightclubProfiles', user.uid);
+    const freshClubProfileSnap = await getDoc(profileRef);
 
-    if (!freshDjProfileSnap.exists() || !freshDjProfileSnap.data()?.name) {
+    if (!freshClubProfileSnap.exists() || !freshClubProfileSnap.data()?.name) {
         toast({
             variant: 'destructive',
             title: 'Perfil incompleto',
-            description: 'Seu perfil precisa ter um nome antes de criar eventos.',
+            description: 'O perfil do seu clube precisa ter um nome antes de criar eventos.',
         });
         return;
     }
 
-    const freshDjProfile = freshDjProfileSnap.data() as DjProfile;
-    const slug = freshDjProfile.slug || generateSlug(freshDjProfile.name);
+    const freshClubProfile = freshClubProfileSnap.data() as NightclubProfile;
+    const slug = freshClubProfile.slug || generateSlug(freshClubProfile.name);
     let finalFlyerUrl = flyerUrl;
 
     try {
@@ -125,7 +125,7 @@ export function EventForm({ user, firestore, djProfile, eventToEdit, onFinished 
       if (flyerUrl && flyerUrl.startsWith('data:image')) {
         if (!storage) throw new Error("Serviço de Storage não está disponível.");
         const eventId = eventToEdit?.id || doc(collection(firestore, 'dummy')).id;
-        const filePath = `djs/${djProfile.id}/events/${eventId}/flyer.webp`;
+        const filePath = `clubes/${clubProfile.id}/events/${eventId}/flyer.webp`;
         const fileRef = storageRef(storage, filePath);
         
         await uploadString(fileRef, flyerUrl, 'data_url');
@@ -141,22 +141,22 @@ export function EventForm({ user, firestore, djProfile, eventToEdit, onFinished 
           description: data.description || '',
           flyerUrl: finalFlyerUrl || '',
           url: data.url || '',
-          djProfileId: user.uid,
-          djName: freshDjProfile.name,
-          djSlug: slug,
-          djProfilePictureUrl: freshDjProfile.profilePictureUrl,
+          clubProfileId: user.uid,
+          clubName: freshClubProfile.name,
+          clubSlug: slug,
+          clubProfilePictureUrl: freshClubProfile.profilePictureUrl,
           lastUpdatedAt: serverTimestamp(),
       };
 
       if (isEditing && eventToEdit?.id) {
-          const eventRef = doc(firestore, 'djProfiles', user.uid, 'agenda', eventToEdit.id);
+          const eventRef = doc(firestore, 'nightclubProfiles', user.uid, 'agenda', eventToEdit.id);
           await setDocument(eventRef, eventData, { merge: true });
           toast({
             title: 'Evento Atualizado!',
             description: 'As informações do evento foram salvas.',
           });
       } else {
-          const agendaCollectionRef = collection(firestore, 'djProfiles', user.uid, 'agenda');
+          const agendaCollectionRef = collection(firestore, 'nightclubProfiles', user.uid, 'agenda');
           const newDocRef = await addDocument(agendaCollectionRef, eventData);
           toast({
             title: 'Evento Criado!',
@@ -164,7 +164,7 @@ export function EventForm({ user, firestore, djProfile, eventToEdit, onFinished 
           });
       }
 
-      // Update lastEventUpdate on DJ Profile
+      // Update lastEventUpdate on Club Profile
       await updateDocument(profileRef, { lastEventUpdate: serverTimestamp() });
       
       form.reset();
@@ -180,7 +180,7 @@ export function EventForm({ user, firestore, djProfile, eventToEdit, onFinished 
     }
   }
 
-  if (!djProfile?.id) {
+  if (!clubProfile?.id) {
       return (
         <div className="flex items-center justify-center p-8 rounded-lg bg-card border border-border">
             <Loader2 className="animate-spin w-6 h-6 mr-3 text-muted-foreground" />
@@ -227,6 +227,7 @@ export function EventForm({ user, firestore, djProfile, eventToEdit, onFinished 
               <FormControl>
                 <Input placeholder="Ex: Club A" {...field} />
               </FormControl>
+              <FormDescription>Se o evento for no seu clube, repita o nome aqui.</FormDescription>
               <FormMessage />
             </FormItem>
           )}
