@@ -140,7 +140,7 @@ export function AboutSection({ clubProfile }: { clubProfile: NightclubProfile })
                                 <span>WhatsApp</span>
                             </a>
                         )}
-                        {isClient && canShare && (
+                        {canShare && (
                             <button onClick={handleShare} className="bg-zinc-800 hover:bg-zinc-700 transition-colors text-xs py-2 px-3 rounded-md flex items-center justify-center gap-2 h-10 text-white">
                                 <Share2 className="h-4 w-4" /> <span>Compartilhar</span>
                             </button>
