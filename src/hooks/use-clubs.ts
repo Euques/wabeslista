@@ -30,7 +30,10 @@ export function useClubs() {
   }, [firestore]);
 
   useEffect(() => {
-    if (!clubsCollectionRef || !firestore) return;
+    if (!clubsCollectionRef || !firestore) {
+        setIsLoading(false);
+        return;
+    }
 
     setIsLoading(true);
     const unsubscribe = onSnapshot(
@@ -40,58 +43,48 @@ export function useClubs() {
             const data = { id: doc.id, ...doc.data() } as NightclubProfile;
             return data;
         });
+
+        // Simple client-side sort
+        fetchedClubs.sort((a, b) => {
+            const aTime = a.lastEventUpdate ? new Date(a.lastEventUpdate.toString()).getTime() : 0;
+            const bTime = b.lastEventUpdate ? new Date(b.lastEventUpdate.toString()).getTime() : 0;
+            if (bTime !== aTime) return bTime - aTime;
+
+            if (b.verified && !a.verified) return 1;
+            if (!b.verified && a.verified) return -1;
+            
+            return (a.name || '').localeCompare(b.name || '');
+        });
+
+        // Batch update cache
+        fetchedClubs.forEach(club => clubProfileCache.set(club.id, club));
         
+        setClubs(fetchedClubs);
+        setError(null);
+        setIsLoading(false);
+
+        // Fetch event counts async without blocking the initial render
         try {
-          // Optimization: Fetch all future event counts in one go
-          const agendaCollection = collectionGroup(firestore, 'agenda');
-          const futureEventsQuery = query(agendaCollection, where('date', '>=', Timestamp.now()));
-          const futureEventsSnapshot = await getDocs(futureEventsQuery);
+            const agendaCollection = collectionGroup(firestore, 'agenda');
+            const futureEventsQuery = query(agendaCollection, where('date', '>=', Timestamp.now()));
+            const futureEventsSnapshot = await getDocs(futureEventsQuery);
 
-          const eventCounts = new Map<string, number>();
-          futureEventsSnapshot.forEach(eventDoc => {
-              const clubId = eventDoc.ref.parent.parent?.id;
-              if (clubId) {
-                  eventCounts.set(clubId, (eventCounts.get(clubId) || 0) + 1);
-              }
-          });
-          
-          const clubsWithEventCount = fetchedClubs.map(club => ({
-              ...club,
-              eventCount: eventCounts.get(club.id) || 0,
-          }));
-          
-          // Client-side sorting
-          clubsWithEventCount.sort((a, b) => {
-              const aTime = a.lastEventUpdate ? new Date(a.lastEventUpdate.toString()).getTime() : 0;
-              const bTime = b.lastEventUpdate ? new Date(b.lastEventUpdate.toString()).getTime() : 0;
-              if (bTime !== aTime) return bTime - aTime;
+            const eventCounts = new Map<string, number>();
+            futureEventsSnapshot.forEach(eventDoc => {
+                const clubId = eventDoc.ref.parent.parent?.id;
+                if (clubId) {
+                    eventCounts.set(clubId, (eventCounts.get(clubId) || 0) + 1);
+                }
+            });
 
-              if (b.verified && !a.verified) return 1;
-              if (!b.verified && a.verified) return -1;
-              
-              return (a.name || '').localeCompare(b.name || '');
-          });
+            setClubs(prevClubs => prevClubs.map(club => ({
+                ...club,
+                eventCount: eventCounts.get(club.id) || 0,
+            })));
 
-          clubsWithEventCount.forEach(club => clubProfileCache.set(club.id, club));
-
-          setClubs(clubsWithEventCount);
-          setError(null);
         } catch (e) {
-            const err = e as FirestoreError;
-            // This is the critical change: emit a contextual error for collectionGroup queries
-            if (err.code === 'permission-denied') {
-                 const contextualError = new FirestorePermissionError({
-                    operation: 'list',
-                    // The path for a collection group query is the ID of the collection group itself.
-                    path: 'agenda', 
-                });
-                setError(contextualError);
-                errorEmitter.emit('permission-error', contextualError);
-            } else {
-              setError(err);
-            }
-        } finally {
-            setIsLoading(false);
+            console.error("Failed to fetch event counts:", e);
+            // Non-critical error, don't set global error state
         }
       },
       (err: FirestoreError) => {
