@@ -2,7 +2,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // --- Helper Functions ---
+    // --- Funções Auxiliares ---
     function isSignedIn() {
       return request.auth != null;
     }
@@ -12,35 +12,45 @@ service cloud.firestore {
     }
 
     function isSuperAdmin() {
-      // Check for the custom claim OR if the user is the designated super admin in the database
-      return isSignedIn() && (request.auth.token.isSuperAdmin == true || get(/databases/$(database)/documents/nightclubProfiles/$(request.auth.uid)).data.isSuperAdmin == true);
+      // Verifica se o usuário tem a custom claim OU se ele é o super admin no banco de dados.
+      // Acessa o documento do próprio usuário que está fazendo a requisição.
+      return isSignedIn() && (
+        request.auth.token.isSuperAdmin == true || 
+        get(/databases/$(database)/documents/nightclubProfiles/$(request.auth.uid)).data.isSuperAdmin == true
+      );
     }
     
-    // --- Public Read Rules ---
-    // Allow anyone to read all documents in nightclubProfiles and their subcollections (like agenda)
-    match /nightclubProfiles/{document=**} {
+    // --- Regras de Leitura Pública ---
+    
+    // Permite que qualquer um leia os perfis dos clubes e suas subcoleções (como a agenda)
+    match /nightclubProfiles/{clubId}/{documents=**} {
       allow read: if true;
     }
 
-    // Allow collection group queries on 'agenda' for any visitor.
-    // This is required for the useEvents hook to fetch all upcoming events.
+    // Permite que qualquer um leia o documento principal do perfil do clube
+    match /nightclubProfiles/{clubId} {
+        allow get: if true;
+    }
+    
+    // Permite a consulta 'collectionGroup' na coleção 'agenda'.
+    // ESSENCIAL para que a página de eventos e a home funcionem.
     match /{path=**}/agenda/{eventId} {
       allow read: if true;
     }
 
-    // --- Write Rules ---
-    // Match individual nightclub profile documents for write operations.
+    // --- Regras de Escrita ---
+    
+    // Regra para escrita no documento principal do perfil
     match /nightclubProfiles/{clubId} {
-      // Allow any authenticated user to create their own profile.
-      // The user can only create a document where the ID matches their own UID.
+      // Permite que um usuário autenticado crie seu PRÓPRIO perfil.
       allow create: if isOwner(clubId);
 
-      // Allow updates and deletes only by the profile owner or a super admin.
+      // Permite que o dono do perfil ou um super admin atualize/delete.
       allow update, delete: if isOwner(clubId) || isSuperAdmin();
 
-      // Match documents in the 'agenda' subcollection for write operations.
+      // Regra para escrita na subcoleção 'agenda'
       match /agenda/{eventId} {
-        // Allow creating, updating, and deleting events only by the club's owner or a super admin.
+        // Permite que o dono do clube ou um super admin escreva na agenda.
         allow write: if isOwner(clubId) || isSuperAdmin();
       }
     }
