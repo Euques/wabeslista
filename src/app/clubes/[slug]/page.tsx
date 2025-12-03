@@ -259,7 +259,7 @@ export default async function ClubProfilePage({ params }: { params: Promise<{ sl
        <footer className="py-8 text-center flex flex-col items-center justify-center gap-4">
         <div className="text-2xl font-bold tracking-wider text-white">{clubProfile.name.toUpperCase()}</div>
         {clubProfile.address && (
-            <div className='text-center space-y-2'>
+            <div className='text-center space-y-4'>
                 <p className="text-sm text-muted-foreground">{clubProfile.address}</p>
                 <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(clubProfile.address)}`} target="_blank" rel="noopener noreferrer">
                     <Button variant="secondary" size="sm">
