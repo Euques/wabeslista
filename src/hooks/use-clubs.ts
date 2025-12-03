@@ -22,7 +22,7 @@ export function useClubs() {
   const firestore = useFirestore();
   const [clubs, setClubs] = useState<NightclubProfile[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<FirestoreError | null>(null);
+  const [error, setError] = useState<Error | null>(null);
 
   const clubsCollectionRef = useMemoFirebase(() => {
     if (!firestore) return null;
@@ -36,12 +36,12 @@ export function useClubs() {
     const unsubscribe = onSnapshot(
       clubsCollectionRef,
       async (snapshot: QuerySnapshot<DocumentData>) => {
+        const fetchedClubs = snapshot.docs.map(doc => {
+            const data = { id: doc.id, ...doc.data() } as NightclubProfile;
+            return data;
+        });
+        
         try {
-          const fetchedClubs = snapshot.docs.map(doc => {
-              const data = { id: doc.id, ...doc.data() } as NightclubProfile;
-              return data;
-          });
-
           // Optimization: Fetch all future event counts in one go
           const agendaCollection = collectionGroup(firestore, 'agenda');
           const futureEventsQuery = query(agendaCollection, where('date', '>=', Timestamp.now()));
@@ -78,21 +78,23 @@ export function useClubs() {
           setError(null);
         } catch (e) {
             const err = e as FirestoreError;
-            console.error("useClubs - Error fetching event counts:", err);
-            setError(err);
+            // This is the critical change: emit a contextual error for collectionGroup queries
             if (err.code === 'permission-denied') {
                  const contextualError = new FirestorePermissionError({
                     operation: 'list',
-                    path: 'agenda', // Representing the collection group
+                    // The path for a collection group query is the ID of the collection group itself.
+                    path: 'agenda', 
                 });
+                setError(contextualError);
                 errorEmitter.emit('permission-error', contextualError);
+            } else {
+              setError(err);
             }
         } finally {
             setIsLoading(false);
         }
       },
       (err: FirestoreError) => {
-        console.error("useClubs - Error fetching club profiles:", err);
         setError(err);
         setIsLoading(false);
          if (err.code === 'permission-denied') {
