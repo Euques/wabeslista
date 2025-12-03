@@ -84,21 +84,20 @@ export function useClubs() {
             })));
 
         } catch (e) {
-            console.error("Failed to fetch event counts:", e);
+            console.warn("Could not fetch event counts (this can happen due to security rules):", e);
             // Non-critical error, don't set global error state
         }
       },
       (err: FirestoreError) => {
-        setError(err);
+        const path = (clubsCollectionRef as unknown as InternalQuery)._query.path.canonicalString();
+        const contextualError = new FirestorePermissionError({
+            operation: 'list',
+            path: path,
+        });
+        
+        setError(contextualError);
         setIsLoading(false);
-         if (err.code === 'permission-denied') {
-            const path = (clubsCollectionRef as unknown as InternalQuery)._query.path.canonicalString();
-            const contextualError = new FirestorePermissionError({
-                operation: 'list',
-                path: path,
-            });
-            errorEmitter.emit('permission-error', contextualError);
-        }
+        errorEmitter.emit('permission-error', contextualError);
       }
     );
 
