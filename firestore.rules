@@ -18,7 +18,7 @@ service cloud.firestore {
 
     // Match the entire collection for list operations
     match /nightclubProfiles {
-      // Allow public list for the entire collection. THIS IS THE FIX.
+      // Allow public list for the entire collection. This is required for anyone to see the list of clubs.
       allow list: if true;
     }
 
