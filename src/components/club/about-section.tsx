@@ -48,10 +48,12 @@ export function AboutSection({ clubProfile }: { clubProfile: NightclubProfile })
     const displayedBio = isBioLong && !isBioExpanded 
         ? `${bioText.substring(0, BIO_CHAR_LIMIT)}...` 
         : bioText;
+        
+    const productionUrl = isClient ? `${window.location.origin}/clubes/${clubProfile.slug}` : `https://club.com.br/clubes/${clubProfile.slug}`;
+    const canShare = isClient && typeof navigator.share === 'function';
 
     const handleShare = () => {
-        const productionUrl = `https://club.com.br/clubes/${clubProfile.slug}`;
-        if (navigator.share && productionUrl) {
+        if (canShare) {
             navigator.share({
                 title: `Perfil de ${clubProfile.name}`,
                 text: `Confira o perfil e a agenda de ${clubProfile.name} no Club!`,
@@ -59,10 +61,6 @@ export function AboutSection({ clubProfile }: { clubProfile: NightclubProfile })
             }).catch((error) => console.log('Erro ao compartilhar', error));
         }
     };
-    
-    const canShare = isClient && typeof navigator !== 'undefined' && !!navigator.share;
-    
-    const productionUrl = `https://club.com.br/clubes/${clubProfile.slug}`;
 
 
     return (
