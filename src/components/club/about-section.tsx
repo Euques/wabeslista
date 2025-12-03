@@ -49,7 +49,7 @@ export function AboutSection({ clubProfile }: { clubProfile: NightclubProfile })
         : bioText;
 
     const handleShare = () => {
-        const productionUrl = `https://godj.com.br/clubes/${clubProfile.slug}`;
+        const productionUrl = `https://club.com.br/clubes/${clubProfile.slug}`;
         if (navigator.share && productionUrl) {
             navigator.share({
                 title: `Perfil de ${clubProfile.name}`,
@@ -61,7 +61,7 @@ export function AboutSection({ clubProfile }: { clubProfile: NightclubProfile })
     
     const canShare = isClient && typeof navigator !== 'undefined' && !!navigator.share;
     
-    const productionUrl = `https://godj.com.br/clubes/${clubProfile.slug}`;
+    const productionUrl = `https://club.com.br/clubes/${clubProfile.slug}`;
 
 
     return (

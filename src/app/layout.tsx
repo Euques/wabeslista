@@ -15,11 +15,11 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Club - Domine a Cena',
     description: 'Encontre os eventos, descubra novos talentos e conecte-se com a comunidade. Sua agenda de DJs, em um só lugar.',
-    url: 'https://godj.com.br',
+    url: 'https://club.com.br',
     siteName: 'Club',
     images: [
       {
-        url: 'https://godj.com.br/tumb.jpg',
+        url: 'https://club.com.br/tumb.jpg',
         width: 1200,
         height: 630,
         alt: 'Club - Domine a Cena',
@@ -32,7 +32,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Club - Domine a Cena',
     description: 'A plataforma para encontrar os próximos eventos dos seus DJs favoritos.',
-    images: ['https://godj.com.br/tumb.jpg'],
+    images: ['https://club.com.br/tumb.jpg'],
   },
 };
 
@@ -45,7 +45,7 @@ export default function RootLayout({
   return (
     <html lang="pt-BR" className="dark" suppressHydrationWarning>
       <head>
-        <link rel="icon" href="https://godj.com.br/favicon.png" />
+        <link rel="icon" href="https://club.com.br/favicon.png" />
       </head>
       <body className={`${spaceGrotesk.variable} font-sans antialiased`}>
         <div className="container max-w-7xl mx-auto">

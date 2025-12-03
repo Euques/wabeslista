@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { collection, query, where, limit, getDocs, orderBy, Timestamp } from 'firebase/firestore';
@@ -93,10 +94,10 @@ export async function generateMetadata(
     openGraph: {
       title: clubProfile.name,
       description: clubProfile.bio || `Confira o perfil e a agenda de ${clubProfile.name}.`,
-      url: `https://godj.com.br/clubes/${clubProfile.slug}`,
+      url: `https://club.com.br/clubes/${clubProfile.slug}`,
       images: [
         {
-          url: clubProfile.profilePictureUrl || 'https://godj.com.br/logo.png',
+          url: clubProfile.profilePictureUrl || 'https://club.com.br/logo.png',
           width: 800,
           height: 800,
           alt: `Foto de perfil de ${clubProfile.name}`,
@@ -111,7 +112,7 @@ export async function generateMetadata(
       card: 'summary_large_image',
       title: clubProfile.name,
       description: clubProfile.bio || `Confira o perfil e a agenda de ${clubProfile.name}.`,
-      images: [clubProfile.profilePictureUrl || 'https://godj.com.br/logo.png'],
+      images: [clubProfile.profilePictureUrl || 'https://club.com.br/logo.png'],
     },
   }
 }
