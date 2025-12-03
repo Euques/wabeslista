@@ -32,24 +32,30 @@ export function useEvents() {
 
     setIsLoading(true);
     
-    const now = Timestamp.now();
-    // REMOVED orderBy from the query to avoid needing a composite index.
-    // Sorting will be done on the client-side.
-    const q = query(agendaCollectionGroup, where('date', '>=', now));
+    // Simplificamos a query para evitar a necessidade do índice.
+    // O filtro de data será aplicado no cliente.
+    const q = query(agendaCollectionGroup);
 
     const unsubscribe = onSnapshot(
       q,
       (querySnapshot) => {
+        const now = new Date();
         const fetchedEvents = querySnapshot.docs
           .map((eventDoc) => {
             const eventData = eventDoc.data();
+            
+            // Filtro de data movido para o lado do cliente
+            const eventDate = getSafeDate(eventData.date);
+            if (!eventDate || eventDate < now) {
+                return null;
+            }
             
             return {
               id: eventDoc.id,
               ...eventData,
             } as Event;
           })
-          .filter(Boolean);
+          .filter((event): event is Event => event !== null); // Filtra os nulos
 
         // Sort events on the client-side
         fetchedEvents.sort((a, b) => {
