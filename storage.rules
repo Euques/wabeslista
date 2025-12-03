@@ -1,16 +1,25 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
+    
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    // A super admin is defined by a custom claim or by a specific field in their Firestore profile.
+    function isSuperAdmin() {
+      return request.auth != null && (request.auth.token.isSuperAdmin == true || get(/databases/$(database)/documents/nightclubProfiles/$(request.auth.uid)).data.isSuperAdmin == true);
+    }
+
     // PUBLIC READ: Allow anyone to read any file.
     // This is useful for public assets like profile pictures and event flyers.
     allow read: if true;
 
-    // AUTHENTICATED WRITE: Allow any signed-in user to upload files.
-    // The specific path logic (/clubes/{userId}) ensures they can only write
-    // to folders corresponding to a user's UID. This is crucial for both
-    // regular users managing their own profile and super admins managing others.
+    // AUTHENTICATED WRITE:
+    // Allow write access only if the user is the owner of the folder (their UID matches {userId})
+    // OR if the user is a Super Admin.
     match /clubes/{userId}/{allPaths=**} {
-      allow write: if request.auth != null;
+      allow write: if isOwner(userId) || isSuperAdmin();
     }
   }
 }
