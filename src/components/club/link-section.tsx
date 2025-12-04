@@ -19,6 +19,7 @@ export function LinkSection({ clubProfile }: { clubProfile: NightclubProfile }) 
                         <PlusCircle className="w-5 h-5"/>
                         <div className="text-left">
                             <span className="font-semibold text-md">VEJA MAIS</span>
+                            <p className="text-xs text-muted-foreground font-normal">Acesse os links importantes do clube.</p>
                         </div>
                     </div>
                 </AccordionTrigger>
