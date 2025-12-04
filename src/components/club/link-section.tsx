@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { Link as LinkIcon, ExternalLink } from 'lucide-react';
+import { PlusCircle, ExternalLink } from 'lucide-react';
 import type { NightclubProfile } from '@/types';
 import { Button } from '../ui/button';
 
@@ -16,10 +16,9 @@ export function LinkSection({ clubProfile }: { clubProfile: NightclubProfile }) 
             <AccordionItem value="item-1" className="border-b-0">
                 <AccordionTrigger className="p-4 hover:no-underline">
                     <div className="flex items-center gap-3">
-                        <LinkIcon className="w-5 h-5"/>
+                        <PlusCircle className="w-5 h-5"/>
                         <div className="text-left">
-                            <span className="font-semibold text-md">LINKS</span>
-                            <p className="text-xs text-muted-foreground font-normal">Acesse os links importantes do clube.</p>
+                            <span className="font-semibold text-md">VEJA MAIS</span>
                         </div>
                     </div>
                 </AccordionTrigger>
