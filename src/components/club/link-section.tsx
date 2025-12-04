@@ -12,7 +12,7 @@ export function LinkSection({ clubProfile }: { clubProfile: NightclubProfile }) 
     }
 
     return (
-        <Accordion type="single" collapsible className="w-full bg-card rounded-lg border-border" defaultValue="item-1">
+        <Accordion type="single" collapsible className="w-full bg-card rounded-lg border-border">
             <AccordionItem value="item-1" className="border-b-0">
                 <AccordionTrigger className="p-4 hover:no-underline">
                     <div className="flex items-center gap-3">
