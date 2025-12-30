@@ -46,7 +46,6 @@ const createProfileFormSchema = (firestore: Firestore, userId: string, isEditing
         // If not empty and editing, check if the found doc belongs to the current user.
         return snapshot.empty || (isEditing && snapshot.docs[0].id === userId);
     }, 'Este endereço já está em uso. Tente outro.'),
-  customDomain: z.string().optional().or(z.literal('')),
   bio: z.string().max(500, "A biografia é muito longa.").optional().or(z.literal('')),
   address: z.string().optional().or(z.literal('')),
   tags: z.string().optional().or(z.literal('')),
@@ -81,7 +80,6 @@ const updateNightclubProfile = async (firestore: Firestore, userId: string, data
     const profileData: Partial<NightclubProfile> = {
         name: data.name || '',
         slug: finalSlug,
-        customDomain: data.customDomain || '',
         bio: data.bio || '',
         address: data.address || '',
         location: data.location || '',
@@ -114,7 +112,6 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
     defaultValues: {
       name: '',
       slug: '',
-      customDomain: '',
       bio: '',
       address: '',
       tags: '',
@@ -138,7 +135,6 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
       reset({
         name: clubProfile.name || '',
         slug: clubProfile.slug || '',
-        customDomain: clubProfile.customDomain || '',
         bio: clubProfile.bio || '',
         address: clubProfile.address || '',
         tags: clubProfile.tags?.join(', ') || '',
@@ -154,7 +150,7 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
       setIsSlugManuallyEdited(!!clubProfile.slug);
     } else {
       reset({
-        name: '', slug: '', customDomain: '', bio: '', address: '', tags: '', location: '', whatsapp: '',
+        name: '', slug: '', bio: '', address: '', tags: '', location: '', whatsapp: '',
         instagram: '', facebook: '', tiktok: '', spotify: '', soundcloud: '', twitter: ''
       });
       setIsSlugManuallyEdited(false);
@@ -185,7 +181,7 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
                 email: user.email,
                 name: data.name || '',
                 slug: finalSlug,
-                customDomain: data.customDomain || '',
+                customDomain: clubProfile?.customDomain || '',
                 bio: data.bio || '',
                 address: data.address || '',
                 location: data.location || '',
@@ -320,22 +316,6 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
                 </FormControl>
                 <FormDescription>
                   Este será o endereço do seu perfil. Use apenas letras minúsculas, números e hifens.
-                </FormDescription>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="customDomain"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Domínio Personalizado (Opcional)</FormLabel>
-                <FormControl>
-                  <Input placeholder="www.seuclube.com.br" {...field} />
-                </FormControl>
-                <FormDescription>
-                  Para usar seu próprio domínio, aponte-o para o Firebase Hosting e adicione-o aqui.
                 </FormDescription>
                 <FormMessage />
               </FormItem>

@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import Image from 'next/image';
 import { LinkManager } from '@/components/link-manager';
+import { CustomDomainManager } from '@/components/custom-domain-manager';
 
 export default function DashboardPage() {
     const { user, isUserLoading } = useUser();
@@ -93,6 +94,7 @@ export default function DashboardPage() {
                 </div>
                 
                 <div className="space-y-8">
+                    <CustomDomainManager clubProfile={clubProfile} />
                     <LinkManager clubProfile={clubProfile} />
                 </div>
 
