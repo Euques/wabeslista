@@ -10,6 +10,7 @@ export interface LinkItem {
 export interface NightclubProfile {
     id: string;
     slug: string;
+    customDomain?: string;
     name: string;
     email: string | null;
     bio?: string;

@@ -14,6 +14,10 @@
           "type": "string",
           "description": "URL amigável para o perfil da casa noturna."
         },
+        "customDomain": {
+          "type": "string",
+          "description": "Domínio personalizado associado ao perfil do clube (ex: www.meuclube.com.br)."
+        },
         "name": {
           "type": "string",
           "description": "O nome da casa noturna."
