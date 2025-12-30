@@ -18,13 +18,14 @@ export async function middleware(req: NextRequest) {
     const pathname = url.pathname;
     const host = req.headers.get('host');
     
-    // Evita rodar o middleware em assets, chamadas de API, etc.
+    // Avoid running middleware on static assets, API calls, etc.
+    // This check is now secondary, as the matcher is more effective.
     if (pathname.startsWith('/_next') || pathname.startsWith('/api') || pathname.includes('.')) {
         return NextResponse.next();
     }
     
-    // Se o host for localhost ou se já estiver em um caminho de clube, não faz nada.
-    // Isso previne loops de reescrita.
+    // If the host is localhost OR if the path already starts with /clubes/, do nothing.
+    // This prevents rewrite loops.
     if (!host || host.startsWith('localhost') || pathname.startsWith('/clubes/')) {
         return NextResponse.next();
     }
@@ -32,7 +33,7 @@ export async function middleware(req: NextRequest) {
     try {
         const firestore = getFirestoreInstance();
         
-        // Busca o perfil do clube que tem o domínio personalizado correspondente.
+        // Find the club profile that has the matching custom domain.
         const q = query(
             collection(firestore, 'nightclubProfiles'),
             where('customDomain', '==', host),
@@ -45,29 +46,36 @@ export async function middleware(req: NextRequest) {
             const slug = club.slug;
 
             if (slug) {
-                // Reescreve a URL para a página do clube, mantendo o domínio.
-                // Ex: "meuclube.com" internamente vira "meuclube.com/clubes/meu-clube"
-                // Ex: "meuclube.com/fotos" vira "meuclube.com/clubes/meu-clube/fotos"
-                // A URL no navegador permanece a mesma.
+                // Rewrite the URL to the club's page, preserving the domain.
+                // Ex: "myclub.com" internally becomes "myclub.com/clubes/my-club"
+                // Ex: "myclub.com/photos" becomes "myclub.com/clubes/my-club/photos"
+                // The URL in the browser remains the same.
                 const newPath = `/clubes/${slug}${pathname === '/' ? '' : pathname}`;
                 return NextResponse.rewrite(new URL(newPath, req.url));
             }
         }
     } catch (error) {
-        console.error("Erro no middleware:", error);
-        // Em caso de erro na busca, continua para a rota solicitada.
+        console.error("Middleware Error:", error);
+        // In case of an error during the lookup, proceed to the requested route.
         return NextResponse.next();
     }
     
-    // Se nenhum clube correspondente for encontrado, continua o fluxo normal.
+    // If no matching club is found, continue the normal flow.
     return NextResponse.next();
 }
 
 export const config = {
-    // Roda o middleware em todas as rotas, exceto as especificadas.
-    // A rota /clubes/ é excluída aqui para evitar que o middleware
-    // tente reescrever uma URL que já foi reescrita.
+    // This matcher is crucial. It runs the middleware on the root path ('/') and all other paths
+    // except for the ones explicitly excluded (like static assets, API routes, etc.).
     matcher: [
-      '/((?!_next/static|_next/image|favicon.ico|api/|clubes/).*)',
+      /*
+       * Match all request paths except for the ones starting with:
+       * - api (API routes)
+       * - _next/static (static files)
+       * - _next/image (image optimization files)
+       * - favicon.ico (favicon file)
+       * - clubes (to prevent rewrite loops)
+       */
+      '/((?!api|_next/static|_next/image|favicon.ico|clubes).*)',
     ],
 };
