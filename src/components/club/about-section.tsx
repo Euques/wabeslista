@@ -49,7 +49,10 @@ export function AboutSection({ clubProfile }: { clubProfile: NightclubProfile })
         ? `${bioText.substring(0, BIO_CHAR_LIMIT)}...` 
         : bioText;
         
-    const productionUrl = `https://agenda.hotelcambridge.com.br/clubes/${clubProfile.slug}`;
+    const shareUrl = clubProfile.customDomain
+        ? `https://${clubProfile.customDomain}`
+        : `https://agenda.hotelcambridge.com.br/clubes/${clubProfile.slug}`;
+        
     const canShare = isClient && typeof navigator.share === 'function';
 
     const handleShare = () => {
@@ -57,7 +60,7 @@ export function AboutSection({ clubProfile }: { clubProfile: NightclubProfile })
             navigator.share({
                 title: `Perfil de ${clubProfile.name}`,
                 text: `Confira o perfil e a agenda de ${clubProfile.name} no Club!`,
-                url: productionUrl,
+                url: shareUrl,
             }).catch((error) => console.log('Erro ao compartilhar', error));
         }
     };
@@ -130,7 +133,7 @@ export function AboutSection({ clubProfile }: { clubProfile: NightclubProfile })
 
                 <div className="text-center space-y-4 pt-6 border-t border-border">
                     <h3 className="font-semibold text-sm text-muted-foreground tracking-wider">COMPARTILHE ESTE PERFIL</h3>
-                    {productionUrl && <QRCode url={productionUrl} />}
+                    {shareUrl && <QRCode url={shareUrl} />}
                     <div className={cn("grid gap-2 max-w-sm mx-auto", (clubProfile.whatsapp && canShare) ? 'grid-cols-2' : 'grid-cols-1' )}>
                         {clubProfile.whatsapp && (
                             <a href={`https://wa.me/${clubProfile.whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer" className="bg-zinc-800 hover:bg-zinc-700 transition-colors text-xs py-2 px-3 rounded-md flex items-center justify-center gap-2 h-10 text-white">

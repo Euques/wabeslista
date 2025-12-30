@@ -104,16 +104,24 @@ export async function generateMetadata(
     }
   }
 
+  // Determine the correct URL for sharing
+  const profileUrl = clubProfile.customDomain 
+    ? `https://${clubProfile.customDomain}` 
+    : `https://agenda.hotelcambridge.com.br/clubes/${clubProfile.slug}`;
+    
+  const profileImage = clubProfile.profilePictureUrl || 'https://agenda.hotelcambridge.com.br/tumb.jpg';
+  const profileDescription = clubProfile.bio || `Confira o perfil e a agenda de ${clubProfile.name}, um(a) clube de ${clubProfile.location}.`;
+
   return {
     title: `${clubProfile.name} | Club`,
-    description: clubProfile.bio || `Confira o perfil e a agenda de ${clubProfile.name}, um(a) clube de ${clubProfile.location}.`,
+    description: profileDescription,
     openGraph: {
       title: clubProfile.name,
-      description: clubProfile.bio || `Confira o perfil e a agenda de ${clubProfile.name}.`,
-      url: clubProfile.customDomain ? `https://${clubProfile.customDomain}` : `https://club.com.br/clubes/${clubProfile.slug}`,
+      description: profileDescription,
+      url: profileUrl,
       images: [
         {
-          url: clubProfile.profilePictureUrl || 'https://club.com.br/logo.png',
+          url: profileImage,
           width: 800,
           height: 800,
           alt: `Foto de perfil de ${clubProfile.name}`,
@@ -127,8 +135,8 @@ export async function generateMetadata(
      twitter: {
       card: 'summary_large_image',
       title: clubProfile.name,
-      description: clubProfile.bio || `Confira o perfil e a agenda de ${clubProfile.name}.`,
-      images: [clubProfile.profilePictureUrl || 'https://club.com.br/logo.png'],
+      description: profileDescription,
+      images: [profileImage],
     },
   }
 }
