@@ -1,12 +1,22 @@
 'use server';
 
 import { NextRequest, NextResponse } from 'next/server';
-import { initializeApp, getApps } from 'firebase/app';
+import { initializeApp, getApps, FirebaseOptions } from 'firebase/app';
 import { getFirestore, collection, query, where, getDocs, limit } from 'firebase/firestore';
-import { firebaseConfig } from '@/firebase/config';
 
-// Helper to initialize Firebase on the server safely
-const getFirestoreInstance = () => {
+// Cole sua configuração do Firebase aqui. É seguro, pois o middleware roda no servidor.
+const firebaseConfig: FirebaseOptions = {
+  "projectId": "hotel-18335577-9b035",
+  "appId": "1:208142028786:web:9b9729d7836e38c603a56b",
+  "apiKey": "AIzaSyD33ait9bjbrE7dUIS21jCzgOQ2kaGlS_4",
+  "authDomain": "hotel-18335577-9b035.firebaseapp.com",
+  "storageBucket": "hotel-18335577-9b035.firebasestorage.app",
+  "measurementId": "",
+  "messagingSenderId": "208142028786"
+};
+
+// Helper para inicializar o Firebase de forma segura no ambiente do Edge (middleware)
+function getFirestoreInstance() {
     if (!getApps().length) {
         initializeApp(firebaseConfig);
     }
@@ -16,26 +26,34 @@ const getFirestoreInstance = () => {
 export async function middleware(req: NextRequest) {
     const url = req.nextUrl;
     const pathname = url.pathname;
-    const host = req.headers.get('host');
-    
-    // Avoid running middleware on static assets, API calls, etc.
-    if (pathname.startsWith('/_next') || pathname.startsWith('/api') || pathname.includes('.')) {
-        return NextResponse.next();
-    }
-    
-    // If the host is localhost OR if the path already starts with /clubes/, do nothing.
-    // This prevents rewrite loops.
-    if (!host || host.startsWith('localhost') || pathname.startsWith('/clubes/')) {
-        return NextResponse.next();
-    }
 
+    // Detecta o hostname. 'x-forwarded-host' é crucial para o Firebase App Hosting.
+    const forwardedHost = req.headers.get('x-forwarded-host');
+    const host = req.headers.get('host');
+    const hostname = forwardedHost || host;
+
+    console.log(`[Middleware] Acessando: ${hostname}${pathname}`);
+
+    // Exclui rotas de sistema, assets, API e a própria rota de destino para evitar loops
+    if (pathname.startsWith('/_next') || pathname.startsWith('/api') || pathname.startsWith('/clubes/') || pathname.includes('.')) {
+        console.log(`[Middleware] Ignorando rota de sistema/asset: ${pathname}`);
+        return NextResponse.next();
+    }
+    
+    // Ignora o ambiente de desenvolvimento local para evitar erros
+    if (!hostname || hostname.includes('localhost') || hostname.includes('vercel.app')) {
+        console.log(`[Middleware] Ignorando ambiente local/preview: ${hostname}`);
+        return NextResponse.next();
+    }
+    
     try {
         const firestore = getFirestoreInstance();
         
-        // Find the club profile that has the matching custom domain.
+        // Busca o perfil do clube que corresponde ao domínio customizado
+        const clubsCollection = collection(firestore, 'nightclubProfiles');
         const q = query(
-            collection(firestore, 'nightclubProfiles'),
-            where('customDomain', '==', host),
+            clubsCollection,
+            where('customDomain', '==', hostname),
             limit(1)
         );
         const snapshot = await getDocs(q);
@@ -45,36 +63,31 @@ export async function middleware(req: NextRequest) {
             const slug = club.slug;
 
             if (slug) {
-                // Rewrite the URL to the club's page, preserving the domain.
-                // Ex: "myclub.com" internally becomes "myclub.com/clubes/my-club"
-                // Ex: "myclub.com/photos" becomes "myclub.com/clubes/my-club/photos"
-                // The URL in the browser remains the same.
+                // Monta a nova URL interna
                 const newPath = `/clubes/${slug}${pathname === '/' ? '' : pathname}`;
-                return NextResponse.rewrite(new URL(newPath, req.url));
+                const rewrittenUrl = new URL(newPath, req.url);
+
+                console.log(`[Middleware] Domínio '${hostname}' encontrado. Reescrevendo para: ${rewrittenUrl.pathname}`);
+                
+                // Reescreve a URL internamente sem redirecionar o usuário
+                return NextResponse.rewrite(rewrittenUrl);
             }
         }
     } catch (error) {
-        console.error("Middleware Error:", error);
-        // In case of an error during the lookup, proceed to the requested route.
+        // Em caso de erro na busca, apenas loga e permite que a requisição continue
+        console.error("[Middleware] Erro ao buscar no Firestore:", error);
         return NextResponse.next();
     }
     
-    // If no matching club is found, continue the normal flow.
+    // Se nenhum clube correspondente for encontrado, continua para a home padrão
+    console.log(`[Middleware] Nenhum domínio customizado encontrado para '${hostname}'. Exibindo rota padrão.`);
     return NextResponse.next();
 }
 
 export const config = {
-    // This matcher is crucial. It runs the middleware on the root path ('/') and all other paths
-    // except for the ones explicitly excluded (like static assets, API routes, etc.).
+    // Este matcher garante que o middleware rode em TODAS as requisições, exceto as de arquivos estáticos e imagens da API do Next.js
+    // A lógica interna do middleware irá então excluir as rotas de API, etc.
     matcher: [
-      /*
-       * Match all request paths except for the ones starting with:
-       * - api (API routes)
-       * - _next/static (static files)
-       * - _next/image (image optimization files)
-       * - favicon.ico (favicon file)
-       * - clubes (to prevent rewrite loops)
-       */
-      '/((?!api|_next/static|_next/image|favicon.ico|clubes).*)',
+      '/((?!_next/static|_next/image|favicon.ico).*)',
     ],
 };
