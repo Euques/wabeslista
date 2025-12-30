@@ -15,20 +15,18 @@ const getFirestoreInstance = () => {
 
 export async function middleware(req: NextRequest) {
     const url = req.nextUrl;
+    const pathname = url.pathname;
     const host = req.headers.get('host');
     
     // Evita rodar o middleware em assets, chamadas de API, etc.
-    if (url.pathname.startsWith('/_next') || url.pathname.startsWith('/api')) {
+    if (pathname.startsWith('/_next') || pathname.startsWith('/api') || pathname.includes('.')) {
         return NextResponse.next();
     }
-
-    // Domínio principal da aplicação. Altere se necessário.
-    const mainDomain = 'agenda.hotelcambridge.com.br';
-    const localhostDomain = `localhost:${url.port}`;
-
-    // Se estiver no domínio principal ou em localhost, não faz nada.
-    if (host === mainDomain || host?.startsWith(localhostDomain)) {
-        return NextResponse.next();
+    
+    // Evita o loop de reescrita se já estivermos em uma página de clube
+    // ou se o host não estiver definido.
+    if (pathname.startsWith('/clubes/') || !host) {
+      return NextResponse.next();
     }
 
     try {
@@ -49,7 +47,8 @@ export async function middleware(req: NextRequest) {
             if (slug) {
                 // Reescreve a URL para a página do clube, mantendo o domínio.
                 // Ex: "meuclube.com" internamente vira "meuclube.com/clubes/meu-clube"
-                return NextResponse.rewrite(new URL(`/clubes/${slug}`, req.url));
+                // A URL no navegador permanece a mesma.
+                return NextResponse.rewrite(new URL(`/clubes/${slug}${pathname}`, req.url));
             }
         }
     } catch (error) {
@@ -63,8 +62,8 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-    // Roda o middleware em todas as rotas, exceto as especificadas acima.
+    // Roda o middleware em todas as rotas, exceto as especificadas.
     matcher: [
-      '/((?!_next/static|_next/image|favicon.ico|api/).*)',
+      '/((?!_next/static|_next/image|favicon.ico|api/|clubes/).*)',
     ],
 };
