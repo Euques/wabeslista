@@ -45,7 +45,7 @@ export default function RootLayout({
   return (
     <html lang="pt-BR" className="dark" suppressHydrationWarning>
       <head>
-        <link rel="icon" href="https://club.com.br/favicon.png" />
+        <link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAU0lEQVR4nGNgoBAAAAAABJRU5ErkJggg==" />
       </head>
       <body className={`${spaceGrotesk.variable} font-sans antialiased`}>
         <div className="container max-w-7xl mx-auto">
