@@ -10,7 +10,7 @@ import type { NightclubProfile, Event } from '@/types';
 import { Header } from '@/components/header';
 import Image from 'next/image';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
-import { Facebook, MapPin, Twitter, ShieldCheck } from 'lucide-react';
+import { Facebook, MapPin, Twitter, ShieldCheck, Youtube } from 'lucide-react';
 import { AboutSection } from '@/components/club/about-section';
 import { EventSection } from '@/components/club/event-section';
 import { LinkSection } from '@/components/club/link-section';
@@ -54,18 +54,33 @@ const serializeFirestoreTimestamps = (data: any): any => {
 };
 
 
-async function getClubProfile(slug: string): Promise<NightclubProfile | null> {
+async function getClubProfile(identifier: string): Promise<NightclubProfile | null> {
   const firestore = getFirestoreInstance();
-  if (!slug) return null;
+  if (!identifier) return null;
 
   try {
-    const q = query(collection(firestore, 'nightclubProfiles'), where('slug', '==', slug), limit(1));
-    const snapshot = await getDocs(q);
-    if (snapshot.empty) {
+    // Cria duas queries para buscar simultaneamente por slug e por customDomain
+    const slugQuery = query(collection(firestore, 'nightclubProfiles'), where('slug', '==', identifier), limit(1));
+    const domainQuery = query(collection(firestore, 'nightclubProfiles'), where('customDomain', '==', identifier), limit(1));
+
+    // Executa as duas buscas em paralelo
+    const [slugSnapshot, domainSnapshot] = await Promise.all([
+      getDocs(slugQuery),
+      getDocs(domainQuery)
+    ]);
+
+    let clubDoc = null;
+    if (!slugSnapshot.empty) {
+      clubDoc = slugSnapshot.docs[0];
+    } else if (!domainSnapshot.empty) {
+      clubDoc = domainSnapshot.docs[0];
+    }
+
+    if (!clubDoc) {
       return null;
     }
-    const doc = snapshot.docs[0];
-    const data = { id: doc.id, ...doc.data() };
+
+    const data = { id: clubDoc.id, ...clubDoc.data() };
     
     // Serialize Timestamps to strings
     return serializeFirestoreTimestamps(data) as NightclubProfile;
@@ -77,11 +92,10 @@ async function getClubProfile(slug: string): Promise<NightclubProfile | null> {
 
 // Dynamic metadata generation
 export async function generateMetadata(
-  { params }: { params: Promise<{ slug: string }> },
+  { params }: { params: { slug: string } },
   parent: ResolvingMetadata
 ): Promise<Metadata> {
-  const { slug } = await params;
-  const clubProfile = await getClubProfile(slug);
+  const clubProfile = await getClubProfile(params.slug);
 
   if (!clubProfile) {
     return {
@@ -96,7 +110,7 @@ export async function generateMetadata(
     openGraph: {
       title: clubProfile.name,
       description: clubProfile.bio || `Confira o perfil e a agenda de ${clubProfile.name}.`,
-      url: `https://club.com.br/clubes/${clubProfile.slug}`,
+      url: clubProfile.customDomain ? `https://${clubProfile.customDomain}` : `https://club.com.br/clubes/${clubProfile.slug}`,
       images: [
         {
           url: clubProfile.profilePictureUrl || 'https://club.com.br/logo.png',
@@ -154,8 +168,8 @@ async function getClubEvents(clubId: string): Promise<Event[]> {
 }
 
 
-export default async function ClubProfilePage({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
+export default async function ClubProfilePage({ params }: { params: { slug: string } }) {
+  const { slug } = params;
   const clubProfile = await getClubProfile(slug);
 
   if (!clubProfile) {
@@ -166,6 +180,7 @@ export default async function ClubProfilePage({ params }: { params: Promise<{ sl
                 <h1 className="text-4xl font-bold text-destructive mb-4">404</h1>
                 <p className="text-xl text-muted-foreground">Perfil de Clube não encontrado.</p>
                 <p className="text-md text-muted-foreground mt-2">O link que você seguiu pode estar quebrado ou o perfil foi removido.</p>
+                 <p className="text-sm text-muted-foreground mt-4 max-w-md">Se você acessou por um domínio personalizado, verifique se ele foi configurado corretamente no painel de controle do clube.</p>
             </div>
         </div>
     );
@@ -241,8 +256,8 @@ export default async function ClubProfilePage({ params }: { params: Promise<{ sl
                         </a>
                     )}
                     {clubProfile.socials?.youtube && (
-                        <a href={clubProfile.socials.youtube} target="_blank" rel="noopener noreferrer" className="hover:text-primary transition-colors">
-                            <svg className="h-6 w-6" fill="currentColor" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19.615 3.184c-3.604-.246-11.631-.245-15.23 0-3.897.266-4.356 2.62-4.385 8.816.029 6.185.484 8.549 4.385 8.816 3.6.245 11.626.246 15.23 0 3.897-.266 4.356-2.62 4.385-8.816-.029-6.185-.484-8.549-4.385-8.816zm-10.615 12.816v-8l8 3.993-8 4.007z"/></svg>
+                         <a href={clubProfile.socials.youtube} target="_blank" rel="noopener noreferrer" className="hover:text-primary transition-colors">
+                            <Youtube className="h-6 w-6" />
                         </a>
                     )}
                 </div>

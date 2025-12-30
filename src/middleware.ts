@@ -1,81 +1,62 @@
 'use server';
 
-import { NextRequest, NextResponse } from 'next/server';
-import { initializeApp, getApps } from 'firebase/app';
-import { getFirestore, collection, query, where, getDocs, limit } from 'firebase/firestore';
-import { firebaseConfig } from '@/firebase/config';
+import { NextResponse, type NextRequest } from 'next/server';
 
-// Helper to initialize Firebase on the server safely
-const getFirestoreInstance = () => {
-    if (!getApps().length) {
-        initializeApp(firebaseConfig);
-    }
-    return getFirestore();
-};
+// --- CONFIGURAÇÃO ---
+// Adicione aqui os domínios que NÃO devem ser tratados como perfis de clubes.
+const MAIN_DOMAINS = new Set([
+  'localhost',
+  'hotel-18335577-9b035.web.app', // Domínio padrão do Firebase
+  'hotel-18335577-9b035.firebaseapp.com', // Outro domínio padrão
+  // Adicione aqui o domínio do seu app Vercel se estiver usando para previews
+  'vercel.app', 
+]);
 
-export async function middleware(req: NextRequest) {
-    const url = req.nextUrl;
-    const pathname = url.pathname;
-    const host = req.headers.get('host');
-    
-    // Avoid running middleware on static assets, API calls, etc.
-    // This check is now secondary, as the matcher is more effective.
-    if (pathname.startsWith('/_next') || pathname.startsWith('/api') || pathname.includes('.')) {
-        return NextResponse.next();
-    }
-    
-    // If the host is localhost OR if the path already starts with /clubes/, do nothing.
-    // This prevents rewrite loops.
-    if (!host || host.startsWith('localhost') || pathname.startsWith('/clubes/')) {
-        return NextResponse.next();
-    }
+/**
+ * Este middleware é o coração do sistema de domínios personalizados.
+ */
+export function middleware(request: NextRequest) {
+  const url = request.nextUrl;
 
-    try {
-        const firestore = getFirestoreInstance();
-        
-        // Find the club profile that has the matching custom domain.
-        const q = query(
-            collection(firestore, 'nightclubProfiles'),
-            where('customDomain', '==', host),
-            limit(1)
-        );
-        const snapshot = await getDocs(q);
-
-        if (!snapshot.empty) {
-            const club = snapshot.docs[0].data();
-            const slug = club.slug;
-
-            if (slug) {
-                // Rewrite the URL to the club's page, preserving the domain.
-                // Ex: "myclub.com" internally becomes "myclub.com/clubes/my-club"
-                // Ex: "myclub.com/photos" becomes "myclub.com/clubes/my-club/photos"
-                // The URL in the browser remains the same.
-                const newPath = `/clubes/${slug}${pathname === '/' ? '' : pathname}`;
-                return NextResponse.rewrite(new URL(newPath, req.url));
-            }
-        }
-    } catch (error) {
-        console.error("Middleware Error:", error);
-        // In case of an error during the lookup, proceed to the requested route.
-        return NextResponse.next();
-    }
-    
-    // If no matching club is found, continue the normal flow.
+  // 1. Evita que o middleware atue em rotas de sistema, assets e API.
+  if (url.pathname.startsWith('/_next') || url.pathname.startsWith('/api/') || /\.(.*)$/.test(url.pathname)) {
     return NextResponse.next();
+  }
+
+  // 2. Identifica o hostname. `x-forwarded-host` é crucial para o Firebase App Hosting.
+  const host = request.headers.get('x-forwarded-host') ?? request.headers.get('host');
+
+  // Se não houver host (improvável), continua.
+  if (!host) {
+    return NextResponse.next();
+  }
+  
+  // 3. Remove a porta do host se estiver em ambiente de desenvolvimento (ex: 'localhost:9002' -> 'localhost')
+  const hostname = host.split(':')[0];
+
+  // 4. Verifica se o hostname está na lista de domínios principais.
+  // Usamos endsWith para cobrir subdomínios (ex: 'meu-preview.vercel.app' será ignorado).
+  const isMainDomain = Array.from(MAIN_DOMAINS).some(domain => hostname.endsWith(domain));
+
+  // Se for um domínio principal, não faz nada. A navegação ocorre normalmente.
+  if (isMainDomain) {
+    return NextResponse.next();
+  }
+  
+  // 5. Se NÃO for um domínio principal, é um domínio de clube!
+  // A mágica acontece aqui: reescrevemos a URL internamente.
+  // O usuário vê `dominio-clube.com/`
+  // O Next.js entende `/clubes/dominio-clube.com/`
+  const newPath = `/clubes/${hostname}${url.pathname}`;
+  const rewrittenUrl = new URL(newPath, request.url);
+
+  console.log(`[Middleware] Dominio personalizado detectado: '${host}'. Reescrevendo para '${rewrittenUrl.pathname}'`);
+  
+  return NextResponse.rewrite(rewrittenUrl);
 }
 
 export const config = {
-    // This matcher is crucial. It runs the middleware on the root path ('/') and all other paths
-    // except for the ones explicitly excluded (like static assets, API routes, etc.).
-    matcher: [
-      /*
-       * Match all request paths except for the ones starting with:
-       * - api (API routes)
-       * - _next/static (static files)
-       * - _next/image (image optimization files)
-       * - favicon.ico (favicon file)
-       * - clubes (to prevent rewrite loops)
-       */
-      '/((?!api|_next/static|_next/image|favicon.ico|clubes).*)',
-    ],
+  // O matcher executa o middleware em TODAS as rotas, exceto as que contêm um ponto (geralmente assets).
+  // A lógica interna do middleware então refina quais rotas devem ser ignoradas.
+  matcher: '/((?!_next/static|_next/image|favicon.ico|.*\\..*).*)'
 };
