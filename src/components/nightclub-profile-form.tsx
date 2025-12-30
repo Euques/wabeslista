@@ -225,51 +225,7 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
     <Form {...form}>
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
         
-        <div className="space-y-4 rounded-lg border bg-card p-4">
-            <FormLabel>Imagens do Perfil</FormLabel>
-            <FormDescription>
-                A primeira impressão é a que fica. Escolha boas imagens.
-            </FormDescription>
-
-            <div className="relative w-full aspect-[2/1] rounded-md overflow-hidden bg-muted flex items-center justify-center">
-                 {clubProfile?.coverPhotoUrl && (
-                    <Image
-                        src={clubProfile.coverPhotoUrl}
-                        alt="Foto de Capa"
-                        layout="fill"
-                        objectFit="cover"
-                        key={clubProfile.coverPhotoUrl} 
-                    />
-                 )}
-                 <div className="absolute bottom-2 right-2 z-10">
-                     {onImageUpload && <ImageUploader 
-                        onUploadComplete={(url) => onImageUpload(url, 'cover')} 
-                        initialImageUrl={clubProfile?.coverPhotoUrl}
-                        aspect={2}
-                    />}
-                 </div>
-            </div>
-
-            <div className="flex justify-center -mt-20">
-                <div className="relative group w-40 h-40">
-                    <Avatar className="w-full h-full border-4 border-white/50 shadow-lg">
-                        <AvatarImage src={clubProfile?.profilePictureUrl} key={clubProfile?.profilePictureUrl} />
-                        <AvatarFallback>{form.getValues('name')?.substring(0, 2) || 'CL'}</AvatarFallback>
-                    </Avatar>
-                    <div className="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity rounded-full p-2">
-                         {onImageUpload && <ImageUploader
-                            onUploadComplete={(url) => onImageUpload(url, 'profile')}
-                            initialImageUrl={clubProfile?.profilePictureUrl}
-                            aspect={1}
-                            circularCrop={true}
-                        />}
-                    </div>
-                </div>
-            </div>
-
-        </div>
-
-        <div className="pt-8 grid gap-6">
+        <div className="grid gap-6">
           <FormField
             control={form.control}
             name="name"
@@ -322,6 +278,51 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
             )}
           />
         </div>
+
+        <div className="space-y-4 rounded-lg border bg-card p-4">
+            <FormLabel>Imagens do Perfil</FormLabel>
+            <FormDescription>
+                A primeira impressão é a que fica. Escolha boas imagens.
+            </FormDescription>
+
+            <div className="relative w-full aspect-[2/1] rounded-md overflow-hidden bg-muted flex items-center justify-center">
+                 {clubProfile?.coverPhotoUrl && (
+                    <Image
+                        src={clubProfile.coverPhotoUrl}
+                        alt="Foto de Capa"
+                        layout="fill"
+                        objectFit="cover"
+                        key={clubProfile.coverPhotoUrl} 
+                    />
+                 )}
+                 <div className="absolute bottom-2 right-2 z-10">
+                     {onImageUpload && <ImageUploader 
+                        onUploadComplete={(url) => onImageUpload(url, 'cover')} 
+                        initialImageUrl={clubProfile?.coverPhotoUrl}
+                        aspect={2}
+                    />}
+                 </div>
+            </div>
+
+            <div className="flex justify-center -mt-20">
+                <div className="relative group w-40 h-40">
+                    <Avatar className="w-full h-full border-4 border-white/50 shadow-lg">
+                        <AvatarImage src={clubProfile?.profilePictureUrl} key={clubProfile?.profilePictureUrl} />
+                        <AvatarFallback>{form.getValues('name')?.substring(0, 2) || 'CL'}</AvatarFallback>
+                    </Avatar>
+                    <div className="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity rounded-full p-2">
+                         {onImageUpload && <ImageUploader
+                            onUploadComplete={(url) => onImageUpload(url, 'profile')}
+                            initialImageUrl={clubProfile?.profilePictureUrl}
+                            aspect={1}
+                            circularCrop={true}
+                        />}
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
         <FormField
           control={form.control}
           name="bio"
