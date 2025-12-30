@@ -64,7 +64,8 @@
             "tiktok": { "type": "string", "format": "uri" },
             "spotify": { "type": "string", "format": "uri" },
             "soundcloud": { "type": "string", "format": "uri" },
-            "twitter": { "type": "string", "format": "uri" }
+            "twitter": { "type": "string", "format": "uri" },
+            "youtube": { "type": "string", "format": "uri" }
           }
         },
         "whatsapp": {
@@ -138,10 +139,6 @@
         "description": {
           "type": "string",
           "description": "Descrição do evento (line-up, etc.)."
-        },
-        "address": {
-          "type": "string",
-          "description": "Endereço do evento."
         },
         "flyerUrl": {
           "type": "string",

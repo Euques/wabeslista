@@ -57,6 +57,7 @@ const createProfileFormSchema = (firestore: Firestore, userId: string, isEditing
   spotify: z.string().url({ message: "URL do Spotify inválida." }).optional().or(z.literal('')),
   soundcloud: z.string().url({ message: "URL do SoundCloud inválida." }).optional().or(z.literal('')),
   twitter: z.string().url({ message: "URL do Twitter/X inválida." }).optional().or(z.literal('')),
+  youtube: z.string().url({ message: "URL do YouTube inválida." }).optional().or(z.literal('')),
 });
 
 
@@ -92,6 +93,7 @@ const updateNightclubProfile = async (firestore: Firestore, userId: string, data
             spotify: data.spotify || '',
             soundcloud: data.soundcloud || '',
             twitter: data.twitter || '',
+            youtube: data.youtube || '',
         },
     };
 
@@ -123,6 +125,7 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
       spotify: '',
       soundcloud: '',
       twitter: '',
+      youtube: '',
     },
     mode: 'onChange',
   });
@@ -146,12 +149,13 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
         spotify: clubProfile.socials?.spotify || '',
         soundcloud: clubProfile.socials?.soundcloud || '',
         twitter: clubProfile.socials?.twitter || '',
+        youtube: clubProfile.socials?.youtube || '',
       });
       setIsSlugManuallyEdited(!!clubProfile.slug);
     } else {
       reset({
         name: '', slug: '', bio: '', address: '', tags: '', location: '', whatsapp: '',
-        instagram: '', facebook: '', tiktok: '', spotify: '', soundcloud: '', twitter: ''
+        instagram: '', facebook: '', tiktok: '', spotify: '', soundcloud: '', twitter: '', youtube: ''
       });
       setIsSlugManuallyEdited(false);
     }
@@ -194,6 +198,7 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
                     spotify: data.spotify || '',
                     soundcloud: data.soundcloud || '',
                     twitter: data.twitter || '',
+                    youtube: data.youtube || '',
                 },
                 profilePictureUrl: clubProfile?.profilePictureUrl || `https://avatar.vercel.sh/${finalSlug}.png`,
                 coverPhotoUrl: clubProfile?.coverPhotoUrl || `https://picsum.photos/seed/${finalSlug}/1200/400`,
@@ -478,6 +483,19 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
               <FormLabel>Twitter/X URL (Opcional)</FormLabel>
               <FormControl>
                 <Input placeholder="https://x.com/seuclube" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="youtube"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>YouTube URL (Opcional)</FormLabel>
+              <FormControl>
+                <Input placeholder="https://youtube.com/c/seuclube" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>

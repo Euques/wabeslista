@@ -26,6 +26,7 @@ export interface NightclubProfile {
         spotify?: string;
         soundcloud?: string;
         twitter?: string;
+        youtube?: string;
     };
     whatsapp?: string;
     verified?: boolean;
@@ -49,7 +50,6 @@ export interface Event {
     venue: string;
     city: string;
     description?: string;
-    address?: string;
     flyerUrl?: string;
     url?: string;
     lastUpdatedAt?: Timestamp | string;
