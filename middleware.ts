@@ -23,10 +23,11 @@ export async function middleware(req: NextRequest) {
         return NextResponse.next();
     }
     
-    // Evita o loop de reescrita se já estivermos em uma página de clube
+    // Ignora o middleware em ambiente de desenvolvimento local (localhost)
+    // E também evita o loop de reescrita se já estivermos em uma página de clube
     // ou se o host não estiver definido.
-    if (pathname.startsWith('/clubes/') || !host) {
-      return NextResponse.next();
+    if (!host || host.startsWith('localhost') || pathname.startsWith('/clubes/')) {
+        return NextResponse.next();
     }
 
     try {
@@ -48,7 +49,7 @@ export async function middleware(req: NextRequest) {
                 // Reescreve a URL para a página do clube, mantendo o domínio.
                 // Ex: "meuclube.com" internamente vira "meuclube.com/clubes/meu-clube"
                 // A URL no navegador permanece a mesma.
-                return NextResponse.rewrite(new URL(`/clubes/${slug}${pathname}`, req.url));
+                return NextResponse.rewrite(new URL(`/clubes/${slug}${pathname === '/' ? '' : pathname}`, req.url));
             }
         }
     } catch (error) {
