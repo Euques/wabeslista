@@ -69,11 +69,11 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
                                 </div>
                              ) : dateParts ? (
                                 <div className="font-bold text-sm text-center text-white w-12 shrink-0 flex flex-col">
-                                    <span className={(isEventToday || isHappeningNow) ? "text-xs font-bold text-red-500" : "text-xs"}>
+                                    <span className={(isEventToday || isHappeningNow) ? "text-xs font-bold text-red-500" : "text-xs text-white"}>
                                         {dayLabel()}
                                     </span>
                                     <span className="text-2xl text-white font-bold tracking-tight">{dateParts.day}</span>
-                                    <span className="text-xs">{dateParts.month}</span>
+                                    <span className="text-xs text-white">{dateParts.month}</span>
                                 </div>
                             ) : (
                                 <div className="flex items-center justify-center w-12 shrink-0">
@@ -141,7 +141,7 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
                          {eventDate && (
                             <div className="flex items-center gap-3">
                                 <Clock className="w-4 h-4 text-primary shrink-0" />
-                                <span>{format(eventDate, "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}</span>
+                                <span className="text-white">{format(eventDate, "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}</span>
                             </div>
                          )}
                         {event.address && (
