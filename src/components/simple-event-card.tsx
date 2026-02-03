@@ -42,7 +42,7 @@ export function SimpleEventCard({ event }: { event: Event }) {
             <Card className="bg-card hover:bg-zinc-800/50 transition-colors h-full">
                  <div className="p-4 flex items-center gap-4 h-full">
                     {dateParts ? (
-                        <div className="font-bold text-sm text-center text-muted-foreground w-12 shrink-0 flex flex-col">
+                        <div className="font-bold text-sm text-center text-white w-12 shrink-0 flex flex-col">
                             <span className={(isEventToday || isHappeningNow) ? "text-xs font-bold text-red-500" : "text-xs"}>
                                 {dayLabel()}
                             </span>

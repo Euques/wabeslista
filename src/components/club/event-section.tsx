@@ -68,7 +68,7 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
                                     <Loader2 className="w-5 h-5 animate-spin" />
                                 </div>
                              ) : dateParts ? (
-                                <div className="font-bold text-sm text-center text-muted-foreground w-12 shrink-0 flex flex-col">
+                                <div className="font-bold text-sm text-center text-white w-12 shrink-0 flex flex-col">
                                     <span className={(isEventToday || isHappeningNow) ? "text-xs font-bold text-red-500" : "text-xs"}>
                                         {dayLabel()}
                                     </span>
