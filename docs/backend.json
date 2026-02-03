@@ -92,6 +92,10 @@
                 "required": ["title", "url"]
             }
         },
+        "linksAccordionOpen": {
+          "type": "boolean",
+          "description": "Se verdadeiro, o accordion de links no perfil público começará aberto por padrão."
+        },
         "createdAt": {
             "type": "string",
             "format": "date-time",

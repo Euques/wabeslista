@@ -33,6 +33,7 @@ export interface NightclubProfile {
     isSuperAdmin?: boolean;
     eventCount?: number;
     links?: LinkItem[];
+    linksAccordionOpen?: boolean;
     lastEventUpdate?: Timestamp | string;
     createdAt?: Timestamp | string;
 }

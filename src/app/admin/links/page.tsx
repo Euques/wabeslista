@@ -16,6 +16,8 @@ import { useToast } from '@/hooks/use-toast';
 import { Header } from '@/components/header';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
 
 const linkSchema = z.object({
     title: z.string().min(1, 'O título é obrigatório.').max(50, 'Título muito longo.'),
@@ -32,6 +34,9 @@ function LinkManagerForm({ clubProfile }: { clubProfile: NightclubProfile }) {
   const firestore = useFirestore();
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [accordionOpen, setAccordionOpen] = useState(clubProfile.linksAccordionOpen || false);
+  const [isToggleSubmitting, setIsToggleSubmitting] = useState(false);
+
 
   const form = useForm<LinkFormValues>({
     resolver: zodResolver(formSchema),
@@ -45,6 +50,29 @@ function LinkManagerForm({ clubProfile }: { clubProfile: NightclubProfile }) {
     control: form.control,
     name: 'links',
   });
+
+   const handleAccordionToggle = async (isChecked: boolean) => {
+    if (!firestore || !clubProfile.id) return;
+    setIsToggleSubmitting(true);
+    try {
+        const profileRef = doc(firestore, 'nightclubProfiles', clubProfile.id);
+        await updateDocument(profileRef, { linksAccordionOpen: isChecked });
+        setAccordionOpen(isChecked);
+        toast({
+            title: 'Configuração Salva!',
+            description: `O accordion de links agora ficará ${isChecked ? 'aberto' : 'fechado'} por padrão.`,
+        });
+    } catch (error) {
+        console.error("Failed to update accordion setting: ", error);
+        toast({
+            variant: 'destructive',
+            title: 'Falha ao salvar',
+            description: 'Não foi possível salvar a configuração do accordion.',
+        });
+    } finally {
+        setIsToggleSubmitting(false);
+    }
+  };
 
   const onSubmit = async (data: LinkFormValues) => {
     if (!firestore || !clubProfile.id) return;
@@ -81,6 +109,21 @@ function LinkManagerForm({ clubProfile }: { clubProfile: NightclubProfile }) {
             </CardDescription>
         </CardHeader>
         <CardContent>
+            <div className="flex items-center space-x-2 rounded-lg bg-zinc-800/50 p-4 mb-6">
+                <Switch
+                    id="accordion-toggle"
+                    checked={accordionOpen}
+                    onCheckedChange={handleAccordionToggle}
+                    disabled={isToggleSubmitting}
+                />
+                <Label htmlFor="accordion-toggle" className="flex flex-col cursor-pointer">
+                    <span>Manter links visíveis por padrão</span>
+                    <span className="text-xs font-normal text-muted-foreground">
+                        Se ativado, o menu de links no seu perfil público começará aberto.
+                    </span>
+                </Label>
+                {isToggleSubmitting && <Loader2 className="h-4 w-4 animate-spin ml-auto" />}
+            </div>
              <Form {...form}>
                 <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
                     <div className="space-y-4">
