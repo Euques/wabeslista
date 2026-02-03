@@ -3,14 +3,13 @@ import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
-import { Loader2, Edit, Calendar } from 'lucide-react';
+import { Loader2, Edit, Calendar, Link as LinkIcon } from 'lucide-react';
 import { Header } from '@/components/header';
 import type { NightclubProfile } from '@/types';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import Image from 'next/image';
-import { LinkManager } from '@/components/link-manager';
 import { CustomDomainManager } from '@/components/custom-domain-manager';
 
 export default function DashboardPage() {
@@ -62,7 +61,7 @@ export default function DashboardPage() {
                     </CardHeader>
                 </Card>
 
-                <div className="grid md:grid-cols-2 gap-8">
+                <div className="grid md:grid-cols-3 gap-8">
                      <Card className="bg-card flex flex-col">
                         <CardHeader>
                             <CardTitle>Gerenciar Perfil</CardTitle>
@@ -91,11 +90,24 @@ export default function DashboardPage() {
                             </Link>
                         </CardContent>
                     </Card>
+                    <Card className="bg-card flex flex-col">
+                        <CardHeader>
+                            <CardTitle>Gerenciar Links</CardTitle>
+                            <CardDescription>Adicione e edite seus links importantes.</CardDescription>
+                        </CardHeader>
+                        <CardContent className="flex-grow flex items-end">
+                             <Link href="/admin/links" className="w-full">
+                                <Button variant="secondary" className="w-full">
+                                    <LinkIcon className="mr-2 h-4 w-4"/>
+                                    Gerenciar Links
+                                </Button>
+                            </Link>
+                        </CardContent>
+                    </Card>
                 </div>
                 
                 <div className="space-y-8">
                     <CustomDomainManager clubProfile={clubProfile} />
-                    <LinkManager clubProfile={clubProfile} />
                 </div>
 
             </main>
