@@ -15,11 +15,11 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Club - Domine a Cena',
     description: 'Encontre os eventos, descubra novos locais e conecte-se com a comunidade. Sua agenda da noite, em um só lugar.',
-    url: 'https://club.com.br',
+    url: 'https://club.wabes.com.br',
     siteName: 'Club',
     images: [
       {
-        url: 'https://club.com.br/tumb.jpg',
+        url: 'https://club.wabes.com.br/tumb.jpg',
         width: 1200,
         height: 630,
         alt: 'Club - Domine a Cena',
@@ -32,7 +32,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Club - Domine a Cena',
     description: 'A plataforma para encontrar os próximos eventos dos seus clubes favoritos.',
-    images: ['https://club.com.br/tumb.jpg'],
+    images: ['https://club.wabes.com.br/tumb.jpg'],
   },
 };
 

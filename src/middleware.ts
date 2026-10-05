@@ -7,6 +7,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 // Domínios principais que sempre servirão a aplicação principal (home, etc.).
 const MAIN_DOMAINS = new Set([
   'localhost',
+  'club.wabes.com.br',
   'hotel-18335577-9b035.web.app',
   'hotel-18335577-9b035.firebaseapp.com',
   'vercel.app', 

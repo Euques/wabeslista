@@ -51,7 +51,7 @@ export function AboutSection({ clubProfile }: { clubProfile: NightclubProfile })
         
     const shareUrl = clubProfile.customDomain
         ? `https://${clubProfile.customDomain}`
-        : `https://agenda.hotelcambridge.com.br/clubes/${clubProfile.slug}`;
+        : `https://club.wabes.com.br/clubes/${clubProfile.slug}`;
         
     const canShare = isClient && typeof navigator.share === 'function';
 

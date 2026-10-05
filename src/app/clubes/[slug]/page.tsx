@@ -105,9 +105,9 @@ export async function generateMetadata(
   // Determine the correct URL for sharing
   const profileUrl = clubProfile.customDomain 
     ? `https://${clubProfile.customDomain}` 
-    : `https://agenda.hotelcambridge.com.br/clubes/${clubProfile.slug}`;
+    : `https://club.wabes.com.br/clubes/${clubProfile.slug}`;
     
-  const profileImage = clubProfile.profilePictureUrl || 'https://agenda.hotelcambridge.com.br/tumb.jpg';
+  const profileImage = clubProfile.profilePictureUrl || 'https://club.wabes.com.br/tumb.jpg';
   const profileDescription = clubProfile.bio || `Confira o perfil e a agenda de ${clubProfile.name}, um(a) clube de ${clubProfile.location}.`;
 
   return {
