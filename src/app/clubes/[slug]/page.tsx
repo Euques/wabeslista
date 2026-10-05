@@ -1,14 +1,11 @@
-'use server';
-
 import { collection, query, where, limit, getDocs, orderBy, Timestamp } from 'firebase/firestore';
 import { initializeApp, getApps } from 'firebase/app';
 import { getFirestore } from 'firebase/firestore';
 import { firebaseConfig } from '@/firebase/config';
 import type { NightclubProfile, Event } from '@/types';
 import { Header } from '@/components/header';
-import Image from 'next/image';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
-import { Facebook, MapPin, Twitter, ShieldCheck, Youtube } from 'lucide-react';
+import { Facebook, MapPin, ShieldCheck } from 'lucide-react';
 import { AboutSection } from '@/components/club/about-section';
 import { EventSection } from '@/components/club/event-section';
 import { LinkSection } from '@/components/club/link-section';
@@ -16,7 +13,6 @@ import { Card, CardContent } from '@/components/ui/card';
 import { ManagedImage } from '@/components/managed-image';
 import type { Metadata, ResolvingMetadata } from 'next';
 import { getSafeDate } from '@/lib/utils';
-import Head from 'next/head';
 import { Button } from '@/components/ui/button';
 
 // Helper to initialize Firebase on the server safely
@@ -29,16 +25,9 @@ const getFirestoreInstance = () => {
 
 const serializeFirestoreTimestamps = (data: any): any => {
     if (!data) return data;
-
-    if (Array.isArray(data)) {
-        return data.map(serializeFirestoreTimestamps);
-    }
-
+    if (Array.isArray(data)) return data.map(serializeFirestoreTimestamps);
     if (typeof data === 'object' && data !== null) {
-        if (data instanceof Timestamp) {
-            return data.toDate().toISOString();
-        }
-
+        if (data instanceof Timestamp) return data.toDate().toISOString();
         const newData: { [key: string]: any } = {};
         for (const key in data) {
             if (Object.prototype.hasOwnProperty.call(data, key)) {
@@ -50,13 +39,11 @@ const serializeFirestoreTimestamps = (data: any): any => {
     return data;
 };
 
-
 async function getClubProfile(identifier: string): Promise<NightclubProfile | null> {
   const firestore = getFirestoreInstance();
   if (!identifier) return null;
 
   try {
-    // Busca por slug OU por customDomain (o middleware passa o domínio como slug se for custom)
     const slugQuery = query(collection(firestore, 'nightclubProfiles'), where('slug', '==', identifier), limit(1));
     const domainQuery = query(collection(firestore, 'nightclubProfiles'), where('customDomain', '==', identifier), limit(1));
 
@@ -83,10 +70,11 @@ async function getClubProfile(identifier: string): Promise<NightclubProfile | nu
 }
 
 export async function generateMetadata(
-  { params }: { params: { slug: string } },
+  { params }: { params: Promise<{ slug: string }> },
   parent: ResolvingMetadata
 ): Promise<Metadata> {
-  const clubProfile = await getClubProfile(params.slug);
+  const { slug } = await params;
+  const clubProfile = await getClubProfile(slug);
 
   if (!clubProfile) {
     return {
@@ -121,7 +109,6 @@ export async function generateMetadata(
   }
 }
 
-
 async function getClubEvents(clubId: string): Promise<Event[]> {
     const firestore = getFirestoreInstance();
     if (!clubId) return [];
@@ -150,9 +137,8 @@ async function getClubEvents(clubId: string): Promise<Event[]> {
     }
 }
 
-
-export default async function ClubProfilePage({ params }: { params: { slug: string } }) {
-  const { slug } = params;
+export default async function ClubProfilePage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
   const clubProfile = await getClubProfile(slug);
 
   if (!clubProfile) {
@@ -173,9 +159,6 @@ export default async function ClubProfilePage({ params }: { params: { slug: stri
   return (
     <div className="flex flex-col min-h-screen bg-background text-white">
       <Header title={clubProfile.name.toUpperCase()} />
-      <Head>
-        {clubProfile.coverPhotoUrl && <link rel="preload" href={clubProfile.coverPhotoUrl} as="image" />}
-      </Head>
       <main className="flex-1 container mx-auto p-4 lg:p-6">
         <Card className="bg-card overflow-hidden rounded-lg border-none">
             <div className="relative h-40 sm:h-56 w-full">

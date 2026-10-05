@@ -88,12 +88,6 @@ export function FeaturedEventCard({ event }: { event: Event }) {
                                         <span className="opacity-90">{event.city}</span>
                                     </div>
                                 </div>
-                                {event.clubEventCount !== undefined && event.clubEventCount > 0 && (
-                                    <div className="flex items-center gap-1.5 bg-red-600 text-white font-bold text-xs px-2 py-1 rounded-full shrink-0 ml-auto">
-                                        <Calendar className="w-3 h-3" />
-                                        <span>{event.clubEventCount}</span>
-                                    </div>
-                                )}
                         </div>
                     </div>
                 </CardContent>

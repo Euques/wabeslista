@@ -1,5 +1,3 @@
-'use server';
-
 import { NextResponse, type NextRequest } from 'next/server';
 
 // --- CONFIGURAÇÃO ---
@@ -24,9 +22,9 @@ const PROTECTED_PATHS = [
     '/eventos'
 ];
 
-
 /**
  * Este middleware é o coração do sistema de domínios personalizados.
+ * Ele detecta o host e faz um rewrite interno para a página do clube.
  */
 export function middleware(request: NextRequest) {
   const url = request.nextUrl;
@@ -59,15 +57,16 @@ export function middleware(request: NextRequest) {
   }
   
   // 5. Se NÃO for um domínio principal e NÃO for uma rota protegida, é um perfil de clube!
-  // Reescreve a URL, passando o hostname como slug.
+  // Reescreve a URL, passando o hostname como slug para a página /clubes/[slug].
   const newPath = `/clubes/${hostname}${pathname === '/' ? '' : pathname}`;
   const rewrittenUrl = new URL(newPath, request.url);
 
-  console.log(`[Middleware] Dominio personalizado: '${hostname}'. Reescrevendo '${pathname}' para '${newPath}'`);
+  console.log(`[Middleware] Dominio personalizado detectado: '${hostname}'. Reescrevendo '${pathname}' para '${newPath}'`);
   
   return NextResponse.rewrite(rewrittenUrl);
 }
 
 export const config = {
+  // Matcher otimizado para excluir arquivos estáticos e focar em páginas.
   matcher: '/((?!_next/static|_next/image|favicon.ico|.*\\..*).*)'
 };
