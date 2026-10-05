@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { User as UserIcon, CheckCircle, Share2, MapPin } from 'lucide-react';
+import { User as UserIcon, CheckCircle, Share2 } from 'lucide-react';
 import type { NightclubProfile } from '@/types';
 import { Button } from '../ui/button';
 import {
@@ -18,7 +18,6 @@ import {
   DialogTrigger,
   DialogClose
 } from "@/components/ui/dialog"
-import Head from 'next/head';
 import { cn } from '@/lib/utils';
 
 
@@ -81,7 +80,7 @@ export function AboutSection({ clubProfile }: { clubProfile: NightclubProfile })
             <AccordionContent className="px-4 pb-4 space-y-6">
                 <div className="flex flex-col items-center text-center">
                     <Avatar className="h-24 w-24 mb-4">
-                        <AvatarImage src={clubProfile.profilePictureUrl} data-ai-hint="club logo" />
+                        <AvatarImage src={clubProfile.profilePictureUrl} />
                         <AvatarFallback>{clubProfile.name ? clubProfile.name.substring(0, 2) : 'CL'}</AvatarFallback>
                     </Avatar>
                     {clubProfile.verified && (
@@ -124,7 +123,6 @@ export function AboutSection({ clubProfile }: { clubProfile: NightclubProfile })
                             </div>
                         )}
                     </div>
-
 
                     <div className="flex flex-wrap gap-2 mt-6 justify-center">
                         {clubProfile.tags?.filter(Boolean).map((tag) => <Badge key={tag} variant="secondary">{tag}</Badge>)}

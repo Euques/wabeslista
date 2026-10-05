@@ -19,7 +19,9 @@ const PROTECTED_PATHS = [
     '/login', 
     '/signup', 
     '/admin',
-    '/super-admin'
+    '/super-admin',
+    '/clubes',
+    '/eventos'
 ];
 
 
@@ -36,7 +38,6 @@ export function middleware(request: NextRequest) {
   }
 
   // 2. Verifica se o caminho é uma rota protegida (login, admin, etc.).
-  // Se for, a requisição continua normalmente, sem reescrita, em qualquer domínio.
   if (PROTECTED_PATHS.some(path => pathname.startsWith(path))) {
       return NextResponse.next();
   }
@@ -59,16 +60,14 @@ export function middleware(request: NextRequest) {
   
   // 5. Se NÃO for um domínio principal e NÃO for uma rota protegida, é um perfil de clube!
   // Reescreve a URL, passando o hostname como slug.
-  // Ex: `anexo.com.br/fotos` -> `/clubes/anexo.com.br/fotos`
-  const newPath = `/clubes/${hostname}${pathname}`;
+  const newPath = `/clubes/${hostname}${pathname === '/' ? '' : pathname}`;
   const rewrittenUrl = new URL(newPath, request.url);
 
-  console.log(`[Middleware] Dominio personalizado: '${host}'. Reescrevendo '${pathname}' para '${newPath}'`);
+  console.log(`[Middleware] Dominio personalizado: '${hostname}'. Reescrevendo '${pathname}' para '${newPath}'`);
   
   return NextResponse.rewrite(rewrittenUrl);
 }
 
 export const config = {
-  // O matcher executa o middleware em TODAS as rotas, exceto as que contêm um ponto (geralmente assets).
   matcher: '/((?!_next/static|_next/image|favicon.ico|.*\\..*).*)'
 };
