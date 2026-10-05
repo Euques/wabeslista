@@ -52,7 +52,7 @@ export function FeaturedEventCard({ event }: { event: Event }) {
                      <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-card to-transparent" />
                      <div className="absolute bottom-4 left-4 text-white space-y-1">
                         <h3 className="text-xl font-bold drop-shadow-lg">{event.title}</h3>
-                        <div className="flex items-center gap-1.5 text-sm drop-shadow-lg">
+                        <div className="flex items-center gap-1.5 text-sm drop-shadow-lg text-white font-medium">
                             <span className="truncate uppercase">{event.venue}</span>
                         </div>
                      </div>
@@ -62,15 +62,15 @@ export function FeaturedEventCard({ event }: { event: Event }) {
                      <div className="flex items-center gap-4 h-full w-full">
                         {dateParts ? (
                             <div className="font-bold text-sm text-center text-white w-12 shrink-0 flex flex-col">
-                                <span className={(isEventToday || isHappeningNow) ? "text-xs font-bold text-red-500" : "text-xs"}>
+                                <span className={(isEventToday || isHappeningNow) ? "text-xs font-bold text-red-500" : "text-xs text-white"}>
                                     {dayLabel()}
                                 </span>
                                 <span className="text-2xl text-white font-bold tracking-tight">{dateParts.day}</span>
-                                <span className="text-xs">{dateParts.month}</span>
+                                <span className="text-xs text-white">{dateParts.month}</span>
                             </div>
                         ) : (
                             <div className="flex items-center justify-center w-12 shrink-0">
-                                <Calendar className="w-6 h-6 text-muted-foreground" />
+                                <Calendar className="w-6 h-6 text-white" />
                             </div>
                         )}
                         <div className="border-l border-zinc-700 pl-4 flex-1 min-w-0 flex items-center gap-3">
@@ -83,9 +83,9 @@ export function FeaturedEventCard({ event }: { event: Event }) {
                                         <span className="font-semibold text-white truncate">{event.clubName}</span>
                                         {event.clubIsVerified && <ShieldCheck className="w-4 h-4 text-blue-500 shrink-0" />}
                                     </div>
-                                    <div className="text-xs text-white flex items-center gap-1.5 mt-1">
+                                    <div className="text-xs text-white flex items-center gap-1.5 mt-1 font-medium">
                                         <MapPin className="w-3 h-3" />
-                                        <span>{event.city}</span>
+                                        <span className="opacity-90">{event.city}</span>
                                     </div>
                                 </div>
                                 {event.clubEventCount !== undefined && event.clubEventCount > 0 && (

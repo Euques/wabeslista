@@ -77,15 +77,15 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
                                 </div>
                             ) : (
                                 <div className="flex items-center justify-center w-12 shrink-0">
-                                    <Calendar className="w-6 h-6 text-muted-foreground" />
+                                    <Calendar className="w-6 h-6 text-white" />
                                 </div>
                             )}
                             
                             <div className="border-l border-zinc-700 pl-4 text-left flex-1 min-w-0">
-                                <h3 className="font-bold text-md sm:text-lg">{event.title || 'Evento sem título'}</h3>
-                                <div className="text-xs text-white/80 mt-1">
-                                    <div className="uppercase">{event.venue || 'Local não informado'}</div>
-                                    <div className="text-xs">{event.city || 'cidade não informada'}</div>
+                                <h3 className="font-bold text-md sm:text-lg text-white">{event.title || 'Evento sem título'}</h3>
+                                <div className="text-xs text-white mt-1">
+                                    <div className="uppercase font-medium">{event.venue || 'Local não informado'}</div>
+                                    <div className="text-xs opacity-90">{event.city || 'cidade não informada'}</div>
                                 </div>
                             </div>
                         </div>
@@ -137,23 +137,23 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
                         </Collapsible>
                     )}
                     
-                    <div className="space-y-3 text-sm text-muted-foreground pt-4">
+                    <div className="space-y-3 text-sm pt-4">
                          {eventDate && (
                             <div className="flex items-center gap-3">
-                                <Clock className="w-4 h-4 text-primary shrink-0" />
-                                <span className="text-white">{format(eventDate, "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}</span>
+                                <Clock className="w-4 h-4 text-white shrink-0" />
+                                <span className="text-white font-medium">{format(eventDate, "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}</span>
                             </div>
                          )}
                         {event.address && (
                             <div className="flex items-start gap-3">
-                                <MapPin className="w-4 h-4 text-primary mt-0.5 shrink-0" />
-                                <span>{event.address}</span>
+                                <MapPin className="w-4 h-4 text-white mt-0.5 shrink-0" />
+                                <span className="text-white opacity-90">{event.address}</span>
                             </div>
                         )}
                          {event.description && (
                             <div className="flex items-start gap-3">
-                                <Info className="w-4 h-4 text-primary mt-0.5 shrink-0" />
-                                <p className="text-pretty">{event.description}</p>
+                                <Info className="w-4 h-4 text-white mt-0.5 shrink-0" />
+                                <p className="text-pretty text-white opacity-90">{event.description}</p>
                             </div>
                         )}
                     </div>
@@ -165,7 +165,7 @@ function PublicEventItem({ event, index }: { event: Event, index: number }) {
                         )}>
                             {event.address && (
                                 <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.address)}`} target="_blank" rel="noopener noreferrer">
-                                    <Button variant="ghost" className="w-full">
+                                    <Button variant="ghost" className="w-full text-white hover:bg-white/10">
                                     <MapPin className="mr-2 h-4 w-4" />
                                     Como Chegar
                                     </Button>
@@ -216,7 +216,7 @@ export function EventSection({ events }: { events: Event[] }) {
      const eventCountText = useMemo(() => {
         if (selectedDay !== null) {
             const dayName = weekDays.find(d => d.value === selectedDay)?.fullName || '';
-            const eventLabel = eventCount === 1 ? 'EVENTO' : 'EVENTOS';
+            const eventLabel = count === 1 ? 'EVENTO' : 'EVENTOS';
             return `${eventCount} ${eventLabel} ${dayName}`;
         }
         const eventLabel = eventCount === 1 ? 'EVENTO AGENDADO' : 'EVENTOS AGENDADOS';
@@ -254,14 +254,14 @@ export function EventSection({ events }: { events: Event[] }) {
                         </Button>
                     ))}
                 </div>
-                <div className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
+                <div className="flex items-center gap-2 text-sm font-semibold text-white">
                     <Calendar className="w-4 h-4" />
                     <span>{eventCountText}</span>
                 </div>
             </div>
 
             {!filteredEvents || filteredEvents.length === 0 ? (
-                 <p className="text-muted-foreground text-center py-10">Nenhum evento agendado para este dia.</p>
+                 <p className="text-white/60 text-center py-10">Nenhum evento agendado para este dia.</p>
             ): (
                 <div className="space-y-3">
                     {filteredEvents.map((event, index) => (event && <PublicEventItem key={event.id || `event-${index}`} event={event} index={index} />))}

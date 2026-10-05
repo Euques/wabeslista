@@ -59,18 +59,18 @@ export function AdminEventItem({ event, onEdit, onDelete }: AdminEventItemProps)
                 />
             ) : (
                 <div className="h-16 w-16 shrink-0 rounded-md bg-zinc-700/50 flex items-center justify-center">
-                    <Calendar className="w-6 h-6 text-muted-foreground" />
+                    <Calendar className="w-6 h-6 text-white" />
                 </div>
             )}
             
             <div className="flex-1 flex flex-col sm:flex-row sm:items-start sm:justify-between min-w-0">
                 <div className="flex-1 min-w-0">
-                    <h3 className="font-bold text-md truncate">{event.title || 'Evento sem título'}</h3>
-                    <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-1">
+                    <h3 className="font-bold text-md truncate text-white">{event.title || 'Evento sem título'}</h3>
+                    <div className="flex items-center gap-1.5 text-xs text-white mt-1 font-medium">
                         <MapPin className="w-4 h-4 shrink-0" />
                         <span className="truncate">{event.venue || 'Local não informado'}, {event.city || 'cidade não informada'}</span>
                     </div>
-                     <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-1">
+                     <div className="flex items-center gap-1.5 text-xs text-white mt-1 font-medium">
                         <Calendar className="w-4 h-4 shrink-0" />
                         <span className={(isEventToday || isHappeningNow) ? 'font-bold text-red-500' : ''}>
                            {getDateLabel()}
@@ -98,7 +98,7 @@ export function AdminEventItem({ event, onEdit, onDelete }: AdminEventItemProps)
                             </AlertDialogFooter>
                         </AlertDialogContent>
                     </AlertDialog>
-                    <Button variant="ghost" size="sm" onClick={() => onEdit(event)} className="text-muted-foreground hover:text-white hover:bg-white/10 h-8 px-2">
+                    <Button variant="ghost" size="sm" onClick={() => onEdit(event)} className="text-white hover:bg-white/10 h-8 px-2">
                         <Edit className="w-4 h-4 mr-1" /> Editar
                     </Button>
                 </div>
