@@ -202,13 +202,15 @@ export default function AdminLinksPage() {
     const { data: clubProfile, isLoading: isProfileLoading } = useDoc<NightclubProfile>(clubProfileRef);
     
     useEffect(() => {
+        // 1. Redireciona para o login se não estiver autenticado
         if (!isUserLoading && !user) {
             router.push('/login');
             return;
         }
 
-        // Filtro para Novos Usuários: Bloqueia acesso aos links se não houver perfil
-        if (!isProfileLoading && !clubProfile && !isUserLoading && user) {
+        // 2. Filtro para Novos Usuários: Só redireciona se o carregamento do perfil terminou 
+        // e o documento realmente não existe (null).
+        if (!isUserLoading && user && !isProfileLoading && !clubProfile) {
             router.push('/admin/profile');
         }
     }, [user, isUserLoading, clubProfile, isProfileLoading, router]);

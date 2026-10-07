@@ -30,9 +30,9 @@ export default function DashboardPage() {
             return;
         }
 
-        // 2. Filtro para Novos Usuários: Se o carregamento terminou e não há perfil, 
-        // força a criação do perfil antes de liberar o painel.
-        if (!isProfileLoading && !clubProfile && !isUserLoading && user) {
+        // 2. Filtro para Novos Usuários: Só redireciona se o carregamento do perfil terminou 
+        // e o documento realmente não existe (null).
+        if (!isUserLoading && user && !isProfileLoading && !clubProfile) {
             router.push('/admin/profile');
         }
     }, [user, isUserLoading, clubProfile, isProfileLoading, router]);

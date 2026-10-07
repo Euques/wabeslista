@@ -66,13 +66,15 @@ export default function AdminAgendaPage() {
     const { data: clubProfile, isLoading: isProfileLoading } = useDoc<NightclubProfile>(clubProfileRef);
     
     useEffect(() => {
+        // 1. Redireciona para o login se não estiver autenticado
         if (!isUserLoading && !user) {
             router.push('/login');
             return;
         }
 
-        // Filtro para Novos Usuários: Impede acesso à agenda sem perfil criado
-        if (!isProfileLoading && !clubProfile && !isUserLoading && user) {
+        // 2. Filtro para Novos Usuários: Só redireciona se o carregamento do perfil terminou 
+        // e o documento realmente não existe (null).
+        if (!isUserLoading && user && !isProfileLoading && !clubProfile) {
             router.push('/admin/profile');
         }
     }, [user, isUserLoading, clubProfile, isProfileLoading, router]);
@@ -136,6 +138,7 @@ export default function AdminAgendaPage() {
         }
     }
 
+    // Enquanto carrega o usuário ou o perfil, ou se o usuário não tem perfil e ainda não redirecionou
     if (isUserLoading || isProfileLoading || !user || !clubProfile) {
         return (
             <div className="flex flex-col min-h-screen bg-background">
