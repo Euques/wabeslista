@@ -85,11 +85,29 @@ export function AuthForm({ authType }: AuthFormProps) {
   const handleAuthError = (error: AuthError) => {
     console.error('Erro de autenticação:', error);
     let description = 'Ocorreu um erro inesperado.';
-    if (error.code === 'auth/email-already-in-use') {
+    
+    switch (error.code) {
+      case 'auth/email-already-in-use':
         description = 'Este e-mail já está em uso. Tente fazer login.';
-    } else if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
+        break;
+      case 'auth/user-not-found':
+      case 'auth/wrong-password':
+      case 'auth/invalid-credential':
         description = 'E-mail ou senha incorretos.';
+        break;
+      case 'auth/operation-not-allowed':
+        description = 'O login com Google não está ativado no Console do Firebase.';
+        break;
+      case 'auth/unauthorized-domain':
+        description = 'Este domínio não está autorizado para autenticação no Console do Firebase.';
+        break;
+      case 'auth/popup-closed-by-user':
+        description = 'A janela de login foi fechada antes de completar a autenticação.';
+        break;
+      default:
+        description = error.message || description;
     }
+
     toast({
       variant: 'destructive',
       title: 'Falha na autenticação',
