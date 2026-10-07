@@ -15,7 +15,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { setDocument, updateDocument } from '@/firebase';
+import { setDocument } from '@/firebase';
 import { collection, doc, getDocs, query, where, type Firestore, serverTimestamp } from 'firebase/firestore';
 import type { NightclubProfile } from '@/types';
 import { useRouter } from 'next/navigation';
@@ -70,8 +70,8 @@ type ProfileFormValues = z.infer<ReturnType<typeof createProfileFormSchema>>;
 interface NightclubProfileFormProps {
     user: User;
     currentUser?: User;
-    firestore: Firestore;
     clubProfile: NightclubProfile | null;
+    firestore: Firestore;
     isEditing?: boolean;
     onImageUpload?: (imageDataUri: string | null, imageType: 'profile' | 'cover') => Promise<string | null>;
 }
@@ -101,7 +101,9 @@ const updateNightclubProfile = async (firestore: Firestore, userId: string, data
         },
     };
 
-    await updateDocument(profileRef, profileData);
+    // Usamos setDocument com merge: true para garantir que o documento seja atualizado ou criado
+    // sem perder campos administrativos que não estão no formulário (como isSuperAdmin).
+    await setDocument(profileRef, profileData, { merge: true });
 };
 
 
@@ -215,7 +217,7 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
         
         toast({
           title: isEditing ? 'Perfil Atualizado!' : 'Perfil Criado!',
-          description: `Seu perfil foi ${isEditing ? 'atualizado' : 'criado'} com sucesso.`,
+          description: `As informações foram salvas com sucesso.`,
         });
 
         if (!isEditing) {
@@ -225,7 +227,7 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
          toast({
           variant: 'destructive',
           title: 'Falha ao salvar',
-          description: e.message || 'Não foi possível salvar seu perfil. Tente novamente.',
+          description: e.message || 'Não foi possível salvar as alterações. Tente novamente.',
         });
     }
   }

@@ -1,15 +1,14 @@
 'use client';
 
-import { useUser, useFirestore, useDoc, useMemoFirebase, updateDocument, setDocument, useStorage } from '@/firebase';
-import { doc, serverTimestamp } from 'firebase/firestore';
+import { useUser, useFirestore, useDoc, useMemoFirebase, setDocument, useStorage } from '@/firebase';
+import { doc } from 'firebase/firestore';
 import { useRouter, useParams } from 'next/navigation';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { Loader2, ShieldCheck, ArrowLeft } from 'lucide-react';
 import { Header } from '@/components/header';
 import type { NightclubProfile } from '@/types';
 import { NightclubProfileForm } from '@/components/nightclub-profile-form';
 import type { User } from 'firebase/auth';
-import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { ref as storageRef, uploadString, getDownloadURL } from 'firebase/storage';
@@ -30,10 +29,13 @@ function AdminProfileFormWrapper({ clubId, currentUser }: { clubId: string, curr
 
     const { data: clubProfile, isLoading: isProfileLoading } = useDoc<NightclubProfile>(clubProfileRef);
     
-    // This is the user object for the Club being edited.
+    // Criamos um objeto de usuário "fake" para passar ao formulário, 
+    // representando o clube que está sendo editado.
     const fakeUser = React.useMemo(() => {
-        if (!clubProfile) return null;
-        return { uid: clubId, email: clubProfile.email } as User;
+        return { 
+            uid: clubId, 
+            email: clubProfile?.email || '' 
+        } as User;
     }, [clubId, clubProfile]);
 
     const handleImageUploadAndUpdate = async (
@@ -56,7 +58,10 @@ function AdminProfileFormWrapper({ clubId, currentUser }: { clubId: string, curr
 
             const profileRef = doc(firestore, 'nightclubProfiles', clubId);
             const fieldToUpdate = imageType === 'profile' ? 'profilePictureUrl' : 'coverPhotoUrl';
-            await updateDocument(profileRef, { [fieldToUpdate]: downloadUrl });
+            
+            // Usamos setDocument com merge: true para garantir que a imagem seja salva
+            // mesmo que o documento do perfil ainda não exista ou esteja sendo criado.
+            await setDocument(profileRef, { [fieldToUpdate]: downloadUrl }, { merge: true });
 
             toast({ id: toastId, title: 'Sucesso!', description: 'Imagem atualizada.' });
             return downloadUrl;
@@ -69,7 +74,7 @@ function AdminProfileFormWrapper({ clubId, currentUser }: { clubId: string, curr
     };
 
 
-    if (isProfileLoading || !firestore || !clubProfile || !fakeUser) {
+    if (isProfileLoading || !firestore || !fakeUser) {
         return (
             <div className="flex justify-center items-center py-10">
                 <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
@@ -89,7 +94,7 @@ function AdminProfileFormWrapper({ clubId, currentUser }: { clubId: string, curr
                 onImageUpload={handleImageUploadAndUpdate}
             />
             <div className="pt-8 border-t border-zinc-800">
-                <CustomDomainManager clubProfile={clubProfile} />
+                {clubProfile && <CustomDomainManager clubProfile={clubProfile} />}
             </div>
         </div>
     );
@@ -102,20 +107,21 @@ export default function SuperAdminEditProfilePage() {
     const clubId = params.clubId as string;
     const firestore = useFirestore();
 
-    const clubProfileRef = useMemoFirebase(() => {
-        if (!firestore || !clubId) return null;
-        return doc(firestore, 'nightclubProfiles', clubId);
-    }, [firestore, clubId]);
-    
-    const { data: clubProfile, isLoading: isProfileLoading } = useDoc<NightclubProfile>(clubProfileRef);
-
     const currentUserProfileRef = useMemoFirebase(() => {
         if (!isUserLoading && user && firestore) {
             return doc(firestore, 'nightclubProfiles', user.uid);
         }
         return null;
     }, [user, isUserLoading, firestore]);
+    
     const { data: currentUserProfile, isLoading: isCurrentUserProfileLoading } = useDoc<NightclubProfile>(currentUserProfileRef);
+
+    const clubProfileRef = useMemoFirebase(() => {
+        if (!firestore || !clubId) return null;
+        return doc(firestore, 'nightclubProfiles', clubId);
+    }, [firestore, clubId]);
+    
+    const { data: clubProfile } = useDoc<NightclubProfile>(clubProfileRef);
 
     useEffect(() => {
          if (!isUserLoading && !isCurrentUserProfileLoading) {
@@ -125,7 +131,7 @@ export default function SuperAdminEditProfilePage() {
         }
     }, [user, isUserLoading, currentUserProfile, isCurrentUserProfileLoading, router]);
 
-     if (isUserLoading || isProfileLoading || isCurrentUserProfileLoading || !user) {
+     if (isUserLoading || isCurrentUserProfileLoading || !user) {
         return (
             <div className="flex flex-col min-h-screen bg-background">
                 <Header />
@@ -149,7 +155,7 @@ export default function SuperAdminEditProfilePage() {
                         </Link>
                         <h1 className="text-3xl font-bold flex items-center gap-2">
                             {clubProfile?.verified && <ShieldCheck className="w-6 h-6 text-blue-500" />}
-                            Editando Perfil de: {clubProfile?.name || '...'}
+                            Editando Perfil de: {clubProfile?.name || 'Clube'}
                         </h1>
                         <p className="text-muted-foreground mt-2">
                            Faça alterações no perfil deste clube como Super Admin.
