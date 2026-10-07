@@ -164,11 +164,15 @@ function EventRowHeader({ event }: { event: Event }) {
     const eventDate = getSafeDate(event.date);
     return (
         <div className="flex items-center gap-3 sm:gap-4 text-left w-full">
-            {event.flyerUrl && (
-                <div className="relative h-10 w-10 sm:h-12 sm:w-12 shrink-0 rounded-lg overflow-hidden bg-zinc-800 border border-zinc-700/50 transition-all duration-500 ease-in-out group-data-[state=open]:w-0 group-data-[state=open]:h-0 group-data-[state=open]:opacity-0 group-data-[state=open]:mr-[-12px]">
+            <div className="relative h-10 w-10 sm:h-12 sm:w-12 shrink-0 rounded-lg overflow-hidden bg-zinc-800 border border-zinc-700/50 transition-all duration-500 ease-in-out group-data-[state=open]:w-0 group-data-[state=open]:h-0 group-data-[state=open]:opacity-0 group-data-[state=open]:mr-[-12px]">
+                {event.flyerUrl ? (
                     <ManagedImage src={event.flyerUrl} alt={event.title} fill className="object-cover" />
-                </div>
-            )}
+                ) : (
+                    <div className="flex items-center justify-center h-full w-full bg-zinc-900">
+                        <Calendar className="w-4 h-4 text-zinc-700" />
+                    </div>
+                )}
+            </div>
             
             <DateBlock date={eventDate} />
             <div className="flex-1 min-w-0">
@@ -213,8 +217,15 @@ export function EventSection({ events }: { events: Event[] }) {
     }, [events, selectedDay]);
 
     return (
-        <Accordion type="single" collapsible defaultValue="agenda" className="w-full bg-card rounded-2xl border-none overflow-hidden">
-            <AccordionItem value="agenda" className="border-none">
+        <Accordion type="single" collapsible defaultValue="agenda" className="w-full">
+            <AccordionItem 
+                value="agenda" 
+                className={cn(
+                    "border-none transition-all duration-500 ease-in-out overflow-hidden",
+                    "data-[state=closed]:bg-card data-[state=closed]:rounded-2xl data-[state=closed]:mx-0",
+                    "data-[state=open]:bg-black data-[state=open]:rounded-none data-[state=open]:-mx-4 sm:data-[state=open]:mx-0"
+                )}
+            >
                 <AccordionTrigger className="p-5 hover:no-underline [&[data-state=open]>div>svg]:rotate-180">
                     <div className="flex items-center gap-3">
                         <div className="p-2 bg-zinc-900 rounded-lg">
