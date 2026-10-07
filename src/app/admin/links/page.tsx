@@ -200,7 +200,6 @@ export default function AdminLinksPage() {
     }, [user, firestore]);
 
     const { data: clubProfile, isLoading: isProfileLoading } = useDoc<NightclubProfile>(clubProfileRef);
-    const isLoading = isUserLoading || isProfileLoading;
     
     useEffect(() => {
         if (!isUserLoading && !user) {
@@ -208,12 +207,13 @@ export default function AdminLinksPage() {
             return;
         }
 
+        // Filtro para Novos Usuários: Bloqueia acesso aos links se não houver perfil
         if (!isProfileLoading && !clubProfile && !isUserLoading && user) {
             router.push('/admin/profile');
         }
     }, [user, isUserLoading, clubProfile, isProfileLoading, router]);
 
-    if (isLoading || !user || !clubProfile) {
+    if (isUserLoading || isProfileLoading || !user || !clubProfile) {
         return (
             <div className="flex flex-col min-h-screen bg-background">
                 <Header />

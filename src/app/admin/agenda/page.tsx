@@ -22,7 +22,6 @@ import { AdminEventItem } from '@/components/admin-event-item';
 import type { User } from 'firebase/auth';
 import { getSafeDate } from '@/lib/utils';
 import { Separator } from '@/components/ui/separator';
-import Image from 'next/image';
 
 function AdminEventFormWrapper({ 
     user, 
@@ -72,6 +71,7 @@ export default function AdminAgendaPage() {
             return;
         }
 
+        // Filtro para Novos Usuários: Impede acesso à agenda sem perfil criado
         if (!isProfileLoading && !clubProfile && !isUserLoading && user) {
             router.push('/admin/profile');
         }
@@ -92,7 +92,7 @@ export default function AdminAgendaPage() {
         allEvents.forEach(event => {
             const eventDate = getSafeDate(event.date);
             if (eventDate) {
-                const eventEndTime = new Date(eventDate.getTime() + 6 * 60 * 60 * 1000); // Adiciona 6 horas
+                const eventEndTime = new Date(eventDate.getTime() + 6 * 60 * 60 * 1000); // Duração aproximada do evento
                 if (eventEndTime >= now) {
                     upcoming.push(event);
                 } else {
@@ -102,8 +102,6 @@ export default function AdminAgendaPage() {
         });
         return { upcomingEvents: upcoming.sort((a,b) => getSafeDate(a.date)!.getTime() - getSafeDate(b.date)!.getTime()), pastEvents: past };
     }, [allEvents]);
-
-    const isLoading = isUserLoading || isProfileLoading;
 
     const handleAddNew = () => {
         setEditingEvent(null);
@@ -138,7 +136,7 @@ export default function AdminAgendaPage() {
         }
     }
 
-    if (isLoading || !user || !clubProfile) {
+    if (isUserLoading || isProfileLoading || !user || !clubProfile) {
         return (
             <div className="flex flex-col min-h-screen bg-background">
                 <Header />

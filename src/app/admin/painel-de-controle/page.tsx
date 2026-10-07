@@ -9,7 +9,6 @@ import type { NightclubProfile } from '@/types';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import Image from 'next/image';
 import { CustomDomainManager } from '@/components/custom-domain-manager';
 
 export default function DashboardPage() {
@@ -25,31 +24,33 @@ export default function DashboardPage() {
     const { data: clubProfile, isLoading: isProfileLoading } = useDoc<NightclubProfile>(clubProfileRef);
     
     useEffect(() => {
-        // Redireciona para o login se não estiver autenticado
+        // 1. Redireciona para o login se não estiver autenticado
         if (!isUserLoading && !user) {
             router.push('/login');
             return;
         }
 
-        // Se o carregamento do perfil terminou e não encontrou nenhum dado, 
-        // significa que o usuário é novo e precisa criar o perfil primeiro.
+        // 2. Filtro para Novos Usuários: Se o carregamento terminou e não há perfil, 
+        // força a criação do perfil antes de liberar o painel.
         if (!isProfileLoading && !clubProfile && !isUserLoading && user) {
             router.push('/admin/profile');
         }
     }, [user, isUserLoading, clubProfile, isProfileLoading, router]);
 
+    // Exibe o carregamento enquanto decide se redireciona ou se carrega os dados
     if (isUserLoading || isProfileLoading || !user || !clubProfile) {
         return (
             <div className="flex flex-col min-h-screen bg-background">
                 <Header />
                 <div className="flex-1 flex flex-col justify-center items-center gap-4">
                     <Loader2 className="w-12 h-12 animate-spin text-primary" />
-                    <p className="text-muted-foreground animate-pulse">Carregando seu painel...</p>
+                    <p className="text-muted-foreground animate-pulse">Acessando seu painel...</p>
                 </div>
             </div>
         );
     }
 
+    // Se o código chegar aqui, significa que o usuário já tem um cadastro completo (clubProfile existe)
     return (
         <div className="flex flex-col min-h-screen bg-background text-white">
             <Header />
@@ -58,7 +59,7 @@ export default function DashboardPage() {
                     <CardHeader>
                         <CardTitle className="text-2xl">Bem-vindo(a) ao seu painel, {clubProfile.name || 'Clube'}!</CardTitle>
                         <CardDescription>
-                            Aqui você pode gerenciar seu perfil, agenda e muito mais. Este é o seu espaço para controlar todas as informações que seus clientes veem. Mantenha tudo atualizado!
+                            Aqui você gerencia como seus clientes veem sua marca. Mantenha seu perfil e agenda sempre atualizados.
                         </CardDescription>
                     </CardHeader>
                 </Card>
