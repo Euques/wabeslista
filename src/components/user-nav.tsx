@@ -10,17 +10,23 @@ import { Button } from './ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuGroup,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useAuth, useUser, useFirestore, useMemoFirebase, useDoc } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import type { NightclubProfile } from '@/types';
-import { LayoutDashboard, User as UserIcon, Calendar, LogOut, Loader2, ChevronDown, Menu, Eye, ShieldCheck } from 'lucide-react';
-import { usePathname } from 'next/navigation';
+import { 
+    LayoutDashboard, 
+    User as UserIcon, 
+    Calendar, 
+    LogOut, 
+    Loader2, 
+    Eye, 
+    ShieldCheck, 
+    Link as LinkIcon 
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 const SUPER_ADMIN_EMAIL = "euques@gmail.com";
@@ -63,96 +69,108 @@ function UserNavContent() {
   };
 
   if (isLoading) {
-    return <Loader2 className="h-8 w-8 animate-spin" />;
+    return <Loader2 className="h-8 w-8 animate-spin text-zinc-500" />;
   }
 
   if (!user) {
     return (
        <Link href="/login">
-         <Button variant="ghost" size="icon">
-            <Menu className="h-6 w-6" />
-            <span className="sr-only">Área do Clube</span>
+         <Button variant="outline" className="rounded-full px-6 border-white/10 hover:bg-white hover:text-black uppercase text-[10px] font-black tracking-widest">
+            Entrar
          </Button>
        </Link>
     );
   }
   
   const avatarUrl = clubProfile?.profilePictureUrl;
-  const avatarName = clubProfile?.name;
+  const avatarName = clubProfile?.name || 'Clube';
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="flex items-center gap-2 p-2 rounded-full h-auto focus-visible:ring-0 focus-visible:ring-offset-0">
-          <span className="text-sm font-medium">{avatarName || user.email}</span>
-          <Avatar className="h-8 w-8">
-            <AvatarImage src={avatarUrl} alt={avatarName || ''} />
-            <AvatarFallback>{avatarName ? avatarName.substring(0, 2).toUpperCase() : 'CL'}</AvatarFallback>
+        <Button variant="outline" className="bg-zinc-900/50 border-white/10 hover:bg-zinc-800 hover:text-white flex items-center gap-3 px-4 py-1.5 rounded-full h-auto focus-visible:ring-0 transition-all duration-300">
+          <span className="text-[11px] font-black uppercase tracking-tight text-white/90">{avatarName}</span>
+          <Avatar className="h-7 w-7 border border-white/20">
+            <AvatarImage src={avatarUrl} alt={avatarName} />
+            <AvatarFallback className="bg-zinc-800 text-[10px] font-black">{avatarName.substring(0, 2).toUpperCase()}</AvatarFallback>
           </Avatar>
-          <ChevronDown className="w-4 h-4 text-muted-foreground" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-56" align="end" forceMount>
-        <DropdownMenuLabel className="font-normal">
-          <div className="flex flex-col space-y-1">
-            <p className="text-sm font-medium leading-none">{avatarName}</p>
-            <p className="text-xs leading-none text-muted-foreground">
-              {user.email}
-            </p>
-          </div>
-        </DropdownMenuLabel>
+      
+      <DropdownMenuContent className="w-64 bg-zinc-950 border-white/10 text-white p-2 rounded-xl shadow-2xl" align="end" sideOffset={10}>
+        {/* User Header */}
+        <div className="px-3 py-4 space-y-0.5">
+          <p className="text-[11px] font-black uppercase tracking-widest text-white">{avatarName}</p>
+          <p className="text-[10px] font-medium text-zinc-500 lowercase truncate">{user.email}</p>
+        </div>
         
-        <DropdownMenuSeparator />
+        <DropdownMenuSeparator className="bg-white/5 mx-[-8px] mb-2" />
 
-        <DropdownMenuGroup>
-          <Link href="/admin/agenda">
-            <DropdownMenuItem>
-              <Calendar className="mr-2 h-4 w-4" />
-              <span>Gerenciar Agenda</span>
-            </DropdownMenuItem>
-          </Link>
+        {/* Primary Menu Items */}
+        <div className="space-y-1">
           <Link href="/admin/painel-de-controle">
-            <DropdownMenuItem>
-              <LayoutDashboard className="mr-2 h-4 w-4" />
-              <span>Painel de Controle</span>
+            <DropdownMenuItem className="focus:bg-white/5 focus:text-white py-3 px-3 cursor-pointer group rounded-lg">
+              <LayoutDashboard className="mr-4 h-4 w-4 text-zinc-500 group-hover:text-white transition-colors" />
+              <span className="text-[10px] font-black uppercase tracking-[0.15em]">Painel de Controle</span>
             </DropdownMenuItem>
           </Link>
+          
+          <Link href="/admin/agenda">
+            <DropdownMenuItem className="focus:bg-white/5 focus:text-white py-3 px-3 cursor-pointer group rounded-lg">
+              <Calendar className="mr-4 h-4 w-4 text-zinc-500 group-hover:text-white transition-colors" />
+              <span className="text-[10px] font-black uppercase tracking-[0.15em]">Minha Agenda</span>
+            </DropdownMenuItem>
+          </Link>
+          
+          <Link href="/admin/links">
+            <DropdownMenuItem className="focus:bg-white/5 focus:text-white py-3 px-3 cursor-pointer group rounded-lg">
+              <LinkIcon className="mr-4 h-4 w-4 text-zinc-500 group-hover:text-white transition-colors" />
+              <span className="text-[10px] font-black uppercase tracking-[0.15em]">Gerenciar Links</span>
+            </DropdownMenuItem>
+          </Link>
+          
           <Link href="/admin/profile">
-            <DropdownMenuItem>
-              <UserIcon className="mr-2 h-4 w-4" />
-              <span>Editar Perfil</span>
+            <DropdownMenuItem className="focus:bg-white/5 focus:text-white py-3 px-3 cursor-pointer group rounded-lg">
+              <UserIcon className="mr-4 h-4 w-4 text-zinc-500 group-hover:text-white transition-colors" />
+              <span className="text-[10px] font-black uppercase tracking-[0.15em]">Editar Perfil</span>
             </DropdownMenuItem>
           </Link>
+          
           {clubProfile?.slug && (
-              <Link href={`/clubes/${clubProfile.slug}`}>
-                  <DropdownMenuItem>
-                      <Eye className="mr-2 h-4 w-4" />
-                      <span>Visualizar perfil</span>
-                  </DropdownMenuItem>
-              </Link>
+            <Link href={`/clubes/${clubProfile.slug}`}>
+              <DropdownMenuItem className="focus:bg-white/5 focus:text-white py-3 px-3 cursor-pointer group rounded-lg">
+                <Eye className="mr-4 h-4 w-4 text-zinc-500 group-hover:text-white transition-colors" />
+                <span className="text-[10px] font-black uppercase tracking-[0.15em]">Ver Perfil Público</span>
+              </DropdownMenuItem>
+            </Link>
           )}
-        </DropdownMenuGroup>
-        
+        </div>
+
+        {/* Super Admin Section */}
         {isSuperAdmin && (
-            <>
-                <DropdownMenuSeparator />
-                <DropdownMenuGroup>
-                    <DropdownMenuLabel>Super Admin</DropdownMenuLabel>
-                     <Link href="/super-admin/painel">
-                        <DropdownMenuItem>
-                            <ShieldCheck className="mr-2 h-4 w-4" />
-                            <span>Painel Super Admin</span>
-                        </DropdownMenuItem>
-                    </Link>
-                </DropdownMenuGroup>
-            </>
+          <>
+            <DropdownMenuSeparator className="bg-white/5 mx-[-8px] my-2" />
+            <div className="px-3 py-2">
+              <p className="text-[9px] font-black text-zinc-600 uppercase tracking-[0.25em]">Super Admin</p>
+            </div>
+            <Link href="/super-admin/painel">
+              <DropdownMenuItem className="focus:bg-blue-500/10 focus:text-blue-400 py-3 px-3 cursor-pointer group rounded-lg">
+                <ShieldCheck className="mr-4 h-4 w-4 text-zinc-500 group-hover:text-blue-400 transition-colors" />
+                <span className="text-[10px] font-black uppercase tracking-[0.15em]">Gerenciar Clubes</span>
+              </DropdownMenuItem>
+            </Link>
+          </>
         )}
 
-        <DropdownMenuSeparator />
+        <DropdownMenuSeparator className="bg-white/5 mx-[-8px] my-2" />
 
-        <DropdownMenuItem onClick={handleLogout}>
-          <LogOut className="mr-2 h-4 w-4" />
-          <span>Sair</span>
+        {/* Logout Item */}
+        <DropdownMenuItem 
+          onClick={handleLogout} 
+          className="focus:bg-red-500/10 focus:text-red-500 py-3 px-3 cursor-pointer group rounded-lg mb-1"
+        >
+          <LogOut className="mr-4 h-4 w-4 text-zinc-500 group-hover:text-red-500 transition-colors" />
+          <span className="text-[10px] font-black uppercase tracking-[0.15em]">Sair</span>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
