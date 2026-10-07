@@ -1,4 +1,3 @@
-
 import { collection, doc, getDoc, query, where, limit, getDocs, orderBy, Timestamp } from 'firebase/firestore';
 import { initializeApp, getApps } from 'firebase/app';
 import { getFirestore } from 'firebase/firestore';
@@ -6,14 +5,14 @@ import { firebaseConfig } from '@/firebase/config';
 import type { Event, NightclubProfile } from '@/types';
 import { Header } from '@/components/header';
 import { Button } from '@/components/ui/button';
-import { MapPin, Calendar, Clock, ExternalLink, ArrowLeft, ShieldCheck, Share2, ChevronRight } from 'lucide-react';
+import { MapPin, Calendar, Clock, ExternalLink, ShieldCheck, Share2, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { ManagedImage } from '@/components/managed-image';
 import { getSafeDate } from '@/lib/utils';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import type { Metadata } from 'next';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Avatar, AvatarAvatarFallback, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 
 const getFirestoreInstance = () => {
     if (!getApps().length) initializeApp(firebaseConfig);
@@ -42,8 +41,10 @@ async function getClubProfile(slug: string): Promise<NightclubProfile | null> {
 
 async function getOtherEvents(clubId: string, currentEventId: string): Promise<Event[]> {
     const firestore = getFirestoreInstance();
+    const now = Timestamp.now();
     const q = query(
         collection(firestore, `nightclubProfiles/${clubId}/agenda`),
+        where('date', '>=', now),
         orderBy('date', 'asc'),
         limit(5)
     );
@@ -75,9 +76,9 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
     const { slug, eventId } = await params;
     const club = await getClubProfile(slug);
     
-    if (!club) return <div>Clube não encontrado</div>;
+    if (!club) return <div className="p-8 text-center">Clube não encontrado</div>;
     const event = await getEvent(club.id, eventId);
-    if (!event) return <div>Evento não encontrado</div>;
+    if (!event) return <div className="p-8 text-center">Evento não encontrado</div>;
 
     const otherEvents = await getOtherEvents(club.id, eventId);
     const eventDate = getSafeDate(event.date);
@@ -94,44 +95,45 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                             <Link href={`/clubes/${slug}`} className="text-white">Eventos</Link>
                         </nav>
                     </div>
-                    <div className="flex items-center gap-3 bg-zinc-900/50 py-1 pl-4 pr-1 rounded-full border border-white/5">
+                    <Link href={`/clubes/${slug}`} className="flex items-center gap-3 bg-zinc-900/50 py-1 pl-4 pr-1 rounded-full border border-white/5 hover:bg-zinc-800 transition-colors">
                         <span className="text-[10px] font-black uppercase tracking-tighter truncate max-w-[100px]">{club.name}</span>
                         <Avatar className="h-8 w-8 border border-white/10">
                             <AvatarImage src={club.profilePictureUrl} />
                             <AvatarFallback>{club.name.substring(0,2)}</AvatarFallback>
                         </Avatar>
-                    </div>
+                    </Link>
                 </div>
             </header>
 
             <main className="flex-1 container mx-auto p-4 lg:p-8 space-y-8 lg:space-y-12">
-                {/* House Identity Banner */}
-                <div className="relative w-full overflow-hidden rounded-3xl bg-gradient-to-r from-zinc-800 to-zinc-900 border border-white/5 p-6 lg:p-10">
-                    <div className="absolute inset-0 bg-gradient-to-r from-yellow-500/20 via-orange-500/10 to-transparent pointer-events-none opacity-50" />
-                    <div className="relative z-10 flex items-center gap-6">
-                        <Avatar className="h-20 w-20 lg:h-28 lg:w-28 border-4 border-white/10 shadow-2xl">
-                            <AvatarImage src={club.profilePictureUrl} />
-                            <AvatarFallback>{club.name.substring(0,2)}</AvatarFallback>
-                        </Avatar>
-                        <div className="space-y-1">
-                            <h2 className="text-2xl lg:text-4xl font-black uppercase tracking-tighter flex items-center gap-2">
-                                {club.name}
-                                {club.verified && <ShieldCheck className="w-5 h-5 lg:w-7 lg:h-7 text-blue-500 fill-blue-500/10" />}
-                            </h2>
-                            <div className="flex items-center gap-2 text-zinc-400 text-xs lg:text-sm font-bold uppercase tracking-widest">
-                                <MapPin className="w-3 h-3 lg:w-4 lg:h-4" />
-                                {club.location}
+                {/* House Identity Banner - Clickable */}
+                <Link href={`/clubes/${slug}`} className="block group">
+                    <div className="relative w-full overflow-hidden rounded-3xl bg-zinc-900 border border-white/5 p-6 lg:p-10 transition-all duration-500 group-hover:border-white/20 group-hover:bg-zinc-800/80">
+                        {/* Gradient overlay simulating the majority color effect */}
+                        <div className="absolute inset-0 bg-gradient-to-r from-zinc-800 via-zinc-900/40 to-transparent pointer-events-none" />
+                        <div className="relative z-10 flex items-center gap-6">
+                            <Avatar className="h-20 w-20 lg:h-28 lg:w-28 border-4 border-white/10 shadow-2xl transition-transform duration-500 group-hover:scale-105">
+                                <AvatarImage src={club.profilePictureUrl} />
+                                <AvatarFallback>{club.name.substring(0,2)}</AvatarFallback>
+                            </Avatar>
+                            <div className="space-y-1">
+                                <h2 className="text-2xl lg:text-4xl font-black uppercase tracking-tighter flex items-center gap-2">
+                                    {club.name}
+                                    {club.verified && <ShieldCheck className="w-5 h-5 lg:w-7 lg:h-7 text-blue-500 fill-blue-500/10" />}
+                                </h2>
+                                <div className="flex items-center gap-2 text-zinc-400 text-xs lg:text-sm font-bold uppercase tracking-widest">
+                                    <MapPin className="w-3 h-3 lg:w-4 lg:h-4" />
+                                    {club.location}
+                                </div>
+                            </div>
+                        </div>
+                        <div className="absolute right-8 top-1/2 -translate-y-1/2 hidden lg:block opacity-0 group-hover:opacity-100 transition-all transform translate-x-4 group-hover:translate-x-0">
+                            <div className="h-12 w-12 rounded-full bg-white flex items-center justify-center shadow-2xl">
+                                <ChevronRight className="w-6 h-6 text-black" />
                             </div>
                         </div>
                     </div>
-                    <div className="absolute right-6 top-1/2 -translate-y-1/2 hidden lg:block">
-                        <Link href={`/clubes/${slug}`}>
-                            <div className="h-12 w-12 rounded-full bg-white/5 border border-white/10 flex items-center justify-center hover:bg-white/10 transition-colors">
-                                <ChevronRight className="w-6 h-6 text-white/50" />
-                            </div>
-                        </Link>
-                    </div>
-                </div>
+                </Link>
 
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16">
                     {/* Left: Flyer */}
@@ -142,12 +144,6 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                             ) : (
                                 <div className="flex items-center justify-center h-full"><Calendar className="w-16 h-16 text-zinc-800" /></div>
                             )}
-                        </div>
-                        
-                        <div className="hidden lg:flex items-center gap-3">
-                            <Button variant="outline" className="flex-1 rounded-full h-14 border-white/10 bg-transparent uppercase font-black tracking-widest text-[10px] hover:bg-white/5">
-                                <Share2 className="mr-2 h-4 w-4" /> Compartilhar Evento
-                            </Button>
                         </div>
                     </div>
 
@@ -199,11 +195,33 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                         )}
 
                         <div className="space-y-4 pt-4">
-                            <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.address || event.venue)}`} target="_blank" rel="noopener noreferrer">
-                                <Button className="w-full h-16 text-xs lg:text-sm font-black uppercase tracking-[0.2em] bg-transparent border-white/10 border-2 text-white hover:bg-white hover:text-black rounded-full transition-all duration-300">
-                                    <MapPin className="mr-3 h-5 w-5" /> Como Chegar
+                            <div className="flex flex-col sm:flex-row gap-3">
+                                <a 
+                                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.address || event.venue)}`} 
+                                    target="_blank" 
+                                    rel="noopener noreferrer"
+                                    className="flex-1"
+                                >
+                                    <Button className="w-full h-16 text-xs lg:text-sm font-black uppercase tracking-[0.2em] bg-transparent border-white/10 border-2 text-white hover:bg-white hover:text-black rounded-full transition-all duration-300">
+                                        <MapPin className="mr-3 h-5 w-5" /> Como Chegar
+                                    </Button>
+                                </a>
+                                <Button 
+                                    variant="outline"
+                                    onClick={() => {
+                                        if (navigator.share) {
+                                            navigator.share({
+                                                title: event.title,
+                                                url: window.location.href
+                                            }).catch(console.error);
+                                        }
+                                    }}
+                                    className="w-full sm:w-auto px-8 h-16 rounded-full border-white/10 text-[10px] font-black uppercase tracking-widest"
+                                >
+                                    <Share2 className="mr-2 h-4 w-4" /> Compartilhar
                                 </Button>
-                            </a>
+                            </div>
+                            
                             {event.url && (
                                 <a href={event.url} target="_blank" rel="noopener noreferrer">
                                     <Button className="w-full h-16 text-xs lg:text-sm font-black uppercase tracking-[0.2em] bg-white text-black hover:bg-zinc-200 rounded-full">
@@ -218,30 +236,36 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
 
                 {/* Others Events Section */}
                 {otherEvents.length > 0 && (
-                    <div className="pt-16 lg:pt-24 pb-12 space-y-8">
-                        <div className="flex items-center justify-between">
-                            <h2 className="text-2xl lg:text-4xl font-black uppercase tracking-tighter">Veja outros eventos</h2>
+                    <div className="pt-16 lg:pt-24 pb-12 space-y-10">
+                        <div className="flex items-end justify-between border-b border-white/5 pb-6">
+                            <div className="space-y-1">
+                                <p className="text-[10px] font-black text-zinc-500 uppercase tracking-[0.3em]">Agenda</p>
+                                <h2 className="text-2xl lg:text-4xl font-black uppercase tracking-tighter">Veja outros eventos</h2>
+                            </div>
                             <Link href={`/clubes/${slug}`}>
-                                <Button variant="ghost" className="text-[10px] font-black uppercase tracking-widest text-zinc-500 hover:text-white">
+                                <Button variant="ghost" className="text-[10px] font-black uppercase tracking-widest text-white border border-white/10 rounded-full px-6 hover:bg-white hover:text-black">
                                     Ver Todos <ChevronRight className="ml-1 h-4 w-4" />
                                 </Button>
                             </Link>
                         </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                             {otherEvents.map((e) => {
                                 const d = getSafeDate(e.date);
                                 return (
                                     <Link key={e.id} href={`/clubes/${slug}/eventos/${e.id}`}>
                                         <div className="group space-y-4">
-                                            <div className="relative aspect-square rounded-2xl overflow-hidden bg-zinc-900 border border-white/5">
-                                                <ManagedImage src={e.flyerUrl || club.profilePictureUrl || ''} alt={e.title} fill className="object-cover transition-transform duration-500 group-hover:scale-110" />
-                                                <div className="absolute top-3 left-3 bg-black/80 backdrop-blur-md border border-white/10 px-3 py-1 rounded-full text-[9px] font-black uppercase">
-                                                    {d ? format(d, "dd/MM", { locale: ptBR }) : ''}
+                                            <div className="relative aspect-square rounded-[1.5rem] overflow-hidden bg-zinc-900 border border-white/5">
+                                                <ManagedImage src={e.flyerUrl || club.profilePictureUrl || ''} alt={e.title} fill className="object-cover transition-transform duration-700 group-hover:scale-110" />
+                                                <div className="absolute top-4 left-4 bg-black/60 backdrop-blur-md border border-white/10 px-3 py-1.5 rounded-full text-[9px] font-black uppercase tracking-widest">
+                                                    {d ? format(d, "dd 'DE' MMM", { locale: ptBR }) : ''}
                                                 </div>
                                             </div>
-                                            <div>
-                                                <h3 className="font-black uppercase tracking-tight text-xs group-hover:text-zinc-400 transition-colors truncate">{e.title}</h3>
-                                                <p className="text-[9px] font-bold text-zinc-500 uppercase truncate">{e.venue}</p>
+                                            <div className="px-1">
+                                                <h3 className="font-black uppercase tracking-tight text-sm group-hover:text-zinc-400 transition-colors truncate mb-1">{e.title}</h3>
+                                                <div className="flex items-center gap-1.5 text-zinc-500">
+                                                    <MapPin className="w-3 h-3" />
+                                                    <p className="text-[9px] font-bold uppercase truncate">{e.venue}</p>
+                                                </div>
                                             </div>
                                         </div>
                                     </Link>
@@ -252,11 +276,14 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                 )}
             </main>
 
-            <footer className="py-12 border-t border-white/5 text-center space-y-6">
-                <div className="text-3xl font-black tracking-tighter text-white/20">CLUB</div>
-                <p className="text-[10px] font-bold text-zinc-600 uppercase tracking-[0.3em]">
-                    © {new Date().getFullYear()} - {club.name.toUpperCase()} - TODOS OS DIREITOS RESERVADOS
-                </p>
+            <footer className="py-16 border-t border-white/5 text-center space-y-8 bg-zinc-900/10">
+                <Link href="/" className="text-4xl font-black tracking-tighter text-white/10 hover:text-white/20 transition-colors inline-block">CLUB</Link>
+                <div className="space-y-2">
+                    <p className="text-[10px] font-black text-zinc-500 uppercase tracking-[0.4em]">
+                        © {new Date().getFullYear()} - {club.name.toUpperCase()}
+                    </p>
+                    <p className="text-[8px] font-bold text-zinc-700 uppercase tracking-[0.2em]">Todos os direitos reservados</p>
+                </div>
             </footer>
         </div>
     );
