@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useEffect } from 'react';
 import { useFirestore, useMemoFirebase } from '@/firebase';
@@ -8,8 +9,10 @@ import {
   Timestamp,
   type FirestoreError,
   onSnapshot,
+  collection,
+  getDocs,
 } from 'firebase/firestore';
-import type { Event } from '@/types';
+import type { Event, NightclubProfile } from '@/types';
 import { getSafeDate } from '@/lib/utils';
 
 
@@ -25,59 +28,83 @@ export function useEvents() {
   }, [firestore]);
 
   useEffect(() => {
-    if (!agendaCollectionGroup) {
+    if (!agendaCollectionGroup || !firestore) {
       setIsLoading(false);
       return;
     }
 
     setIsLoading(true);
     
-    // Simplificamos a query para evitar a necessidade do índice.
-    // O filtro de data será aplicado no cliente.
-    const q = query(agendaCollectionGroup);
+    // Pegar perfis ativos primeiro para filtrar eventos
+    const fetchActiveEvents = async () => {
+        try {
+            const clubsSnap = await getDocs(collection(firestore, 'nightclubProfiles'));
+            const activeClubIds = new Set(
+                clubsSnap.docs
+                    .filter(doc => doc.data().isActive !== false)
+                    .map(doc => doc.id)
+            );
 
-    const unsubscribe = onSnapshot(
-      q,
-      (querySnapshot) => {
-        const now = new Date();
-        const fetchedEvents = querySnapshot.docs
-          .map((eventDoc) => {
-            const eventData = eventDoc.data();
-            
-            // Filtro de data movido para o lado do cliente
-            const eventDate = getSafeDate(eventData.date);
-            if (!eventDate || eventDate < now) {
-                return null;
-            }
-            
-            return {
-              id: eventDoc.id,
-              ...eventData,
-            } as Event;
-          })
-          .filter((event): event is Event => event !== null); // Filtra os nulos
+            const q = query(agendaCollectionGroup);
 
-        // Sort events on the client-side
-        fetchedEvents.sort((a, b) => {
-            const dateA = getSafeDate(a.date)?.getTime() || 0;
-            const dateB = getSafeDate(b.date)?.getTime() || 0;
-            return dateA - dateB;
-        });
+            const unsubscribe = onSnapshot(
+                q,
+                (querySnapshot) => {
+                    const now = new Date();
+                    const fetchedEvents = querySnapshot.docs
+                    .map((eventDoc) => {
+                        const eventData = eventDoc.data();
+                        const clubId = eventDoc.ref.parent.parent?.id;
+                        
+                        // Filtrar se o clube não está ativo
+                        if (clubId && !activeClubIds.has(clubId)) {
+                            return null;
+                        }
 
-        setEvents(fetchedEvents);
-        setError(null);
-        setIsLoading(false);
-      },
-      (err: FirestoreError) => {
-        console.error("Falha ao buscar eventos com onSnapshot:", err);
-        setError(err);
-        setIsLoading(false);
-      }
-    );
+                        // Filtro de data
+                        const eventDate = getSafeDate(eventData.date);
+                        if (!eventDate || eventDate < now) {
+                            return null;
+                        }
+                        
+                        return {
+                        id: eventDoc.id,
+                        ...eventData,
+                        } as Event;
+                    })
+                    .filter((event): event is Event => event !== null);
 
-    return () => unsubscribe(); // Cleanup the listener on unmount
+                    fetchedEvents.sort((a, b) => {
+                        const dateA = getSafeDate(a.date)?.getTime() || 0;
+                        const dateB = getSafeDate(b.date)?.getTime() || 0;
+                        return dateA - dateB;
+                    });
 
-  }, [agendaCollectionGroup]);
+                    setEvents(fetchedEvents);
+                    setError(null);
+                    setIsLoading(false);
+                },
+                (err: FirestoreError) => {
+                    console.error("Falha ao buscar eventos com onSnapshot:", err);
+                    setError(err);
+                    setIsLoading(false);
+                }
+            );
+
+            return unsubscribe;
+        } catch (e: any) {
+            setError(e);
+            setIsLoading(false);
+        }
+    };
+
+    let unsubscribePromise = fetchActiveEvents();
+
+    return () => {
+        unsubscribePromise.then(unsub => unsubscribe && unsub?.());
+    };
+
+  }, [agendaCollectionGroup, firestore]);
 
   return { events, isLoading, error };
 }

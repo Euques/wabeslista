@@ -1,3 +1,4 @@
+
 import { collection, doc, getDoc, query, where, limit, getDocs, orderBy, Timestamp } from 'firebase/firestore';
 import { initializeApp, getApps } from 'firebase/app';
 import { getFirestore } from 'firebase/firestore';
@@ -5,7 +6,7 @@ import { firebaseConfig } from '@/firebase/config';
 import type { Event, NightclubProfile } from '@/types';
 import { Header } from '@/components/header';
 import { Button } from '@/components/ui/button';
-import { MapPin, Calendar, Clock, ChevronRight, ShieldCheck } from 'lucide-react';
+import { MapPin, Calendar, Clock, ChevronRight, ShieldCheck, AlertCircle } from 'lucide-react';
 import Link from 'next/link';
 import { ManagedImage } from '@/components/managed-image';
 import { getSafeDate } from '@/lib/utils';
@@ -98,6 +99,36 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
     const club = await getClubProfile(slug);
     
     if (!club) return <div className="p-8 text-center">Clube não encontrado</div>;
+
+    // Verificar se o perfil está ativo
+    if (club.isActive === false) {
+        return (
+            <div className="flex flex-col min-h-screen bg-black text-white">
+                <Header title="INDISPONÍVEL" />
+                <main className="flex-1 flex flex-col justify-center items-center text-center p-6 space-y-6">
+                    <div className="p-6 bg-zinc-900 rounded-full">
+                        <AlertCircle className="w-16 h-16 text-red-500" />
+                    </div>
+                    <div className="space-y-2">
+                        <h1 className="text-3xl font-black uppercase tracking-tighter">Página Indisponível</h1>
+                        <p className="text-zinc-500 font-bold uppercase text-sm tracking-widest">Este estabelecimento está temporariamente fora do ar.</p>
+                    </div>
+                    <div className="p-8 border border-white/5 bg-zinc-900/50 rounded-3xl max-w-md">
+                        <p className="text-zinc-300 font-medium leading-relaxed">
+                            O acesso a este evento foi suspenso. 
+                            Para mais detalhes, <strong className="text-white">entre em contato com o administrador</strong>.
+                        </p>
+                    </div>
+                    <Link href="/">
+                        <Button variant="outline" className="rounded-full px-8 border-white/10 uppercase font-black text-[10px] tracking-widest">
+                            Voltar para a Home
+                        </Button>
+                    </Link>
+                </main>
+            </div>
+        );
+    }
+
     const event = await getEvent(club.id, eventId);
     if (!event) return <div className="p-8 text-center">Evento não encontrado</div>;
 

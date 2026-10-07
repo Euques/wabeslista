@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "NightclubProfile": {
@@ -75,6 +76,10 @@
         "verified": {
           "type": "boolean",
           "description": "Indica se o perfil foi verificado pela plataforma."
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Indica se o perfil está ativo e visível para o público."
         },
         "isSuperAdmin": {
           "type": "boolean",

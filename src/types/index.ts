@@ -1,3 +1,4 @@
+
 'use client';
 import type { Timestamp } from 'firebase/firestore';
 import { z } from 'zod';
@@ -30,6 +31,7 @@ export interface NightclubProfile {
     };
     whatsapp?: string;
     verified?: boolean;
+    isActive?: boolean;
     isSuperAdmin?: boolean;
     eventCount?: number;
     links?: LinkItem[];
@@ -50,6 +52,7 @@ export interface Event {
     date: Timestamp | string; // Allow string for serialized dates from server
     venue: string;
     city: string;
+    address?: string;
     description?: string;
     flyerUrl?: string;
     url?: string;
@@ -79,5 +82,3 @@ export const ProcessImageOutputSchema = z.object({
   url: z.string().describe("The public URL of the uploaded image."),
 });
 export type ProcessImageOutput = z.infer<typeof ProcessImageOutputSchema>;
-
-    

@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useEffect } from 'react';
 import { useFirestore, useMemoFirebase, errorEmitter, FirestorePermissionError } from '@/firebase';
@@ -45,8 +46,11 @@ export function useClubs() {
             return data;
         });
 
+        // Filtrar apenas clubes ativos para a listagem pública
+        const activeClubs = fetchedClubs.filter(club => club.isActive !== false);
+
         // Simple client-side sort
-        fetchedClubs.sort((a, b) => {
+        activeClubs.sort((a, b) => {
             const aTime = a.lastEventUpdate ? new Date(a.lastEventUpdate.toString()).getTime() : 0;
             const bTime = b.lastEventUpdate ? new Date(b.lastEventUpdate.toString()).getTime() : 0;
             if (bTime !== aTime) return bTime - aTime;
@@ -58,9 +62,9 @@ export function useClubs() {
         });
 
         // Batch update cache
-        fetchedClubs.forEach(club => clubProfileCache.set(club.id, club));
+        activeClubs.forEach(club => clubProfileCache.set(club.id, club));
         
-        setClubs(fetchedClubs);
+        setClubs(activeClubs);
         setError(null);
         setIsLoading(false);
 

@@ -1,3 +1,4 @@
+
 import { collection, query, where, limit, getDocs, orderBy, Timestamp } from 'firebase/firestore';
 import { initializeApp, getApps } from 'firebase/app';
 import { getFirestore } from 'firebase/firestore';
@@ -5,7 +6,7 @@ import { firebaseConfig } from '@/firebase/config';
 import type { NightclubProfile, Event } from '@/types';
 import { Header } from '@/components/header';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
-import { Facebook, MapPin, ShieldCheck } from 'lucide-react';
+import { Facebook, MapPin, ShieldCheck, AlertCircle } from 'lucide-react';
 import { AboutSection } from '@/components/club/about-section';
 import { EventSection } from '@/components/club/event-section';
 import { LinkSection } from '@/components/club/link-section';
@@ -150,6 +151,38 @@ export default async function ClubProfilePage({ params }: { params: Promise<{ sl
                 <p className="text-xl text-muted-foreground">Perfil de Clube não encontrado.</p>
                 <p className="text-sm text-muted-foreground mt-4 max-w-md">Se você acessou por um domínio personalizado, verifique a configuração no painel.</p>
             </div>
+        </div>
+    );
+  }
+
+  // Verificar se o perfil está ativo
+  if (clubProfile.isActive === false) {
+    return (
+        <div className="flex flex-col min-h-screen bg-black text-white">
+            <Header title="INDISPONÍVEL" />
+            <main className="flex-1 flex flex-col justify-center items-center text-center p-6 space-y-6">
+                <div className="p-6 bg-zinc-900 rounded-full">
+                    <AlertCircle className="w-16 h-16 text-red-500" />
+                </div>
+                <div className="space-y-2">
+                    <h1 className="text-3xl font-black uppercase tracking-tighter">Perfil Indisponível</h1>
+                    <p className="text-zinc-500 font-bold uppercase text-sm tracking-widest">Este clube está temporariamente fora do ar.</p>
+                </div>
+                <div className="p-8 border border-white/5 bg-zinc-900/50 rounded-3xl max-w-md">
+                    <p className="text-zinc-300 font-medium leading-relaxed">
+                        As informações deste estabelecimento não estão acessíveis no momento. 
+                        Para mais detalhes, <strong className="text-white">entre em contato com o administrador</strong> da plataforma.
+                    </p>
+                </div>
+                <Link href="/">
+                    <Button variant="outline" className="rounded-full px-8 border-white/10 uppercase font-black text-[10px] tracking-widest">
+                        Voltar para a Home
+                    </Button>
+                </Link>
+            </main>
+             <footer className="py-8 text-center">
+                <div className="text-2xl font-bold tracking-wider text-white/20">CLUB</div>
+            </footer>
         </div>
     );
   }

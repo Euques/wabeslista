@@ -1,10 +1,11 @@
+
 'use client';
 
 import { useMemo } from 'react';
 import type { NightclubProfile } from '@/types';
 import { Header } from '@/components/header';
 import Image from 'next/image';
-import { Loader2, ShieldCheck, Edit, Calendar, Copy, Search, X, Trash2 } from 'lucide-react';
+import { Loader2, ShieldCheck, Edit, Calendar, Copy, Search, X, Trash2, Power } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import Link from 'next/link';
@@ -45,8 +46,9 @@ function ClubAdminCard({ club, currentUser, onClubDeleted }: { club: NightclubPr
 
     const [isVerified, setIsVerified] = useState(club.verified || false);
     const [isSuperAdmin, setIsSuperAdmin] = useState(club.isSuperAdmin || false);
+    const [isActive, setIsActive] = useState(club.isActive !== false); // Default to true
     
-    const handleStatusChange = async (field: 'verified' | 'isSuperAdmin', value: boolean) => {
+    const handleStatusChange = async (field: 'verified' | 'isSuperAdmin' | 'isActive', value: boolean) => {
         if (!firestore) return;
 
         startTransition(async () => {
@@ -60,9 +62,10 @@ function ClubAdminCard({ club, currentUser, onClubDeleted }: { club: NightclubPr
 
                 if (field === 'verified') setIsVerified(value);
                 if (field === 'isSuperAdmin') setIsSuperAdmin(value);
+                if (field === 'isActive') setIsActive(value);
 
                 // If the current user is changing their own admin status, force a token refresh
-                if (club.id === currentUser.uid) {
+                if (club.id === currentUser.uid && field === 'isSuperAdmin') {
                     const auth = getAuth();
                     await auth.currentUser?.getIdToken(true);
                 }
@@ -81,6 +84,7 @@ function ClubAdminCard({ club, currentUser, onClubDeleted }: { club: NightclubPr
                 // Revert UI on failure
                 if (field === 'verified') setIsVerified(!value);
                 if (field === 'isSuperAdmin') setIsSuperAdmin(!value);
+                if (field === 'isActive') setIsActive(!value);
             }
         });
     };
@@ -130,7 +134,10 @@ function ClubAdminCard({ club, currentUser, onClubDeleted }: { club: NightclubPr
                             <h4 className="font-bold truncate text-white">{club.name || 'Clube sem nome'}</h4>
                         </div>
                         <p className="text-sm text-muted-foreground truncate">{club.email}</p>
-                         {isSuperAdmin && <p className="text-xs font-bold text-primary truncate mt-1">SUPER ADMIN</p>}
+                         <div className="flex items-center gap-2 mt-1">
+                            {!isActive && <p className="text-[10px] font-black uppercase text-red-500 bg-red-500/10 px-2 py-0.5 rounded">Inativo</p>}
+                            {isSuperAdmin && <p className="text-[10px] font-black uppercase text-primary bg-primary/10 px-2 py-0.5 rounded">Super Admin</p>}
+                        </div>
                          <div className="flex items-center gap-2 mt-1">
                             <p className="text-xs text-muted-foreground/60 font-mono truncate">UID: {club.id}</p>
                              <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground/60 hover:text-muted-foreground" onClick={() => copyToClipboard(club.id)}>
@@ -159,8 +166,17 @@ function ClubAdminCard({ club, currentUser, onClubDeleted }: { club: NightclubPr
                 </div>
                 
                 {/* Status Toggles */}
-                 <div className='flex gap-2 items-center justify-between w-full pt-2'>
-                    <div className='flex gap-4 items-center'>
+                 <div className='flex flex-wrap gap-4 items-center justify-between w-full pt-2'>
+                    <div className='flex flex-wrap gap-4 items-center'>
+                      <div className="flex items-center space-x-2">
+                          <Switch 
+                              id={`active-${club.id}`} 
+                              checked={isActive}
+                              onCheckedChange={(value) => handleStatusChange('isActive', value)}
+                              disabled={isPending}
+                          />
+                          <Label htmlFor={`active-${club.id}`} className="text-xs font-bold uppercase tracking-widest">Perfil Ativo</Label>
+                      </div>
                       <div className="flex items-center space-x-2">
                           <Switch 
                               id={`verified-${club.id}`} 
@@ -168,7 +184,7 @@ function ClubAdminCard({ club, currentUser, onClubDeleted }: { club: NightclubPr
                               onCheckedChange={(value) => handleStatusChange('verified', value)}
                               disabled={isPending}
                           />
-                          <Label htmlFor={`verified-${club.id}`} className="text-xs">Verificado</Label>
+                          <Label htmlFor={`verified-${club.id}`} className="text-xs font-bold uppercase tracking-widest">Verificado</Label>
                       </div>
                       <div className="flex items-center space-x-2">
                           <Switch 
@@ -177,7 +193,7 @@ function ClubAdminCard({ club, currentUser, onClubDeleted }: { club: NightclubPr
                               onCheckedChange={(value) => handleStatusChange('isSuperAdmin', value)}
                               disabled={isPending || club.email === SUPER_ADMIN_EMAIL}
                           />
-                          <Label htmlFor={`superadmin-${club.id}`} className="text-xs">Super Admin</Label>
+                          <Label htmlFor={`superadmin-${club.id}`} className="text-xs font-bold uppercase tracking-widest">Super Admin</Label>
                       </div>
                     </div>
 
