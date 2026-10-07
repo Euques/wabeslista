@@ -11,6 +11,7 @@ import { ManagedImage } from '../managed-image';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { useToast } from '@/hooks/use-toast';
 import {
     Accordion,
     AccordionContent,
@@ -24,18 +25,13 @@ function DateBlock({ date }: { date: Date | null }) {
         setMounted(true);
     }, []);
 
-    if (!date) return null;
-    
-    // Defer date calculation and rendering until mounted to avoid hydration mismatches
-    if (!mounted) {
-        return (
-            <div className="flex flex-col items-center justify-center w-14 sm:w-16 shrink-0 bg-transparent border-r border-zinc-800 pr-3 sm:pr-4">
-                <span className="text-[10px] sm:text-xs font-bold text-white/60 opacity-0">-</span>
-                <span className="text-xl sm:text-2xl font-black text-white leading-none my-0.5 opacity-0">--</span>
-                <span className="text-[10px] sm:text-xs font-bold text-white/60 opacity-0">---</span>
-            </div>
-        );
-    }
+    if (!date || !mounted) return (
+        <div className="flex flex-col items-center justify-center w-14 sm:w-16 shrink-0 bg-transparent border-r border-zinc-800 pr-3 sm:pr-4">
+            <div className="h-3 w-8 bg-zinc-800 rounded animate-pulse mb-1" />
+            <div className="h-6 w-10 bg-zinc-800 rounded animate-pulse mb-1" />
+            <div className="h-3 w-8 bg-zinc-800 rounded animate-pulse" />
+        </div>
+    );
     
     const dayOfWeek = formatDayOfWeek(date);
     const day = format(date, 'dd');
@@ -63,20 +59,41 @@ function DateBlock({ date }: { date: Date | null }) {
 function EventDetailsContent({ event }: { event: Event }) {
     const eventDate = getSafeDate(event.date);
     const [mounted, setMounted] = useState(false);
+    const { toast } = useToast();
+    const params = useParams();
+    const slug = params?.slug as string;
+
     useEffect(() => {
         setMounted(true);
     }, []);
 
     const formattedFullDate = eventDate && mounted ? format(eventDate, "dd 'de' MMMM 'de' yyyy 'às' HH:mm", { locale: ptBR }) : '';
 
-    const handleShare = (e: React.MouseEvent) => {
+    const handleShare = async (e: React.MouseEvent) => {
         e.stopPropagation();
-        if (typeof navigator !== 'undefined' && navigator.share) {
-            navigator.share({
-                title: event.title,
-                text: `Confira este evento: ${event.title}`,
-                url: window.location.href + `/eventos/${event.id}`
-            }).catch(console.error);
+        const url = `${window.location.origin}/clubes/${slug}/eventos/${event.id}`;
+        const shareData = {
+            title: event.title,
+            text: `Confira este evento: ${event.title}`,
+            url: url
+        };
+
+        try {
+            if (typeof navigator !== 'undefined' && navigator.share) {
+                await navigator.share(shareData);
+            } else {
+                throw new Error('Not supported');
+            }
+        } catch (error) {
+            try {
+                await navigator.clipboard.writeText(url);
+                toast({
+                    title: 'Link copiado!',
+                    description: 'O link do evento foi copiado para sua área de transferência.',
+                });
+            } catch (clipboardError) {
+                console.error('Falha ao copiar:', clipboardError);
+            }
         }
     };
 

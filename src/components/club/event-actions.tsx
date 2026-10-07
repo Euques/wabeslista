@@ -3,6 +3,7 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
 import { MapPin, Share2, ExternalLink } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
 
 interface EventActionsProps {
   eventTitle: string;
@@ -12,12 +13,32 @@ interface EventActionsProps {
 }
 
 export function EventActions({ eventTitle, venue, address, eventUrl }: EventActionsProps) {
-  const handleShare = () => {
-    if (typeof navigator !== 'undefined' && navigator.share) {
-      navigator.share({
-        title: eventTitle,
-        url: window.location.href
-      }).catch(console.error);
+  const { toast } = useToast();
+
+  const handleShare = async () => {
+    const url = window.location.href;
+    const shareData = {
+      title: eventTitle,
+      url: url
+    };
+
+    try {
+      if (typeof navigator !== 'undefined' && navigator.share) {
+        await navigator.share(shareData);
+      } else {
+        throw new Error('Navegador não suporta compartilhamento nativo.');
+      }
+    } catch (error) {
+      // Fallback para cópia em área de transferência se o share falhar ou for negado
+      try {
+        await navigator.clipboard.writeText(url);
+        toast({
+          title: 'Link copiado!',
+          description: 'O link do evento foi copiado para sua área de transferência.',
+        });
+      } catch (clipboardError) {
+        console.error('Falha ao copiar link:', clipboardError);
+      }
     }
   };
 
