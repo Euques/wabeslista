@@ -1,7 +1,7 @@
 
 'use client';
 import { useState, useEffect } from 'react';
-import { useFirestore, useMemoFirebase } from '@/firebase';
+import { useFirestore, useMemoFirebase, errorEmitter, FirestorePermissionError } from '@/firebase';
 import {
   collectionGroup,
   query,
@@ -11,8 +11,9 @@ import {
   onSnapshot,
   collection,
   getDocs,
+  type Unsubscribe,
 } from 'firebase/firestore';
-import type { Event, NightclubProfile } from '@/types';
+import type { Event } from '@/types';
 import { getSafeDate } from '@/lib/utils';
 
 
@@ -34,9 +35,10 @@ export function useEvents() {
     }
 
     setIsLoading(true);
+    let isMounted = true;
     
     // Pegar perfis ativos primeiro para filtrar eventos
-    const fetchActiveEvents = async () => {
+    const fetchActiveEvents = async (): Promise<Unsubscribe | undefined> => {
         try {
             const clubsSnap = await getDocs(collection(firestore, 'nightclubProfiles'));
             const activeClubIds = new Set(
@@ -44,6 +46,8 @@ export function useEvents() {
                     .filter(doc => doc.data().isActive !== false)
                     .map(doc => doc.id)
             );
+
+            if (!isMounted) return undefined;
 
             const q = query(agendaCollectionGroup);
 
@@ -80,28 +84,41 @@ export function useEvents() {
                         return dateA - dateB;
                     });
 
-                    setEvents(fetchedEvents);
-                    setError(null);
-                    setIsLoading(false);
+                    if (isMounted) {
+                        setEvents(fetchedEvents);
+                        setError(null);
+                        setIsLoading(false);
+                    }
                 },
-                (err: FirestoreError) => {
-                    console.error("Falha ao buscar eventos com onSnapshot:", err);
-                    setError(err);
-                    setIsLoading(false);
+                async (err: FirestoreError) => {
+                    const contextualError = new FirestorePermissionError({
+                        operation: 'list',
+                        path: 'agenda (collectionGroup)',
+                    });
+                    
+                    if (isMounted) {
+                        setError(contextualError);
+                        setIsLoading(false);
+                    }
+                    errorEmitter.emit('permission-error', contextualError);
                 }
             );
 
             return unsubscribe;
         } catch (e: any) {
-            setError(e);
-            setIsLoading(false);
+            if (isMounted) {
+                setError(e);
+                setIsLoading(false);
+            }
+            return undefined;
         }
     };
 
-    let unsubscribePromise = fetchActiveEvents();
+    const unsubscribePromise = fetchActiveEvents();
 
     return () => {
-        unsubscribePromise.then(unsub => unsubscribe && unsub?.());
+        isMounted = false;
+        unsubscribePromise.then(unsub => unsub?.());
     };
 
   }, [agendaCollectionGroup, firestore]);
