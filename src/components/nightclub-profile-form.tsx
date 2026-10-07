@@ -19,14 +19,20 @@ import { setDocument, updateDocument } from '@/firebase';
 import { collection, doc, getDocs, query, where, type Firestore, serverTimestamp } from 'firebase/firestore';
 import type { NightclubProfile } from '@/types';
 import { useRouter } from 'next/navigation';
-import { Loader2, CheckCircle2 } from 'lucide-react';
+import { Loader2, CheckCircle2, Share2 } from 'lucide-react';
 import { ImageUploader } from './image-uploader';
 import type { User } from 'firebase/auth';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { generateSlug, cn } from '@/lib/utils';
 import { useDebounceEffect } from '@/components/useDebounceEffect';
 import Image from 'next/image';
 import { Avatar, AvatarImage, AvatarFallback } from './ui/avatar';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 
 const createProfileFormSchema = (firestore: Firestore, userId: string, isEditing: boolean) => z.object({
   name: z
@@ -42,8 +48,6 @@ const createProfileFormSchema = (firestore: Firestore, userId: string, isEditing
         const sanitizedSlug = generateSlug(slug);
         const q = query(collection(firestore, 'nightclubProfiles'), where('slug', '==', sanitizedSlug));
         const snapshot = await getDocs(q);
-        // If snapshot is empty, the slug is available.
-        // If not empty and editing, check if the found doc belongs to the current user.
         return snapshot.empty || (isEditing && snapshot.docs[0].id === userId);
     }, 'Este endereço já está em uso. Tente outro.'),
   bio: z.string().max(500, "A biografia é muito longa.").optional().or(z.literal('')),
@@ -410,97 +414,110 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
             </FormItem>
           )}
         />
-        <FormField
-          control={form.control}
-          name="instagram"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Instagram URL (Opcional)</FormLabel>
-              <FormControl>
-                <Input placeholder="https://instagram.com/seuclube" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="facebook"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Facebook URL (Opcional)</FormLabel>
-              <FormControl>
-                <Input placeholder="https://facebook.com/seuclube" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-         <FormField
-          control={form.control}
-          name="tiktok"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>TikTok URL (Opcional)</FormLabel>
-              <FormControl>
-                <Input placeholder="https://tiktok.com/@seuclube" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-         <FormField
-          control={form.control}
-          name="spotify"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Spotify URL (Opcional)</FormLabel>
-              <FormControl>
-                <Input placeholder="https://open.spotify.com/playlist/..." {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-         <FormField
-          control={form.control}
-          name="soundcloud"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>SoundCloud URL (Opcional)</FormLabel>
-              <FormControl>
-                <Input placeholder="https://soundcloud.com/seuclube" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-         <FormField
-          control={form.control}
-          name="twitter"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Twitter/X URL (Opcional)</FormLabel>
-              <FormControl>
-                <Input placeholder="https://x.com/seuclube" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="youtube"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>YouTube URL (Opcional)</FormLabel>
-              <FormControl>
-                <Input placeholder="https://youtube.com/c/seuclube" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+
+        <Accordion type="single" collapsible className="w-full border rounded-lg overflow-hidden bg-card">
+          <AccordionItem value="social-links" className="border-b-0">
+            <AccordionTrigger className="px-4 hover:no-underline">
+               <div className="flex items-center gap-2">
+                  <Share2 className="w-5 h-5 text-muted-foreground" />
+                  <span>Redes Sociais (Opcional)</span>
+               </div>
+            </AccordionTrigger>
+            <AccordionContent className="px-4 pb-6 space-y-4 pt-2 border-t">
+              <FormField
+                control={form.control}
+                name="instagram"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Instagram URL</FormLabel>
+                    <FormControl>
+                      <Input placeholder="https://instagram.com/seuclube" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="facebook"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Facebook URL</FormLabel>
+                    <FormControl>
+                      <Input placeholder="https://facebook.com/seuclube" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="tiktok"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>TikTok URL</FormLabel>
+                    <FormControl>
+                      <Input placeholder="https://tiktok.com/@seuclube" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="spotify"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Spotify URL</FormLabel>
+                    <FormControl>
+                      <Input placeholder="https://open.spotify.com/playlist/..." {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="soundcloud"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>SoundCloud URL</FormLabel>
+                    <FormControl>
+                      <Input placeholder="https://soundcloud.com/seuclube" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="twitter"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Twitter/X URL</FormLabel>
+                    <FormControl>
+                      <Input placeholder="https://x.com/seuclube" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="youtube"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>YouTube URL</FormLabel>
+                    <FormControl>
+                      <Input placeholder="https://youtube.com/c/seuclube" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
 
         <Button type="submit" className="w-full" size="lg" disabled={form.formState.isSubmitting}>
             {form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
