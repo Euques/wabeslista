@@ -13,10 +13,12 @@ service cloud.firestore {
 
     function isSuperAdmin() {
       // Verifica se o usuário tem a custom claim OU se ele é o super admin no banco de dados.
-      // Acessa o documento do próprio usuário que está fazendo a requisição.
+      // Adicionamos a verificação por e-mail como um fail-safe para o admin principal.
       return isSignedIn() && (
         request.auth.token.isSuperAdmin == true || 
-        get(/databases/$(database)/documents/nightclubProfiles/$(request.auth.uid)).data.isSuperAdmin == true
+        request.auth.token.email == "euques@gmail.com" ||
+        (exists(/databases/$(database)/documents/nightclubProfiles/$(request.auth.uid)) && 
+         get(/databases/$(database)/documents/nightclubProfiles/$(request.auth.uid)).data.isSuperAdmin == true)
       );
     }
     
