@@ -1,270 +1,179 @@
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
-import { format, isToday, getDay } from 'date-fns';
+import { format, isToday } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { Calendar, Clock, Info, ExternalLink, MapPin, Maximize, Minimize, Loader2 } from 'lucide-react';
+import { Calendar, MapPin, Loader2, ChevronRight } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
 import type { Event } from '@/types';
 import { getSafeDate, formatDayOfWeek } from '@/lib/utils';
-import Image from 'next/image';
 import { cn } from '@/lib/utils';
-import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@/components/ui/collapsible';
 import { ManagedImage } from '../managed-image';
+import Link from 'next/link';
+import { useParams } from 'next/navigation';
 
-function PublicEventItem({ event, index }: { event: Event, index: number }) {
-    if (!event) return null;
-
-    const [isClient, setIsClient] = useState(false);
-    const [isFlyerOpen, setIsFlyerOpen] = useState(false);
-    const [isAccordionOpen, setIsAccordionOpen] = useState(false);
-    const [isFlyerLoading, setIsFlyerLoading] = useState(true);
-
-    useEffect(() => {
-        setIsClient(true);
-    }, []);
-
-    const { eventDate, dateParts, isEventToday, isHappeningNow } = useMemo(() => {
-        const date = getSafeDate(event.date);
-        if (!date) {
-            return { eventDate: null, dateParts: null, isEventToday: false, isHappeningNow: false };
-        }
-        
-        const now = new Date();
-        const today = isToday(date);
-        const eventEndTime = new Date(date.getTime() + 6 * 60 * 60 * 1000);
-        const happeningNow = now >= date && now <= eventEndTime;
-        
-        const parts = {
-            dayOfWeek: formatDayOfWeek(date),
-            day: format(date, 'dd'),
-            month: format(date, 'MMM', { locale: ptBR }).toUpperCase(),
-        };
-
-        return { eventDate: date, dateParts: parts, isEventToday: today, isHappeningNow: happeningNow };
-    }, [event.date]);
-
-    const dayLabel = () => {
-        if (!dateParts) return null;
-        if (isHappeningNow) {
-            return 'AGORA';
-        }
-        if (isEventToday) {
-            return 'HOJE';
-        }
-        return dateParts.dayOfWeek;
-    };
-
+function DateBlock({ date }: { date: Date | null }) {
+    if (!date) return null;
+    
+    const dayOfWeek = formatDayOfWeek(date);
+    const day = format(date, 'dd');
+    const month = format(date, 'MMM', { locale: ptBR }).toUpperCase().replace('.', '');
+    const isEventToday = isToday(date);
 
     return (
-        <Accordion type="single" collapsible onValueChange={(value) => setIsAccordionOpen(!!value)} className="w-full bg-card rounded-lg data-[state=open]:bg-card">
-            <AccordionItem value={event.id || `event-item-${index}`} className="border-b-0">
-                <AccordionTrigger className="p-4 w-full cursor-pointer hover:no-underline [&>svg]:hidden">
-                     <div className="flex justify-between items-center gap-3 flex-1 min-w-0">
-                        <div className="flex items-center gap-4 flex-1">
-                             {!isClient ? (
-                                <div className="w-12 h-12 shrink-0 flex items-center justify-center">
-                                    <Loader2 className="w-5 h-5 animate-spin" />
-                                </div>
-                             ) : dateParts ? (
-                                <div className="font-bold text-sm text-center text-white w-12 shrink-0 flex flex-col">
-                                    <span className={(isEventToday || isHappeningNow) ? "text-xs font-bold text-red-500" : "text-xs text-white"}>
-                                        {dayLabel()}
-                                    </span>
-                                    <span className="text-2xl text-white font-bold tracking-tight">{dateParts.day}</span>
-                                    <span className="text-xs text-white">{dateParts.month}</span>
-                                </div>
-                            ) : (
-                                <div className="flex items-center justify-center w-12 shrink-0">
-                                    <Calendar className="w-6 h-6 text-white" />
-                                </div>
-                            )}
-                            
-                            <div className="border-l border-zinc-700 pl-4 text-left flex-1 min-w-0">
-                                <h3 className="font-bold text-md sm:text-lg text-white">{event.title || 'Evento sem título'}</h3>
-                                <div className="text-xs text-white mt-1">
-                                    <div className="uppercase font-medium">{event.venue || 'Local não informado'}</div>
-                                    <div className="text-xs opacity-90">{event.city || 'cidade não informada'}</div>
-                                </div>
-                            </div>
-                        </div>
-                        {event.url && (
-                             <div className="bg-primary rounded-full h-6 w-6 flex items-center justify-center shrink-0 font-bold text-xs text-primary-foreground ml-2 mt-1">
-                                GO
-                            </div>
-                        )}
-                    </div>
-                </AccordionTrigger>
-                <AccordionContent className="px-4 pb-4 space-y-4">
-                    
-                    {event.flyerUrl && (
-                        <Collapsible open={isFlyerOpen} onOpenChange={setIsFlyerOpen} className="relative overflow-hidden rounded-lg group">
-                            {isFlyerLoading && (
-                                <div className="absolute inset-0 flex items-start justify-center bg-card z-10" style={{ paddingTop: '100px' }}>
-                                    <Loader2 className="w-10 h-10 animate-spin text-muted-foreground" />
-                                </div>
-                            )}
-                            <CollapsibleTrigger asChild>
-                                <div
-                                    className={cn(
-                                        "relative w-full overflow-hidden transition-all duration-300 ease-in-out cursor-pointer",
-                                        "data-[state=open]:max-h-[800px] data-[state=closed]:max-h-[250px]"
-                                    )}
-                                    >
-                                    <ManagedImage
-                                        src={event.flyerUrl}
-                                        alt={`Flyer for ${event.title}`}
-                                        width={600}
-                                        height={800}
-                                        className="object-top object-contain w-full h-auto"
-                                        wrapperClassName="flex items-center justify-center"
-                                        onLoadingStateChange={setIsFlyerLoading}
-                                        unoptimized
-                                    />
-                                    <div className={cn(
-                                        "absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-card to-transparent",
-                                        isFlyerOpen && "hidden"
-                                    )}/>
-                                </div>
-                            </CollapsibleTrigger>
-                            <button 
-                                className="absolute bottom-2 right-2 bg-zinc-700 text-white h-8 w-8 rounded-full flex items-center justify-center transition-opacity hover:bg-zinc-600 z-10" 
-                                onClick={() => setIsFlyerOpen(prev => !prev)}
-                            >
-                                {isFlyerOpen ? <Minimize className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}
-                            </button>
-                        </Collapsible>
-                    )}
-                    
-                    <div className="space-y-3 text-sm pt-4">
-                         {eventDate && (
-                            <div className="flex items-center gap-3">
-                                <Clock className="w-4 h-4 text-white shrink-0" />
-                                <span className="text-white font-medium">{format(eventDate, "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}</span>
-                            </div>
-                         )}
-                        {event.address && (
-                            <div className="flex items-start gap-3">
-                                <MapPin className="w-4 h-4 text-white mt-0.5 shrink-0" />
-                                <span className="text-white opacity-90">{event.address}</span>
-                            </div>
-                        )}
-                         {event.description && (
-                            <div className="flex items-start gap-3">
-                                <Info className="w-4 h-4 text-white mt-0.5 shrink-0" />
-                                <p className="text-pretty text-white opacity-90">{event.description}</p>
-                            </div>
-                        )}
-                    </div>
-                    
-                    {(event.address || event.url) && (
-                        <div className={cn(
-                            "grid gap-2 pt-4",
-                            event.address && event.url ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1"
-                        )}>
-                            {event.address && (
-                                <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.address)}`} target="_blank" rel="noopener noreferrer">
-                                    <Button variant="ghost" className="w-full text-white hover:bg-white/10">
-                                    <MapPin className="mr-2 h-4 w-4" />
-                                    Como Chegar
-                                    </Button>
-                                </a>
-                            )}
-                            {event.url && (
-                                <a href={event.url} target="_blank" rel="noopener noreferrer">
-                                    <Button className="w-full bg-red-600 hover:bg-red-700 text-white font-bold">
-                                    GO - Ir para o link
-                                    <ExternalLink className="ml-2 h-4 w-4" />
-                                    </Button>
-                                </a>
-                            )}
+        <div className="flex flex-col items-center justify-center w-14 sm:w-16 shrink-0 bg-transparent border-r border-zinc-800 pr-3 sm:pr-4">
+            <span className={cn(
+                "text-[10px] sm:text-xs font-bold",
+                isEventToday ? "text-red-500" : "text-zinc-400"
+            )}>
+                {dayOfWeek}
+            </span>
+            <span className="text-xl sm:text-2xl font-black text-white leading-none my-0.5">
+                {day}
+            </span>
+            <span className="text-[10px] sm:text-xs font-bold text-zinc-400">
+                {month}
+            </span>
+        </div>
+    );
+}
+
+function EventCard({ event, slug }: { event: Event, slug: string }) {
+    const eventDate = getSafeDate(event.date);
+    
+    return (
+        <Link href={`/clubes/${slug}/eventos/${event.id}`} className="block group">
+            <div className="flex items-center gap-3 sm:gap-4 p-3 sm:p-4 rounded-xl bg-zinc-900/40 border border-zinc-800/50 transition-all duration-300 hover:bg-zinc-800/60 hover:border-zinc-700">
+                {/* Flyer/Thumb */}
+                <div className="relative h-12 w-12 sm:h-14 sm:w-14 shrink-0 rounded-lg overflow-hidden bg-zinc-800">
+                    {event.flyerUrl ? (
+                        <ManagedImage
+                            src={event.flyerUrl}
+                            alt={event.title}
+                            fill
+                            className="object-cover transition-transform duration-500 group-hover:scale-110"
+                        />
+                    ) : (
+                        <div className="w-full h-full flex items-center justify-center">
+                            <Calendar className="w-5 h-5 text-zinc-600" />
                         </div>
                     )}
-                </AccordionContent>
-            </AccordionItem>
-        </Accordion>
+                </div>
+
+                {/* Date Block */}
+                <DateBlock date={eventDate} />
+
+                {/* Content */}
+                <div className="flex-1 min-w-0 flex flex-col justify-center">
+                    <h3 className="font-black text-sm sm:text-base text-white truncate uppercase tracking-tight group-hover:text-red-500 transition-colors">
+                        {event.title}
+                    </h3>
+                    <div className="mt-0.5 flex flex-col">
+                        <span className="text-[11px] sm:text-xs font-bold text-zinc-300 truncate uppercase">
+                            {event.venue}
+                        </span>
+                        <span className="text-[10px] sm:text-[11px] font-medium text-zinc-500 truncate uppercase">
+                            {event.city}
+                        </span>
+                    </div>
+                </div>
+
+                {/* Go Button/Indicator */}
+                {event.url && (
+                    <div className="h-7 w-7 sm:h-8 sm:w-8 rounded-full bg-white flex items-center justify-center shrink-0 transition-transform group-hover:scale-110">
+                        <span className="text-[10px] font-black text-black">GO</span>
+                    </div>
+                )}
+            </div>
+        </Link>
     );
 }
 
 const weekDays = [
-    { label: 'DOM', mobileLabel: 'D', value: 0, fullName: 'DOMINGO' },
-    { label: 'SEG', mobileLabel: 'S', value: 1, fullName: 'SEGUNDA' },
-    { label: 'TER', mobileLabel: 'T', value: 2, fullName: 'TERÇA' },
-    { label: 'QUA', mobileLabel: 'Q', value: 3, fullName: 'QUARTA' },
-    { label: 'QUI', mobileLabel: 'Q', value: 4, fullName: 'QUINTA' },
-    { label: 'SEX', mobileLabel: 'S', value: 5, fullName: 'SEXTA' },
-    { label: 'SAB', mobileLabel: 'S', value: 6, fullName: 'SÁBADO' },
+    { label: 'DOM', mobileLabel: 'D', value: 0 },
+    { label: 'SEG', mobileLabel: 'S', value: 1 },
+    { label: 'TER', mobileLabel: 'T', value: 2 },
+    { label: 'QUA', mobileLabel: 'Q', value: 3 },
+    { label: 'QUI', mobileLabel: 'Q', value: 4 },
+    { label: 'SEX', mobileLabel: 'S', value: 5 },
+    { label: 'SAB', mobileLabel: 'S', value: 6 },
 ];
 
 export function EventSection({ events }: { events: Event[] }) {
+    const params = useParams();
+    const slug = params.slug as string;
     const [selectedDay, setSelectedDay] = useState<number | null>(null);
 
     const filteredEvents = useMemo(() => {
-        if (selectedDay === null) {
-            return events;
-        }
+        if (selectedDay === null) return events;
         return events.filter(event => {
-            const eventDate = getSafeDate(event.date);
-            if (!eventDate) return false;
-            return getDay(eventDate) === selectedDay;
+            const date = getSafeDate(event.date);
+            return date && date.getDay() === selectedDay;
         });
     }, [events, selectedDay]);
 
-    const eventCount = filteredEvents?.length || 0;
-    
-     const eventCountText = useMemo(() => {
-        if (selectedDay !== null) {
-            const dayName = weekDays.find(d => d.value === selectedDay)?.fullName || '';
-            const eventLabel = count === 1 ? 'EVENTO' : 'EVENTOS';
-            return `${eventCount} ${eventLabel} ${dayName}`;
-        }
-        const eventLabel = eventCount === 1 ? 'EVENTO AGENDADO' : 'EVENTOS AGENDADOS';
-        return `${eventCount} ${eventLabel}`;
-    }, [eventCount, selectedDay]);
-
     return (
-        <div className="space-y-4">
-            <div className="flex flex-col justify-center items-center gap-4">
-                 <div className="flex items-center justify-center gap-2">
-                    <Button 
-                        onClick={() => setSelectedDay(null)}
-                        variant={selectedDay === null ? 'default' : 'secondary'}
-                        size="sm"
-                        className={cn(
-                            "rounded-full w-9 h-9 p-0",
-                            selectedDay !== null && "bg-[#151515] hover:bg-zinc-800"
-                        )}
-                    >
-                        <Calendar className="w-4 h-4" />
-                    </Button>
-                    {weekDays.map(day => (
+        <div className="space-y-8">
+            {/* Header & Filters */}
+            <div className="space-y-6">
+                <div className="flex items-center gap-3">
+                    <div className="p-2 bg-zinc-900 rounded-lg">
+                        <Calendar className="w-5 h-5 text-white" />
+                    </div>
+                    <div className="text-left">
+                        <h2 className="text-lg font-black text-white tracking-tighter uppercase leading-none">Agenda de Eventos</h2>
+                        <p className="text-[10px] text-zinc-500 font-bold uppercase mt-1">Próximos shows e apresentações.</p>
+                    </div>
+                </div>
+
+                <div className="flex flex-col items-center gap-4">
+                    <div className="flex items-center justify-center gap-2 flex-wrap">
                         <Button 
-                            key={day.value}
-                            onClick={() => setSelectedDay(day.value)}
-                            variant={selectedDay === day.value ? 'default' : 'secondary'}
-                            size="sm"
-                           className={cn(
-                                "rounded-full text-sm h-9 w-9 sm:w-auto sm:px-3", 
-                                selectedDay !== day.value && "bg-[#151515] hover:bg-zinc-800"
+                            onClick={() => setSelectedDay(null)}
+                            variant={selectedDay === null ? 'default' : 'secondary'}
+                            size="icon"
+                            className={cn(
+                                "rounded-full w-9 h-9 sm:w-10 sm:h-10",
+                                selectedDay === null ? "bg-white text-black hover:bg-zinc-200" : "bg-zinc-900 text-zinc-400 hover:bg-zinc-800"
                             )}
                         >
-                            <span className="hidden sm:inline">{day.label}</span>
-                            <span className="sm:hidden">{day.mobileLabel}</span>
+                            <Calendar className="w-4 h-4" />
                         </Button>
-                    ))}
-                </div>
-                <div className="flex items-center gap-2 text-sm font-semibold text-white">
-                    <Calendar className="w-4 h-4" />
-                    <span>{eventCountText}</span>
+                        {weekDays.map(day => (
+                            <Button 
+                                key={day.value}
+                                onClick={() => setSelectedDay(day.value)}
+                                variant={selectedDay === day.value ? 'destructive' : 'secondary'}
+                                size="sm"
+                                className={cn(
+                                    "rounded-full text-[10px] sm:text-xs font-black h-9 sm:h-10 min-w-[36px] sm:min-w-[40px] px-2", 
+                                    selectedDay !== day.value && "bg-zinc-900 text-zinc-400 hover:bg-zinc-800"
+                                )}
+                            >
+                                {day.label}
+                            </Button>
+                        ))}
+                    </div>
+                    
+                    <div className="flex items-center gap-2 text-[10px] font-black text-zinc-500 uppercase tracking-widest">
+                        <div className="h-px w-4 bg-zinc-800" />
+                        <span>{filteredEvents.length} eventos na agenda</span>
+                        <div className="h-px w-4 bg-zinc-800" />
+                    </div>
                 </div>
             </div>
 
-            {!filteredEvents || filteredEvents.length === 0 ? (
-                 <p className="text-white/60 text-center py-10">Nenhum evento agendado para este dia.</p>
-            ): (
-                <div className="space-y-3">
-                    {filteredEvents.map((event, index) => (event && <PublicEventItem key={event.id || `event-${index}`} event={event} index={index} />))}
+            {/* Grid de Eventos */}
+            {filteredEvents.length === 0 ? (
+                <div className="text-center py-20 bg-zinc-900/20 rounded-2xl border border-dashed border-zinc-800">
+                    <p className="text-zinc-500 text-xs font-bold uppercase tracking-widest">Nenhum evento agendado</p>
+                </div>
+            ) : (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
+                    {filteredEvents.map((event, index) => (
+                        <EventCard key={event.id || index} event={event} slug={slug} />
+                    ))}
                 </div>
             )}
         </div>
