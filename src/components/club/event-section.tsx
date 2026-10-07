@@ -1,10 +1,9 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import { format, isToday } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { Calendar, MapPin, Loader2, ChevronRight } from 'lucide-react';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { Calendar, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { Event } from '@/types';
 import { getSafeDate, formatDayOfWeek } from '@/lib/utils';
@@ -25,14 +24,14 @@ function DateBlock({ date }: { date: Date | null }) {
         <div className="flex flex-col items-center justify-center w-14 sm:w-16 shrink-0 bg-transparent border-r border-zinc-800 pr-3 sm:pr-4">
             <span className={cn(
                 "text-[10px] sm:text-xs font-bold",
-                isEventToday ? "text-red-500" : "text-zinc-400"
+                isEventToday ? "text-red-500" : "text-white"
             )}>
                 {dayOfWeek}
             </span>
             <span className="text-xl sm:text-2xl font-black text-white leading-none my-0.5">
                 {day}
             </span>
-            <span className="text-[10px] sm:text-xs font-bold text-zinc-400">
+            <span className="text-[10px] sm:text-xs font-bold text-white">
                 {month}
             </span>
         </div>
@@ -44,7 +43,7 @@ function EventCard({ event, slug }: { event: Event, slug: string }) {
     
     return (
         <Link href={`/clubes/${slug}/eventos/${event.id}`} className="block group">
-            <div className="flex items-center gap-3 sm:gap-4 p-3 sm:p-4 rounded-xl bg-zinc-900/40 border border-zinc-800/50 transition-all duration-300 hover:bg-zinc-800/60 hover:border-zinc-700">
+            <div className="flex items-center gap-3 sm:gap-4 p-3 sm:p-4 rounded-xl bg-zinc-900/40 border border-zinc-800/50 transition-all duration-300 hover:bg-zinc-800/60 hover:border-zinc-700 h-full">
                 {/* Flyer/Thumb */}
                 <div className="relative h-12 w-12 sm:h-14 sm:w-14 shrink-0 rounded-lg overflow-hidden bg-zinc-800">
                     {event.flyerUrl ? (
@@ -70,21 +69,19 @@ function EventCard({ event, slug }: { event: Event, slug: string }) {
                         {event.title}
                     </h3>
                     <div className="mt-0.5 flex flex-col">
-                        <span className="text-[11px] sm:text-xs font-bold text-zinc-300 truncate uppercase">
+                        <span className="text-[11px] sm:text-xs font-bold text-white truncate uppercase">
                             {event.venue}
                         </span>
-                        <span className="text-[10px] sm:text-[11px] font-medium text-zinc-500 truncate uppercase">
+                        <span className="text-[10px] sm:text-[11px] font-medium text-white/80 truncate uppercase">
                             {event.city}
                         </span>
                     </div>
                 </div>
 
                 {/* Go Button/Indicator */}
-                {event.url && (
-                    <div className="h-7 w-7 sm:h-8 sm:w-8 rounded-full bg-white flex items-center justify-center shrink-0 transition-transform group-hover:scale-110">
-                        <span className="text-[10px] font-black text-black">GO</span>
-                    </div>
-                )}
+                <div className="h-7 w-7 sm:h-8 sm:w-8 rounded-full bg-white flex items-center justify-center shrink-0 transition-transform group-hover:scale-110">
+                    <ChevronRight className="w-4 h-4 text-black" />
+                </div>
             </div>
         </Link>
     );
@@ -102,7 +99,7 @@ const weekDays = [
 
 export function EventSection({ events }: { events: Event[] }) {
     const params = useParams();
-    const slug = params.slug as string;
+    const slug = params?.slug as string;
     const [selectedDay, setSelectedDay] = useState<number | null>(null);
 
     const filteredEvents = useMemo(() => {

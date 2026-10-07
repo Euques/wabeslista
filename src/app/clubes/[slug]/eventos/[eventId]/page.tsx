@@ -1,4 +1,4 @@
-import { collection, doc, getDoc, query, collectionGroup, where, limit, getDocs, Timestamp } from 'firebase/firestore';
+import { collection, doc, getDoc, query, where, limit, getDocs } from 'firebase/firestore';
 import { initializeApp, getApps } from 'firebase/app';
 import { getFirestore } from 'firebase/firestore';
 import { firebaseConfig } from '@/firebase/config';
@@ -93,7 +93,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                                 <div className="px-4 py-2 bg-zinc-900 rounded-full border border-zinc-800 text-sm font-bold uppercase tracking-tight text-red-500">
                                     Confirmado
                                 </div>
-                                <div className="px-4 py-2 bg-zinc-900 rounded-full border border-zinc-800 text-sm font-bold uppercase tracking-tight text-zinc-400">
+                                <div className="px-4 py-2 bg-zinc-900 rounded-full border border-zinc-800 text-sm font-bold uppercase tracking-tight text-white">
                                     {event.city}
                                 </div>
                             </div>
@@ -125,7 +125,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                                 <div>
                                     <p className="text-zinc-500 text-xs font-black uppercase">Onde</p>
                                     <p className="text-lg font-bold text-white uppercase">{event.venue}</p>
-                                    <p className="text-sm text-zinc-400 font-medium">{event.address}</p>
+                                    <p className="text-sm text-white/80 font-medium">{event.address}</p>
                                 </div>
                             </div>
                         </div>
@@ -133,7 +133,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                         {event.description && (
                             <div className="p-6 bg-zinc-900/50 rounded-2xl border border-zinc-800">
                                 <p className="text-zinc-500 text-xs font-black uppercase mb-3">Informações</p>
-                                <p className="text-zinc-300 leading-relaxed font-medium whitespace-pre-wrap">{event.description}</p>
+                                <p className="text-white leading-relaxed font-medium whitespace-pre-wrap">{event.description}</p>
                             </div>
                         )}
 
