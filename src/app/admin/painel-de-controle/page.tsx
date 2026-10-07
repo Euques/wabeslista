@@ -9,7 +9,6 @@ import type { NightclubProfile } from '@/types';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { CustomDomainManager } from '@/components/custom-domain-manager';
 
 export default function DashboardPage() {
     const { user, isUserLoading } = useUser();
@@ -107,10 +106,6 @@ export default function DashboardPage() {
                             </Link>
                         </CardContent>
                     </Card>
-                </div>
-                
-                <div className="space-y-8">
-                    <CustomDomainManager clubProfile={clubProfile} />
                 </div>
 
             </main>

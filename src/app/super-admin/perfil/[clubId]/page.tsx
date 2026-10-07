@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { ref as storageRef, uploadString, getDownloadURL } from 'firebase/storage';
 import { useToast } from '@/hooks/use-toast';
+import { CustomDomainManager } from '@/components/custom-domain-manager';
 
 const SUPER_ADMIN_EMAIL = "euques@gmail.com";
 
@@ -78,7 +79,7 @@ function AdminProfileFormWrapper({ clubId, currentUser }: { clubId: string, curr
     }
     
     return (
-        <div className="max-w-2xl mx-auto">
+        <div className="max-w-2xl mx-auto space-y-12">
             <NightclubProfileForm 
                 user={fakeUser} 
                 currentUser={currentUser} 
@@ -87,6 +88,9 @@ function AdminProfileFormWrapper({ clubId, currentUser }: { clubId: string, curr
                 isEditing={true}
                 onImageUpload={handleImageUploadAndUpdate}
             />
+            <div className="pt-8 border-t border-zinc-800">
+                <CustomDomainManager clubProfile={clubProfile} />
+            </div>
         </div>
     );
 }
