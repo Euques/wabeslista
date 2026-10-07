@@ -164,6 +164,7 @@ function EventRowHeader({ event }: { event: Event }) {
     const eventDate = getSafeDate(event.date);
     return (
         <div className="flex items-center gap-3 sm:gap-4 text-left w-full">
+            {/* FLYER THUMBNAIL WITH ANIMATION */}
             <div className="relative h-10 w-10 sm:h-12 sm:w-12 shrink-0 rounded-lg overflow-hidden bg-zinc-800 border border-zinc-700/50 transition-all duration-500 ease-in-out group-data-[state=open]:w-0 group-data-[state=open]:h-0 group-data-[state=open]:opacity-0 group-data-[state=open]:mr-[-12px]">
                 {event.flyerUrl ? (
                     <ManagedImage src={event.flyerUrl} alt={event.title} fill className="object-cover" />
@@ -239,6 +240,7 @@ export function EventSection({ events }: { events: Event[] }) {
                 </AccordionTrigger>
                 
                 <AccordionContent className="px-4 pb-6 space-y-8">
+                    {/* Date Filters */}
                     <div className="flex flex-col items-center gap-4 pt-2">
                         <div className="flex items-center justify-center gap-1.5 flex-wrap">
                             <Button 
@@ -288,7 +290,7 @@ export function EventSection({ events }: { events: Event[] }) {
                                         <AccordionItem 
                                             key={event.id} 
                                             value={event.id} 
-                                            className="border-none bg-zinc-900/40 rounded-2xl overflow-hidden"
+                                            className="border-none bg-card rounded-2xl overflow-hidden"
                                         >
                                             <AccordionTrigger className="p-4 hover:no-underline py-4 group">
                                                 <EventRowHeader event={event} />
@@ -306,7 +308,7 @@ export function EventSection({ events }: { events: Event[] }) {
                                         href={`/clubes/${slug}/eventos/${event.id}`} 
                                         className="group block"
                                     >
-                                        <div className="flex items-center gap-4 p-4 rounded-2xl bg-zinc-900/40 border border-zinc-800/50 transition-all duration-300 hover:bg-zinc-800/60 hover:border-zinc-700 h-full">
+                                        <div className="flex items-center gap-4 p-4 rounded-2xl bg-card border border-zinc-800/50 transition-all duration-300 hover:bg-zinc-800/60 hover:border-zinc-700 h-full">
                                             <EventRowHeader event={event} />
                                             <div className="h-8 w-8 rounded-full bg-white flex items-center justify-center shrink-0 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
                                                 <ChevronRight className="w-4 h-4 text-black" />
