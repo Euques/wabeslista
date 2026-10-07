@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { format, isToday } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Calendar, ChevronRight, MapPin, Clock, Share2, ExternalLink } from 'lucide-react';
@@ -19,12 +19,17 @@ import {
 } from "@/components/ui/accordion";
 
 function DateBlock({ date }: { date: Date | null }) {
+    const [mounted, setMounted] = useState(false);
+    useEffect(() => {
+        setMounted(true);
+    }, []);
+
     if (!date) return null;
     
-    const dayOfWeek = formatDayOfWeek(date);
+    const dayOfWeek = mounted ? formatDayOfWeek(date) : "";
     const day = format(date, 'dd');
     const month = format(date, 'MMM', { locale: ptBR }).toUpperCase().replace('.', '');
-    const isEventToday = isToday(date);
+    const isEventToday = mounted ? isToday(date) : false;
 
     return (
         <div className="flex flex-col items-center justify-center w-14 sm:w-16 shrink-0 bg-transparent border-r border-zinc-800 pr-3 sm:pr-4">
@@ -46,6 +51,11 @@ function DateBlock({ date }: { date: Date | null }) {
 
 function EventDetailsContent({ event }: { event: Event }) {
     const eventDate = getSafeDate(event.date);
+    const [mounted, setMounted] = useState(false);
+    useEffect(() => {
+        setMounted(true);
+    }, []);
+
     const formattedFullDate = eventDate ? format(eventDate, "dd 'de' MMMM 'de' yyyy 'às' HH:mm", { locale: ptBR }) : '';
 
     const handleShare = (e: React.MouseEvent) => {
@@ -74,7 +84,7 @@ function EventDetailsContent({ event }: { event: Event }) {
                     </div>
                     <div>
                         <p className="text-[10px] font-black uppercase text-zinc-500 tracking-wider">Data e Hora</p>
-                        <p className="text-sm font-bold text-white uppercase">{formattedFullDate}</p>
+                        <p className="text-sm font-bold text-white uppercase">{mounted ? formattedFullDate : '...'}</p>
                     </div>
                 </div>
 
@@ -126,7 +136,6 @@ function EventRowHeader({ event }: { event: Event }) {
     const eventDate = getSafeDate(event.date);
     return (
         <div className="flex items-center gap-3 sm:gap-4 text-left w-full">
-            {/* Thumbnail do Flyer com animação controlada pela classe 'group' do pai */}
             {event.flyerUrl && (
                 <div className="relative h-10 w-10 sm:h-12 sm:w-12 shrink-0 rounded-lg overflow-hidden bg-zinc-800 border border-zinc-700/50 transition-all duration-500 ease-in-out group-data-[state=open]:w-0 group-data-[state=open]:h-0 group-data-[state=open]:opacity-0 group-data-[state=open]:mr-[-12px]">
                     <ManagedImage src={event.flyerUrl} alt={event.title} fill className="object-cover" />
@@ -191,7 +200,6 @@ export function EventSection({ events }: { events: Event[] }) {
                 </AccordionTrigger>
                 
                 <AccordionContent className="px-4 pb-6 space-y-8">
-                    {/* Filters */}
                     <div className="flex flex-col items-center gap-4 pt-2">
                         <div className="flex items-center justify-center gap-1.5 flex-wrap">
                             <Button 
@@ -226,7 +234,6 @@ export function EventSection({ events }: { events: Event[] }) {
                         </div>
                     </div>
 
-                    {/* Events List/Grid */}
                     {filteredEvents.length === 0 ? (
                         <div className="text-center py-20 bg-zinc-900/20 rounded-2xl border border-dashed border-zinc-800">
                             <p className="text-zinc-500 text-[10px] font-black uppercase tracking-widest">Nenhum evento agendado</p>

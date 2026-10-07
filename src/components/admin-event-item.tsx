@@ -17,6 +17,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { ManagedImage } from "./managed-image";
+import { useState, useEffect } from 'react';
 
 interface AdminEventItemProps {
     event: Event;
@@ -25,18 +26,24 @@ interface AdminEventItemProps {
 }
 
 export function AdminEventItem({ event, onEdit, onDelete }: AdminEventItemProps) {
+    const [mounted, setMounted] = useState(false);
+    useEffect(() => {
+        setMounted(true);
+    }, []);
+
     if (!event) return null;
     
     const eventDate = getSafeDate(event.date);
     const now = new Date();
-    const isEventToday = eventDate ? isToday(eventDate) : false;
+    const isEventToday = eventDate && mounted ? isToday(eventDate) : false;
 
     const eventEndTime = eventDate ? new Date(eventDate.getTime() + 6 * 60 * 60 * 1000) : null;
-    const isHappeningNow = eventDate && now >= eventDate && now <= eventEndTime;
+    const isHappeningNow = eventDate && mounted && now >= eventDate && now <= eventEndTime;
     
     const formattedDate = eventDate ? format(eventDate, "dd/MM/yy 'às' HH:mm", { locale: ptBR }) : 'Data inválida';
 
     const getDateLabel = () => {
+        if (!mounted) return formattedDate;
         if (isHappeningNow) {
             return `AGORA - ${formattedDate}`;
         }
@@ -72,7 +79,7 @@ export function AdminEventItem({ event, onEdit, onDelete }: AdminEventItemProps)
                     </div>
                      <div className="flex items-center gap-1.5 text-xs text-white mt-1 font-medium">
                         <Calendar className="w-4 h-4 shrink-0" />
-                        <span className={(isEventToday || isHappeningNow) ? 'font-bold text-red-500' : ''}>
+                        <span className={(mounted && (isEventToday || isHappeningNow)) ? 'font-bold text-red-500' : ''}>
                            {getDateLabel()}
                         </span>
                     </div>

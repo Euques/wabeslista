@@ -7,13 +7,18 @@ import { format, isToday } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Calendar, ShieldCheck, MapPin } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
-import { useMemo } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 
 export function SimpleEventCard({ event }: { event: Event }) {
-    const { eventDate, dateParts, isEventToday, isHappeningNow } = useMemo(() => {
+    const [mounted, setMounted] = useState(false);
+    useEffect(() => {
+        setMounted(true);
+    }, []);
+
+    const { dateParts, isEventToday, isHappeningNow } = useMemo(() => {
         const date = getSafeDate(event.date);
-        if (!date) {
-            return { eventDate: null, dateParts: null, isEventToday: false, isHappeningNow: false };
+        if (!date || !mounted) {
+            return { dateParts: null, isEventToday: false, isHappeningNow: false };
         }
         
         const now = new Date();
@@ -27,8 +32,8 @@ export function SimpleEventCard({ event }: { event: Event }) {
             month: format(date, 'MMM', { locale: ptBR }).toUpperCase(),
         };
 
-        return { eventDate: date, dateParts: parts, isEventToday: today, isHappeningNow: happeningNow };
-    }, [event.date]);
+        return { dateParts: parts, isEventToday: today, isHappeningNow: happeningNow };
+    }, [event.date, mounted]);
 
     const dayLabel = () => {
         if (!dateParts) return null;
