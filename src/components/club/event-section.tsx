@@ -164,13 +164,13 @@ function EventRowHeader({ event }: { event: Event }) {
     const eventDate = getSafeDate(event.date);
     return (
         <div className="flex items-center gap-3 sm:gap-4 text-left w-full">
-            {/* FLYER THUMBNAIL WITH ANIMATION */}
-            <div className="relative h-10 w-10 sm:h-12 sm:w-12 shrink-0 rounded-lg overflow-hidden bg-zinc-800 border border-zinc-700/50 transition-all duration-500 ease-in-out group-data-[state=open]:w-0 group-data-[state=open]:h-0 group-data-[state=open]:opacity-0 group-data-[state=open]:mr-[-12px]">
+            {/* FLYER THUMBNAIL WITH ANIMATION - LARGER SIZE */}
+            <div className="relative h-16 w-16 sm:h-20 sm:w-20 shrink-0 rounded-xl overflow-hidden bg-zinc-800 border border-zinc-700/50 transition-all duration-500 ease-in-out group-data-[state=open]:w-0 group-data-[state=open]:h-0 group-data-[state=open]:opacity-0 group-data-[state=open]:mr-[-12px]">
                 {event.flyerUrl ? (
                     <ManagedImage src={event.flyerUrl} alt={event.title} fill className="object-cover" />
                 ) : (
                     <div className="flex items-center justify-center h-full w-full bg-zinc-900">
-                        <Calendar className="w-4 h-4 text-zinc-700" />
+                        <Calendar className="w-6 h-6 text-zinc-700" />
                     </div>
                 )}
             </div>
