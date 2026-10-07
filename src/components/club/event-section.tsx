@@ -26,10 +26,21 @@ function DateBlock({ date }: { date: Date | null }) {
 
     if (!date) return null;
     
-    const dayOfWeek = mounted ? formatDayOfWeek(date) : "";
+    // Defer date calculation and rendering until mounted to avoid hydration mismatches
+    if (!mounted) {
+        return (
+            <div className="flex flex-col items-center justify-center w-14 sm:w-16 shrink-0 bg-transparent border-r border-zinc-800 pr-3 sm:pr-4">
+                <span className="text-[10px] sm:text-xs font-bold text-white/60 opacity-0">-</span>
+                <span className="text-xl sm:text-2xl font-black text-white leading-none my-0.5 opacity-0">--</span>
+                <span className="text-[10px] sm:text-xs font-bold text-white/60 opacity-0">---</span>
+            </div>
+        );
+    }
+    
+    const dayOfWeek = formatDayOfWeek(date);
     const day = format(date, 'dd');
     const month = format(date, 'MMM', { locale: ptBR }).toUpperCase().replace('.', '');
-    const isEventToday = mounted ? isToday(date) : false;
+    const isEventToday = isToday(date);
 
     return (
         <div className="flex flex-col items-center justify-center w-14 sm:w-16 shrink-0 bg-transparent border-r border-zinc-800 pr-3 sm:pr-4">
@@ -56,7 +67,7 @@ function EventDetailsContent({ event }: { event: Event }) {
         setMounted(true);
     }, []);
 
-    const formattedFullDate = eventDate ? format(eventDate, "dd 'de' MMMM 'de' yyyy 'às' HH:mm", { locale: ptBR }) : '';
+    const formattedFullDate = eventDate && mounted ? format(eventDate, "dd 'de' MMMM 'de' yyyy 'às' HH:mm", { locale: ptBR }) : '';
 
     const handleShare = (e: React.MouseEvent) => {
         e.stopPropagation();

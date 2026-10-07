@@ -40,10 +40,10 @@ export function AdminEventItem({ event, onEdit, onDelete }: AdminEventItemProps)
     const eventEndTime = eventDate ? new Date(eventDate.getTime() + 6 * 60 * 60 * 1000) : null;
     const isHappeningNow = eventDate && mounted && now >= eventDate && now <= eventEndTime;
     
-    const formattedDate = eventDate ? format(eventDate, "dd/MM/yy 'às' HH:mm", { locale: ptBR }) : 'Data inválida';
+    const formattedDate = eventDate && mounted ? format(eventDate, "dd/MM/yy 'às' HH:mm", { locale: ptBR }) : '...';
 
     const getDateLabel = () => {
-        if (!mounted) return formattedDate;
+        if (!mounted) return "...";
         if (isHappeningNow) {
             return `AGORA - ${formattedDate}`;
         }
