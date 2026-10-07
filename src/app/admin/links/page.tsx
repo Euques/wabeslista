@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -15,7 +15,6 @@ import { doc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Header } from '@/components/header';
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 
@@ -206,10 +205,15 @@ export default function AdminLinksPage() {
     useEffect(() => {
         if (!isUserLoading && !user) {
             router.push('/login');
+            return;
         }
-    }, [user, isUserLoading, router]);
 
-    if (isLoading || !user) {
+        if (!isProfileLoading && !clubProfile && !isUserLoading && user) {
+            router.push('/admin/profile');
+        }
+    }, [user, isUserLoading, clubProfile, isProfileLoading, router]);
+
+    if (isLoading || !user || !clubProfile) {
         return (
             <div className="flex flex-col min-h-screen bg-background">
                 <Header />
@@ -218,17 +222,6 @@ export default function AdminLinksPage() {
                 </div>
             </div>
         );
-    }
-    
-    if (!clubProfile) {
-        return (
-            <div className="flex flex-col min-h-screen bg-background">
-                <Header />
-                <div className="flex-1 flex justify-center items-center">
-                    <p>Crie um perfil antes de gerenciar seus links.</p>
-                </div>
-            </div>
-        )
     }
 
     return (

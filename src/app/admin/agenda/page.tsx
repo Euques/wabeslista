@@ -66,6 +66,17 @@ export default function AdminAgendaPage() {
 
     const { data: clubProfile, isLoading: isProfileLoading } = useDoc<NightclubProfile>(clubProfileRef);
     
+    useEffect(() => {
+        if (!isUserLoading && !user) {
+            router.push('/login');
+            return;
+        }
+
+        if (!isProfileLoading && !clubProfile && !isUserLoading && user) {
+            router.push('/admin/profile');
+        }
+    }, [user, isUserLoading, clubProfile, isProfileLoading, router]);
+
     const agendaQuery = useMemoFirebase(() => {
         if (!firestore || !user?.uid) return null;
         return query(collection(firestore, 'nightclubProfiles', user.uid, 'agenda'), orderBy('date', 'desc'));
@@ -127,7 +138,7 @@ export default function AdminAgendaPage() {
         }
     }
 
-    if (isLoading || !user) {
+    if (isLoading || !user || !clubProfile) {
         return (
             <div className="flex flex-col min-h-screen bg-background">
                 <Header />
@@ -137,18 +148,6 @@ export default function AdminAgendaPage() {
             </div>
         );
     }
-    
-    if (!clubProfile) {
-         return (
-            <div className="flex flex-col min-h-screen bg-background">
-                <Header />
-                <div className="flex-1 flex justify-center items-center">
-                    <Loader2 className="w-12 h-12 animate-spin text-primary" />
-                </div>
-            </div>
-        );
-    }
-
 
     return (
         <div className="flex flex-col min-h-screen bg-background text-white">

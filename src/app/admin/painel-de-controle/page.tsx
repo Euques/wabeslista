@@ -23,29 +23,31 @@ export default function DashboardPage() {
     }, [user, firestore]);
 
     const { data: clubProfile, isLoading: isProfileLoading } = useDoc<NightclubProfile>(clubProfileRef);
-    const isLoading = isUserLoading || isProfileLoading;
+    
+    useEffect(() => {
+        // Redireciona para o login se não estiver autenticado
+        if (!isUserLoading && !user) {
+            router.push('/login');
+            return;
+        }
 
-    if (isLoading || !user) {
+        // Se o carregamento do perfil terminou e não encontrou nenhum dado, 
+        // significa que o usuário é novo e precisa criar o perfil primeiro.
+        if (!isProfileLoading && !clubProfile && !isUserLoading && user) {
+            router.push('/admin/profile');
+        }
+    }, [user, isUserLoading, clubProfile, isProfileLoading, router]);
+
+    if (isUserLoading || isProfileLoading || !user || !clubProfile) {
         return (
             <div className="flex flex-col min-h-screen bg-background">
                 <Header />
-                <div className="flex-1 flex justify-center items-center">
+                <div className="flex-1 flex flex-col justify-center items-center gap-4">
                     <Loader2 className="w-12 h-12 animate-spin text-primary" />
+                    <p className="text-muted-foreground animate-pulse">Carregando seu painel...</p>
                 </div>
             </div>
         );
-    }
-    
-    if (!clubProfile) {
-        return (
-             <div className="flex flex-col min-h-screen bg-background">
-                <Header />
-                <div className="flex-1 flex justify-center items-center">
-                    <Loader2 className="w-12 h-12 animate-spin text-primary" />
-                    <p className="ml-4">Carregando perfil...</p>
-                </div>
-            </div>
-        )
     }
 
     return (
