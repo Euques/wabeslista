@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -127,6 +126,13 @@ function EventRowHeader({ event }: { event: Event }) {
     const eventDate = getSafeDate(event.date);
     return (
         <div className="flex items-center gap-3 sm:gap-4 text-left w-full">
+            {/* Thumbnail do Flyer com animação controlada pela classe 'group' do pai */}
+            {event.flyerUrl && (
+                <div className="relative h-10 w-10 sm:h-12 sm:w-12 shrink-0 rounded-lg overflow-hidden bg-zinc-800 border border-zinc-700/50 transition-all duration-500 ease-in-out group-data-[state=open]:w-0 group-data-[state=open]:h-0 group-data-[state=open]:opacity-0 group-data-[state=open]:mr-[-12px]">
+                    <ManagedImage src={event.flyerUrl} alt={event.title} fill className="object-cover" />
+                </div>
+            )}
+            
             <DateBlock date={eventDate} />
             <div className="flex-1 min-w-0">
                 <h3 className="font-black text-xs sm:text-base text-white truncate uppercase tracking-tight">
@@ -238,7 +244,7 @@ export function EventSection({ events }: { events: Event[] }) {
                                             value={event.id} 
                                             className="border-none bg-zinc-900/40 rounded-2xl overflow-hidden"
                                         >
-                                            <AccordionTrigger className="p-4 hover:no-underline py-4 [&[data-state=open]>div>div:last-child]:hidden">
+                                            <AccordionTrigger className="p-4 hover:no-underline py-4 group [&[data-state=open]>div>div:last-child]:hidden">
                                                 <EventRowHeader event={event} />
                                             </AccordionTrigger>
                                             <AccordionContent className="px-4 pb-4 pt-0">
