@@ -3,7 +3,7 @@
 import React, { useState, useMemo } from 'react';
 import { format, isToday } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { Calendar, ChevronRight, MapPin, Clock, Share2, PlusCircle, ExternalLink } from 'lucide-react';
+import { Calendar, ChevronRight, MapPin, Clock, Share2, ExternalLink } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { Event } from '@/types';
 import { getSafeDate, formatDayOfWeek, cn } from '@/lib/utils';
@@ -50,7 +50,7 @@ function EventDetailsContent({ event }: { event: Event }) {
 
     const handleShare = (e: React.MouseEvent) => {
         e.stopPropagation();
-        if (navigator.share) {
+        if (typeof navigator !== 'undefined' && navigator.share) {
             navigator.share({
                 title: event.title,
                 text: `Confira este evento: ${event.title}`,
@@ -244,7 +244,7 @@ export function EventSection({ events }: { events: Event[] }) {
                                             value={event.id} 
                                             className="border-none bg-zinc-900/40 rounded-2xl overflow-hidden"
                                         >
-                                            <AccordionTrigger className="p-4 hover:no-underline py-4 group [&[data-state=open]>div>div:last-child]:hidden">
+                                            <AccordionTrigger className="p-4 hover:no-underline py-4 group">
                                                 <EventRowHeader event={event} />
                                             </AccordionTrigger>
                                             <AccordionContent className="px-4 pb-4 pt-0">
