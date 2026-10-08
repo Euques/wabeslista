@@ -9,12 +9,13 @@ import { Button } from '@/components/ui/button';
 import { Calendar, Clock, AlertCircle } from 'lucide-react';
 import Link from 'next/link';
 import { ManagedImage } from '@/components/managed-image';
-import { getSafeDate, getEventUrl } from '@/lib/utils';
+import { getSafeDate, getEventUrl, getClubUrl } from '@/lib/utils';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import type { Metadata } from 'next';
 import { EventActions } from '@/components/club/event-actions';
 import { headers } from 'next/headers';
+import { BackToClubCard } from '@/components/club/back-to-club-card';
 
 const getFirestoreInstance = () => {
     if (!getApps().length) initializeApp(firebaseConfig);
@@ -102,7 +103,6 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
     const { slug, eventId } = await params;
     const club = await getClubProfile(slug);
     const head = await headers();
-    // Captura o hostname real para correta detecção de domínio personalizado
     const hostname = head.get('x-forwarded-host')?.split(':')[0] || head.get('host')?.split(':')[0] || '';
     
     if (!club) return <div className="p-8 text-center text-white">Clube não encontrado</div>;
@@ -126,14 +126,19 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
 
     const otherEvents = await getOtherEvents(club.id, event.id);
     const eventDate = getSafeDate(event.date);
+    const clubUrl = getClubUrl({ slug: club.slug, customDomain: club.customDomain }, hostname);
 
     return (
         <div className="flex flex-col min-h-screen bg-black text-white font-sans">
-            <Header title={club.name.toUpperCase()} />
+            <Header title={club.name.toUpperCase()} backUrl={clubUrl} />
             <main className="flex-1 container mx-auto p-4 lg:p-8 space-y-8 lg:space-y-12">
+                
+                {/* Back to Club Identity Card */}
+                <BackToClubCard club={club} hostname={hostname} />
+
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16">
                     <div className="lg:col-span-5">
-                        <div className="relative aspect-[3/4] w-full rounded-[2rem] overflow-hidden bg-zinc-900 border border-white/5">
+                        <div className="relative aspect-[3/4] w-full rounded-[2rem] overflow-hidden bg-zinc-900 border border-white/5 shadow-2xl">
                             {event.flyerUrl ? <ManagedImage src={event.flyerUrl} alt={event.title} fill className="object-cover" priority /> : <div className="flex items-center justify-center h-full"><Calendar className="w-16 h-16 text-zinc-800" /></div>}
                         </div>
                     </div>
