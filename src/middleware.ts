@@ -41,22 +41,20 @@ export function middleware(request: NextRequest) {
         return NextResponse.next();
     }
 
-    // Máscara: Mapeia tudo do domínio personalizado para dentro da pasta do clube
+    // Se o usuário acessar /clubes/xyz/... em um domínio personalizado, 
+    // nós "limpamos" a URL removendo o prefixo /clubes/xyz para manter a máscara profissional
+    if (pathname.startsWith('/clubes/')) {
+        const parts = pathname.split('/').filter(Boolean);
+        if (parts.length >= 2) {
+            const cleanPath = '/' + parts.slice(2).join('/');
+            return NextResponse.redirect(new URL(cleanPath, request.url));
+        }
+    }
+
+    // Máscara: Mapeia tudo do domínio personalizado para dentro da pasta do clube correspondente no Firestore
     // Ex: "meuclube.com.br/eventos/id" -> reescreve internamente para "/clubes/meuclube.com.br/eventos/id"
     const newPath = `/clubes/${hostname}${pathname === '/' ? '' : pathname}`;
     return NextResponse.rewrite(new URL(newPath, request.url));
-  }
-
-  // Lógica para o domínio principal da plataforma
-  if (isMainDomain) {
-    // Se o usuário acessar club.com.br/hotel diretamente (sem o prefixo /clubes/)
-    // Nós redirecionamos para o padrão oficial /clubes/hotel para manter a estrutura de pastas
-    if (pathname !== '/' && !PROTECTED_PATHS.some(path => pathname.startsWith(path)) && !pathname.startsWith('/eventos')) {
-        const parts = pathname.split('/').filter(Boolean);
-        if (parts.length > 0 && parts[0] !== 'clubes') {
-             return NextResponse.redirect(new URL(`/clubes${pathname}`, request.url));
-        }
-    }
   }
 
   return NextResponse.next();
