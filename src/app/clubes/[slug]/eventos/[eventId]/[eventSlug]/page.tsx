@@ -101,7 +101,8 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
     const { slug, eventId } = await params;
     const club = await getClubProfile(slug);
     const head = await headers();
-    const hostname = head.get('host')?.split(':')[0] || '';
+    // Captura o hostname real, priorizando headers de proxy para correta detecção no portal/studio.
+    const hostname = head.get('x-forwarded-host')?.split(':')[0] || head.get('host')?.split(':')[0] || '';
     
     if (!club) return <div className="p-8 text-center text-white">Clube não encontrado</div>;
 

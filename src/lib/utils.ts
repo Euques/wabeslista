@@ -84,7 +84,8 @@ export const MAIN_DOMAINS = [
 export const isPlatformDomain = (hostname: string) => {
     if (!hostname) return true;
     const h = hostname.toLowerCase();
-    return MAIN_DOMAINS.some(domain => h.endsWith(domain));
+    // Verificação mais robusta que inclui subdomínios dinâmicos (como no Firebase Studio)
+    return MAIN_DOMAINS.some(domain => h === domain || h.endsWith('.' + domain) || h.includes(domain));
 };
 
 /**
@@ -126,6 +127,6 @@ export const getEventUrl = (club: { slug: string, customDomain?: string }, event
         return `https://${club.customDomain}/eventos/${eventId}/${titleSlug}`;
     }
 
-    // Cenário 3: No portal principal (Caminho completo oficial)
+    // Cenário 3: No portal principal ou ambiente de teste (Caminho completo oficial)
     return `/clubes/${club.slug}/eventos/${eventId}/${titleSlug}`;
 };

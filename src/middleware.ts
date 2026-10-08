@@ -21,8 +21,8 @@ export function middleware(request: NextRequest) {
   const host = request.headers.get('x-forwarded-host') ?? request.headers.get('host');
   if (!host) return NextResponse.next();
   
-  const hostname = host.split(':')[0];
-  const isMainDomain = MAIN_DOMAINS.some(domain => hostname.endsWith(domain));
+  const hostname = host.split(':')[0].toLowerCase();
+  const isMainDomain = MAIN_DOMAINS.some(domain => hostname === domain || hostname.endsWith('.' + domain) || hostname.includes(domain));
 
   // Lógica para Domínios Personalizados (MÁSCARA WHITE-LABEL)
   if (!isMainDomain) {
@@ -32,11 +32,11 @@ export function middleware(request: NextRequest) {
     }
 
     // Se o usuário acessar um link com o formato do portal (/clubes/...) estando em um domínio personalizado,
-    // nós redirecionamos para a URL limpa (máscara)
+    // nós redirecionamos para a URL limpa (máscara) para manter a marca do cliente.
     if (pathname.startsWith('/clubes/')) {
         const parts = pathname.split('/').filter(Boolean);
         if (parts.length >= 2) {
-            // Remove '/clubes/slug' e mantém o resto
+            // Se o primeiro segmento é 'clubes', removemos ele e o slug seguinte
             const cleanPath = '/' + parts.slice(2).join('/');
             return NextResponse.redirect(new URL(cleanPath, request.url));
         }
