@@ -14,6 +14,7 @@ import type { Metadata } from 'next';
 import { EventActions } from '@/components/club/event-actions';
 import { headers } from 'next/headers';
 import { BackToClubCard } from '@/components/club/back-to-club-card';
+import { SimpleEventCard } from '@/components/simple-event-card';
 
 const getFirestoreInstance = () => {
     if (!getApps().length) initializeApp(firebaseConfig);
@@ -76,7 +77,7 @@ async function getOtherEvents(clubId: string, currentEventId: string): Promise<E
         snap.docs
             .map(doc => ({ id: doc.id, ...doc.data() } as Event))
             .filter(event => event.id !== currentEventId)
-            .slice(0, 4)
+            .slice(0, 6)
     ) as Event[];
 }
 
@@ -166,20 +167,10 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                 {otherEvents.length > 0 && (
                     <div className="pt-16 pb-12 space-y-10">
                         <h2 className="text-2xl lg:text-4xl font-black uppercase tracking-tighter">Outros eventos</h2>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                            {otherEvents.map((e) => {
-                                const eUrl = getEventUrl({ slug: club.slug, customDomain: club.customDomain }, e.id, e.title, hostname);
-                                return (
-                                    <Link key={e.id} href={eUrl}>
-                                        <div className="group space-y-4">
-                                            <div className="relative aspect-square rounded-[1.5rem] overflow-hidden bg-zinc-900 border border-white/5">
-                                                <ManagedImage src={e.flyerUrl || club.profilePictureUrl || ''} alt={e.title} fill className="object-cover transition-transform duration-700 group-hover:scale-110" />
-                                            </div>
-                                            <h3 className="font-black uppercase tracking-tight text-sm truncate">{e.title}</h3>
-                                        </div>
-                                    </Link>
-                                );
-                            })}
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                            {otherEvents.map((e) => (
+                                <SimpleEventCard key={e.id} event={e} hostname={hostname} />
+                            ))}
                         </div>
                     </div>
                 )}
