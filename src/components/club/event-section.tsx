@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -57,7 +56,7 @@ function DateBlock({ date }: { date: Date | null }) {
     );
 }
 
-function EventDetailsContent({ event }: { event: Event }) {
+function EventDetailsContent({ event, hostname }: { event: Event, hostname?: string }) {
     const eventDate = getSafeDate(event.date);
     const [mounted, setMounted] = useState(false);
     const { toast } = useToast();
@@ -72,8 +71,8 @@ function EventDetailsContent({ event }: { event: Event }) {
 
     const handleShare = async (e: React.MouseEvent) => {
         e.stopPropagation();
-        const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
-        const url = `${window.location.origin}${getEventUrl(slug, event.id, event.title, hostname)}`;
+        const currentHostname = hostname || (typeof window !== 'undefined' ? window.location.hostname : '');
+        const url = `${window.location.origin}${getEventUrl(slug, event.id, event.title, currentHostname)}`;
         
         const shareData = {
             title: event.title,
@@ -205,7 +204,7 @@ const weekDays = [
     { label: 'SAB', value: 6 },
 ];
 
-export function EventSection({ events }: { events: Event[] }) {
+export function EventSection({ events, hostname }: { events: Event[], hostname?: string }) {
     const params = useParams();
     const slug = params?.slug as string;
     const isMobile = useIsMobile();
@@ -302,18 +301,18 @@ export function EventSection({ events }: { events: Event[] }) {
                                                 <EventRowHeader event={event} />
                                             </AccordionTrigger>
                                             <AccordionContent className="px-4 pb-4 pt-0">
-                                                <EventDetailsContent event={event} />
+                                                <EventDetailsContent event={event} hostname={hostname} />
                                             </AccordionContent>
                                         </AccordionItem>
                                     ))}
                                 </Accordion>
                             ) : (
                                 filteredEvents.map((event) => {
-                                    const hostname = mounted ? window.location.hostname : '';
+                                    const currentHostname = hostname || (mounted ? window.location.hostname : '');
                                     return (
                                         <Link 
                                             key={event.id} 
-                                            href={getEventUrl(slug, event.id, event.title, hostname)} 
+                                            href={getEventUrl(slug, event.id, event.title, currentHostname)} 
                                             className="group block"
                                         >
                                             <div className="flex items-center gap-4 p-4 rounded-2xl bg-card border border-zinc-800/50 transition-all duration-300 hover:bg-zinc-800/60 hover:border-zinc-700 h-full">

@@ -1,4 +1,3 @@
-
 'use client';
 import type { Event } from "@/types";
 import { Card } from "@/components/ui/card";
@@ -12,8 +11,11 @@ import { useMemo, useState, useEffect } from 'react';
 
 export function SimpleEventCard({ event }: { event: Event }) {
     const [mounted, setMounted] = useState(false);
+    const [currentHostname, setCurrentHostname] = useState('');
+
     useEffect(() => {
         setMounted(true);
+        setCurrentHostname(window.location.hostname);
     }, []);
 
     const { dateParts, isEventToday, isHappeningNow } = useMemo(() => {
@@ -43,8 +45,7 @@ export function SimpleEventCard({ event }: { event: Event }) {
         return dateParts.dayOfWeek;
     };
 
-    const hostname = mounted ? window.location.hostname : '';
-    const eventLink = getEventUrl(event.clubSlug, event.id, event.title, hostname);
+    const eventLink = getEventUrl(event.clubSlug, event.id, event.title, currentHostname);
 
     return (
         <Link href={eventLink} className="block group h-full">

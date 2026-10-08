@@ -82,6 +82,7 @@ export const MAIN_DOMAINS = [
 ];
 
 export const isPlatformDomain = (hostname: string) => {
+    if (!hostname) return true; // Default to platform logic if hostname is unknown
     return MAIN_DOMAINS.some(domain => hostname.endsWith(domain));
 };
 
@@ -89,15 +90,13 @@ export const getEventUrl = (clubSlug: string, eventId: string, eventTitle: strin
     const titleSlug = generateSlug(eventTitle);
     const eventParam = titleSlug ? `${eventId}-${titleSlug}` : eventId;
     
-    // No lado do cliente, pegamos o hostname do navegador se não for passado
-    const currentHost = hostname || (typeof window !== 'undefined' ? window.location.hostname : '');
-    
-    // Se estiver em um domínio personalizado, a URL deve ser curta (/eventos/...)
-    if (currentHost && !isPlatformDomain(currentHost)) {
+    // We must be careful not to use window here to avoid hydration mismatch
+    // If hostname is provided and it's not a platform domain, use the short URL
+    if (hostname && !isPlatformDomain(hostname)) {
         return `/eventos/${eventParam}`;
     }
     
-    // No domínio principal, a URL deve conter o slug do clube
+    // Default to long URL (portal style)
     return `/clubes/${clubSlug}/eventos/${eventParam}`;
 };
 
