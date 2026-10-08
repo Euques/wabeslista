@@ -1,4 +1,3 @@
-
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
 import { format, toDate } from 'date-fns';
@@ -91,17 +90,17 @@ export const isPlatformDomain = (hostname: string) => {
 export const getClubUrl = (club: { slug: string, customDomain?: string }, currentHostname?: string) => {
     const isPlatform = !currentHostname || isPlatformDomain(currentHostname);
     
-    // Se o clube tem domínio próprio e não estamos nele, manda para o domínio externo
-    if (club.customDomain && club.customDomain !== currentHostname) {
+    // Se o clube tem domínio próprio e estamos no portal, redireciona para o domínio externo
+    if (club.customDomain && isPlatform) {
         return `https://${club.customDomain}`;
     }
     
-    // Se estamos no portal, usa o slug
+    // Se estamos no portal e o clube NÃO tem domínio próprio, usa o slug na raiz
     if (isPlatform) {
         return `/${club.slug}`;
     }
     
-    // Se já estamos no domínio do clube, a home é /
+    // Se já estamos em um domínio (provavelmente o domínio do próprio clube), a home é /
     return `/`;
 };
 
@@ -113,18 +112,18 @@ export const getEventUrl = (club: { slug: string, customDomain?: string }, event
     const isPlatform = !currentHostname || isPlatformDomain(currentHostname);
     const hasCustomDomain = !!club.customDomain;
 
-    // Cenário 1: Navegação dentro de um domínio personalizado
-    if (!isPlatform) {
-        return `/eventos/${eventId}/${titleSlug}`;
-    }
-
-    // Cenário 2: No portal principal, mas o clube tem domínio próprio (Link externo)
-    if (hasCustomDomain) {
+    // Cenário 1: No portal principal, mas o clube tem domínio próprio (Substituição de URL)
+    if (isPlatform && hasCustomDomain) {
         return `https://${club.customDomain}/eventos/${eventId}/${titleSlug}`;
     }
 
-    // Cenário 3: No portal principal, clube sem domínio próprio (URL com slug)
-    return `/${club.slug}/eventos/${eventId}/${titleSlug}`;
+    // Cenário 2: No portal principal, clube sem domínio próprio (URL com slug na raiz)
+    if (isPlatform) {
+        return `/${club.slug}/eventos/${eventId}/${titleSlug}`;
+    }
+
+    // Cenário 3: Navegação já dentro de um domínio personalizado (URL direta e curta)
+    return `/eventos/${eventId}/${titleSlug}`;
 };
 
 export const extractEventId = (param: string) => {

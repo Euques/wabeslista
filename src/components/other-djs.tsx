@@ -1,4 +1,3 @@
-
 'use client';
 import { Card } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -7,12 +6,16 @@ import { Loader2, MapPin, Calendar, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import { Separator } from './ui/separator';
 import { useClubs } from '@/hooks/use-clubs';
+import { getClubUrl } from '@/lib/utils';
+import { useState, useEffect } from 'react';
 
-function OtherClubItem({ club }: { club: NightclubProfile }) {
+function OtherClubItem({ club, hostname }: { club: NightclubProfile, hostname: string }) {
     const eventCount = club.eventCount || 0;
+    const clubUrl = getClubUrl(club, hostname);
+
     return (
         <Card className="bg-card hover:bg-zinc-800/50">
-            <Link href={`/clubes/${club.slug}`} className="block group p-3">
+            <Link href={clubUrl} className="block group p-3">
                 <div className="flex items-center gap-4">
                     <Avatar className="h-14 w-14 border-2 border-zinc-700">
                         <AvatarImage src={club.profilePictureUrl} data-ai-hint="club logo" />
@@ -42,17 +45,20 @@ function OtherClubItem({ club }: { club: NightclubProfile }) {
     )
 }
 
-
 function OtherClubsContent() {
     const { clubs, isLoading } = useClubs();
+    const [mounted, setMounted] = useState(false);
+    const [hostname, setHostname] = useState('');
+
+    useEffect(() => {
+        setMounted(true);
+        setHostname(window.location.hostname);
+    }, []);
     
-    // Filtramos apenas os clubes ativos para exibição pública
     const activeClubs = (clubs || []).filter(club => club.isActive !== false);
-    
     const clubsWithUpdates = activeClubs.filter(club => club.lastEventUpdate);
     const clubsWithoutUpdates = activeClubs.filter(club => !club.lastEventUpdate);
     
-    // Skip the first 6 active clubs with updates, as they are in the featured section
     const otherClubs = [...clubsWithUpdates.slice(6), ...clubsWithoutUpdates];
     
     if (isLoading || otherClubs.length === 0) {
@@ -67,14 +73,13 @@ function OtherClubsContent() {
                     <Separator className="flex-1 bg-zinc-700" />
             </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {otherClubs.map(club => (
-                    club && <OtherClubItem key={club.id} club={club} />
+                {mounted && otherClubs.map(club => (
+                    club && <OtherClubItem key={club.id} club={club} hostname={hostname} />
                 ))}
             </div>
         </div>
     );
 }
-
 
 export function OtherClubs() {
     return <OtherClubsContent />;

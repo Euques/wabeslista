@@ -1,4 +1,3 @@
-
 'use client';
 import {
   Carousel,
@@ -12,18 +11,24 @@ import type { NightclubProfile } from '@/types';
 import { Loader2 } from 'lucide-react';
 import Link from "next/link";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
-import { getSafeDate } from "@/lib/utils";
+import { getSafeDate, getClubUrl } from "@/lib/utils";
 import { useClubs } from "@/hooks/use-clubs";
+import { useEffect, useState } from 'react';
 
 const MAX_CLUBS = 12;
 
 function NewClubsContent() {
     const { clubs, isLoading } = useClubs();
+    const [mounted, setMounted] = useState(false);
+    const [hostname, setHostname] = useState('');
 
-    // 1. Filter for ACTIVE clubs with profile picture and createdAt timestamp
+    useEffect(() => {
+        setMounted(true);
+        setHostname(window.location.hostname);
+    }, []);
+
     const recentClubsWithPics = (clubs || []).filter(club => club.isActive !== false && club.profilePictureUrl && club.createdAt);
 
-    // 2. Sort by creation date (most recent first)
     recentClubsWithPics.sort((a, b) => {
         const dateA = a.createdAt ? getSafeDate(a.createdAt)!.getTime() : 0;
         const dateB = b.createdAt ? getSafeDate(b.createdAt)!.getTime() : 0;
@@ -47,11 +52,7 @@ function NewClubsContent() {
                 </div>
             )}
 
-            {!isLoading && newClubs.length === 0 && (
-                <p className="text-muted-foreground text-center py-10">Nenhum novo clube encontrado ainda.</p>
-            )}
-
-            {!isLoading && newClubs.length > 0 && (
+            {!isLoading && mounted && newClubs.length > 0 && (
                 <Carousel
                     opts={{
                         align: "start",
@@ -65,18 +66,21 @@ function NewClubsContent() {
                     className="w-full"
                 >
                     <CarouselContent className="-ml-4 py-4">
-                        {newClubs.map((club, index) => (
-                           club && (
-                            <CarouselItem key={club.id || index} className="basis-auto pl-4">
-                                <Link href={`/clubes/${club.slug}`} className="block group">
-                                     <Avatar className="h-20 w-20 border-2 border-zinc-700 transition-transform duration-300 group-hover:scale-110 group-hover:border-primary">
-                                        <AvatarImage src={club.profilePictureUrl} data-ai-hint="club logo" />
-                                        <AvatarFallback>{club.name ? club.name.substring(0, 2) : 'CL'}</AvatarFallback>
-                                    </Avatar>
-                                </Link>
-                            </CarouselItem>
-                           )
-                        ))}
+                        {newClubs.map((club, index) => {
+                           const clubUrl = getClubUrl(club, hostname);
+                           return (
+                                club && (
+                                <CarouselItem key={club.id || index} className="basis-auto pl-4">
+                                    <Link href={clubUrl} className="block group">
+                                         <Avatar className="h-20 w-20 border-2 border-zinc-700 transition-transform duration-300 group-hover:scale-110 group-hover:border-primary">
+                                            <AvatarImage src={club.profilePictureUrl} data-ai-hint="club logo" />
+                                            <AvatarFallback>{club.name ? club.name.substring(0, 2) : 'CL'}</AvatarFallback>
+                                        </Avatar>
+                                    </Link>
+                                </CarouselItem>
+                               )
+                            );
+                        })}
                     </CarouselContent>
                     <CarouselPrevious className="hidden sm:flex" />
                     <CarouselNext className="hidden sm:flex" />
