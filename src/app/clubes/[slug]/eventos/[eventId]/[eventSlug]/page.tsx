@@ -6,10 +6,10 @@ import type { Event, NightclubProfile } from '@/types';
 import { Header } from '@/components/header';
 import { ClubFooter } from '@/components/club/club-footer';
 import { Button } from '@/components/ui/button';
-import { Calendar, Clock, AlertCircle } from 'lucide-react';
+import { Calendar, Clock, AlertCircle, ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import { ManagedImage } from '@/components/managed-image';
-import { getSafeDate, getEventUrl, getClubUrl, formatFullDateBRT, formatTimeBRT } from '@/lib/utils';
+import { getSafeDate, getEventUrl, getClubUrl, formatFullDateBRT, formatTimeBRT, isPlatformDomain } from '@/lib/utils';
 import type { Metadata } from 'next';
 import { EventActions } from '@/components/club/event-actions';
 import { headers } from 'next/headers';
@@ -125,6 +125,10 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
 
     const otherEvents = await getOtherEvents(club.id, event.id);
     const clubUrl = getClubUrl({ slug: club.slug, customDomain: club.customDomain }, hostname);
+    
+    // Lógica para o link de "Ver todos os eventos"
+    const isPlatform = isPlatformDomain(hostname);
+    const allEventsUrl = isPlatform ? `/clubes/${club.slug}/eventos` : '/eventos';
 
     return (
         <div className="flex flex-col min-h-screen bg-black text-white font-sans">
@@ -199,17 +203,37 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                     </div>
                 </div>
 
-                {/* Seção de Outros Eventos (Prioridade na Navegação) */}
-                {otherEvents.length > 0 && (
-                    <div className="pt-16 pb-12 space-y-10 border-t border-white/5">
-                        <h2 className="text-2xl lg:text-4xl font-black uppercase tracking-tighter">Outros eventos</h2>
-                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                            {otherEvents.map((e) => (
-                                <SimpleEventCard key={e.id} event={e} hostname={hostname} />
-                            ))}
+                {/* Seção de Outros Eventos */}
+                <div className="pt-16 pb-12 space-y-10 border-t border-white/5">
+                    <h2 className="text-2xl lg:text-4xl font-black uppercase tracking-tighter">Outros eventos</h2>
+                    {otherEvents.length > 0 ? (
+                        <>
+                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                                {otherEvents.map((e) => (
+                                    <SimpleEventCard key={e.id} event={e} hostname={hostname} />
+                                ))}
+                            </div>
+                            <div className="flex justify-center pt-8">
+                                <Link href={allEventsUrl}>
+                                    <Button variant="outline" className="rounded-full px-8 h-12 text-[10px] font-black uppercase tracking-[0.2em] border-white/10 hover:bg-white hover:text-black transition-all">
+                                        Ver todos os eventos <ArrowRight className="ml-2 h-4 w-4" />
+                                    </Button>
+                                </Link>
+                            </div>
+                        </>
+                    ) : (
+                        <div className="text-center py-12 bg-zinc-900/20 rounded-[2rem] border border-dashed border-zinc-800">
+                             <p className="text-zinc-500 text-[10px] font-black uppercase tracking-widest">Nenhum outro evento agendado no momento</p>
+                             <div className="mt-6">
+                                <Link href={allEventsUrl}>
+                                    <Button variant="outline" className="rounded-full px-8 h-12 text-[10px] font-black uppercase tracking-[0.2em] border-white/10 hover:bg-white hover:text-black transition-all">
+                                        Ver agenda completa <ArrowRight className="ml-2 h-4 w-4" />
+                                    </Button>
+                                </Link>
+                             </div>
                         </div>
-                    </div>
-                )}
+                    )}
+                </div>
 
                 {/* Seção de Informações Adicionais do Clube (Abaixo de Outros Eventos) */}
                 <div className="space-y-8 border-t border-white/5 pt-12 pb-8">
