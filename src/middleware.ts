@@ -1,4 +1,3 @@
-
 import { NextResponse, type NextRequest } from 'next/server';
 
 const MAIN_DOMAINS = new Set([
@@ -22,6 +21,7 @@ export function middleware(request: NextRequest) {
   const url = request.nextUrl;
   const pathname = url.pathname;
 
+  // Ignora arquivos estáticos e Next.js internals
   if (pathname.startsWith('/_next') || pathname.startsWith('/api/') || /\.(.*)$/.test(pathname)) {
     return NextResponse.next();
   }
@@ -32,20 +32,28 @@ export function middleware(request: NextRequest) {
   const hostname = host.split(':')[0];
   const isMainDomain = Array.from(MAIN_DOMAINS).some(domain => hostname.endsWith(domain));
 
+  // Lógica para Domínios Personalizados (Máscara)
   if (!isMainDomain) {
+    // Permite acesso a rotas de sistema (login, admin, etc) mesmo em domínios personalizados se necessário
     if (PROTECTED_PATHS.some(path => pathname.startsWith(path))) {
         return NextResponse.next();
     }
 
-    // Reescreve para /[slug]/... onde o slug é o próprio hostname
-    const newPath = `/${hostname}${pathname === '/' ? '' : pathname}`;
+    // Reescreve URLs de domínios personalizados:
+    // "meuclube.com.br/" -> "/clubes/[hostname]/"
+    // "meuclube.com.br/eventos/..." -> "/clubes/[hostname]/eventos/..."
+    const newPath = `/clubes/${hostname}${pathname === '/' ? '' : pathname}`;
     return NextResponse.rewrite(new URL(newPath, request.url));
   }
 
-  // Lógica para o domínio principal: se tentar acessar /clubes/[slug], redireciona para /[slug]
-  if (isMainDomain && pathname.startsWith('/clubes/') && pathname.length > 8) {
-      const newPath = pathname.replace('/clubes/', '/');
-      return NextResponse.redirect(new URL(newPath, request.url));
+  // Lógica para o domínio principal: redireciona /[slug] para /clubes/[slug] se não for rota protegida
+  // Isso garante consistência com o portal.
+  if (isMainDomain && pathname !== '/' && !PROTECTED_PATHS.some(path => pathname.startsWith(path))) {
+      const parts = pathname.split('/').filter(Boolean);
+      // Se a URL é apenas /slug e não começa com /clubes, redireciona para /clubes/slug
+      if (parts.length > 0 && parts[0] !== 'clubes') {
+          return NextResponse.redirect(new URL(`/clubes${pathname}`, request.url));
+      }
   }
 
   return NextResponse.next();

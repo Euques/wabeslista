@@ -95,12 +95,12 @@ export const getClubUrl = (club: { slug: string, customDomain?: string }, curren
         return `https://${club.customDomain}`;
     }
     
-    // Se estamos no portal e o clube NÃO tem domínio próprio, usa o slug na raiz
+    // Se estamos no portal e o clube NÃO tem domínio próprio, usa o slug oficial
     if (isPlatform) {
-        return `/${club.slug}`;
+        return `/clubes/${club.slug}`;
     }
     
-    // Se já estamos em um domínio (provavelmente o domínio do próprio clube), a home é /
+    // Se já estamos em um domínio personalizado, a home é /
     return `/`;
 };
 
@@ -112,14 +112,14 @@ export const getEventUrl = (club: { slug: string, customDomain?: string }, event
     const isPlatform = !currentHostname || isPlatformDomain(currentHostname);
     const hasCustomDomain = !!club.customDomain;
 
-    // Cenário 1: No portal principal, mas o clube tem domínio próprio (Substituição de URL)
+    // Cenário 1: No portal principal, mas o clube tem domínio próprio (Link externo direto)
     if (isPlatform && hasCustomDomain) {
         return `https://${club.customDomain}/eventos/${eventId}/${titleSlug}`;
     }
 
-    // Cenário 2: No portal principal, clube sem domínio próprio (URL com slug na raiz)
+    // Cenário 2: No portal principal, clube sem domínio próprio (URL oficial)
     if (isPlatform) {
-        return `/${club.slug}/eventos/${eventId}/${titleSlug}`;
+        return `/clubes/${club.slug}/eventos/${eventId}/${titleSlug}`;
     }
 
     // Cenário 3: Navegação já dentro de um domínio personalizado (URL direta e curta)

@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -10,7 +9,6 @@ import type { Event } from '@/types';
 import { getSafeDate, formatDayOfWeek, cn, getEventUrl } from '@/lib/utils';
 import { ManagedImage } from '../managed-image';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useToast } from '@/hooks/use-toast';
 import {
