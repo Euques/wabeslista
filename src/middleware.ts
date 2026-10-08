@@ -1,8 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
-// --- CONFIGURAÇÃO ---
-
-// Domínios principais que sempre servirão a aplicação principal (home, etc.).
+// Domínios oficiais da plataforma
 const MAIN_DOMAINS = new Set([
   'localhost',
   'club.wabes.com.br',
@@ -11,62 +9,52 @@ const MAIN_DOMAINS = new Set([
   'vercel.app', 
 ]);
 
-// Rotas que NUNCA devem ser reescritas como perfil de clube,
-// pois são rotas da aplicação (ex: login, painel de admin).
+// Rotas que NUNCA devem ser reescritas
 const PROTECTED_PATHS = [
     '/login', 
     '/signup', 
     '/admin',
     '/super-admin',
     '/clubes',
-    '/eventos'
 ];
 
-/**
- * Este middleware é o coração do sistema de domínios personalizados.
- * Ele detecta o host e faz um rewrite interno para a página do clube.
- */
 export function middleware(request: NextRequest) {
   const url = request.nextUrl;
   const pathname = url.pathname;
 
-  // 1. Evita que o middleware atue em rotas de sistema, assets e API.
+  // 1. Pular arquivos estáticos e API
   if (pathname.startsWith('/_next') || pathname.startsWith('/api/') || /\.(.*)$/.test(pathname)) {
     return NextResponse.next();
   }
 
-  // 2. Verifica se o caminho é uma rota protegida (login, admin, etc.).
-  if (PROTECTED_PATHS.some(path => pathname.startsWith(path))) {
-      return NextResponse.next();
-  }
-
-  // 3. Identifica o hostname. `x-forwarded-host` é crucial para o Firebase App Hosting.
+  // 2. Identificar o hostname
   const host = request.headers.get('x-forwarded-host') ?? request.headers.get('host');
-
-  if (!host) {
-    return NextResponse.next();
-  }
+  if (!host) return NextResponse.next();
   
   const hostname = host.split(':')[0];
-
-  // 4. Verifica se o hostname é um dos domínios principais.
   const isMainDomain = Array.from(MAIN_DOMAINS).some(domain => hostname.endsWith(domain));
 
-  if (isMainDomain) {
-    return NextResponse.next();
-  }
-  
-  // 5. Se NÃO for um domínio principal e NÃO for uma rota protegida, é um perfil de clube!
-  // Reescreve a URL, passando o hostname como slug para a página /clubes/[slug].
-  const newPath = `/clubes/${hostname}${pathname === '/' ? '' : pathname}`;
-  const rewrittenUrl = new URL(newPath, request.url);
+  // 3. Lógica para Domínios Personalizados
+  if (!isMainDomain) {
+    // Se o usuário tentar acessar /clubes/[slug] no domínio personalizado, limpa a URL
+    if (pathname.startsWith('/clubes/')) {
+        const pathAfterClubes = pathname.replace(/^\/clubes\/[^/]+/, '');
+        return NextResponse.redirect(new URL(pathAfterClubes || '/', request.url));
+    }
 
-  console.log(`[Middleware] Dominio personalizado detectado: '${hostname}'. Reescrevendo '${pathname}' para '${newPath}'`);
-  
-  return NextResponse.rewrite(rewrittenUrl);
+    // Ignorar rotas de sistema (login, admin)
+    if (PROTECTED_PATHS.some(path => pathname.startsWith(path))) {
+        return NextResponse.next();
+    }
+
+    // Reescreve internamente para a página do clube
+    const newPath = `/clubes/${hostname}${pathname === '/' ? '' : pathname}`;
+    return NextResponse.rewrite(new URL(newPath, request.url));
+  }
+
+  return NextResponse.next();
 }
 
 export const config = {
-  // Matcher otimizado para excluir arquivos estáticos e focar em páginas.
   matcher: '/((?!_next/static|_next/image|favicon.ico|.*\\..*).*)'
 };
