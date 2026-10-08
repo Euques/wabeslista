@@ -7,7 +7,7 @@ import { Avatar, AvatarImage, AvatarFallback } from "./ui/avatar";
 import { getSafeDate, formatDayOfWeekBRT as formatDayOfWeek, getEventUrl } from "@/lib/utils";
 import { format, isToday } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { Calendar, ShieldCheck, MapPin } from "lucide-react";
+import { Calendar, ShieldCheck } from "lucide-react";
 import { useMemo, useState, useEffect } from 'react';
 
 export function FeaturedEventCard({ event, hostname }: { event: Event, hostname?: string }) {
@@ -101,7 +101,6 @@ export function FeaturedEventCard({ event, hostname }: { event: Event, hostname?
                                         {event.clubIsVerified && <ShieldCheck className="w-4 h-4 text-blue-500 shrink-0" />}
                                     </div>
                                     <div className="text-xs text-white flex items-center gap-1.5 mt-1 font-medium">
-                                        <MapPin className="w-3 h-3" />
                                         <span className="opacity-90">{event.city}</span>
                                     </div>
                                 </div>

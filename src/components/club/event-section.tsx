@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo, useEffect } from 'react';
 import { isToday } from 'date-fns';
-import { Calendar, ChevronRight, MapPin, Clock, Share2, ExternalLink } from 'lucide-react';
+import { Calendar, ChevronRight, Clock, Share2, ExternalLink } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { Event } from '@/types';
 import { getSafeDate, cn, getEventUrl, formatDayOfWeekBRT, formatDayBRT, formatMonthBRT, formatInBRT } from '@/lib/utils';
@@ -118,7 +118,7 @@ function EventDetailsContent({ event, hostname, clubSlug, clubCustomDomain }: { 
 
                 <div className="flex items-start gap-4">
                     <div className="p-2.5 bg-zinc-900 rounded-xl border border-zinc-800">
-                        <MapPin className="w-4 h-4 text-white" />
+                        <div className="w-4 h-4 bg-zinc-700/50 rounded-full" />
                     </div>
                     <div>
                         <p className="text-[10px] font-black uppercase text-zinc-500 tracking-wider">Localização</p>
@@ -137,7 +137,7 @@ function EventDetailsContent({ event, hostname, clubSlug, clubCustomDomain }: { 
                     onClick={(e) => e.stopPropagation()}
                 >
                     <Button variant="outline" className="w-full rounded-full border-zinc-800 h-12 uppercase text-[10px] font-black tracking-widest bg-transparent text-white hover:bg-zinc-800">
-                        <MapPin className="mr-2 h-4 w-4" /> Como Chegar
+                        Como Chegar
                     </Button>
                 </a>
                 <Button 
