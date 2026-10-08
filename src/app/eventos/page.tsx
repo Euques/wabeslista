@@ -105,8 +105,6 @@ function EventsPageContent() {
         
         if (filteredEvents) {
             filteredEvents.forEach(event => {
-                // Featured are only those with flyers for the top carousel or if specifically marked
-                // Here we treat everything as general if not in a special section
                 if (event.flyerUrl) {
                     featured.push(event);
                 } else {
@@ -146,10 +144,10 @@ function EventsPageContent() {
             <main className="flex-1 container mx-auto p-4 lg:p-6 space-y-12">
                 <section>
                     <div className="text-center pt-16 md:pt-24 pb-8">
-                        <h1 className="text-4xl md:text-6xl font-black tracking-tighter text-white uppercase bg-clip-text text-transparent bg-gradient-to-b from-white to-zinc-500">
+                        <h1 className="text-3xl md:text-5xl font-black tracking-tighter text-white uppercase">
                             Próximos Eventos
                         </h1>
-                        <p className="mt-4 max-w-2xl mx-auto text-sm font-bold uppercase tracking-widest text-zinc-500">
+                        <p className="mt-4 max-w-2xl mx-auto text-[10px] font-bold uppercase tracking-widest text-zinc-500">
                             Fique por dentro do que está rolando na cena.
                         </p>
                     </div>
@@ -201,7 +199,7 @@ function EventsPageContent() {
                                 </Button>
                             ))}
                         </div>
-                         <div className="flex items-center justify-center gap-2 text-[10px] font-black text-zinc-500 pt-2 uppercase tracking-[0.2em]">
+                         <div className="flex items-center justify-center gap-2 text-[9px] font-black text-zinc-500 pt-2 uppercase tracking-[0.2em]">
                             <Calendar className="w-3 h-3" />
                             <span>{eventCountText}</span>
                         </div>
@@ -222,7 +220,7 @@ function EventsPageContent() {
                         <h3 className="text-xl font-black text-white uppercase tracking-tighter">
                             {searchTerm ? `Nenhum resultado para "${searchTerm}"` : 'Nenhum evento futuro encontrado.'}
                         </h3>
-                        <p className="text-zinc-500 mt-2 text-xs font-bold uppercase tracking-widest">
+                        <p className="text-zinc-500 mt-2 text-[10px] font-bold uppercase tracking-widest">
                             Tente uma busca diferente ou mude o dia.
                         </p>
                     </div>

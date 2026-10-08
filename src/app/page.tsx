@@ -18,7 +18,7 @@ export default function Home() {
       <main className="flex-1 container mx-auto px-4 lg:px-6 space-y-12">
         <section>
           <div className="text-center py-16 md:py-24">
-            <h1 className="text-4xl md:text-6xl font-bold tracking-tight text-white sm:text-6xl bg-clip-text text-transparent bg-gradient-to-b from-white to-neutral-400">
+            <h1 className="text-3xl md:text-5xl font-black tracking-tighter text-white uppercase">
               Domine a Cena
             </h1>
             <p className="mt-4 max-w-2xl mx-auto text-lg leading-8 text-muted-foreground">

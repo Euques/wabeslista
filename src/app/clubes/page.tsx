@@ -74,7 +74,6 @@ function ClubCard({ club, hostname }: { club: NightclubProfile, hostname: string
                     <h3 className="text-xl font-bold truncate text-white">{club.name || 'Clube sem nome'}</h3>
                     {club.location && (
                         <div className="flex items-center justify-center gap-1.5 text-sm text-muted-foreground mt-1">
-                            <MapPin className="w-4 h-4" />
                             <span className="truncate">{club.location}</span>
                         </div>
                     )}
@@ -103,7 +102,6 @@ function CompactClubCard({ club, hostname }: { club: NightclubProfile, hostname:
                         </div>
                         {club.location && (
                             <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                                <MapPin className="w-3 h-3" />
                                 <span className="truncate">{club.location}</span>
                             </div>
                         )}
@@ -189,7 +187,9 @@ export default function ClubsPage() {
             <Header />
             <main className="flex-1 container mx-auto p-4 lg:p-6 space-y-8">
                 <div className="space-y-4 text-center">
-                    <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">Encontre Clubes</h1>
+                    <h1 className="text-3xl md:text-5xl font-black tracking-tighter text-white uppercase">
+                        Encontre Clubes
+                    </h1>
                     <p className="max-w-2xl mx-auto text-muted-foreground">
                         Procure por nome, estilo musical, cidade ou descubra novos locais.
                     </p>
@@ -200,7 +200,7 @@ export default function ClubsPage() {
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                         <Input 
                             placeholder="Buscar por nome ou cidade..."
-                            className="pl-10 h-12"
+                            className="pl-10 h-12 bg-zinc-900/50 border-white/5 rounded-full"
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
                         />

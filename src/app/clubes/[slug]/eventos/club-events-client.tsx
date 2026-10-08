@@ -60,10 +60,10 @@ export function ClubEventsClient({ club, hostname }: { club: NightclubProfile, h
         <div className="space-y-12">
             <section className="text-center space-y-6">
                 <div className="pt-8">
-                    <h1 className="text-4xl md:text-6xl font-black tracking-tighter text-white uppercase bg-clip-text text-transparent bg-gradient-to-b from-white to-zinc-500">
-                        Agenda: {club.name}
+                    <h1 className="text-3xl md:text-5xl font-black tracking-tighter text-white uppercase">
+                        {club.name}
                     </h1>
-                    <p className="mt-4 text-zinc-500 text-xs font-bold uppercase tracking-[0.3em]">
+                    <p className="mt-4 text-zinc-500 text-[10px] font-bold uppercase tracking-[0.3em]">
                         Todos os próximos eventos em um só lugar.
                     </p>
                 </div>
@@ -130,7 +130,7 @@ export function ClubEventsClient({ club, hostname }: { club: NightclubProfile, h
                 <div className="text-center py-20 bg-zinc-900/20 rounded-[2rem] border border-dashed border-zinc-800">
                     <Calendar className="w-12 h-12 text-zinc-800 mx-auto mb-4" />
                     <h3 className="text-xl font-black text-white uppercase tracking-tighter">Nenhum evento encontrado</h3>
-                    <p className="text-zinc-500 mt-2 text-xs font-bold uppercase tracking-widest">Tente mudar o filtro ou a busca.</p>
+                    <p className="text-zinc-500 mt-2 text-[10px] font-bold uppercase tracking-widest">Tente mudar o filtro ou a busca.</p>
                 </div>
             ) : (
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
