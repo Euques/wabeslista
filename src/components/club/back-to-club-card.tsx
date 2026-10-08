@@ -36,8 +36,8 @@ export function BackToClubCard({ club, hostname }: BackToClubCardProps) {
 
         <div className="relative flex items-center justify-between w-full">
           <div className="flex items-center gap-4 sm:gap-6 min-w-0">
-            <Avatar className="h-16 w-16 sm:h-20 sm:h-20 border-2 border-white/20 shadow-2xl shrink-0">
-              <AvatarImage src={club.profilePictureUrl} className="object-cover" />
+            <Avatar className="h-16 w-16 sm:h-20 sm:w-20 border-2 border-white/20 shadow-2xl shrink-0 aspect-square">
+              <AvatarImage src={club.profilePictureUrl} className="object-cover aspect-square" />
               <AvatarFallback className="bg-zinc-800 text-xl font-black">
                 {club.name?.substring(0, 2).toUpperCase()}
               </AvatarFallback>

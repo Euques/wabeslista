@@ -15,6 +15,8 @@ import { EventActions } from '@/components/club/event-actions';
 import { headers } from 'next/headers';
 import { BackToClubCard } from '@/components/club/back-to-club-card';
 import { SimpleEventCard } from '@/components/simple-event-card';
+import { AboutSection } from '@/components/club/about-section';
+import { LinkSection } from '@/components/club/link-section';
 
 const getFirestoreInstance = () => {
     if (!getApps().length) initializeApp(firebaseConfig);
@@ -189,6 +191,12 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
 
                         <EventActions eventTitle={event.title} venue={event.venue} address={event.address} eventUrl={event.url} />
                     </div>
+                </div>
+
+                {/* Seção de Informações Adicionais do Clube (White-label) */}
+                <div className="space-y-8 border-t border-white/5 pt-12">
+                    <section><LinkSection clubProfile={club} /></section>
+                    <section><AboutSection clubProfile={club} /></section>
                 </div>
 
                 {/* Seção de Outros Eventos */}
