@@ -1,3 +1,4 @@
+
 'use client';
 import { Card } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -44,11 +45,15 @@ function OtherClubItem({ club }: { club: NightclubProfile }) {
 
 function OtherClubsContent() {
     const { clubs, isLoading } = useClubs();
-    const activeClubs = (clubs || []).filter(club => club.lastEventUpdate);
-    const inactiveClubs = (clubs || []).filter(club => !club.lastEventUpdate);
     
-    // Skip the first 6 active clubs, as they are in the featured section
-    const otherClubs = [...activeClubs.slice(6), ...inactiveClubs];
+    // Filtramos apenas os clubes ativos para exibição pública
+    const activeClubs = (clubs || []).filter(club => club.isActive !== false);
+    
+    const clubsWithUpdates = activeClubs.filter(club => club.lastEventUpdate);
+    const clubsWithoutUpdates = activeClubs.filter(club => !club.lastEventUpdate);
+    
+    // Skip the first 6 active clubs with updates, as they are in the featured section
+    const otherClubs = [...clubsWithUpdates.slice(6), ...clubsWithoutUpdates];
     
     if (isLoading || otherClubs.length === 0) {
         return null;

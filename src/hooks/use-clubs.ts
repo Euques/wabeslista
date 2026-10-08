@@ -46,11 +46,11 @@ export function useClubs() {
             return data;
         });
 
-        // Filtrar apenas clubes ativos para a listagem pública
-        const activeClubs = fetchedClubs.filter(club => club.isActive !== false);
+        // Retornamos todos os clubes. O filtro por isActive deve ser feito nos componentes públicos.
+        const allClubs = [...fetchedClubs];
 
-        // Simple client-side sort
-        activeClubs.sort((a, b) => {
+        // Simple client-side sort: Recent updates first, then verified, then alphabetical
+        allClubs.sort((a, b) => {
             const aTime = a.lastEventUpdate ? new Date(a.lastEventUpdate.toString()).getTime() : 0;
             const bTime = b.lastEventUpdate ? new Date(b.lastEventUpdate.toString()).getTime() : 0;
             if (bTime !== aTime) return bTime - aTime;
@@ -62,9 +62,9 @@ export function useClubs() {
         });
 
         // Batch update cache
-        activeClubs.forEach(club => clubProfileCache.set(club.id, club));
+        allClubs.forEach(club => clubProfileCache.set(club.id, club));
         
-        setClubs(activeClubs);
+        setClubs(allClubs);
         setError(null);
         setIsLoading(false);
 
@@ -89,7 +89,6 @@ export function useClubs() {
 
         } catch (e) {
             console.warn("Could not fetch event counts (this can happen due to security rules):", e);
-            // Non-critical error, don't set global error state
         }
       },
       (err: FirestoreError) => {

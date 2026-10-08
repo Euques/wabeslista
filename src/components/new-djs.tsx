@@ -1,3 +1,4 @@
+
 'use client';
 import {
   Carousel,
@@ -19,8 +20,8 @@ const MAX_CLUBS = 12;
 function NewClubsContent() {
     const { clubs, isLoading } = useClubs();
 
-    // 1. Filter for clubs with profile picture and createdAt timestamp
-    const recentClubsWithPics = (clubs || []).filter(club => club.profilePictureUrl && club.createdAt);
+    // 1. Filter for ACTIVE clubs with profile picture and createdAt timestamp
+    const recentClubsWithPics = (clubs || []).filter(club => club.isActive !== false && club.profilePictureUrl && club.createdAt);
 
     // 2. Sort by creation date (most recent first)
     recentClubsWithPics.sort((a, b) => {

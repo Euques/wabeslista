@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
@@ -13,7 +14,7 @@ import Link from 'next/link';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { ManagedImage } from '@/components/managed-image';
-import { useClubs } from '@/hooks/use-clubs'; // Importa o novo hook
+import { useClubs } from '@/hooks/use-clubs'; 
 import { Skeleton } from '@/components/ui/skeleton';
 
 function ClubCardSkeleton() {
@@ -121,14 +122,19 @@ const INITIAL_LOAD = 15;
 const LOAD_MORE_COUNT = 16;
 
 function ClubsPageContent() {
-    const { clubs: allClubs, isLoading } = useClubs(); // Usa o novo hook
+    const { clubs: allClubs, isLoading } = useClubs();
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedTag, setSelectedTag] = useState<string | null>(null);
     const [visibleCount, setVisibleCount] = useState(INITIAL_LOAD);
     
+    // Filtrar apenas clubes ativos para a listagem pública
+    const activeClubs = useMemo(() => {
+        return allClubs.filter(club => club.isActive !== false);
+    }, [allClubs]);
+
     const allTags = useMemo(() => {
         const tagCounts = new Map<string, number>();
-        allClubs.forEach(club => {
+        activeClubs.forEach(club => {
             club.tags?.forEach(tag => {
                 if (tag) {
                    tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1);
@@ -140,10 +146,10 @@ function ClubsPageContent() {
             .sort(([, countA], [, countB]) => countB - countA)
             .map(([tag]) => tag);
 
-    }, [allClubs]);
+    }, [activeClubs]);
 
     const filteredClubs = useMemo(() => {
-        return allClubs.filter(club => {
+        return activeClubs.filter(club => {
             const lowercasedTerm = searchTerm.toLowerCase();
             const matchesSearchTerm = !searchTerm ||
                 club.name?.toLowerCase().includes(lowercasedTerm) ||
@@ -153,7 +159,7 @@ function ClubsPageContent() {
 
             return matchesSearchTerm && matchesTag;
         });
-    }, [allClubs, searchTerm, selectedTag]);
+    }, [activeClubs, searchTerm, selectedTag]);
 
     useEffect(() => {
         setVisibleCount(INITIAL_LOAD);
@@ -167,7 +173,7 @@ function ClubsPageContent() {
     const otherClubs = visibleClubs.slice(3);
 
     const noResultsMessage = useMemo(() => {
-        if (allClubs.length === 0) {
+        if (activeClubs.length === 0) {
             return "Nenhum clube cadastrado ainda.";
         }
         if (searchTerm && selectedTag) {
@@ -180,7 +186,7 @@ function ClubsPageContent() {
             return `Nenhum clube encontrado na tag "${selectedTag}".`;
         }
         return "Nenhum clube encontrado para sua busca.";
-    }, [allClubs.length, searchTerm, selectedTag]);
+    }, [activeClubs.length, searchTerm, selectedTag]);
 
     const handleLoadMore = () => {
         setVisibleCount(prev => prev + LOAD_MORE_COUNT);

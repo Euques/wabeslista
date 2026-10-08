@@ -1,3 +1,4 @@
+
 'use client';
 import { Card, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -90,9 +91,9 @@ function FeaturedClubsContent() {
     
     const featuredClubs = useMemo(() => {
         if (!clubs) return [];
-        // Filter for clubs who have updated their events, sort them by the most recent update, and take the top 6.
+        // Filtramos apenas clubes ativos e com atualizações recentes
         return clubs
-            .filter(club => club.lastEventUpdate)
+            .filter(club => club.isActive !== false && club.lastEventUpdate)
             .sort((a, b) => {
                 const timeA = getSafeDate(a.lastEventUpdate)?.getTime() || 0;
                 const timeB = getSafeDate(b.lastEventUpdate)?.getTime() || 0;
