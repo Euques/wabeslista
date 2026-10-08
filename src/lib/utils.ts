@@ -41,6 +41,51 @@ export const getSafeDate = (date: any): Date | null => {
     }
 };
 
+/**
+ * Formata uma data para exibição respeitando o fuso horário de Brasília (America/Sao_Paulo).
+ * Isso evita discrepâncias entre Servidor (UTC) e Cliente (Local).
+ */
+export const formatInBRT = (date: any, options: Intl.DateTimeFormatOptions) => {
+    const d = getSafeDate(date);
+    if (!d) return '';
+    return new Intl.DateTimeFormat('pt-BR', {
+        timeZone: 'America/Sao_Paulo',
+        ...options
+    }).format(d);
+};
+
+export const formatFullDateBRT = (date: any) => {
+    return formatInBRT(date, { day: '2-digit', month: 'long', year: 'numeric' });
+};
+
+export const formatTimeBRT = (date: any) => {
+    return formatInBRT(date, { hour: '2-digit', minute: '2-digit', hour12: false });
+};
+
+export const formatDayBRT = (date: any) => {
+    return formatInBRT(date, { day: '2-digit' });
+};
+
+export const formatMonthBRT = (date: any) => {
+    return formatInBRT(date, { month: 'short' }).toUpperCase().replace('.', '');
+};
+
+export const formatDayOfWeekBRT = (date: any) => {
+    const d = getSafeDate(date);
+    if (!d) return '';
+    const day = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', weekday: 'long' }).format(d);
+    const abbreviations: { [key: string]: string } = {
+        'domingo': 'DOM',
+        'segunda-feira': 'SEG',
+        'terça-feira': 'TER',
+        'quarta-feira': 'QUA',
+        'quinta-feira': 'QUI',
+        'sexta-feira': 'SEX',
+        'sábado': 'SAB',
+    };
+    return abbreviations[day.toLowerCase()] || day.substring(0, 3).toUpperCase();
+};
+
 export const formatForInput = (date: any): string => {
   const d = getSafeDate(date);
   if (!d) return '';
@@ -57,20 +102,6 @@ export const generateSlug = (name: string) => {
     .replace(/-+/g, '-');
 };
 
-export const formatDayOfWeek = (date: Date) => {
-    const day = format(date, 'EEEE', { locale: ptBR });
-    const abbreviations: { [key: string]: string } = {
-        'Domingo': 'DOM',
-        'Segunda-feira': 'SEG',
-        'Terça-feira': 'TER',
-        'Quarta-feira': 'QUA',
-        'Quinta-feira': 'QUI',
-        'Sexta-feira': 'SEX',
-        'Sábado': 'SAB',
-    };
-    return abbreviations[day] || day.substring(0, 3).toUpperCase();
-};
-
 export const MAIN_DOMAINS = [
   'localhost',
   'club.wabes.com.br',
@@ -84,49 +115,34 @@ export const MAIN_DOMAINS = [
 export const isPlatformDomain = (hostname: string) => {
     if (!hostname) return true;
     const h = hostname.toLowerCase();
-    // Verificação mais robusta que inclui subdomínios dinâmicos (como no Firebase Studio)
     return MAIN_DOMAINS.some(domain => h === domain || h.endsWith('.' + domain) || h.includes(domain));
 };
 
-/**
- * Gera a URL do perfil do clube baseada no domínio de acesso.
- */
 export const getClubUrl = (club: { slug: string, customDomain?: string }, currentHostname?: string) => {
     const isPlatform = !currentHostname || isPlatformDomain(currentHostname);
     const isDev = currentHostname?.includes('localhost') || currentHostname?.includes('cloudworkstations.dev') || currentHostname?.includes('workstations.google.com');
     
-    // Se o clube tem domínio próprio e NÃO estamos em dev, redireciona para o domínio externo
     if (club.customDomain && isPlatform && !isDev) {
         return `https://${club.customDomain}`;
     }
-    
-    // Se estamos no portal, usa o caminho oficial
     if (isPlatform) {
         return `/clubes/${club.slug}`;
     }
-    
-    // Se já estamos em um domínio personalizado, a home é /
     return `/`;
 };
 
-/**
- * Gera a URL do evento baseada no domínio de acesso e na existência de domínio personalizado.
- */
 export const getEventUrl = (club: { slug: string, customDomain?: string }, eventId: string, eventTitle: string, currentHostname?: string) => {
     const titleSlug = generateSlug(eventTitle);
     const isPlatform = !currentHostname || isPlatformDomain(currentHostname);
     const isDev = currentHostname?.includes('localhost') || currentHostname?.includes('cloudworkstations.dev') || currentHostname?.includes('workstations.google.com');
 
-    // Cenário 1: No domínio personalizado (Masking), links são sempre curtos e relativos
     if (!isPlatform) {
         return `/eventos/${eventId}/${titleSlug}`;
     }
 
-    // Cenário 2: No portal principal, se o clube tem domínio próprio e NÃO estamos em dev (Salto para domínio externo)
     if (club.customDomain && !isDev) {
         return `https://${club.customDomain}/eventos/${eventId}/${titleSlug}`;
     }
 
-    // Cenário 3: No portal principal ou ambiente de teste (Caminho completo oficial)
     return `/clubes/${club.slug}/eventos/${eventId}/${titleSlug}`;
 };

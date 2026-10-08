@@ -9,9 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Calendar, Clock, AlertCircle } from 'lucide-react';
 import Link from 'next/link';
 import { ManagedImage } from '@/components/managed-image';
-import { getSafeDate, getEventUrl, getClubUrl } from '@/lib/utils';
-import { format } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
+import { getSafeDate, getEventUrl, getClubUrl, formatFullDateBRT, formatTimeBRT } from '@/lib/utils';
 import type { Metadata } from 'next';
 import { EventActions } from '@/components/club/event-actions';
 import { headers } from 'next/headers';
@@ -125,7 +123,6 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
     if (!event) return <div className="p-8 text-center text-white">Evento não encontrado</div>;
 
     const otherEvents = await getOtherEvents(club.id, event.id);
-    const eventDate = getSafeDate(event.date);
     const clubUrl = getClubUrl({ slug: club.slug, customDomain: club.customDomain }, hostname);
 
     return (
@@ -150,14 +147,14 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                                 <div className="p-3 bg-zinc-800 rounded-2xl"><Calendar className="w-6 h-6 text-zinc-400" /></div>
                                 <div>
                                     <p className="text-[9px] font-black uppercase text-zinc-500 tracking-widest mb-0.5">Data</p>
-                                    <p className="text-sm font-black uppercase">{eventDate ? format(eventDate, "dd 'de' MMMM 'de' yyyy", { locale: ptBR }) : 'A definir'}</p>
+                                    <p className="text-sm font-black uppercase">{formatFullDateBRT(event.date)}</p>
                                 </div>
                             </div>
                             <div className="flex items-center gap-4 p-5 bg-zinc-900/40 rounded-[1.5rem] border border-white/5">
                                 <div className="p-3 bg-zinc-800 rounded-2xl"><Clock className="w-6 h-6 text-zinc-400" /></div>
                                 <div>
                                     <p className="text-[9px] font-black uppercase text-zinc-500 tracking-widest mb-0.5">Início</p>
-                                    <p className="text-sm font-black uppercase">{eventDate ? format(eventDate, "HH:mm'h'", { locale: ptBR }) : '--:--'}</p>
+                                    <p className="text-sm font-black uppercase">{formatTimeBRT(event.date)}h</p>
                                 </div>
                             </div>
                         </div>

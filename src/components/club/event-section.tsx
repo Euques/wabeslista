@@ -1,13 +1,11 @@
-
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
-import { format, isToday } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
+import { isToday } from 'date-fns';
 import { Calendar, ChevronRight, MapPin, Clock, Share2, ExternalLink } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { Event } from '@/types';
-import { getSafeDate, formatDayOfWeek, cn, getEventUrl } from '@/lib/utils';
+import { getSafeDate, cn, getEventUrl, formatDayOfWeekBRT, formatDayBRT, formatMonthBRT, formatInBRT } from '@/lib/utils';
 import { ManagedImage } from '../managed-image';
 import Link from 'next/link';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -19,13 +17,15 @@ import {
     AccordionTrigger,
 } from "@/components/ui/accordion";
 
-function DateBlock({ date }: { date: Date | null }) {
+function DateBlock({ date }: { date: any }) {
     const [mounted, setMounted] = useState(false);
     useEffect(() => {
         setMounted(true);
     }, []);
 
-    if (!date || !mounted) return (
+    const eventDate = getSafeDate(date);
+
+    if (!eventDate || !mounted) return (
         <div className="flex flex-col items-center justify-center w-14 sm:w-16 shrink-0 bg-transparent border-r border-zinc-800 pr-3 sm:pr-4">
             <div className="h-3 w-8 bg-zinc-800 rounded animate-pulse mb-1" />
             <div className="h-6 w-10 bg-zinc-800 rounded animate-pulse mb-1" />
@@ -33,10 +33,10 @@ function DateBlock({ date }: { date: Date | null }) {
         </div>
     );
     
-    const dayOfWeek = formatDayOfWeek(date);
-    const day = format(date, 'dd');
-    const month = format(date, 'MMM', { locale: ptBR }).toUpperCase().replace('.', '');
-    const isEventToday = isToday(date);
+    const dayOfWeek = formatDayOfWeekBRT(eventDate);
+    const day = formatDayBRT(eventDate);
+    const month = formatMonthBRT(eventDate);
+    const isEventToday = isToday(eventDate);
 
     return (
         <div className="flex flex-col items-center justify-center w-14 sm:w-16 shrink-0 bg-transparent border-r border-zinc-800 pr-3 sm:pr-4">
@@ -57,7 +57,6 @@ function DateBlock({ date }: { date: Date | null }) {
 }
 
 function EventDetailsContent({ event, hostname, clubSlug, clubCustomDomain }: { event: Event, hostname?: string, clubSlug: string, clubCustomDomain?: string }) {
-    const eventDate = getSafeDate(event.date);
     const [mounted, setMounted] = useState(false);
     const { toast } = useToast();
 
@@ -65,7 +64,7 @@ function EventDetailsContent({ event, hostname, clubSlug, clubCustomDomain }: { 
         setMounted(true);
     }, []);
 
-    const formattedFullDate = eventDate && mounted ? format(eventDate, "dd 'de' MMMM 'de' yyyy 'às' HH:mm", { locale: ptBR }) : '';
+    const formattedFullDate = formatInBRT(event.date, { day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
 
     const handleShare = async (e: React.MouseEvent) => {
         e.stopPropagation();
@@ -162,7 +161,6 @@ function EventDetailsContent({ event, hostname, clubSlug, clubCustomDomain }: { 
 }
 
 function EventRowHeader({ event }: { event: Event }) {
-    const eventDate = getSafeDate(event.date);
     return (
         <div className="flex items-center gap-3 sm:gap-4 text-left w-full">
             <div className="relative h-24 w-24 sm:h-28 sm:w-28 shrink-0 rounded-xl overflow-hidden bg-zinc-800 border border-zinc-700/50 transition-all duration-500 ease-in-out group-data-[state=open]:w-0 group-data-[state=open]:h-0 group-data-[state=open]:opacity-0 group-data-[state=open]:mr-[-12px]">
@@ -175,7 +173,7 @@ function EventRowHeader({ event }: { event: Event }) {
                 )}
             </div>
             
-            <DateBlock date={eventDate} />
+            <DateBlock date={event.date} />
             <div className="flex-1 min-w-0">
                 <h3 className="font-black text-xs sm:text-base text-white truncate uppercase tracking-tight">
                     {event.title}
@@ -310,7 +308,6 @@ export function EventSection({ events, hostname, clubSlug, clubCustomDomain }: {
                                 </Accordion>
                             ) : (
                                 filteredEvents.map((event) => {
-                                    // Usa o hostname prop se disponível para evitar hydration mismatch e links quebrados
                                     const currentHostname = hostname || (mounted ? window.location.hostname : '');
                                     const url = getEventUrl({ slug: clubSlug, customDomain: clubCustomDomain }, event.id, event.title, currentHostname);
                                     return (

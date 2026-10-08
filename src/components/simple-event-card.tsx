@@ -2,7 +2,7 @@
 import type { Event } from "@/types";
 import { Card } from "@/components/ui/card";
 import Link from "next/link";
-import { getSafeDate, formatDayOfWeek, getEventUrl } from "@/lib/utils";
+import { getSafeDate, formatDayOfWeekBRT as formatDayOfWeek, getEventUrl } from "@/lib/utils";
 import { format, isToday } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Calendar, ShieldCheck, MapPin } from "lucide-react";
@@ -15,7 +15,7 @@ export function SimpleEventCard({ event, hostname }: { event: Event, hostname?: 
 
     useEffect(() => {
         setMounted(true);
-        if (!hostname) {
+        if (!hostname && typeof window !== 'undefined') {
             setCurrentHostname(window.location.hostname);
         }
     }, [hostname]);

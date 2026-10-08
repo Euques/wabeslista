@@ -3,8 +3,8 @@ import type { Event } from "@/types";
 import { Card, CardContent } from "@/components/ui/card";
 import Link from "next/link";
 import { ManagedImage } from "./managed-image";
-import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
-import { getSafeDate, formatDayOfWeek, getEventUrl } from "@/lib/utils";
+import { Avatar, AvatarImage, AvatarFallback } from "./ui/avatar";
+import { getSafeDate, formatDayOfWeekBRT as formatDayOfWeek, getEventUrl } from "@/lib/utils";
 import { format, isToday } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Calendar, ShieldCheck, MapPin } from "lucide-react";
@@ -16,7 +16,7 @@ export function FeaturedEventCard({ event, hostname }: { event: Event, hostname?
 
     useEffect(() => {
         setMounted(true);
-        if (!hostname) {
+        if (!hostname && typeof window !== 'undefined') {
             setCurrentHostname(window.location.hostname);
         }
     }, [hostname]);

@@ -1,8 +1,7 @@
 'use client';
 import type { Event } from "@/types";
-import { getSafeDate } from "@/lib/utils";
-import { format, isToday } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
+import { getSafeDate, formatInBRT, formatTimeBRT } from "@/lib/utils";
+import { isToday } from 'date-fns';
 import { Calendar, MapPin, Edit, Trash2 } from "lucide-react";
 import { Button } from "./ui/button";
 import {
@@ -40,7 +39,7 @@ export function AdminEventItem({ event, onEdit, onDelete }: AdminEventItemProps)
     const eventEndTime = eventDate ? new Date(eventDate.getTime() + 6 * 60 * 60 * 1000) : null;
     const isHappeningNow = eventDate && mounted && now >= eventDate && now <= eventEndTime;
     
-    const formattedDate = eventDate && mounted ? format(eventDate, "dd/MM/yy 'às' HH:mm", { locale: ptBR }) : '...';
+    const formattedDate = eventDate && mounted ? formatInBRT(eventDate, { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }) : '...';
 
     const getDateLabel = () => {
         if (!mounted) return "...";
