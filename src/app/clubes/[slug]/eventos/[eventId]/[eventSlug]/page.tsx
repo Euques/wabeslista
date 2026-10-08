@@ -6,7 +6,7 @@ import type { Event, NightclubProfile } from '@/types';
 import { Header } from '@/components/header';
 import { ClubFooter } from '@/components/club/club-footer';
 import { Button } from '@/components/ui/button';
-import { Calendar, Clock, AlertCircle, ArrowRight } from 'lucide-react';
+import { Calendar, Clock, AlertCircle, ArrowRight, MapPin } from 'lucide-react';
 import Link from 'next/link';
 import { ManagedImage } from '@/components/managed-image';
 import { getSafeDate, getEventUrl, getClubUrl, formatFullDateBRT, formatTimeBRT, isPlatformDomain } from '@/lib/utils';
@@ -153,7 +153,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
 
                     {/* Coluna de Informações Detalhadas */}
                     <div className="lg:col-span-7 space-y-10 pt-4">
-                        <h1 className="text-4xl lg:text-7xl font-black tracking-tighter uppercase leading-[0.85] mb-8">{event.title}</h1>
+                        <h1 className="text-3xl lg:text-6xl font-black tracking-tighter uppercase leading-[0.9] mb-8">{event.title}</h1>
                         
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             {/* Bloco de Data */}
@@ -177,7 +177,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                             {/* Bloco de Local (Full Width) */}
                             <div className="sm:col-span-2 flex items-center gap-5 p-6 bg-zinc-900/40 rounded-[2rem] border border-white/5">
                                 <div className="p-4 bg-zinc-800/80 rounded-2xl border border-white/5">
-                                    <div className="w-6 h-6 bg-zinc-700/50 rounded-full" />
+                                    <MapPin className="w-6 h-6 text-zinc-400" />
                                 </div>
                                 <div>
                                     <p className="text-[10px] font-black uppercase text-zinc-500 tracking-[0.2em] mb-1">Local</p>
