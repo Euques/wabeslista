@@ -1,3 +1,4 @@
+
 import { collection, doc, getDoc, query, where, limit, getDocs, orderBy, Timestamp } from 'firebase/firestore';
 import { initializeApp, getApps } from 'firebase/app';
 import { getFirestore } from 'firebase/firestore';
@@ -97,7 +98,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     }
 }
 
-export default async function EventPage({ params }: { params: Promise<{ slug: string, eventId: string }> }) {
+export default async function EventPage({ params }: { params: Promise<{ slug: string, eventId: string, eventSlug: string }> }) {
     const { slug, eventId } = await params;
     const club = await getClubProfile(slug);
     const head = await headers();

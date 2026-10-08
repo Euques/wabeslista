@@ -1,3 +1,4 @@
+
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
 import { format, toDate } from 'date-fns';
@@ -77,6 +78,7 @@ export const MAIN_DOMAINS = [
   'hotel-18335577-9b035.web.app',
   'hotel-18335577-9b035.firebaseapp.com',
   'vercel.app', 
+  'workstations.google.com',
 ];
 
 export const isPlatformDomain = (hostname: string) => {
@@ -117,18 +119,11 @@ export const getEventUrl = (club: { slug: string, customDomain?: string }, event
         return `https://${club.customDomain}/eventos/${eventId}/${titleSlug}`;
     }
 
-    // Cenário 2: No portal principal, clube sem domínio próprio (URL oficial)
+    // Cenário 2: No portal principal, clube sem domínio próprio (URL oficial com /clubes/)
     if (isPlatform) {
         return `/clubes/${club.slug}/eventos/${eventId}/${titleSlug}`;
     }
 
     // Cenário 3: Navegação já dentro de um domínio personalizado (URL direta e curta)
     return `/eventos/${eventId}/${titleSlug}`;
-};
-
-export const extractEventId = (param: string) => {
-    if (param.includes('-')) {
-        return param.split('-')[0];
-    }
-    return param;
 };
