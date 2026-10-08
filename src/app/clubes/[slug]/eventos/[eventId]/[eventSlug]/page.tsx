@@ -4,6 +4,7 @@ import { getFirestore } from 'firebase/firestore';
 import { firebaseConfig } from '@/firebase/config';
 import type { Event, NightclubProfile } from '@/types';
 import { Header } from '@/components/header';
+import { ClubFooter } from '@/components/club/club-footer';
 import { Footer } from '@/components/footer';
 import { Button } from '@/components/ui/button';
 import { Calendar, Clock, AlertCircle } from 'lucide-react';
@@ -175,7 +176,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                     </div>
                 )}
             </main>
-            <Footer />
+            <ClubFooter club={club} />
         </div>
     );
 }

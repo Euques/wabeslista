@@ -4,6 +4,7 @@ import { getFirestore } from 'firebase/firestore';
 import { firebaseConfig } from '@/firebase/config';
 import type { NightclubProfile, Event } from '@/types';
 import { Header } from '@/components/header';
+import { ClubFooter } from '@/components/club/club-footer';
 import { Footer } from '@/components/footer';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { MapPin, ShieldCheck, AlertCircle } from 'lucide-react';
@@ -198,7 +199,7 @@ export default async function ClubProfilePage({ params }: { params: Promise<{ sl
             <section><AboutSection clubProfile={clubProfile} /></section>
         </div>
       </main>
-      <Footer />
+      <ClubFooter club={clubProfile} />
     </div>
   );
 }
