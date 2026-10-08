@@ -6,7 +6,7 @@ import type { Event, NightclubProfile } from '@/types';
 import { Header } from '@/components/header';
 import { ClubFooter } from '@/components/club/club-footer';
 import { Button } from '@/components/ui/button';
-import { Calendar, Clock, MapPin, AlertCircle } from 'lucide-react';
+import { Calendar, Clock, AlertCircle } from 'lucide-react';
 import Link from 'next/link';
 import { ManagedImage } from '@/components/managed-image';
 import { getSafeDate, getEventUrl, getClubUrl, formatFullDateBRT, formatTimeBRT } from '@/lib/utils';
@@ -167,7 +167,9 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
 
                             {/* Bloco de Local (Full Width) */}
                             <div className="sm:col-span-2 flex items-center gap-5 p-6 bg-zinc-900/40 rounded-[2rem] border border-white/5">
-                                <div className="p-4 bg-zinc-800/80 rounded-2xl border border-white/5"><MapPin className="w-6 h-6 text-zinc-400" /></div>
+                                <div className="p-4 bg-zinc-800/80 rounded-2xl border border-white/5">
+                                    <div className="w-6 h-6 bg-zinc-700/50 rounded-full" />
+                                </div>
                                 <div>
                                     <p className="text-[10px] font-black uppercase text-zinc-500 tracking-[0.2em] mb-1">Local</p>
                                     <p className="text-sm sm:text-base font-black uppercase mb-0.5">{event.venue}</p>

@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { ChevronLeft, MapPin } from 'lucide-react';
+import { ChevronLeft } from 'lucide-react';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import type { NightclubProfile } from '@/types';
 import { getClubUrl } from '@/lib/utils';
@@ -48,7 +48,6 @@ export function BackToClubCard({ club, hostname }: BackToClubCardProps) {
                 {club.name}
               </h2>
               <div className="flex items-center gap-1.5 mt-2 text-white/80">
-                <MapPin className="w-3 h-3 shrink-0" />
                 <span className="text-[10px] sm:text-xs font-bold uppercase tracking-[0.2em] drop-shadow-sm">
                   {club.location}
                 </span>
