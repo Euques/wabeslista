@@ -1,15 +1,13 @@
 'use client';
 import { Header } from "@/components/header";
+import { Footer } from "@/components/footer";
 import { FeaturedClubs } from "@/components/featured-djs";
-import Image from 'next/image';
 import { Button } from "@/components/ui/button";
 import Link from 'next/link';
-import { Loader2 } from "lucide-react";
 import { FeaturedEvents } from "@/components/featured-events";
 import { NewClubs } from "@/components/new-djs";
 import { OtherClubs } from "@/components/other-djs";
 import { useUser } from "@/firebase";
-
 
 export default function Home() {
   const { user, isUserLoading } = useUser();
@@ -64,17 +62,7 @@ export default function Home() {
             <OtherClubs />
         </section>
       </main>
-      <footer className="py-8 text-center flex flex-col items-center justify-center gap-4">
-        <div className="text-2xl font-bold tracking-wider text-white">CLUB</div>
-        <a 
-          href="https://wabes.com.br" 
-          target="_blank" 
-          rel="noopener noreferrer"
-          className="text-[10px] text-muted-foreground/60 hover:text-muted-foreground transition-colors"
-        >
-          © {new Date().getFullYear()} - CLUB BY WABES - TODOS OS DIREITOS RESERVADOS
-        </a>
-      </footer>
+      <Footer />
     </div>
   );
 }

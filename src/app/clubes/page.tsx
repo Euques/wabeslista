@@ -1,11 +1,10 @@
-
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
 import type { NightclubProfile } from '@/types';
 import { Header } from '@/components/header';
-import Image from 'next/image';
-import { Loader2, Search, MapPin, Calendar, ShieldCheck, X } from 'lucide-react';
+import { Footer } from '@/components/footer';
+import { Search, MapPin, Calendar, ShieldCheck, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -16,6 +15,7 @@ import { Separator } from '@/components/ui/separator';
 import { ManagedImage } from '@/components/managed-image';
 import { useClubs } from '@/hooks/use-clubs'; 
 import { Skeleton } from '@/components/ui/skeleton';
+import { getClubUrl } from '@/lib/utils';
 
 function ClubCardSkeleton() {
     return (
@@ -34,11 +34,12 @@ function ClubCardSkeleton() {
     );
 }
 
-
-function ClubCard({ club }: { club: NightclubProfile }) {
+function ClubCard({ club, hostname }: { club: NightclubProfile, hostname: string }) {
     const eventCount = club.eventCount || 0;
+    const clubUrl = getClubUrl(club, hostname);
+    
     return (
-        <Link href={`/clubes/${club.slug}`} className="block group">
+        <Link href={clubUrl} className="block group">
             <Card className="overflow-hidden bg-card h-full transition-all duration-300 hover:bg-zinc-800/50 hover:border-zinc-700">
                 <div className="relative aspect-[2/1]">
                     <ManagedImage
@@ -83,12 +84,13 @@ function ClubCard({ club }: { club: NightclubProfile }) {
     );
 }
 
-
-function CompactClubCard({ club }: { club: NightclubProfile }) {
+function CompactClubCard({ club, hostname }: { club: NightclubProfile, hostname: string }) {
     const eventCount = club.eventCount || 0;
+    const clubUrl = getClubUrl(club, hostname);
+
     return (
         <Card className="bg-card hover:bg-zinc-800/50">
-            <Link href={`/clubes/${club.slug}`} className="block group p-3">
+            <Link href={clubUrl} className="block group p-3">
                 <div className="flex items-center gap-4">
                     <Avatar className="h-14 w-14 border-2 border-zinc-700">
                         <AvatarImage src={club.profilePictureUrl} data-ai-hint="club logo" />
@@ -121,13 +123,19 @@ function CompactClubCard({ club }: { club: NightclubProfile }) {
 const INITIAL_LOAD = 15;
 const LOAD_MORE_COUNT = 16;
 
-function ClubsPageContent() {
+export default function ClubsPage() {
     const { clubs: allClubs, isLoading } = useClubs();
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedTag, setSelectedTag] = useState<string | null>(null);
     const [visibleCount, setVisibleCount] = useState(INITIAL_LOAD);
+    const [mounted, setMounted] = useState(false);
+    const [hostname, setHostname] = useState('');
+
+    useEffect(() => {
+        setMounted(true);
+        setHostname(window.location.hostname);
+    }, []);
     
-    // Filtrar apenas clubes ativos para a listagem pública
     const activeClubs = useMemo(() => {
         return allClubs.filter(club => club.isActive !== false);
     }, [allClubs]);
@@ -172,26 +180,9 @@ function ClubsPageContent() {
     const featuredClubs = visibleClubs.slice(0, 3);
     const otherClubs = visibleClubs.slice(3);
 
-    const noResultsMessage = useMemo(() => {
-        if (activeClubs.length === 0) {
-            return "Nenhum clube cadastrado ainda.";
-        }
-        if (searchTerm && selectedTag) {
-            return `Nenhum clube encontrado para "${searchTerm}" na tag "${selectedTag}".`;
-        }
-        if (searchTerm) {
-            return `Nenhum clube encontrado para "${searchTerm}".`;
-        }
-        if (selectedTag) {
-            return `Nenhum clube encontrado na tag "${selectedTag}".`;
-        }
-        return "Nenhum clube encontrado para sua busca.";
-    }, [activeClubs.length, searchTerm, selectedTag]);
-
     const handleLoadMore = () => {
         setVisibleCount(prev => prev + LOAD_MORE_COUNT);
     }
-
 
     return (
         <div className="flex flex-col min-h-screen bg-background">
@@ -259,15 +250,10 @@ function ClubsPageContent() {
                         <ClubCardSkeleton />
                     </div>
                 )}
-                {!isLoading && filteredClubs.length === 0 && (
-                    <p className="text-muted-foreground text-center py-10">
-                        {noResultsMessage}
-                    </p>
-                )}
 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {!isLoading && featuredClubs.map((club) => (
-                        club && <ClubCard key={club.id} club={club} />
+                    {!isLoading && mounted && featuredClubs.map((club) => (
+                        club && <ClubCard key={club.id} club={club} hostname={hostname} />
                     ))}
                 </div>
                  {otherClubs.length > 0 && (
@@ -278,8 +264,8 @@ function ClubsPageContent() {
                             <Separator className="flex-1 bg-zinc-700" />
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-                           {!isLoading && otherClubs.map((club) => (
-                                club && <CompactClubCard key={club.id} club={club} />
+                           {!isLoading && mounted && otherClubs.map((club) => (
+                                club && <CompactClubCard key={club.id} club={club} hostname={hostname} />
                             ))}
                         </div>
                     </div>
@@ -291,23 +277,7 @@ function ClubsPageContent() {
                     </div>
                 )}
             </main>
-             <footer className="py-8 text-center flex flex-col items-center justify-center gap-4">
-                <div className="text-2xl font-bold tracking-wider text-white">CLUB</div>
-                <a 
-                  href="https://wabes.com.br" 
-                  target="_blank" 
-                  rel="noopener noreferrer"
-                  className="text-[10px] text-muted-foreground/60 hover:text-muted-foreground transition-colors"
-                >
-                  © {new Date().getFullYear()} - CLUB BY WABES - TODOS OS DIREITOS RESERVADOS
-                </a>
-              </footer>
+            <Footer />
         </div>
-    );
-}
-
-export default function ClubsPage() {
-    return (
-        <ClubsPageContent />
     );
 }

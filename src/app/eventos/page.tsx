@@ -1,11 +1,11 @@
 'use client';
 
 import { Header } from "@/components/header";
-import { Loader2, Calendar, Search, X } from "lucide-react";
-import Image from 'next/image';
+import { Footer } from "@/components/footer";
+import { Search, Calendar, X } from "lucide-react";
 import type { Event } from "@/types";
 import { FeaturedEventCard } from "@/components/featured-event-card";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { SimpleEventCard } from "@/components/simple-event-card";
 import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
@@ -48,18 +48,22 @@ export function EventCardSkeleton() {
     );
 }
 
-
 function EventsPageContent() {
     const { events, isLoading } = useEvents();
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedDay, setSelectedDay] = useState<number | null>(null);
     const [visibleCount, setVisibleCount] = useState(EVENTS_PER_PAGE);
+    const [mounted, setMounted] = useState(false);
+    const [hostname, setHostname] = useState('');
 
+    useEffect(() => {
+        setMounted(true);
+        setHostname(window.location.hostname);
+    }, []);
 
     const filteredEvents = useMemo(() => {
         let results = events || [];
 
-        // Filter by search term first
         if (searchTerm) {
             const lowercasedTerm = searchTerm.toLowerCase();
             results = results.filter(event => 
@@ -70,7 +74,6 @@ function EventsPageContent() {
             );
         }
 
-        // Then, filter by selected day
         if (selectedDay !== null) {
             results = results.filter(event => {
                 const eventDate = getSafeDate(event.date);
@@ -128,12 +131,10 @@ function EventsPageContent() {
     const handleDaySelect = (day: number | null) => {
         setSelectedDay(day);
         setVisibleCount(EVENTS_PER_PAGE);
-        // Clear search when a day is selected to avoid confusion
         if (day !== null && searchTerm) {
             setSearchTerm('');
         }
     };
-
 
     return (
         <div className="flex flex-col min-h-screen bg-background">
@@ -227,7 +228,7 @@ function EventsPageContent() {
                 {!isLoading && featuredEvents.length > 0 && (
                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                         {featuredEvents.map((event, index) => (
-                           event && <FeaturedEventCard key={event.id || index} event={event} />
+                           event && <FeaturedEventCard key={event.id || index} event={event} hostname={hostname} />
                         ))}
                     </div>
                 )}
@@ -244,7 +245,7 @@ function EventsPageContent() {
                         
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
                            {visibleOtherEvents.map((event) => (
-                                event && <SimpleEventCard key={event.id} event={event} />
+                                event && <SimpleEventCard key={event.id} event={event} hostname={hostname} />
                             ))}
                         </div>
                         
@@ -257,23 +258,11 @@ function EventsPageContent() {
                         )}
                     </div>
                 )}
-
             </main>
-            <footer className="py-8 text-center flex flex-col items-center justify-center gap-4">
-                <div className="text-2xl font-bold tracking-wider text-white">CLUB</div>
-                <a 
-                    href="https://wabes.com.br" 
-                    target="_blank" 
-                    rel="noopener noreferrer"
-                    className="text-[10px] text-muted-foreground/60 hover:text-muted-foreground transition-colors"
-                >
-                    © {new Date().getFullYear()} - CLUB BY WABES - TODOS OS DIREITOS RESERVADOS
-                </a>
-            </footer>
+            <Footer />
         </div>
     );
 }
-
 
 export default function EventosPage() {
     return (

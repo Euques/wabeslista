@@ -1,10 +1,10 @@
-
 import { collection, query, where, limit, getDocs, orderBy, Timestamp } from 'firebase/firestore';
 import { initializeApp, getApps } from 'firebase/app';
 import { getFirestore } from 'firebase/firestore';
 import { firebaseConfig } from '@/firebase/config';
 import type { NightclubProfile, Event } from '@/types';
 import { Header } from '@/components/header';
+import { Footer } from '@/components/footer';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { MapPin, ShieldCheck, AlertCircle } from 'lucide-react';
 import { AboutSection } from '@/components/club/about-section';
@@ -131,6 +131,7 @@ export default async function ClubProfilePage({ params }: { params: Promise<{ sl
                 <h1 className="text-4xl font-bold text-destructive mb-4">404</h1>
                 <p className="text-xl text-muted-foreground">Perfil de Clube não encontrado.</p>
             </div>
+            <Footer />
         </div>
     );
   }
@@ -144,6 +145,7 @@ export default async function ClubProfilePage({ params }: { params: Promise<{ sl
                 <h1 className="text-3xl font-black uppercase tracking-tighter">Perfil Indisponível</h1>
                 <Link href="/"><Button variant="outline">Voltar para a Home</Button></Link>
             </main>
+            <Footer />
         </div>
     );
   }
@@ -196,6 +198,7 @@ export default async function ClubProfilePage({ params }: { params: Promise<{ sl
             <section><AboutSection clubProfile={clubProfile} /></section>
         </div>
       </main>
+      <Footer />
     </div>
   );
 }

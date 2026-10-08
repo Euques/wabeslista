@@ -4,6 +4,7 @@ import { getFirestore } from 'firebase/firestore';
 import { firebaseConfig } from '@/firebase/config';
 import type { Event, NightclubProfile } from '@/types';
 import { Header } from '@/components/header';
+import { Footer } from '@/components/footer';
 import { Button } from '@/components/ui/button';
 import { Calendar, Clock, AlertCircle } from 'lucide-react';
 import Link from 'next/link';
@@ -101,7 +102,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
     const { slug, eventId } = await params;
     const club = await getClubProfile(slug);
     const head = await headers();
-    // Captura o hostname real, priorizando headers de proxy para correta detecção no portal/studio.
+    // Captura o hostname real para correta detecção de domínio personalizado
     const hostname = head.get('x-forwarded-host')?.split(':')[0] || head.get('host')?.split(':')[0] || '';
     
     if (!club) return <div className="p-8 text-center text-white">Clube não encontrado</div>;
@@ -115,6 +116,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                     <h1 className="text-3xl font-black uppercase tracking-tighter">Página Indisponível</h1>
                     <Link href="/"><Button variant="outline">Voltar para a Home</Button></Link>
                 </main>
+                <Footer />
             </div>
         );
     }
@@ -180,6 +182,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                     </div>
                 )}
             </main>
+            <Footer />
         </div>
     );
 }
