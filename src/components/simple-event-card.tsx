@@ -1,3 +1,4 @@
+
 'use client';
 import type { Event } from "@/types";
 import { Card } from "@/components/ui/card";
@@ -45,7 +46,12 @@ export function SimpleEventCard({ event }: { event: Event }) {
         return dateParts.dayOfWeek;
     };
 
-    const eventLink = getEventUrl(event.clubSlug, event.id, event.title, currentHostname);
+    const eventLink = getEventUrl(
+        { slug: event.clubSlug, customDomain: event.clubCustomDomain }, 
+        event.id, 
+        event.title, 
+        currentHostname
+    );
 
     return (
         <Link href={eventLink} className="block group h-full">
