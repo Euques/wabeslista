@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -56,12 +57,10 @@ function DateBlock({ date }: { date: Date | null }) {
     );
 }
 
-function EventDetailsContent({ event, hostname }: { event: Event, hostname?: string }) {
+function EventDetailsContent({ event, hostname, clubSlug, clubCustomDomain }: { event: Event, hostname?: string, clubSlug: string, clubCustomDomain?: string }) {
     const eventDate = getSafeDate(event.date);
     const [mounted, setMounted] = useState(false);
     const { toast } = useToast();
-    const params = useParams();
-    const slug = params?.slug as string;
 
     useEffect(() => {
         setMounted(true);
@@ -72,7 +71,7 @@ function EventDetailsContent({ event, hostname }: { event: Event, hostname?: str
     const handleShare = async (e: React.MouseEvent) => {
         e.stopPropagation();
         const currentHostname = hostname || (typeof window !== 'undefined' ? window.location.hostname : '');
-        const url = `${window.location.origin}${getEventUrl(slug, event.id, event.title, currentHostname)}`;
+        const url = `${window.location.origin}${getEventUrl({ slug: clubSlug, customDomain: clubCustomDomain }, event.id, event.title, currentHostname)}`;
         
         const shareData = {
             title: event.title,
@@ -204,9 +203,7 @@ const weekDays = [
     { label: 'SAB', value: 6 },
 ];
 
-export function EventSection({ events, hostname }: { events: Event[], hostname?: string }) {
-    const params = useParams();
-    const slug = params?.slug as string;
+export function EventSection({ events, hostname, clubSlug, clubCustomDomain }: { events: Event[], hostname?: string, clubSlug: string, clubCustomDomain?: string }) {
     const isMobile = useIsMobile();
     const [selectedDay, setSelectedDay] = useState<number | null>(null);
     const [mounted, setMounted] = useState(false);
@@ -301,7 +298,12 @@ export function EventSection({ events, hostname }: { events: Event[], hostname?:
                                                 <EventRowHeader event={event} />
                                             </AccordionTrigger>
                                             <AccordionContent className="px-4 pb-4 pt-0">
-                                                <EventDetailsContent event={event} hostname={hostname} />
+                                                <EventDetailsContent 
+                                                    event={event} 
+                                                    hostname={hostname} 
+                                                    clubSlug={clubSlug}
+                                                    clubCustomDomain={clubCustomDomain}
+                                                />
                                             </AccordionContent>
                                         </AccordionItem>
                                     ))}
@@ -309,10 +311,11 @@ export function EventSection({ events, hostname }: { events: Event[], hostname?:
                             ) : (
                                 filteredEvents.map((event) => {
                                     const currentHostname = hostname || (mounted ? window.location.hostname : '');
+                                    const url = getEventUrl({ slug: clubSlug, customDomain: clubCustomDomain }, event.id, event.title, currentHostname);
                                     return (
                                         <Link 
                                             key={event.id} 
-                                            href={getEventUrl(slug, event.id, event.title, currentHostname)} 
+                                            href={url} 
                                             className="group block"
                                         >
                                             <div className="flex items-center gap-4 p-4 rounded-2xl bg-card border border-zinc-800/50 transition-all duration-300 hover:bg-zinc-800/60 hover:border-zinc-700 h-full">

@@ -45,6 +45,7 @@ export interface Event {
     clubProfileId: string;
     clubName: string;
     clubSlug: string;
+    clubCustomDomain?: string;
     clubProfilePictureUrl?: string;
     clubIsVerified?: boolean;
     clubEventCount?: number;

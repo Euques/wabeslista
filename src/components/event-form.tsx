@@ -1,3 +1,4 @@
+
 'use client';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -145,6 +146,7 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
           clubProfileId: user.uid,
           clubName: freshClubProfile.name,
           clubSlug: slug,
+          clubCustomDomain: freshClubProfile.customDomain || '',
           clubProfilePictureUrl: freshClubProfile.profilePictureUrl || '',
           clubIsVerified: freshClubProfile.verified || false,
           lastUpdatedAt: serverTimestamp(),

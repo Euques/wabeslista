@@ -1,3 +1,4 @@
+
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
 import { format, toDate } from 'date-fns';
@@ -86,18 +87,42 @@ export const isPlatformDomain = (hostname: string) => {
     return MAIN_DOMAINS.some(domain => hostname.endsWith(domain));
 };
 
-export const getEventUrl = (clubSlug: string, eventId: string, eventTitle: string, hostname?: string) => {
+export const getClubUrl = (club: { slug: string, customDomain?: string }, currentHostname?: string) => {
+    const isPlatform = !currentHostname || isPlatformDomain(currentHostname);
+    
+    // Se tem domínio personalizado e não estamos nele, link absoluto
+    if (club.customDomain && club.customDomain !== currentHostname) {
+        return `https://${club.customDomain}`;
+    }
+    
+    // Se estamos no portal e o clube NÃO tem domínio personalizado
+    if (isPlatform) {
+        return `/clubes/${club.slug}`;
+    }
+    
+    // Se já estamos no domínio personalizado
+    return `/`;
+};
+
+export const getEventUrl = (club: { slug: string, customDomain?: string }, eventId: string, eventTitle: string, currentHostname?: string) => {
     const titleSlug = generateSlug(eventTitle);
     const eventParam = titleSlug ? `${eventId}-${titleSlug}` : eventId;
     
-    // We must be careful not to use window here to avoid hydration mismatch
-    // If hostname is provided and it's not a platform domain, use the short URL
-    if (hostname && !isPlatformDomain(hostname)) {
+    const isPlatform = !currentHostname || isPlatformDomain(currentHostname);
+    const hasCustomDomain = !!club.customDomain;
+
+    // Caso 1: Acesso via Domínio Personalizado
+    if (!isPlatform) {
         return `/eventos/${eventParam}`;
     }
-    
-    // Default to long URL (portal style)
-    return `/clubes/${clubSlug}/eventos/${eventParam}`;
+
+    // Caso 2: Acesso via Portal com clube que tem domínio próprio
+    if (hasCustomDomain) {
+        return `https://${club.customDomain}/eventos/${eventParam}`;
+    }
+
+    // Caso 3: Acesso via Portal padrão
+    return `/clubes/${club.slug}/eventos/${eventParam}`;
 };
 
 export const extractEventId = (param: string) => {
