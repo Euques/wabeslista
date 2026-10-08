@@ -120,7 +120,8 @@ export default async function ClubProfilePage({ params }: { params: Promise<{ sl
   const { slug } = await params;
   const clubProfile = await getClubProfile(slug);
   const head = await headers();
-  const hostname = head.get('host')?.split(':')[0] || '';
+  // Captura o hostname real para passar ao componente de eventos
+  const hostname = head.get('x-forwarded-host')?.split(':')[0] || head.get('host')?.split(':')[0] || '';
 
   if (!clubProfile) {
     return (

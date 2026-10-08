@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -69,7 +70,8 @@ function EventDetailsContent({ event, hostname, clubSlug, clubCustomDomain }: { 
     const handleShare = async (e: React.MouseEvent) => {
         e.stopPropagation();
         const currentHostname = hostname || (typeof window !== 'undefined' ? window.location.hostname : '');
-        const url = `${window.location.origin}${getEventUrl({ slug: clubSlug, customDomain: clubCustomDomain }, event.id, event.title, currentHostname)}`;
+        const eventUrl = getEventUrl({ slug: clubSlug, customDomain: clubCustomDomain }, event.id, event.title, currentHostname);
+        const url = eventUrl.startsWith('http') ? eventUrl : `${window.location.origin}${eventUrl}`;
         
         const shareData = {
             title: event.title,
@@ -308,6 +310,7 @@ export function EventSection({ events, hostname, clubSlug, clubCustomDomain }: {
                                 </Accordion>
                             ) : (
                                 filteredEvents.map((event) => {
+                                    // Usa o hostname prop se disponível para evitar hydration mismatch e links quebrados
                                     const currentHostname = hostname || (mounted ? window.location.hostname : '');
                                     const url = getEventUrl({ slug: clubSlug, customDomain: clubCustomDomain }, event.id, event.title, currentHostname);
                                     return (
