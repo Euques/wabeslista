@@ -121,7 +121,6 @@ export default async function ClubProfilePage({ params }: { params: Promise<{ sl
   const { slug } = await params;
   const clubProfile = await getClubProfile(slug);
   const head = await headers();
-  // Captura o hostname real para garantir URLs consistentes no White-label
   const hostname = head.get('x-forwarded-host')?.split(':')[0] || head.get('host')?.split(':')[0] || '';
 
   if (!clubProfile) {
@@ -155,7 +154,11 @@ export default async function ClubProfilePage({ params }: { params: Promise<{ sl
 
   return (
     <div className="flex flex-col min-h-screen bg-background text-white">
-      <Header title={clubProfile.name.toUpperCase()} />
+      <Header 
+        title={clubProfile.name.toUpperCase()} 
+        clubSlug={clubProfile.slug} 
+        clubCustomDomain={clubProfile.customDomain}
+      />
       <main className="flex-1 container mx-auto p-4 lg:p-6">
         <Card className="bg-card overflow-hidden rounded-lg border-none">
             <div className="relative h-40 sm:h-56 w-full">
@@ -181,7 +184,7 @@ export default async function ClubProfilePage({ params }: { params: Promise<{ sl
                     {clubProfile.name}
                 </h1>
                 <p className="text-md sm:text-lg text-white font-semibold flex items-center justify-center gap-2">
-                    <MapPin className="w-4 h-4" /> {clubProfile.location}
+                    {clubProfile.location}
                 </p>
             </CardContent>
         </Card>
