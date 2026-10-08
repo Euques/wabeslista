@@ -5,9 +5,8 @@ import { firebaseConfig } from '@/firebase/config';
 import type { Event, NightclubProfile } from '@/types';
 import { Header } from '@/components/header';
 import { ClubFooter } from '@/components/club/club-footer';
-import { Footer } from '@/components/footer';
 import { Button } from '@/components/ui/button';
-import { Calendar, Clock, AlertCircle } from 'lucide-react';
+import { Calendar, Clock, MapPin, AlertCircle } from 'lucide-react';
 import Link from 'next/link';
 import { ManagedImage } from '@/components/managed-image';
 import { getSafeDate, getEventUrl, getClubUrl, formatFullDateBRT, formatTimeBRT } from '@/lib/utils';
@@ -116,7 +115,6 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                     <h1 className="text-3xl font-black uppercase tracking-tighter">Página Indisponível</h1>
                     <Link href="/"><Button variant="outline">Voltar para a Home</Button></Link>
                 </main>
-                <Footer />
             </div>
         );
     }
@@ -132,41 +130,70 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
             <Header title={club.name.toUpperCase()} backUrl={clubUrl} />
             <main className="flex-1 container mx-auto p-4 lg:p-8 space-y-8 lg:space-y-12">
                 
-                {/* Back to Club Identity Card */}
+                {/* Cabeçalho de Identidade Sofisticado */}
                 <BackToClubCard club={club} hostname={hostname} />
 
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16">
+                    {/* Coluna do Flyer */}
                     <div className="lg:col-span-5">
-                        <div className="relative aspect-[3/4] w-full rounded-[2rem] overflow-hidden bg-zinc-900 border border-white/5 shadow-2xl">
+                        <div className="relative aspect-[3/4] w-full rounded-[2.5rem] overflow-hidden bg-zinc-900 border border-white/5 shadow-2xl">
                             {event.flyerUrl ? <ManagedImage src={event.flyerUrl} alt={event.title} fill className="object-cover" priority /> : <div className="flex items-center justify-center h-full"><Calendar className="w-16 h-16 text-zinc-800" /></div>}
                         </div>
                     </div>
 
-                    <div className="lg:col-span-7 space-y-8 pt-4">
-                        <h1 className="text-4xl lg:text-7xl font-black tracking-tighter uppercase leading-[0.9]">{event.title}</h1>
+                    {/* Coluna de Informações Detalhadas */}
+                    <div className="lg:col-span-7 space-y-10 pt-4">
+                        <h1 className="text-4xl lg:text-7xl font-black tracking-tighter uppercase leading-[0.85] mb-8">{event.title}</h1>
+                        
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div className="flex items-center gap-4 p-5 bg-zinc-900/40 rounded-[1.5rem] border border-white/5">
-                                <div className="p-3 bg-zinc-800 rounded-2xl"><Calendar className="w-6 h-6 text-zinc-400" /></div>
+                            {/* Bloco de Data */}
+                            <div className="flex items-center gap-5 p-6 bg-zinc-900/40 rounded-[2rem] border border-white/5">
+                                <div className="p-4 bg-zinc-800/80 rounded-2xl border border-white/5"><Calendar className="w-6 h-6 text-zinc-400" /></div>
                                 <div>
-                                    <p className="text-[9px] font-black uppercase text-zinc-500 tracking-widest mb-0.5">Data</p>
-                                    <p className="text-sm font-black uppercase">{formatFullDateBRT(event.date)}</p>
+                                    <p className="text-[10px] font-black uppercase text-zinc-500 tracking-[0.2em] mb-1">Data</p>
+                                    <p className="text-sm sm:text-base font-black uppercase">{formatFullDateBRT(event.date)}</p>
                                 </div>
                             </div>
-                            <div className="flex items-center gap-4 p-5 bg-zinc-900/40 rounded-[1.5rem] border border-white/5">
-                                <div className="p-3 bg-zinc-800 rounded-2xl"><Clock className="w-6 h-6 text-zinc-400" /></div>
+                            
+                            {/* Bloco de Início */}
+                            <div className="flex items-center gap-5 p-6 bg-zinc-900/40 rounded-[2rem] border border-white/5">
+                                <div className="p-4 bg-zinc-800/80 rounded-2xl border border-white/5"><Clock className="w-6 h-6 text-zinc-400" /></div>
                                 <div>
-                                    <p className="text-[9px] font-black uppercase text-zinc-500 tracking-widest mb-0.5">Início</p>
-                                    <p className="text-sm font-black uppercase">{formatTimeBRT(event.date)}h</p>
+                                    <p className="text-[10px] font-black uppercase text-zinc-500 tracking-[0.2em] mb-1">Início</p>
+                                    <p className="text-sm sm:text-base font-black uppercase">{formatTimeBRT(event.date)}h</p>
+                                </div>
+                            </div>
+
+                            {/* Bloco de Local (Full Width) */}
+                            <div className="sm:col-span-2 flex items-center gap-5 p-6 bg-zinc-900/40 rounded-[2rem] border border-white/5">
+                                <div className="p-4 bg-zinc-800/80 rounded-2xl border border-white/5"><MapPin className="w-6 h-6 text-zinc-400" /></div>
+                                <div>
+                                    <p className="text-[10px] font-black uppercase text-zinc-500 tracking-[0.2em] mb-1">Local</p>
+                                    <p className="text-sm sm:text-base font-black uppercase mb-0.5">{event.venue}</p>
+                                    {event.address && <p className="text-[10px] sm:text-xs font-bold text-zinc-500 uppercase tracking-tight leading-tight">{event.address}</p>}
                                 </div>
                             </div>
                         </div>
-                        {event.description && <div className="p-8 bg-zinc-900/20 rounded-[2rem] border border-white/5"><p className="text-zinc-300 text-sm leading-relaxed font-medium whitespace-pre-wrap">{event.description}</p></div>}
+
+                        {/* Descrição do Evento */}
+                        {event.description && (
+                            <div className="space-y-4">
+                                <h4 className="text-[10px] font-black uppercase text-zinc-500 tracking-[0.3em]">Sobre o evento</h4>
+                                <div className="p-0">
+                                    <p className="text-zinc-300 text-sm sm:text-md leading-relaxed font-medium whitespace-pre-wrap">
+                                        {event.description}
+                                    </p>
+                                </div>
+                            </div>
+                        )}
+
                         <EventActions eventTitle={event.title} venue={event.venue} address={event.address} eventUrl={event.url} />
                     </div>
                 </div>
 
+                {/* Seção de Outros Eventos */}
                 {otherEvents.length > 0 && (
-                    <div className="pt-16 pb-12 space-y-10">
+                    <div className="pt-16 pb-12 space-y-10 border-t border-white/5">
                         <h2 className="text-2xl lg:text-4xl font-black uppercase tracking-tighter">Outros eventos</h2>
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                             {otherEvents.map((e) => (
