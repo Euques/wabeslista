@@ -1,3 +1,4 @@
+
 import { NextResponse, type NextRequest } from 'next/server';
 
 // Domínios oficiais da plataforma
@@ -9,7 +10,7 @@ const MAIN_DOMAINS = new Set([
   'vercel.app', 
 ]);
 
-// Rotas que NUNCA devem ser reescritas
+// Rotas que NUNCA devem ser reescritas (são rotas globais do sistema)
 const PROTECTED_PATHS = [
     '/login', 
     '/signup', 
@@ -36,18 +37,19 @@ export function middleware(request: NextRequest) {
 
   // 3. Lógica para Domínios Personalizados
   if (!isMainDomain) {
-    // Se o usuário tentar acessar /clubes/[slug] no domínio personalizado, limpa a URL
+    // Se o usuário tentar acessar /clubes/[slug] no domínio personalizado, redireciona para a raiz
     if (pathname.startsWith('/clubes/')) {
         const pathAfterClubes = pathname.replace(/^\/clubes\/[^/]+/, '');
         return NextResponse.redirect(new URL(pathAfterClubes || '/', request.url));
     }
 
-    // Ignorar rotas de sistema (login, admin)
+    // Ignorar rotas de sistema (login, admin, etc.)
     if (PROTECTED_PATHS.some(path => pathname.startsWith(path))) {
         return NextResponse.next();
     }
 
-    // Reescreve internamente para a página do clube
+    // Reescreve internamente para a página do clube correspondente ao hostname.
+    // Ex: festa.com.br/eventos/123 -> /clubes/festa.com.br/eventos/123
     const newPath = `/clubes/${hostname}${pathname === '/' ? '' : pathname}`;
     return NextResponse.rewrite(new URL(newPath, request.url));
   }

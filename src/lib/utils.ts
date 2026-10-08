@@ -106,26 +106,26 @@ export const getClubUrl = (club: { slug: string, customDomain?: string }, curren
 
 export const getEventUrl = (club: { slug: string, customDomain?: string }, eventId: string, eventTitle: string, currentHostname?: string) => {
     const titleSlug = generateSlug(eventTitle);
-    const eventParam = titleSlug ? `${eventId}-${titleSlug}` : eventId;
     
     const isPlatform = !currentHostname || isPlatformDomain(currentHostname);
     const hasCustomDomain = !!club.customDomain;
 
     // Caso 1: Acesso via Domínio Personalizado
     if (!isPlatform) {
-        return `/eventos/${eventParam}`;
+        return `/eventos/${eventId}/${titleSlug}`;
     }
 
     // Caso 2: Acesso via Portal com clube que tem domínio próprio
     if (hasCustomDomain) {
-        return `https://${club.customDomain}/eventos/${eventParam}`;
+        return `https://${club.customDomain}/eventos/${eventId}/${titleSlug}`;
     }
 
-    // Caso 3: Acesso via Portal padrão
-    return `/clubes/${club.slug}/eventos/${eventParam}`;
+    // Caso 3: Acesso via Portal padrão (Usamos o slug do clube na URL)
+    return `/clubes/${club.slug}/eventos/${eventId}/${titleSlug}`;
 };
 
 export const extractEventId = (param: string) => {
+    // Agora o ID vem limpo como um segmento, mas mantemos suporte a hifens por precaução
     if (param.includes('-')) {
         return param.split('-')[0];
     }
