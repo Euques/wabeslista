@@ -1,14 +1,5 @@
-
 import { NextResponse, type NextRequest } from 'next/server';
-
-const MAIN_DOMAINS = [
-  'localhost',
-  'club.wabes.com.br',
-  'hotel-18335577-9b035.web.app',
-  'hotel-18335577-9b035.firebaseapp.com',
-  'vercel.app', 
-  'workstations.google.com',
-];
+import { MAIN_DOMAINS } from '@/lib/utils';
 
 const PROTECTED_PATHS = [
     '/login', 
@@ -16,7 +7,6 @@ const PROTECTED_PATHS = [
     '/admin',
     '/super-admin',
     '/api',
-    '/clubes',
 ];
 
 export function middleware(request: NextRequest) {
@@ -41,18 +31,20 @@ export function middleware(request: NextRequest) {
         return NextResponse.next();
     }
 
-    // Se o usuário acessar /clubes/xyz/... em um domínio personalizado, 
-    // nós "limpamos" a URL removendo o prefixo /clubes/xyz para manter a máscara profissional
+    // Se o usuário acessar um link com o formato do portal em um domínio personalizado,
+    // nós "limpamos" a URL para manter a máscara profissional
     if (pathname.startsWith('/clubes/')) {
         const parts = pathname.split('/').filter(Boolean);
+        // Ex: /clubes/hotel/eventos/... -> /eventos/...
         if (parts.length >= 2) {
             const cleanPath = '/' + parts.slice(2).join('/');
             return NextResponse.redirect(new URL(cleanPath, request.url));
         }
     }
 
-    // Máscara: Mapeia tudo do domínio personalizado para dentro da pasta do clube correspondente no Firestore
+    // Máscara: Mapeia tudo do domínio personalizado para dentro da pasta do clube correspondente
     // Ex: "meuclube.com.br/eventos/id" -> reescreve internamente para "/clubes/meuclube.com.br/eventos/id"
+    // O slug no Firestore deve ser o próprio domínio personalizado para clubes com domínio próprio.
     const newPath = `/clubes/${hostname}${pathname === '/' ? '' : pathname}`;
     return NextResponse.rewrite(new URL(newPath, request.url));
   }

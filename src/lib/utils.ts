@@ -1,4 +1,3 @@
-
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
 import { format, toDate } from 'date-fns';
@@ -79,6 +78,7 @@ export const MAIN_DOMAINS = [
   'hotel-18335577-9b035.firebaseapp.com',
   'vercel.app', 
   'workstations.google.com',
+  'cloudworkstations.dev',
 ];
 
 export const isPlatformDomain = (hostname: string) => {
@@ -112,18 +112,17 @@ export const getClubUrl = (club: { slug: string, customDomain?: string }, curren
 export const getEventUrl = (club: { slug: string, customDomain?: string }, eventId: string, eventTitle: string, currentHostname?: string) => {
     const titleSlug = generateSlug(eventTitle);
     const isPlatform = !currentHostname || isPlatformDomain(currentHostname);
-    const hasCustomDomain = !!club.customDomain;
 
-    // Cenário 1: No portal principal, mas o clube tem domínio próprio (Link externo direto)
-    if (isPlatform && hasCustomDomain) {
+    // Cenário 1: No domínio personalizado, links são sempre curtos e relativos
+    if (!isPlatform) {
+        return `/eventos/${eventId}/${titleSlug}`;
+    }
+
+    // Cenário 2: No portal principal, mas o clube tem domínio próprio (Link externo direto)
+    if (club.customDomain) {
         return `https://${club.customDomain}/eventos/${eventId}/${titleSlug}`;
     }
 
-    // Cenário 2: No portal principal, clube sem domínio próprio (URL oficial com /clubes/)
-    if (isPlatform) {
-        return `/clubes/${club.slug}/eventos/${eventId}/${titleSlug}`;
-    }
-
-    // Cenário 3: Navegação já dentro de um domínio personalizado (URL direta e curta)
-    return `/eventos/${eventId}/${titleSlug}`;
+    // Cenário 3: No portal principal, clube sem domínio próprio (URL oficial com /clubes/)
+    return `/clubes/${club.slug}/eventos/${eventId}/${titleSlug}`;
 };

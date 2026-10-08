@@ -3,15 +3,7 @@ import Link from 'next/link';
 import { UserNav } from '@/components/user-nav';
 import { Button } from './ui/button';
 import { useEffect, useState } from 'react';
-
-// Domínios oficiais da plataforma onde o diretório geral deve ser visível
-const MAIN_DOMAINS = [
-  'localhost',
-  'club.wabes.com.br',
-  'hotel-18335577-9b035.web.app',
-  'hotel-18335577-9b035.firebaseapp.com',
-  'vercel.app', 
-];
+import { isPlatformDomain } from '@/lib/utils';
 
 export function Header({ title }: { title?: string }) {
   const [isMainDomain, setIsMainDomain] = useState(true);
@@ -20,9 +12,7 @@ export function Header({ title }: { title?: string }) {
   useEffect(() => {
     setMounted(true);
     const hostname = window.location.hostname;
-    // Verifica se o hostname atual termina com algum dos domínios principais
-    const isMain = MAIN_DOMAINS.some(domain => hostname.endsWith(domain));
-    setIsMainDomain(isMain);
+    setIsMainDomain(isPlatformDomain(hostname));
   }, []);
 
   return (
