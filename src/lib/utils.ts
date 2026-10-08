@@ -83,7 +83,8 @@ export const MAIN_DOMAINS = [
 
 export const isPlatformDomain = (hostname: string) => {
     if (!hostname) return true;
-    return MAIN_DOMAINS.some(domain => hostname.endsWith(domain));
+    const h = hostname.toLowerCase();
+    return MAIN_DOMAINS.some(domain => h.endsWith(domain));
 };
 
 /**
@@ -91,13 +92,14 @@ export const isPlatformDomain = (hostname: string) => {
  */
 export const getClubUrl = (club: { slug: string, customDomain?: string }, currentHostname?: string) => {
     const isPlatform = !currentHostname || isPlatformDomain(currentHostname);
+    const isDev = currentHostname?.includes('localhost') || currentHostname?.includes('cloudworkstations.dev') || currentHostname?.includes('workstations.google.com');
     
-    // Se o clube tem domínio próprio e estamos no portal, redireciona para o domínio externo
-    if (club.customDomain && isPlatform) {
+    // Se o clube tem domínio próprio e NÃO estamos em dev, redireciona para o domínio externo
+    if (club.customDomain && isPlatform && !isDev) {
         return `https://${club.customDomain}`;
     }
     
-    // Se estamos no portal e o clube NÃO tem domínio próprio, usa o slug oficial
+    // Se estamos no portal, usa o caminho oficial
     if (isPlatform) {
         return `/clubes/${club.slug}`;
     }
@@ -112,17 +114,18 @@ export const getClubUrl = (club: { slug: string, customDomain?: string }, curren
 export const getEventUrl = (club: { slug: string, customDomain?: string }, eventId: string, eventTitle: string, currentHostname?: string) => {
     const titleSlug = generateSlug(eventTitle);
     const isPlatform = !currentHostname || isPlatformDomain(currentHostname);
+    const isDev = currentHostname?.includes('localhost') || currentHostname?.includes('cloudworkstations.dev') || currentHostname?.includes('workstations.google.com');
 
-    // Cenário 1: No domínio personalizado, links são sempre curtos e relativos
+    // Cenário 1: No domínio personalizado (Masking), links são sempre curtos e relativos
     if (!isPlatform) {
         return `/eventos/${eventId}/${titleSlug}`;
     }
 
-    // Cenário 2: No portal principal, mas o clube tem domínio próprio (Link externo direto)
-    if (club.customDomain) {
+    // Cenário 2: No portal principal, se o clube tem domínio próprio e NÃO estamos em dev (Salto para domínio externo)
+    if (club.customDomain && !isDev) {
         return `https://${club.customDomain}/eventos/${eventId}/${titleSlug}`;
     }
 
-    // Cenário 3: No portal principal, clube sem domínio próprio (URL oficial com /clubes/)
+    // Cenário 3: No portal principal (Caminho completo oficial)
     return `/clubes/${club.slug}/eventos/${eventId}/${titleSlug}`;
 };

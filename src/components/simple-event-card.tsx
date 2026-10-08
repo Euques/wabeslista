@@ -1,4 +1,3 @@
-
 'use client';
 import type { Event } from "@/types";
 import { Card } from "@/components/ui/card";
@@ -10,14 +9,16 @@ import { Calendar, ShieldCheck, MapPin } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { useMemo, useState, useEffect } from 'react';
 
-export function SimpleEventCard({ event }: { event: Event }) {
+export function SimpleEventCard({ event, hostname }: { event: Event, hostname?: string }) {
     const [mounted, setMounted] = useState(false);
-    const [currentHostname, setCurrentHostname] = useState('');
+    const [currentHostname, setCurrentHostname] = useState(hostname || '');
 
     useEffect(() => {
         setMounted(true);
-        setCurrentHostname(window.location.hostname);
-    }, []);
+        if (!hostname) {
+            setCurrentHostname(window.location.hostname);
+        }
+    }, [hostname]);
 
     const { dateParts, isEventToday, isHappeningNow } = useMemo(() => {
         const date = getSafeDate(event.date);

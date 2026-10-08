@@ -16,12 +16,18 @@ import { Button } from "./ui/button";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { EventCardSkeleton } from "@/app/eventos/page";
+import { useState, useEffect } from "react";
 
 
 const MAX_EVENTS = 10;
 
 function FeaturedEventsContent() {
     const { events, isLoading } = useEvents();
+    const [hostname, setHostname] = useState('');
+
+    useEffect(() => {
+        setHostname(window.location.hostname);
+    }, []);
     
     // Filter for events that have a flyerUrl and then slice
     const featuredEvents = (events || []).filter(event => event.flyerUrl).slice(0, MAX_EVENTS);
@@ -69,7 +75,7 @@ function FeaturedEventsContent() {
                     <CarouselContent className="-ml-4">
                         {featuredEvents.map((event, index) => (
                            event && <CarouselItem key={event.id || index} className="md:basis-1/2 lg:basis-1/3 pl-4">
-                                <FeaturedEventCard event={event} />
+                                <FeaturedEventCard event={event} hostname={hostname} />
                             </CarouselItem>
                         ))}
                     </CarouselContent>

@@ -24,19 +24,19 @@ export function middleware(request: NextRequest) {
   const hostname = host.split(':')[0];
   const isMainDomain = MAIN_DOMAINS.some(domain => hostname.endsWith(domain));
 
-  // Lógica para Domínios Personalizados (MÁSCARA)
+  // Lógica para Domínios Personalizados (MÁSCARA WHITE-LABEL)
   if (!isMainDomain) {
-    // Se estiver acessando caminhos protegidos (login, admin), deixa passar normalmente
+    // Se estiver acessando caminhos de sistema, deixa passar normalmente
     if (PROTECTED_PATHS.some(path => pathname.startsWith(path))) {
         return NextResponse.next();
     }
 
-    // Se o usuário acessar um link com o formato do portal em um domínio personalizado,
-    // nós "limpamos" a URL para manter a máscara profissional
+    // Se o usuário acessar um link com o formato do portal (/clubes/...) estando em um domínio personalizado,
+    // nós redirecionamos para a URL limpa (máscara)
     if (pathname.startsWith('/clubes/')) {
         const parts = pathname.split('/').filter(Boolean);
-        // Ex: /clubes/hotel/eventos/... -> /eventos/...
         if (parts.length >= 2) {
+            // Remove '/clubes/slug' e mantém o resto
             const cleanPath = '/' + parts.slice(2).join('/');
             return NextResponse.redirect(new URL(cleanPath, request.url));
         }
@@ -44,7 +44,7 @@ export function middleware(request: NextRequest) {
 
     // Máscara: Mapeia tudo do domínio personalizado para dentro da pasta do clube correspondente
     // Ex: "meuclube.com.br/eventos/id" -> reescreve internamente para "/clubes/meuclube.com.br/eventos/id"
-    // O slug no Firestore deve ser o próprio domínio personalizado para clubes com domínio próprio.
+    // O sistema de busca de clubes tratará 'meuclube.com.br' como o identificador (customDomain)
     const newPath = `/clubes/${hostname}${pathname === '/' ? '' : pathname}`;
     return NextResponse.rewrite(new URL(newPath, request.url));
   }

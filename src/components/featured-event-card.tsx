@@ -1,4 +1,3 @@
-
 'use client';
 import type { Event } from "@/types";
 import { Card, CardContent } from "@/components/ui/card";
@@ -11,14 +10,16 @@ import { ptBR } from 'date-fns/locale';
 import { Calendar, ShieldCheck, MapPin } from "lucide-react";
 import { useMemo, useState, useEffect } from 'react';
 
-export function FeaturedEventCard({ event }: { event: Event }) {
+export function FeaturedEventCard({ event, hostname }: { event: Event, hostname?: string }) {
     const [mounted, setMounted] = useState(false);
-    const [currentHostname, setCurrentHostname] = useState('');
+    const [currentHostname, setCurrentHostname] = useState(hostname || '');
 
     useEffect(() => {
         setMounted(true);
-        setCurrentHostname(window.location.hostname);
-    }, []);
+        if (!hostname) {
+            setCurrentHostname(window.location.hostname);
+        }
+    }, [hostname]);
 
     const { dateParts, isEventToday, isHappeningNow } = useMemo(() => {
         const date = getSafeDate(event.date);
