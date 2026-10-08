@@ -16,7 +16,6 @@ import { headers } from 'next/headers';
 import { BackToClubCard } from '@/components/club/back-to-club-card';
 import { SimpleEventCard } from '@/components/simple-event-card';
 import { AboutSection } from '@/components/club/about-section';
-import { LinkSection } from '@/components/club/link-section';
 
 const getFirestoreInstance = () => {
     if (!getApps().length) initializeApp(firebaseConfig);
@@ -207,7 +206,6 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
 
                 {/* Seção de Informações Adicionais do Clube (Abaixo de Outros Eventos) */}
                 <div className="space-y-8 border-t border-white/5 pt-12 pb-8">
-                    <section><LinkSection clubProfile={club} /></section>
                     <section><AboutSection clubProfile={club} /></section>
                 </div>
             </main>
