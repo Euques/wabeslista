@@ -1,7 +1,6 @@
 'use client';
 
 import React from 'react';
-import { MapPin } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { NightclubProfile } from '@/types';
 
@@ -22,7 +21,6 @@ export function ClubFooter({ club }: ClubFooterProps) {
           </h2>
           <div className="max-w-md mx-auto space-y-6">
             <div className="flex flex-col items-center gap-2 text-zinc-400">
-              <MapPin className="w-5 h-5 text-zinc-600" />
               <p className="text-sm font-medium leading-relaxed uppercase tracking-tight">
                 {club.address || club.location}
               </p>

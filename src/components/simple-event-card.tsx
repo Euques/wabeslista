@@ -4,7 +4,7 @@ import { Card } from "@/components/ui/card";
 import Link from "next/link";
 import { getSafeDate, formatDayOfWeekBRT, formatDayBRT, formatMonthBRT, getEventUrl, cn } from "@/lib/utils";
 import { isToday } from 'date-fns';
-import { MapPin, ShieldCheck, Calendar } from "lucide-react";
+import { ShieldCheck, Calendar } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { useMemo, useState, useEffect } from 'react';
 import { ManagedImage } from "./managed-image";
@@ -94,7 +94,6 @@ export function SimpleEventCard({ event, hostname }: { event: Event, hostname?: 
                         </h3>
                         
                         <div className="flex items-center gap-1.5 text-[10px] text-zinc-400 mt-1 font-bold uppercase truncate">
-                            <MapPin className="w-3 h-3 shrink-0 text-zinc-600" />
                             <span className="truncate">{event.venue}, {event.city}</span>
                         </div>
 
