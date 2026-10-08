@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { MapPin, Calendar, Clock, ChevronRight, ShieldCheck, AlertCircle } from 'lucide-react';
 import Link from 'next/link';
 import { ManagedImage } from '@/components/managed-image';
-import { getSafeDate } from '@/lib/utils';
+import { getSafeDate, extractEventId, getEventUrl } from '@/lib/utils';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import type { Metadata } from 'next';
@@ -37,8 +37,9 @@ const serializeFirestoreTimestamps = (data: any): any => {
     return data;
 };
 
-async function getEvent(clubId: string, eventId: string): Promise<Event | null> {
+async function getEvent(clubId: string, eventParam: string): Promise<Event | null> {
     const firestore = getFirestoreInstance();
+    const eventId = extractEventId(eventParam);
     try {
         const eventRef = doc(firestore, `nightclubProfiles/${clubId}/agenda`, eventId);
         const snap = await getDoc(eventRef);
@@ -95,7 +96,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 }
 
 export default async function EventPage({ params }: { params: Promise<{ slug: string, eventId: string }> }) {
-    const { slug, eventId } = await params;
+    const { slug, eventId: eventParam } = await params;
     const club = await getClubProfile(slug);
     
     if (!club) return <div className="p-8 text-center">Clube não encontrado</div>;
@@ -129,10 +130,10 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
         );
     }
 
-    const event = await getEvent(club.id, eventId);
+    const event = await getEvent(club.id, eventParam);
     if (!event) return <div className="p-8 text-center">Evento não encontrado</div>;
 
-    const otherEvents = await getOtherEvents(club.id, eventId);
+    const otherEvents = await getOtherEvents(club.id, event.id);
     const eventDate = getSafeDate(event.date);
 
     return (
@@ -143,7 +144,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                         <Link href="/" className="text-2xl font-black tracking-tighter">CLUB</Link>
                         <nav className="hidden md:flex items-center gap-6 text-[10px] font-black uppercase tracking-widest text-zinc-500">
                             <Link href={`/clubes/${slug}`} className="hover:text-white transition-colors">Perfil</Link>
-                            <Link href={`/clubes/${slug}`} className="text-white">Eventos</Link>
+                            <Link href="#" className="text-white">Evento</Link>
                         </nav>
                     </div>
                     <Link href={`/clubes/${slug}`} className="flex items-center gap-3 bg-zinc-900/50 py-1 pl-4 pr-1 rounded-full border border-white/5 hover:bg-zinc-800 transition-colors">
@@ -263,8 +264,11 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                             {otherEvents.map((e) => {
                                 const d = getSafeDate(e.date);
+                                // The hostname will be available client-side or we pass a generic one for SSR
+                                // Since this is a server component, we use the slug-based URL as fallback
+                                const eUrl = `/clubes/${slug}/eventos/${e.id}-${generateSlug(e.title)}`;
                                 return (
-                                    <Link key={e.id} href={`/clubes/${slug}/eventos/${e.id}`}>
+                                    <Link key={e.id} href={eUrl}>
                                         <div className="group space-y-4">
                                             <div className="relative aspect-square rounded-[1.5rem] overflow-hidden bg-zinc-900 border border-white/5">
                                                 <ManagedImage src={e.flyerUrl || club.profilePictureUrl || ''} alt={e.title} fill className="object-cover transition-transform duration-700 group-hover:scale-110" />
@@ -299,4 +303,8 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
             </footer>
         </div>
     );
+}
+
+function generateSlug(title: string) {
+    return title.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9\s-]/g, '').replace(/\s+/g, '-').replace(/-+/g, '-');
 }

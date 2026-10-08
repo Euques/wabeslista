@@ -72,3 +72,35 @@ export const formatDayOfWeek = (date: Date) => {
     };
     return abbreviations[day] || day.substring(0, 3).toUpperCase();
 };
+
+export const MAIN_DOMAINS = [
+  'localhost',
+  'club.wabes.com.br',
+  'hotel-18335577-9b035.web.app',
+  'hotel-18335577-9b035.firebaseapp.com',
+  'vercel.app', 
+];
+
+export const isPlatformDomain = (hostname: string) => {
+    return MAIN_DOMAINS.some(domain => hostname.endsWith(domain));
+};
+
+export const getEventUrl = (clubSlug: string, eventId: string, eventTitle: string, hostname?: string) => {
+    const titleSlug = generateSlug(eventTitle);
+    const eventParam = titleSlug ? `${eventId}-${titleSlug}` : eventId;
+    
+    if (hostname && !isPlatformDomain(hostname)) {
+        return `/eventos/${eventParam}`;
+    }
+    return `/clubes/${clubSlug}/eventos/${eventParam}`;
+};
+
+export const extractEventId = (param: string) => {
+    // Firestore IDs are usually 20 characters. If there's a hyphen, the ID is the part before it.
+    // However, since we appended the slug, we can just take the first 20 chars if it's a standard ID.
+    // To be safe, if there's a hyphen, we take the first part.
+    if (param.includes('-')) {
+        return param.split('-')[0];
+    }
+    return param;
+};

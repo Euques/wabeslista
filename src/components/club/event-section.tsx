@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -6,7 +7,7 @@ import { ptBR } from 'date-fns/locale';
 import { Calendar, ChevronRight, MapPin, Clock, Share2, ExternalLink } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { Event } from '@/types';
-import { getSafeDate, formatDayOfWeek, cn } from '@/lib/utils';
+import { getSafeDate, formatDayOfWeek, cn, getEventUrl } from '@/lib/utils';
 import { ManagedImage } from '../managed-image';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
@@ -71,7 +72,9 @@ function EventDetailsContent({ event }: { event: Event }) {
 
     const handleShare = async (e: React.MouseEvent) => {
         e.stopPropagation();
-        const url = `${window.location.origin}/clubes/${slug}/eventos/${event.id}`;
+        const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
+        const url = `${window.location.origin}${getEventUrl(slug, event.id, event.title, hostname)}`;
+        
         const shareData = {
             title: event.title,
             text: `Confira este evento: ${event.title}`,
@@ -164,7 +167,6 @@ function EventRowHeader({ event }: { event: Event }) {
     const eventDate = getSafeDate(event.date);
     return (
         <div className="flex items-center gap-3 sm:gap-4 text-left w-full">
-            {/* FLYER THUMBNAIL WITH ANIMATION - LARGER SIZE */}
             <div className="relative h-16 w-16 sm:h-20 sm:w-20 shrink-0 rounded-xl overflow-hidden bg-zinc-800 border border-zinc-700/50 transition-all duration-500 ease-in-out group-data-[state=open]:w-0 group-data-[state=open]:h-0 group-data-[state=open]:opacity-0 group-data-[state=open]:mr-[-12px]">
                 {event.flyerUrl ? (
                     <ManagedImage src={event.flyerUrl} alt={event.title} fill className="object-cover" />
@@ -208,6 +210,11 @@ export function EventSection({ events }: { events: Event[] }) {
     const slug = params?.slug as string;
     const isMobile = useIsMobile();
     const [selectedDay, setSelectedDay] = useState<number | null>(null);
+    const [mounted, setMounted] = useState(false);
+
+    useEffect(() => {
+        setMounted(true);
+    }, []);
 
     const filteredEvents = useMemo(() => {
         if (selectedDay === null) return events;
@@ -240,7 +247,6 @@ export function EventSection({ events }: { events: Event[] }) {
                 </AccordionTrigger>
                 
                 <AccordionContent className="px-4 pb-6 space-y-8">
-                    {/* Date Filters */}
                     <div className="flex flex-col items-center gap-4 pt-2">
                         <div className="flex items-center justify-center gap-1.5 flex-wrap">
                             <Button 
@@ -302,20 +308,23 @@ export function EventSection({ events }: { events: Event[] }) {
                                     ))}
                                 </Accordion>
                             ) : (
-                                filteredEvents.map((event) => (
-                                    <Link 
-                                        key={event.id} 
-                                        href={`/clubes/${slug}/eventos/${event.id}`} 
-                                        className="group block"
-                                    >
-                                        <div className="flex items-center gap-4 p-4 rounded-2xl bg-card border border-zinc-800/50 transition-all duration-300 hover:bg-zinc-800/60 hover:border-zinc-700 h-full">
-                                            <EventRowHeader event={event} />
-                                            <div className="h-8 w-8 rounded-full bg-white flex items-center justify-center shrink-0 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
-                                                <ChevronRight className="w-4 h-4 text-black" />
+                                filteredEvents.map((event) => {
+                                    const hostname = mounted ? window.location.hostname : '';
+                                    return (
+                                        <Link 
+                                            key={event.id} 
+                                            href={getEventUrl(slug, event.id, event.title, hostname)} 
+                                            className="group block"
+                                        >
+                                            <div className="flex items-center gap-4 p-4 rounded-2xl bg-card border border-zinc-800/50 transition-all duration-300 hover:bg-zinc-800/60 hover:border-zinc-700 h-full">
+                                                <EventRowHeader event={event} />
+                                                <div className="h-8 w-8 rounded-full bg-white flex items-center justify-center shrink-0 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
+                                                    <ChevronRight className="w-4 h-4 text-black" />
+                                                </div>
                                             </div>
-                                        </div>
-                                    </Link>
-                                ))
+                                        </Link>
+                                    );
+                                })
                             )}
                         </div>
                     )}

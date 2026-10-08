@@ -1,8 +1,9 @@
+
 'use client';
 import type { Event } from "@/types";
 import { Card } from "@/components/ui/card";
 import Link from "next/link";
-import { getSafeDate, formatDayOfWeek } from "@/lib/utils";
+import { getSafeDate, formatDayOfWeek, getEventUrl } from "@/lib/utils";
 import { format, isToday } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Calendar, ShieldCheck, MapPin } from "lucide-react";
@@ -42,8 +43,11 @@ export function SimpleEventCard({ event }: { event: Event }) {
         return dateParts.dayOfWeek;
     };
 
+    const hostname = mounted ? window.location.hostname : '';
+    const eventLink = getEventUrl(event.clubSlug, event.id, event.title, hostname);
+
     return (
-        <Link href={`/clubes/${event.clubSlug}`} className="block group h-full">
+        <Link href={eventLink} className="block group h-full">
             <Card className="bg-card hover:bg-zinc-800/50 transition-colors h-full">
                  <div className="p-4 flex items-center gap-4 h-full">
                     {dateParts ? (
