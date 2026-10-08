@@ -193,13 +193,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                     </div>
                 </div>
 
-                {/* Seção de Informações Adicionais do Clube (White-label) */}
-                <div className="space-y-8 border-t border-white/5 pt-12">
-                    <section><LinkSection clubProfile={club} /></section>
-                    <section><AboutSection clubProfile={club} /></section>
-                </div>
-
-                {/* Seção de Outros Eventos */}
+                {/* Seção de Outros Eventos (Prioridade na Navegação) */}
                 {otherEvents.length > 0 && (
                     <div className="pt-16 pb-12 space-y-10 border-t border-white/5">
                         <h2 className="text-2xl lg:text-4xl font-black uppercase tracking-tighter">Outros eventos</h2>
@@ -210,6 +204,12 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                         </div>
                     </div>
                 )}
+
+                {/* Seção de Informações Adicionais do Clube (Abaixo de Outros Eventos) */}
+                <div className="space-y-8 border-t border-white/5 pt-12 pb-8">
+                    <section><LinkSection clubProfile={club} /></section>
+                    <section><AboutSection clubProfile={club} /></section>
+                </div>
             </main>
             <ClubFooter club={club} />
         </div>
