@@ -7,56 +7,17 @@
       "type": "object",
       "description": "Representa o perfil de uma casa noturna na plataforma.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Identificador único do perfil da casa noturna (corresponde ao UID do usuário)."
-        },
-        "slug": {
-          "type": "string",
-          "description": "URL amigável para o perfil da casa noturna."
-        },
-        "customDomain": {
-          "type": "string",
-          "description": "Domínio personalizado associado ao perfil do clube (ex: www.meuclube.com.br)."
-        },
-        "name": {
-          "type": "string",
-          "description": "O nome da casa noturna."
-        },
-        "email": {
-          "type": "string",
-          "description": "O e-mail de contato da casa noturna.",
-          "format": "email"
-        },
-        "bio": {
-          "type": "string",
-          "description": "Uma breve descrição da casa noturna."
-        },
-        "address": {
-          "type": "string",
-          "description": "O endereço da casa noturna."
-        },
-        "tags": {
-          "type": "array",
-          "description": "Estilos musicais ou outras tags que descrevem a casa noturna.",
-          "items": {
-            "type": "string"
-          }
-        },
-        "location": {
-          "type": "string",
-          "description": "A cidade e estado da casa noturna (ex: São Paulo, SP)."
-        },
-        "profilePictureUrl": {
-          "type": "string",
-          "description": "URL da imagem de perfil da casa noturna.",
-          "format": "uri"
-        },
-        "coverPhotoUrl": {
-          "type": "string",
-          "description": "URL da imagem de capa do perfil.",
-          "format": "uri"
-        },
+        "id": { "type": "string" },
+        "slug": { "type": "string" },
+        "customDomain": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "bio": { "type": "string" },
+        "address": { "type": "string" },
+        "tags": { "type": "array", "items": { "type": "string" } },
+        "location": { "type": "string" },
+        "profilePictureUrl": { "type": "string", "format": "uri" },
+        "coverPhotoUrl": { "type": "string", "format": "uri" },
         "socials": {
           "type": "object",
           "properties": {
@@ -69,25 +30,12 @@
             "youtube": { "type": "string", "format": "uri" }
           }
         },
-        "whatsapp": {
-          "type": "string",
-          "description": "Número de WhatsApp para contato e reservas."
-        },
-        "verified": {
-          "type": "boolean",
-          "description": "Indica se o perfil foi verificado pela plataforma."
-        },
-        "isActive": {
-          "type": "boolean",
-          "description": "Indica se o perfil está ativo e visível para o público."
-        },
-        "isSuperAdmin": {
-          "type": "boolean",
-          "description": "Indica se o usuário tem privilégios de super administrador."
-        },
+        "whatsapp": { "type": "string" },
+        "verified": { "type": "boolean" },
+        "isActive": { "type": "boolean" },
+        "isSuperAdmin": { "type": "boolean" },
         "links": {
             "type": "array",
-            "description": "Uma lista de links importantes (ex: ingressos, sets).",
             "items": {
                 "type": "object",
                 "properties": {
@@ -97,20 +45,9 @@
                 "required": ["title", "url"]
             }
         },
-        "linksAccordionOpen": {
-          "type": "boolean",
-          "description": "Se verdadeiro, o accordion de links no perfil público começará aberto por padrão."
-        },
-        "createdAt": {
-            "type": "string",
-            "format": "date-time",
-            "description": "A data de criação do perfil."
-        },
-        "lastEventUpdate": {
-            "type": "string",
-            "format": "date-time",
-            "description": "A data da última atualização de evento, para destacar perfis ativos."
-        }
+        "linksAccordionOpen": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "lastEventUpdate": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "slug", "name", "email", "location", "whatsapp"]
     },
@@ -118,96 +55,69 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Event",
       "type": "object",
-      "description": "Representa um evento na agenda de uma casa noturna.",
+      "description": "Representa um evento na agenda.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Identificador único do evento."
-        },
-        "clubProfileId": {
-          "type": "string",
-          "description": "Referência ao NightclubProfile (relação NightclubProfile 1:N Event)."
-        },
-        "title": {
-          "type": "string",
-          "description": "O título do evento."
-        },
-        "date": {
-          "type": "string",
-          "description": "Data e hora do evento.",
-          "format": "date-time"
-        },
-        "venue": {
-          "type": "string",
-          "description": "Nome do local do evento (pode ser a própria casa noturna ou outro local)."
-        },
-        "city": {
-          "type": "string",
-          "description": "Cidade do evento."
-        },
-        "description": {
-          "type": "string",
-          "description": "Descrição do evento (line-up, etc.)."
-        },
-        "flyerUrl": {
-          "type": "string",
-          "description": "URL da imagem do flyer do evento.",
-          "format": "uri"
-        },
-        "url": {
-          "type": "string",
-          "description": "URL para mais informações ou ingressos.",
-          "format": "uri"
-        }
+        "id": { "type": "string" },
+        "clubProfileId": { "type": "string" },
+        "title": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" },
+        "venue": { "type": "string" },
+        "city": { "type": "string" },
+        "description": { "type": "string" },
+        "flyerUrl": { "type": "string", "format": "uri" },
+        "url": { "type": "string", "format": "uri" }
       },
       "required": ["id", "clubProfileId", "title", "date", "venue", "city"]
+    },
+    "GuestList": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "GuestList",
+      "type": "object",
+      "description": "Uma lista de convidados específica para um evento.",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string", "description": "Nome da lista (ex: Lista VIP, Promoter João)." },
+        "description": { "type": "string" },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "guestCount": { "type": "number" }
+      },
+      "required": ["id", "title"]
+    },
+    "Guest": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Guest",
+      "type": "object",
+      "description": "Um convidado em uma lista.",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name"]
     }
   },
   "auth": {
-    "providers": [
-      "password",
-      "google.com"
-    ]
+    "providers": ["password", "google.com"]
   },
   "firestore": {
     "structure": [
       {
         "path": "/nightclubProfiles/{clubId}",
-        "definition": {
-          "entityName": "NightclubProfile",
-          "schema": {
-            "$ref": "#/entities/NightclubProfile"
-          },
-          "description": "Armazena os perfis das casas noturnas. A leitura é pública, mas a escrita é restrita ao dono do perfil ou a um super admin.",
-          "params": [
-            {
-              "name": "clubId",
-              "description": "O UID do usuário que gerencia a casa noturna."
-            }
-          ]
-        }
+        "definition": { "entityName": "NightclubProfile" }
       },
       {
         "path": "/nightclubProfiles/{clubId}/agenda/{eventId}",
-        "definition": {
-          "entityName": "Event",
-          "schema": {
-            "$ref": "#/entities/Event"
-          },
-          "description": "Armazena os eventos da agenda de uma casa noturna. A leitura é pública, mas a escrita é restrita ao dono do perfil do clube ou a um super admin.",
-          "params": [
-            {
-              "name": "clubId",
-              "description": "O UID do usuário que gerencia a casa noturna."
-            },
-            {
-              "name": "eventId",
-              "description": "O identificador único do evento."
-            }
-          ]
-        }
+        "definition": { "entityName": "Event" }
+      },
+      {
+        "path": "/nightclubProfiles/{clubId}/agenda/{eventId}/guestLists/{listId}",
+        "definition": { "entityName": "GuestList" }
+      },
+      {
+        "path": "/nightclubProfiles/{clubId}/agenda/{eventId}/guestLists/{listId}/guests/{guestId}",
+        "definition": { "entityName": "Guest" }
       }
-    ],
-    "reasoning": "A estrutura foi projetada para ser simples e segura. A coleção principal 'nightclubProfiles' é pública para leitura, permitindo que qualquer visitante veja os perfis. A escrita é protegida, garantindo que apenas o proprietário autenticado (cujo UID corresponde ao clubId) ou um super admin possa modificar os dados. A subcoleção 'agenda' segue a mesma lógica, herdando o contexto de segurança do seu documento pai."
+    ]
   }
 }

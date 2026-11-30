@@ -50,7 +50,7 @@ export interface Event {
     clubIsVerified?: boolean;
     clubEventCount?: number;
     title: string;
-    date: Timestamp | string; // Allow string for serialized dates from server
+    date: Timestamp | string;
     venue: string;
     city: string;
     address?: string;
@@ -58,6 +58,21 @@ export interface Event {
     flyerUrl?: string;
     url?: string;
     lastUpdatedAt?: Timestamp | string;
+}
+
+export interface GuestList {
+    id: string;
+    title: string;
+    description?: string;
+    isActive: boolean;
+    createdAt: Timestamp | string;
+    guestCount?: number;
+}
+
+export interface Guest {
+    id: string;
+    name: string;
+    createdAt: Timestamp | string;
 }
 
 export const PixelCropSchema = z.object({
@@ -68,7 +83,6 @@ export const PixelCropSchema = z.object({
 });
 export type PixelCrop = z.infer<typeof PixelCropSchema>;
 
-
 export const ProcessImageInputSchema = z.object({
   imageDataUri: z.string().describe("The source image as a data URI."),
   crop: PixelCropSchema.describe("The crop parameters for the image."),
@@ -77,7 +91,6 @@ export const ProcessImageInputSchema = z.object({
   cropEnabled: z.boolean().describe("Whether cropping should be applied."),
 });
 export type ProcessImageInput = z.infer<typeof ProcessImageInputSchema>;
-
 
 export const ProcessImageOutputSchema = z.object({
   url: z.string().describe("The public URL of the uploaded image."),

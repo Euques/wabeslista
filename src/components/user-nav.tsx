@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -25,7 +26,8 @@ import {
     Loader2, 
     Eye, 
     ShieldCheck, 
-    Link as LinkIcon 
+    Link as LinkIcon,
+    Users
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
@@ -115,6 +117,13 @@ function UserNavContent() {
             </DropdownMenuItem>
           </Link>
           
+          <Link href="/admin/listas">
+            <DropdownMenuItem className="focus:bg-white/5 focus:text-white py-3 px-3 cursor-pointer group rounded-lg">
+              <Users className="mr-4 h-4 w-4 text-zinc-500 group-hover:text-white transition-colors" />
+              <span className="text-[10px] font-black uppercase tracking-[0.15em]">Lista de Convidados</span>
+            </DropdownMenuItem>
+          </Link>
+
           <Link href="/admin/agenda">
             <DropdownMenuItem className="focus:bg-white/5 focus:text-white py-3 px-3 cursor-pointer group rounded-lg">
               <Calendar className="mr-4 h-4 w-4 text-zinc-500 group-hover:text-white transition-colors" />
@@ -135,15 +144,6 @@ function UserNavContent() {
               <span className="text-[10px] font-black uppercase tracking-[0.15em]">Editar Perfil</span>
             </DropdownMenuItem>
           </Link>
-          
-          {clubProfile?.slug && (
-            <Link href={`/clubes/${clubProfile.slug}`}>
-              <DropdownMenuItem className="focus:bg-white/5 focus:text-white py-3 px-3 cursor-pointer group rounded-lg">
-                <Eye className="mr-4 h-4 w-4 text-zinc-500 group-hover:text-white transition-colors" />
-                <span className="text-[10px] font-black uppercase tracking-[0.15em]">Ver Perfil Público</span>
-              </DropdownMenuItem>
-            </Link>
-          )}
         </div>
 
         {/* Super Admin Section */}

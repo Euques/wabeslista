@@ -1,3 +1,4 @@
+
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -12,8 +13,6 @@ service cloud.firestore {
     }
 
     function isSuperAdmin() {
-      // Verifica se o usuário tem a custom claim OU se ele é o super admin no banco de dados.
-      // Adicionamos a verificação por e-mail como um fail-safe para o admin principal.
       return isSignedIn() && (
         request.auth.token.isSuperAdmin == true || 
         request.auth.token.email == "euques@gmail.com" ||
@@ -23,37 +22,36 @@ service cloud.firestore {
     }
     
     // --- Regras de Leitura Pública ---
-    
-    // Permite que qualquer um leia os perfis dos clubes e suas subcoleções (como a agenda)
     match /nightclubProfiles/{clubId}/{documents=**} {
       allow read: if true;
     }
 
-    // Permite que qualquer um leia o documento principal do perfil do clube
-    match /nightclubProfiles/{clubId} {
-        allow get: if true;
-    }
-    
-    // Permite a consulta 'collectionGroup' na coleção 'agenda'.
-    // ESSENCIAL para que a página de eventos e a home funcionem.
     match /{path=**}/agenda/{eventId} {
       allow read: if true;
     }
 
-    // --- Regras de Escrita ---
-    
-    // Regra para escrita no documento principal do perfil
-    match /nightclubProfiles/{clubId} {
-      // Permite que um usuário autenticado crie seu PRÓPRIO perfil.
-      allow create: if isOwner(clubId);
+    match /{path=**}/guestLists/{listId} {
+      allow read: if true;
+    }
 
-      // Permite que o dono do perfil ou um super admin atualize/delete.
+    // --- Regras de Escrita ---
+    match /nightclubProfiles/{clubId} {
+      allow create: if isOwner(clubId);
       allow update, delete: if isOwner(clubId) || isSuperAdmin();
 
-      // Regra para escrita na subcoleção 'agenda'
       match /agenda/{eventId} {
-        // Permite que o dono do clube ou um super admin escreva na agenda.
         allow write: if isOwner(clubId) || isSuperAdmin();
+        
+        match /guestLists/{listId} {
+          allow write: if isOwner(clubId) || isSuperAdmin();
+          
+          match /guests/{guestId} {
+            // Qualquer pessoa pode adicionar seu nome a uma lista ativa
+            allow create: if true;
+            // Apenas o dono pode ver ou gerenciar a lista de nomes
+            allow read, delete: if isOwner(clubId) || isSuperAdmin();
+          }
+        }
       }
     }
   }
