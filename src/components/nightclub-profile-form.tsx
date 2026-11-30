@@ -19,7 +19,7 @@ import { setDocument } from '@/firebase';
 import { collection, doc, getDocs, query, where, type Firestore, serverTimestamp } from 'firebase/firestore';
 import type { NightclubProfile } from '@/types';
 import { useRouter } from 'next/navigation';
-import { Loader2, CheckCircle2, Share2, Sparkles, Image as ImageIcon } from 'lucide-react';
+import { Loader2, CheckCircle2, Share2, Sparkles, Image as ImageIcon, AlertCircle } from 'lucide-react';
 import { ImageUploader } from './image-uploader';
 import type { User } from 'firebase/auth';
 import { useState, useEffect } from 'react';
@@ -48,13 +48,18 @@ const createProfileFormSchema = (firestore: Firestore, userId: string, isEditing
         const sanitizedSlug = generateSlug(slug);
         const q = query(collection(firestore, 'nightclubProfiles'), where('slug', '==', sanitizedSlug));
         const snapshot = await getDocs(q);
+        // Se estiver editando, permite o próprio slug. Se for novo, o slug não pode existir.
         return snapshot.empty || (isEditing && snapshot.docs[0].id === userId);
     }, 'Este endereço já está em uso. Tente outro.'),
   bio: z.string().max(500, "A biografia é muito longa.").optional().or(z.literal('')),
   address: z.string().optional().or(z.literal('')),
   tags: z.string().optional().or(z.literal('')),
-  location: z.string().min(1, 'A cidade é obrigatória.'),
-  whatsapp: z.string().min(10, 'O número deve ter no mínimo 10 dígitos.').regex(/^\d+$/, 'Apenas números são permitidos.'),
+  location: isEditing 
+    ? z.string().min(1, 'A cidade é obrigatória.') 
+    : z.string().optional().or(z.literal('')),
+  whatsapp: isEditing 
+    ? z.string().min(10, 'O número deve ter no mínimo 10 dígitos.').regex(/^\d+$/, 'Apenas números são permitidos.')
+    : z.string().optional().or(z.literal('')),
   instagram: z.string().url({ message: "URL do Instagram inválida." }).optional().or(z.literal('')),
   facebook: z.string().url({ message: "URL do Facebook inválida." }).optional().or(z.literal('')),
   tiktok: z.string().url({ message: "URL do TikTok inválida." }).optional().or(z.literal('')),
@@ -74,33 +79,6 @@ interface NightclubProfileFormProps {
     isEditing?: boolean;
     onImageUpload?: (imageDataUri: string | null, imageType: 'profile' | 'cover') => Promise<string | null>;
 }
-
-const updateNightclubProfile = async (firestore: Firestore, userId: string, data: ProfileFormValues) => {
-    const profileRef = doc(firestore, 'nightclubProfiles', userId);
-    const finalSlug = generateSlug(data.slug);
-    const tagsArray = (data.tags || '').split(',').map(tag => tag.trim()).filter(Boolean);
-
-    const profileData: Partial<NightclubProfile> = {
-        name: data.name || '',
-        slug: finalSlug,
-        bio: data.bio || '',
-        address: data.address || '',
-        location: data.location || '',
-        tags: tagsArray,
-        whatsapp: data.whatsapp || '',
-        socials: {
-            instagram: data.instagram || '',
-            facebook: data.facebook || '',
-            tiktok: data.tiktok || '',
-            spotify: data.spotify || '',
-            soundcloud: data.soundcloud || '',
-            twitter: data.twitter || '',
-            youtube: data.youtube || '',
-        },
-    };
-
-    await setDocument(profileRef, profileData, { merge: true });
-};
 
 export function NightclubProfileForm({ user, currentUser, clubProfile, firestore, isEditing = false, onImageUpload }: NightclubProfileFormProps) {
   const { toast } = useToast();
@@ -167,53 +145,51 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
   const onSubmit = async (data: ProfileFormValues) => {
     setIsSubmitting(true);
     try {
-        if (isEditing) {
-            await updateNightclubProfile(firestore, user.uid, data);
-            toast({
-              title: 'Perfil Atualizado!',
-              description: 'As alterações foram salvas com sucesso.',
-            });
-        } else {
-            const profileRef = doc(firestore, 'nightclubProfiles', user.uid);
-            const finalSlug = generateSlug(data.slug);
-            const tagsArray = (data.tags || '').split(',').map(tag => tag.trim()).filter(Boolean);
+        const profileRef = doc(firestore, 'nightclubProfiles', user.uid);
+        const finalSlug = generateSlug(data.slug);
+        const tagsArray = (data.tags || '').split(',').map(tag => tag.trim()).filter(Boolean);
 
-            const profileData: Partial<NightclubProfile> = {
-                id: user.uid,
-                email: user.email,
-                name: data.name || '',
-                slug: finalSlug,
-                customDomain: '',
-                bio: data.bio || '',
-                address: data.address || '',
-                location: data.location || '',
-                tags: tagsArray,
-                whatsapp: data.whatsapp || '',
-                socials: {
-                    instagram: data.instagram || '',
-                    facebook: data.facebook || '',
-                    tiktok: data.tiktok || '',
-                    spotify: data.spotify || '',
-                    soundcloud: data.soundcloud || '',
-                    twitter: data.twitter || '',
-                    youtube: data.youtube || '',
-                },
-                profilePictureUrl: `https://avatar.vercel.sh/${finalSlug}.png`,
-                coverPhotoUrl: `https://picsum.photos/seed/${finalSlug}/1200/400`,
-                createdAt: serverTimestamp(),
-                verified: false,
-                isSuperAdmin: false,
-                isActive: true,
-            };
-            await setDocument(profileRef, profileData, { merge: true });
-            
-            toast({
-              title: 'Perfil Criado!',
-              description: 'Agora você pode personalizar seu perfil com fotos e links.',
-            });
+        const profileData: Partial<NightclubProfile> = {
+            id: user.uid,
+            email: user.email,
+            name: data.name || '',
+            slug: finalSlug,
+            bio: data.bio || '',
+            address: data.address || '',
+            location: data.location || '',
+            tags: tagsArray,
+            whatsapp: data.whatsapp || '',
+            socials: {
+                instagram: data.instagram || '',
+                facebook: data.facebook || '',
+                tiktok: data.tiktok || '',
+                spotify: data.spotify || '',
+                soundcloud: data.soundcloud || '',
+                twitter: data.twitter || '',
+                youtube: data.youtube || '',
+            },
+        };
+
+        if (!isEditing) {
+            // Dados de criação inicial
+            profileData.customDomain = '';
+            profileData.profilePictureUrl = `https://avatar.vercel.sh/${finalSlug}.png`;
+            profileData.coverPhotoUrl = `https://picsum.photos/seed/${finalSlug}/1200/400`;
+            profileData.createdAt = serverTimestamp();
+            profileData.verified = false;
+            profileData.isSuperAdmin = false;
+            profileData.isActive = true;
         }
+
+        await setDocument(profileRef, profileData, { merge: true });
+        
+        toast({
+            title: isEditing ? 'Perfil Atualizado!' : 'Perfil Criado!',
+            description: isEditing ? 'As alterações foram salvas.' : 'Agora você pode personalizar seu perfil.',
+        });
+
     } catch(e: any) {
-         console.error(e);
+         console.error("Erro ao salvar perfil:", e);
          toast({
           variant: 'destructive',
           title: 'Erro ao salvar',
@@ -222,11 +198,20 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
     } finally {
         setIsSubmitting(false);
     }
-  }
+  };
+
+  const onValidationError = (errors: any) => {
+      console.warn("Erros de validação do formulário:", errors);
+      toast({
+          variant: 'destructive',
+          title: 'Campos Obrigatórios',
+          description: 'Por favor, preencha todos os campos corretamente para continuar.',
+      });
+  };
 
   return (
     <Form {...form}>
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
+      <form onSubmit={handleSubmit(onSubmit, onValidationError)} className="space-y-8">
         
         {/* ETAPA 1: INFORMAÇÕES BÁSICAS */}
         <div className="grid gap-6 p-6 rounded-2xl bg-zinc-900/50 border border-white/5 shadow-2xl">
@@ -282,6 +267,7 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
                              <div className="flex items-center pr-3">
                                 {formState.isValidating && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
                                 {isSlugValid && !formState.isValidating && <CheckCircle2 className="h-4 w-4 text-green-500" />}
+                                {formState.errors.slug && <AlertCircle className="h-4 w-4 text-destructive" />}
                             </div>
                         </div>
                     </FormControl>
@@ -302,7 +288,7 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
                     {isSubmitting ? (
                         <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Criando...</>
                     ) : (
-                        "Criar Perfil e Personalizar"
+                        "Criar Perfil e Continuar"
                     )}
                 </Button>
               )}
