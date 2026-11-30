@@ -1,15 +1,15 @@
 
 'use client';
 
-import { useMemoFirebase, useCollection, useUser, useFirestore, useDoc, addDocument, deleteDocument, updateDocument } from '@/firebase';
-import { doc, collection, query, orderBy, Timestamp, onSnapshot, where, getDocs, writeBatch } from 'firebase/firestore';
+import { useMemoFirebase, useCollection, useUser, useFirestore, useDoc, addDocument, deleteDocument } from '@/firebase';
+import { doc, collection, query, orderBy, getDocs, serverTimestamp } from 'firebase/firestore';
 import { useRouter, useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Loader2, ListPlus, Trash2, ExternalLink, Users, ArrowLeft, Copy, CheckCircle2, Download } from 'lucide-react';
+import { Loader2, ListPlus, Trash2, ExternalLink, Users, ArrowLeft, Copy, Download } from 'lucide-react';
 import { Header } from '@/components/header';
-import type { NightclubProfile, Event, GuestList, Guest } from '@/types';
+import type { NightclubProfile, Event, GuestList } from '@/types';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -20,8 +20,7 @@ import {
   DialogTrigger,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
+import { getSafeDate, formatInBRT } from '@/lib/utils';
 
 export default function EventListsPage() {
     const { user, isUserLoading } = useUser();
@@ -32,8 +31,8 @@ export default function EventListsPage() {
 
     const [newListTitle, setNewListTitle] = useState('');
     const [isCreating, setIsCreating] = useState(false);
-    const [selectedList, setSelectedList] = useState<GuestList | null>(null);
     const [isExporting, setIsExporting] = useState(false);
+    const [isDialogOpen, setIsDialogOpen] = useState(false);
 
     const clubProfileRef = useMemoFirebase(() => {
         if (!user || !firestore) return null;
@@ -75,8 +74,10 @@ export default function EventListsPage() {
                 guestCount: 0
             });
             setNewListTitle('');
+            setIsDialogOpen(false);
             toast({ title: 'Lista Criada!', description: 'O link já está pronto para ser compartilhado.' });
         } catch (e) {
+            console.error("Erro ao criar lista:", e);
             toast({ variant: 'destructive', title: 'Erro', description: 'Não foi possível criar a lista.' });
         } finally {
             setIsCreating(false);
@@ -128,7 +129,7 @@ export default function EventListsPage() {
             a.click();
             window.URL.revokeObjectURL(url);
         } catch (e) {
-            toast({ variant: 'destructive', title: 'Erro ao exportar names' });
+            toast({ variant: 'destructive', title: 'Erro ao exportar nomes' });
         } finally {
             setIsExporting(false);
         }
@@ -156,7 +157,7 @@ export default function EventListsPage() {
                             <h1 className="text-3xl font-black uppercase tracking-tighter">{event.title}</h1>
                             <p className="text-muted-foreground text-sm uppercase tracking-widest mt-1">Gerenciamento de Listas de Convidados</p>
                         </div>
-                        <Dialog>
+                        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
                             <DialogTrigger asChild>
                                 <Button className="h-12 rounded-full px-6 font-black uppercase text-xs tracking-widest">
                                     <ListPlus className="mr-2 h-5 w-5" /> Nova Lista
@@ -172,6 +173,11 @@ export default function EventListsPage() {
                                         value={newListTitle}
                                         onChange={(e) => setNewListTitle(e.target.value)}
                                         className="h-12 bg-black border-zinc-800"
+                                        onKeyDown={(e) => {
+                                            if (e.key === 'Enter' && newListTitle && !isCreating) {
+                                                handleCreateList();
+                                            }
+                                        }}
                                     />
                                 </div>
                                 <DialogFooter>
@@ -242,5 +248,3 @@ export default function EventListsPage() {
         </div>
     );
 }
-
-import { serverTimestamp } from 'firebase/firestore';
