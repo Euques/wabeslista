@@ -19,7 +19,7 @@ import { setDocument } from '@/firebase';
 import { collection, doc, getDocs, query, where, type Firestore, serverTimestamp } from 'firebase/firestore';
 import type { NightclubProfile } from '@/types';
 import { useRouter } from 'next/navigation';
-import { Loader2, CheckCircle2, Share2 } from 'lucide-react';
+import { Loader2, CheckCircle2, Share2, Sparkles, Image as ImageIcon } from 'lucide-react';
 import { ImageUploader } from './image-uploader';
 import type { User } from 'firebase/auth';
 import { useState, useEffect } from 'react';
@@ -101,8 +101,6 @@ const updateNightclubProfile = async (firestore: Firestore, userId: string, data
         },
     };
 
-    // Usamos setDocument com merge: true para garantir que o documento seja atualizado ou criado
-    // sem perder campos administrativos que não estão no formulário (como isSuperAdmin).
     await setDocument(profileRef, profileData, { merge: true });
 };
 
@@ -211,6 +209,7 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
                 createdAt: serverTimestamp(),
                 verified: false,
                 isSuperAdmin: false,
+                isActive: true,
             };
             await setDocument(profileRef, profileData, { merge: true });
         }
@@ -220,9 +219,7 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
           description: `As informações foram salvas com sucesso.`,
         });
 
-        if (!isEditing) {
-            router.push('/admin/painel-de-controle');
-        }
+        // Não redirecionamos na criação para que o usuário possa ver as opções de personalização que aparecem abaixo
     } catch(e: any) {
          toast({
           variant: 'destructive',
@@ -236,7 +233,18 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
     <Form {...form}>
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
         
-        <div className="grid gap-6">
+        {/* ETAPA 1: INFORMAÇÕES BÁSICAS */}
+        <div className="grid gap-6 p-6 rounded-2xl bg-zinc-900/50 border border-white/5">
+          <div className="flex items-center gap-3 mb-2">
+            <div className="p-2 bg-primary/10 rounded-lg">
+                <Sparkles className="w-5 h-5 text-primary" />
+            </div>
+            <div>
+                <h3 className="text-lg font-bold text-white uppercase tracking-tight leading-none">Informações Básicas</h3>
+                <p className="text-xs text-muted-foreground mt-1">Defina o nome e o endereço exclusivo do seu perfil.</p>
+            </div>
+          </div>
+
           <FormField
             control={form.control}
             name="name"
@@ -262,7 +270,7 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
                         isSlugValid && "border-green-500",
                         formState.errors.slug && "border-destructive focus-visible:ring-destructive focus-within:ring-destructive"
                     )}>
-                        <span className="pl-3 pr-2 text-muted-foreground">
+                        <span className="pl-3 pr-2 text-muted-foreground whitespace-nowrap">
                             club.com.br/clubes/
                         </span>
                         <Input 
@@ -288,243 +296,198 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
               </FormItem>
             )}
           />
+          
+          {!isEditing && (
+            <Button 
+                type="submit" 
+                className="w-full mt-2 h-12 text-xs font-black uppercase tracking-widest" 
+                disabled={form.formState.isSubmitting}
+            >
+                {form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Criar Perfil e Começar Personalização
+            </Button>
+          )}
         </div>
 
-        <div className="space-y-4 rounded-lg border bg-card p-4">
-            <FormLabel>Imagens do Perfil</FormLabel>
-            <FormDescription>
-                A primeira impressão é a que fica. Escolha boas imagens.
-            </FormDescription>
-
-            <div className="relative w-full aspect-[2/1] rounded-md overflow-hidden bg-muted flex items-center justify-center">
-                 {clubProfile?.coverPhotoUrl && (
-                    <Image
-                        src={clubProfile.coverPhotoUrl}
-                        alt="Foto de Capa"
-                        layout="fill"
-                        objectFit="cover"
-                        key={clubProfile.coverPhotoUrl} 
-                    />
-                 )}
-                 <div className="absolute bottom-2 right-2 z-10">
-                     {onImageUpload && <ImageUploader 
-                        onUploadComplete={(url) => onImageUpload(url, 'cover')} 
-                        initialImageUrl={clubProfile?.coverPhotoUrl}
-                        aspect={2}
-                    />}
-                 </div>
-            </div>
-
-            <div className="flex justify-center -mt-20">
-                <div className="relative group w-40 h-40">
-                    <Avatar className="w-full h-full border-4 border-white/50 shadow-lg">
-                        <AvatarImage src={clubProfile?.profilePictureUrl} key={clubProfile?.profilePictureUrl} />
-                        <AvatarFallback>{form.getValues('name')?.substring(0, 2) || 'CL'}</AvatarFallback>
-                    </Avatar>
-                    <div className="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity rounded-full p-2">
-                         {onImageUpload && <ImageUploader
-                            onUploadComplete={(url) => onImageUpload(url, 'profile')}
-                            initialImageUrl={clubProfile?.profilePictureUrl}
-                            aspect={1}
-                            circularCrop={true}
-                        />}
+        {/* ETAPA 2: PERSONALIZAÇÃO (APARECE APÓS CRIADO) */}
+        {isEditing && (
+            <div className="space-y-8 animate-in fade-in slide-in-from-top-4 duration-700">
+                
+                <div className="flex items-center gap-3 px-2">
+                    <div className="p-2 bg-blue-500/10 rounded-lg">
+                        <ImageIcon className="w-5 h-5 text-blue-400" />
+                    </div>
+                    <div>
+                        <h3 className="text-lg font-bold text-white uppercase tracking-tight leading-none">Personalização</h3>
+                        <p className="text-xs text-muted-foreground mt-1">Agora dê vida ao seu perfil com fotos e detalhes.</p>
                     </div>
                 </div>
+
+                <div className="space-y-4 rounded-2xl border border-white/5 bg-zinc-900/50 p-6">
+                    <FormLabel>Imagens do Perfil</FormLabel>
+                    <FormDescription>
+                        A primeira impressão é a que fica. Escolha boas imagens para atrair seu público.
+                    </FormDescription>
+
+                    <div className="relative w-full aspect-[2/1] rounded-xl overflow-hidden bg-zinc-800 flex items-center justify-center border border-white/5">
+                        {clubProfile?.coverPhotoUrl && (
+                            <Image
+                                src={clubProfile.coverPhotoUrl}
+                                alt="Foto de Capa"
+                                fill
+                                className="object-cover"
+                                key={clubProfile.coverPhotoUrl} 
+                            />
+                        )}
+                        <div className="absolute bottom-4 right-4 z-10">
+                            {onImageUpload && <ImageUploader 
+                                onUploadComplete={(url) => onImageUpload(url, 'cover')} 
+                                initialImageUrl={clubProfile?.coverPhotoUrl}
+                                aspect={2}
+                            />}
+                        </div>
+                    </div>
+
+                    <div className="flex justify-center -mt-24 sm:-mt-32">
+                        <div className="relative group w-40 h-40 sm:w-48 sm:h-48">
+                            <Avatar className="w-full h-full border-8 border-[#050505] shadow-2xl">
+                                <AvatarImage src={clubProfile?.profilePictureUrl} key={clubProfile?.profilePictureUrl} className="object-cover" />
+                                <AvatarFallback className="bg-zinc-800 text-2xl font-black">{form.getValues('name')?.substring(0, 2) || 'CL'}</AvatarFallback>
+                            </Avatar>
+                            <div className="absolute inset-0 bg-black/60 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity rounded-full p-4">
+                                {onImageUpload && <ImageUploader
+                                    onUploadComplete={(url) => onImageUpload(url, 'profile')}
+                                    initialImageUrl={clubProfile?.profilePictureUrl}
+                                    aspect={1}
+                                    circularCrop={true}
+                                />}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div className="grid gap-6 p-6 rounded-2xl bg-zinc-900/50 border border-white/5">
+                    <FormField
+                    control={form.control}
+                    name="bio"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>Sobre o Clube (Opcional)</FormLabel>
+                        <FormControl>
+                            <Textarea
+                            placeholder="Conte-nos um pouco sobre a casa, os estilos musicais e o que torna o lugar especial..."
+                            className="resize-none bg-zinc-950 border-white/5"
+                            rows={5}
+                            {...field}
+                            />
+                        </FormControl>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                    />
+                    
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <FormField
+                            control={form.control}
+                            name="location"
+                            render={({ field }) => (
+                                <FormItem>
+                                <FormLabel>Sua Cidade</FormLabel>
+                                <FormControl>
+                                    <Input placeholder="São Paulo, SP" className="bg-zinc-950 border-white/5" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                        <FormField
+                            control={form.control}
+                            name="whatsapp"
+                            render={({ field }) => (
+                                <FormItem>
+                                <FormLabel>WhatsApp para Contato</FormLabel>
+                                <FormControl>
+                                    <Input placeholder="DDD + Número (só números)" className="bg-zinc-950 border-white/5" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                    </div>
+
+                    <FormField
+                    control={form.control}
+                    name="address"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>Endereço Completo (Opcional)</FormLabel>
+                        <FormControl>
+                            <Input placeholder="Avenida Principal, 123 - Bairro, Cidade - Estado" className="bg-zinc-950 border-white/5" {...field} />
+                        </FormControl>
+                        <FormDescription>
+                            Isso será usado para gerar o mapa de "Como Chegar".
+                        </FormDescription>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                    />
+                    <FormField
+                    control={form.control}
+                    name="tags"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>Estilos / Tags (Opcional)</FormLabel>
+                        <FormControl>
+                            <Input placeholder="Techno, House, Hip Hop, Open Air" className="bg-zinc-950 border-white/5" {...field} />
+                        </FormControl>
+                        <FormDescription>
+                            Separe os estilos musicais por vírgula.
+                        </FormDescription>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                    />
+
+                    <Accordion type="single" collapsible className="w-full border border-white/5 rounded-xl overflow-hidden bg-zinc-950/50">
+                        <AccordionItem value="social-links" className="border-b-0">
+                            <AccordionTrigger className="px-4 hover:no-underline py-4">
+                            <div className="flex items-center gap-2">
+                                <Share2 className="w-4 h-4 text-zinc-500" />
+                                <span className="text-sm font-bold uppercase tracking-widest">Redes Sociais</span>
+                            </div>
+                            </AccordionTrigger>
+                            <AccordionContent className="px-4 pb-6 space-y-4 pt-2 border-t border-white/5">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <FormField control={form.control} name="instagram" render={({ field }) => (
+                                        <FormItem><FormLabel>Instagram</FormLabel><Input className="bg-zinc-900 border-white/5" {...field} /></FormItem>
+                                    )} />
+                                    <FormField control={form.control} name="facebook" render={({ field }) => (
+                                        <FormItem><FormLabel>Facebook</FormLabel><Input className="bg-zinc-900 border-white/5" {...field} /></FormItem>
+                                    )} />
+                                    <FormField control={form.control} name="tiktok" render={({ field }) => (
+                                        <FormItem><FormLabel>TikTok</FormLabel><Input className="bg-zinc-900 border-white/5" {...field} /></FormItem>
+                                    )} />
+                                    <FormField control={form.control} name="youtube" render={({ field }) => (
+                                        <FormItem><FormLabel>YouTube</FormLabel><Input className="bg-zinc-900 border-white/5" {...field} /></FormItem>
+                                    )} />
+                                    <FormField control={form.control} name="soundcloud" render={({ field }) => (
+                                        <FormItem><FormLabel>SoundCloud</FormLabel><Input className="bg-zinc-900 border-white/5" {...field} /></FormItem>
+                                    )} />
+                                    <FormField control={form.control} name="spotify" render={({ field }) => (
+                                        <FormItem><FormLabel>Spotify</FormLabel><Input className="bg-zinc-900 border-white/5" {...field} /></FormItem>
+                                    )} />
+                                </div>
+                            </AccordionContent>
+                        </AccordionItem>
+                    </Accordion>
+                </div>
+
+                <Button type="submit" className="w-full h-14 text-xs font-black uppercase tracking-widest shadow-xl" disabled={form.formState.isSubmitting}>
+                    {form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    Salvar Alterações
+                </Button>
             </div>
-
-        </div>
-
-        <FormField
-          control={form.control}
-          name="bio"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Sobre o Clube (Opcional)</FormLabel>
-              <FormControl>
-                <Textarea
-                  placeholder="Conte-nos um pouco sobre a casa..."
-                  className="resize-none"
-                  rows={5}
-                  {...field}
-                />
-              </FormControl>
-              <FormDescription>
-                Uma breve descrição do seu espaço, estilo musical, etc.
-              </FormDescription>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="location"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Sua Cidade</FormLabel>
-              <FormControl>
-                <Input placeholder="São Paulo, SP" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="address"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Endereço Completo (Opcional)</FormLabel>
-              <FormControl>
-                <Input placeholder="Avenida Principal, 123 - Bairro, Cidade - Estado" {...field} />
-              </FormControl>
-               <FormDescription>
-                Usado para o botão "Como Chegar" no seu perfil.
-              </FormDescription>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="tags"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Estilos / Tags (Opcional)</FormLabel>
-              <FormControl>
-                <Input placeholder="Techno, House, Hip Hop" {...field} />
-              </FormControl>
-              <FormDescription>
-                Separe as tags por vírgula.
-              </FormDescription>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="whatsapp"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>WhatsApp para Contato</FormLabel>
-              <FormControl>
-                <Input placeholder="DDD + Número (só números)" {...field} />
-              </FormControl>
-              <FormDescription>
-                Seu número será usado para reservas e contato.
-              </FormDescription>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <Accordion type="single" collapsible className="w-full border rounded-lg overflow-hidden bg-card">
-          <AccordionItem value="social-links" className="border-b-0">
-            <AccordionTrigger className="px-4 hover:no-underline">
-               <div className="flex items-center gap-2">
-                  <Share2 className="w-5 h-5 text-muted-foreground" />
-                  <span>Redes Sociais (Opcional)</span>
-               </div>
-            </AccordionTrigger>
-            <AccordionContent className="px-4 pb-6 space-y-4 pt-2 border-t">
-              <FormField
-                control={form.control}
-                name="instagram"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Instagram URL</FormLabel>
-                    <FormControl>
-                      <Input placeholder="https://instagram.com/seuclube" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="facebook"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Facebook URL</FormLabel>
-                    <FormControl>
-                      <Input placeholder="https://facebook.com/seuclube" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="tiktok"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>TikTok URL</FormLabel>
-                    <FormControl>
-                      <Input placeholder="https://tiktok.com/@seuclube" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="spotify"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Spotify URL</FormLabel>
-                    <FormControl>
-                      <Input placeholder="https://open.spotify.com/playlist/..." {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="soundcloud"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>SoundCloud URL</FormLabel>
-                    <FormControl>
-                      <Input placeholder="https://soundcloud.com/seuclube" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="twitter"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Twitter/X URL</FormLabel>
-                    <FormControl>
-                      <Input placeholder="https://x.com/seuclube" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="youtube"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>YouTube URL</FormLabel>
-                    <FormControl>
-                      <Input placeholder="https://youtube.com/c/seuclube" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </AccordionContent>
-          </AccordionItem>
-        </Accordion>
-
-        <Button type="submit" className="w-full" size="lg" disabled={form.formState.isSubmitting}>
-            {form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            {isEditing ? 'Salvar Alterações' : 'Criar Perfil e Acessar Painel'}
-        </Button>
+        )}
       </form>
     </Form>
   );
