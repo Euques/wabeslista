@@ -6,7 +6,7 @@ import { firebaseConfig } from '@/firebase/config';
 import type { NightclubProfile, Event } from '@/types';
 import { Header } from '@/components/header';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
-import { Facebook, MapPin, ShieldCheck, AlertCircle } from 'lucide-react';
+import { Facebook, MapPin, ShieldCheck, AlertCircle, Instagram, Youtube, Twitter } from 'lucide-react';
 import { AboutSection } from '@/components/club/about-section';
 import { EventSection } from '@/components/club/event-section';
 import { LinkSection } from '@/components/club/link-section';
@@ -116,6 +116,24 @@ async function getClubEvents(clubId: string): Promise<Event[]> {
     }
 }
 
+const SpotifyIcon = () => (
+    <svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="currentColor" width="24" height="24">
+        <path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.501 17.311c-.221.36-.681.472-1.042.251-2.909-1.776-6.568-2.176-10.881-1.189-.41.094-.821-.161-.915-.571-.094-.411.161-.821.572-.915 4.717-1.079 8.751-.611 12.015 1.383.361.22.473.681.251 1.041zm1.472-3.262c-.279.452-.871.597-1.321.319-3.328-2.046-8.403-2.64-12.338-1.444-.509.155-1.04-.139-1.196-.649-.155-.509.139-1.04.649-1.196 4.502-1.366 10.091-.692 13.887 1.642.451.278.596.87.319 1.321zM19.08 10.66c-.336.549-1.05.73-1.6.395-3.876-2.301-10.274-2.513-13.987-1.385-.621.189-1.275-.164-1.464-.785-.188-.621.164-1.275.785-1.464 4.316-1.31 11.38-1.06 15.871 1.605.549.336.73 1.05.395 1.6z"/>
+    </svg>
+);
+
+const TikTokIcon = () => (
+    <svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="currentColor" width="24" height="24">
+        <path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.06-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.9-.32-1.98-.23-2.8.12-.79.31-1.42.92-1.74 1.71-.27.68-.31 1.43-.2 2.15.11.83.47 1.63 1.05 2.24.63.7 1.52 1.16 2.45 1.29.95.15 1.95-.06 2.74-.63.95-.62 1.52-1.66 1.6-2.79.03-3.1.01-6.21.01-9.33-.01-2.64.02-5.28-.01-7.92z"/>
+    </svg>
+);
+
+const SoundcloudIcon = () => (
+    <svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="currentColor" width="24" height="24">
+        <path d="M1.385 13.593c-.024-.002-.047-.002-.072-.002a1.313 1.313 0 0 0-1.313 1.313c0 .724.588 1.312 1.313 1.312.025 0 .048 0 .072-.002v1.396c0 .19.043.378.125.545a1.298 1.298 0 0 0 1.258.835c.703 0 1.272-.569 1.272-1.272V11.233c0-.13-.02-.258-.057-.378a1.277 1.277 0 0 0-1.215-.892 1.282 1.282 0 0 0-1.216.892 1.256 1.256 0 0 0-.057.378zm2.701-1.343c-.027-.003-.053-.004-.082-.004a1.434 1.434 0 0 0-1.434 1.434c0 .79.643 1.433 1.434 1.433.029 0 .055-.001.082-.003v3.639c0 .787.638 1.425 1.425 1.425s1.425-.638 1.425-1.425V10.158c0-.787-.638-1.425-1.425-1.425s-1.425.638-1.425 1.425zm5.727-4.22c-.105-.01-.212-.016-.321-.016-.906 0-1.64.734-1.64 1.64s.734 1.64 1.64 1.64c.109 0 .216-.006.321-.016V18.15c0 .9.73 1.63 1.63 1.63s1.63-.73 1.63-1.63V7.202c0-.9-.73-1.63-1.63-1.63s-1.63.73-1.63 1.63zm-2.864 1.83c-.059-.006-.12-.009-.181-.009-.795 0-1.44.645-1.44 1.44s.645 1.44 1.44 1.44c.061 0 .122-.003.181-.009V18.15c0 .79.64 1.43 1.43 1.43s1.43-.64 1.43-1.43V8.13c0-.79-.64-1.43-1.43-1.43s-1.43.64-1.43 1.43zm6.05-3.03v11.32c.16.03.33.05.5.05h9.1c1.55 0 2.81-1.26 2.81-2.81 0-1.39-1.02-2.54-2.36-2.76-.05-2.61-2.19-4.7-4.81-4.7-1.12 0-2.15.39-2.95 1.04-.61-1.35-1.97-2.29-3.55-2.29-.4 0-.78.06-1.14.17-.4.07-.8.11-1.2.11-.2 0-.4 0-.6-.02v-.01c0-.1.02-.2.02-.3 0-1.41-1.14-2.55-2.55-2.55s-2.55 1.14-2.55 2.55c0 .1 0 .2.02.3v.01c-.13-.01-.26-.02-.4-.02z"/>
+    </svg>
+);
+
 export default async function ClubProfilePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const clubProfile = await getClubProfile(slug);
@@ -166,32 +184,76 @@ export default async function ClubProfilePage({ params }: { params: Promise<{ sl
                 <div className="absolute inset-0 bg-gradient-to-t from-card to-transparent" />
                 <div className="absolute inset-x-0 -bottom-20 flex justify-center">
                     <Avatar className="h-40 w-40 border-4 border-white/50 shadow-lg">
-                        <AvatarImage src={clubProfile.profilePictureUrl} />
-                        <AvatarFallback>{clubProfile.name.substring(0, 2)}</AvatarFallback>
+                        <AvatarImage src={clubProfile.profilePictureUrl} className="object-cover" />
+                        <AvatarFallback className="bg-zinc-800 text-2xl font-black">{clubProfile.name.substring(0, 2).toUpperCase()}</AvatarFallback>
                     </Avatar>
                 </div>
             </div>
             
-            <CardContent className="text-center space-y-3 pt-24">
-                <h1 className="text-2xl sm:text-3xl font-bold text-white flex items-center justify-center gap-2">
-                    {clubProfile.verified && <ShieldCheck className="w-7 h-7 text-blue-500" />}
+            <CardContent className="text-center space-y-4 pt-24 pb-8">
+                <h1 className="text-2xl sm:text-3xl font-black text-white flex items-center justify-center gap-2 uppercase tracking-tight">
                     {clubProfile.name}
+                    {clubProfile.verified && <ShieldCheck className="w-6 h-6 text-blue-500" />}
                 </h1>
-                <p className="text-md sm:text-lg text-white font-semibold flex items-center justify-center gap-2">
-                    <MapPin className="w-4 h-4" /> {clubProfile.location}
-                </p>
+                
+                {clubProfile.location && (
+                    <p className="text-[10px] sm:text-xs text-white/80 font-black flex items-center justify-center gap-2 uppercase tracking-[0.25em]">
+                        <MapPin className="w-3.5 h-3.5" /> {clubProfile.location}
+                    </p>
+                )}
+
+                {/* REDES SOCIAIS DINÂMICAS */}
+                <div className="flex items-center justify-center gap-6 pt-4">
+                    {clubProfile.socials?.instagram && (
+                        <a href={clubProfile.socials.instagram} target="_blank" rel="noopener noreferrer" className="text-white hover:text-primary transition-all hover:scale-110">
+                            <Instagram className="w-6 h-6" />
+                        </a>
+                    )}
+                    {clubProfile.socials?.spotify && (
+                        <a href={clubProfile.socials.spotify} target="_blank" rel="noopener noreferrer" className="text-white hover:text-[#1DB954] transition-all hover:scale-110">
+                            <SpotifyIcon />
+                        </a>
+                    )}
+                    {clubProfile.socials?.tiktok && (
+                        <a href={clubProfile.socials.tiktok} target="_blank" rel="noopener noreferrer" className="text-white hover:text-[#EE1D52] transition-all hover:scale-110">
+                            <TikTokIcon />
+                        </a>
+                    )}
+                    {clubProfile.socials?.youtube && (
+                        <a href={clubProfile.socials.youtube} target="_blank" rel="noopener noreferrer" className="text-white hover:text-[#FF0000] transition-all hover:scale-110">
+                            <Youtube className="w-6 h-6" />
+                        </a>
+                    )}
+                    {clubProfile.socials?.soundcloud && (
+                        <a href={clubProfile.socials.soundcloud} target="_blank" rel="noopener noreferrer" className="text-white hover:text-[#FF3300] transition-all hover:scale-110">
+                            <SoundcloudIcon />
+                        </a>
+                    )}
+                    {clubProfile.socials?.facebook && (
+                        <a href={clubProfile.socials.facebook} target="_blank" rel="noopener noreferrer" className="text-white hover:text-[#1877F2] transition-all hover:scale-110">
+                            <Facebook className="w-6 h-6" />
+                        </a>
+                    )}
+                    {clubProfile.socials?.twitter && (
+                        <a href={clubProfile.socials.twitter} target="_blank" rel="noopener noreferrer" className="text-white hover:text-primary transition-all hover:scale-110">
+                            <Twitter className="w-6 h-6" />
+                        </a>
+                    )}
+                </div>
             </CardContent>
         </Card>
 
         <div className="space-y-8 mt-8">
-            <section>
-                <EventSection 
-                    events={events} 
-                    hostname={hostname} 
-                    clubSlug={clubProfile.slug} 
-                    clubCustomDomain={clubProfile.customDomain}
-                />
-            </section>
+            {events.length > 0 && (
+                <section>
+                    <EventSection 
+                        events={events} 
+                        hostname={hostname} 
+                        clubSlug={clubProfile.slug} 
+                        clubCustomDomain={clubProfile.customDomain}
+                    />
+                </section>
+            )}
             <section><LinkSection clubProfile={clubProfile} /></section>
             <section><AboutSection clubProfile={clubProfile} /></section>
         </div>

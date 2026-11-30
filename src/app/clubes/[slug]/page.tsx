@@ -233,14 +233,16 @@ export default async function ClubProfilePage({ params }: { params: Promise<{ sl
         </Card>
 
         <div className="space-y-8 mt-8">
-            <section>
-                <EventSection 
-                    events={events} 
-                    hostname={hostname} 
-                    clubSlug={clubProfile.slug} 
-                    clubCustomDomain={clubProfile.customDomain}
-                />
-            </section>
+            {events.length > 0 && (
+                <section>
+                    <EventSection 
+                        events={events} 
+                        hostname={hostname} 
+                        clubSlug={clubProfile.slug} 
+                        clubCustomDomain={clubProfile.customDomain}
+                    />
+                </section>
+            )}
             <section><LinkSection clubProfile={clubProfile} /></section>
             <section><AboutSection clubProfile={clubProfile} /></section>
         </div>
