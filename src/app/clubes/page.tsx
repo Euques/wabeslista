@@ -4,7 +4,7 @@ import { useEffect, useState, useMemo } from 'react';
 import type { NightclubProfile } from '@/types';
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
-import { Search, MapPin, Calendar, ShieldCheck, X } from 'lucide-react';
+import { Search, Calendar, ShieldCheck, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -187,10 +187,10 @@ export default function ClubsPage() {
             <Header />
             <main className="flex-1 container mx-auto p-4 lg:p-6 space-y-8">
                 <div className="space-y-4 text-center">
-                    <h1 className="text-3xl md:text-5xl font-black tracking-tighter text-white uppercase">
+                    <h1 className="text-2xl md:text-4xl font-black tracking-tighter text-white uppercase">
                         Encontre Clubes
                     </h1>
-                    <p className="max-w-2xl mx-auto text-muted-foreground">
+                    <p className="max-w-2xl mx-auto text-muted-foreground text-sm">
                         Procure por nome, estilo musical, cidade ou descubra novos locais.
                     </p>
                 </div>
@@ -260,7 +260,7 @@ export default function ClubsPage() {
                     <div className="space-y-4 pt-8">
                         <div className="flex items-center gap-4">
                             <Separator className="flex-1 bg-zinc-700" />
-                            <h3 className="text-center font-semibold text-muted-foreground tracking-widest text-sm">OUTROS CLUBES</h3>
+                            <h3 className="text-center font-semibold text-muted-foreground tracking-widest text-sm uppercase">OUTROS CLUBES</h3>
                             <Separator className="flex-1 bg-zinc-700" />
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">

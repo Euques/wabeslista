@@ -144,10 +144,10 @@ function EventsPageContent() {
             <main className="flex-1 container mx-auto p-4 lg:p-6 space-y-12">
                 <section>
                     <div className="text-center pt-16 md:pt-24 pb-8">
-                        <h1 className="text-3xl md:text-5xl font-black tracking-tighter text-white uppercase">
+                        <h1 className="text-2xl md:text-4xl font-black tracking-tighter text-white uppercase">
                             Próximos Eventos
                         </h1>
-                        <p className="mt-4 max-w-2xl mx-auto text-[10px] font-bold uppercase tracking-widest text-zinc-500">
+                        <p className="mt-4 max-w-2xl mx-auto text-[9px] font-bold uppercase tracking-widest text-zinc-500">
                             Fique por dentro do que está rolando na cena.
                         </p>
                     </div>
@@ -217,7 +217,7 @@ function EventsPageContent() {
                 {!isLoading && (!filteredEvents || filteredEvents.length === 0) && (
                     <div className="text-center py-20 px-4 rounded-3xl bg-zinc-900/20 border border-dashed border-zinc-800">
                         <Calendar className="w-12 h-12 text-zinc-800 mx-auto mb-4" />
-                        <h3 className="text-xl font-black text-white uppercase tracking-tighter">
+                        <h3 className="text-lg font-black text-white uppercase tracking-tighter">
                             {searchTerm ? `Nenhum resultado para "${searchTerm}"` : 'Nenhum evento futuro encontrado.'}
                         </h3>
                         <p className="text-zinc-500 mt-2 text-[10px] font-bold uppercase tracking-widest">

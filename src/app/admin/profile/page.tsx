@@ -1,14 +1,13 @@
 'use client';
 
-import { useUser, useFirestore, useDoc, useMemoFirebase, updateDocument, useStorage } from '@/firebase';
-import { doc, serverTimestamp } from 'firebase/firestore';
+import { useUser, useFirestore, useDoc, useMemoFirebase, setDocument, useStorage } from '@/firebase';
+import { doc } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Header } from '@/components/header';
 import type { NightclubProfile } from '@/types';
 import { NightclubProfileForm } from '@/components/nightclub-profile-form';
-import Image from 'next/image';
 import { ref as storageRef, uploadString, getDownloadURL } from 'firebase/storage';
 import { useToast } from '@/hooks/use-toast';
 
@@ -45,7 +44,10 @@ function AdminProfileFormWrapper() {
 
             const profileRef = doc(firestore, 'nightclubProfiles', user.uid);
             const fieldToUpdate = imageType === 'profile' ? 'profilePictureUrl' : 'coverPhotoUrl';
-            await updateDocument(profileRef, { [fieldToUpdate]: downloadUrl });
+            
+            // Usamos setDocument com merge: true para evitar o erro 'No document to update'
+            // caso o perfil ainda não exista.
+            await setDocument(profileRef, { [fieldToUpdate]: downloadUrl }, { merge: true });
 
             toast({ id: toastId, title: 'Sucesso!', description: 'Imagem atualizada.' });
             return downloadUrl;
@@ -72,8 +74,8 @@ function AdminProfileFormWrapper() {
     return (
         <div className="max-w-2xl mx-auto">
             <div className="text-center mb-8">
-                <h1 className="text-3xl font-bold">{isEditing ? 'Editar Perfil' : 'Criar seu Perfil'}</h1>
-                <p className="text-muted-foreground mt-2">
+                <h1 className="text-2xl font-bold">{isEditing ? 'Editar Perfil' : 'Criar seu Perfil'}</h1>
+                <p className="text-muted-foreground mt-2 text-sm">
                     {isEditing ? 'Atualize suas informações para manter seus clientes informados.' : 'Preencha as informações abaixo para que todos possam conhecer seu espaço.'}
                 </p>
             </div>

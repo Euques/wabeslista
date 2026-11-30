@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
-import { Search, Calendar, X, Clock } from 'lucide-react';
+import { Search, Calendar, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { SimpleEventCard } from '@/components/simple-event-card';
@@ -60,10 +60,10 @@ export function ClubEventsClient({ club, hostname }: { club: NightclubProfile, h
         <div className="space-y-12">
             <section className="text-center space-y-6">
                 <div className="pt-8">
-                    <h1 className="text-3xl md:text-5xl font-black tracking-tighter text-white uppercase">
+                    <h1 className="text-2xl md:text-4xl font-black tracking-tighter text-white uppercase">
                         {club.name}
                     </h1>
-                    <p className="mt-4 text-zinc-500 text-[10px] font-bold uppercase tracking-[0.3em]">
+                    <p className="mt-4 text-zinc-500 text-[9px] font-bold uppercase tracking-[0.3em]">
                         Todos os próximos eventos em um só lugar.
                     </p>
                 </div>
@@ -129,7 +129,7 @@ export function ClubEventsClient({ club, hostname }: { club: NightclubProfile, h
             ) : filteredEvents.length === 0 ? (
                 <div className="text-center py-20 bg-zinc-900/20 rounded-[2rem] border border-dashed border-zinc-800">
                     <Calendar className="w-12 h-12 text-zinc-800 mx-auto mb-4" />
-                    <h3 className="text-xl font-black text-white uppercase tracking-tighter">Nenhum evento encontrado</h3>
+                    <h3 className="text-lg font-black text-white uppercase tracking-tighter">Nenhum evento encontrado</h3>
                     <p className="text-zinc-500 mt-2 text-[10px] font-bold uppercase tracking-widest">Tente mudar o filtro ou a busca.</p>
                 </div>
             ) : (
