@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { doc } from 'firebase/firestore';
 import { Loader2, AlertCircle } from 'lucide-react';
@@ -15,6 +16,8 @@ export default function GuestQrPage() {
     const firestore = useFirestore();
     const { toast } = useToast();
     const { club, isLoading: isClubLoading } = useClubBySlug(slug);
+    const [hostname, setHostname] = useState('');
+    useEffect(() => setHostname(window.location.hostname), []);
 
     const eventRef = useMemoFirebase(() => {
         if (!firestore || !club?.id || !eventId) return null;
@@ -76,6 +79,7 @@ export default function GuestQrPage() {
             guest={guest}
             qrValue={buildGuestQrValue(eventId as string, listId as string, guest.id)}
             onShare={handleShare}
+            hostname={hostname}
         />
     );
 }

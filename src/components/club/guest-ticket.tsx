@@ -5,7 +5,9 @@ import { Calendar, CheckCircle2, Share2, MapPin } from 'lucide-react';
 import type { Event, Guest, GuestList, NightclubProfile } from '@/types';
 import { Button } from '@/components/ui/button';
 import { ManagedImage } from '@/components/managed-image';
-import { formatInBRT, getSafeDate } from '@/lib/utils';
+import { formatInBRT, getClubUrl, getSafeDate } from '@/lib/utils';
+import { Header } from '@/components/header';
+import { BackToClubCard } from '@/components/club/back-to-club-card';
 
 interface GuestTicketProps {
     club: NightclubProfile;
@@ -15,10 +17,12 @@ interface GuestTicketProps {
     /** Conteúdo do QR code (veja buildGuestQrValue). */
     qrValue: string;
     onShare: () => void;
+    /** Domínio atual, para montar o link de volta ao clube. */
+    hostname: string;
 }
 
 /** "Ingresso" do convidado: flyer do evento + QR code + nome. */
-export function GuestTicket({ club, event, list, guest, qrValue, onShare }: GuestTicketProps) {
+export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostname }: GuestTicketProps) {
     const eventDate = getSafeDate(event.date);
     const checkedAt = getSafeDate(guest.checkedInAt as any);
 
@@ -34,17 +38,18 @@ export function GuestTicket({ club, event, list, guest, qrValue, onShare }: Gues
                 </div>
             )}
 
-            <header className="relative z-10 py-5 flex items-center justify-center gap-3">
-                {club.profilePictureUrl && (
-                    <div className="relative h-8 w-8 rounded-full overflow-hidden border border-white/20">
-                        <ManagedImage src={club.profilePictureUrl} alt={club.name} fill className="object-cover" />
-                    </div>
-                )}
-                <div className="text-sm font-black tracking-[0.3em]">{club.name.toUpperCase()}</div>
-            </header>
+            <div className="relative z-10">
+                <Header
+                    title={club.name.toUpperCase()}
+                    backUrl={getClubUrl({ slug: club.slug, customDomain: club.customDomain }, hostname)}
+                    clubSlug={club.slug}
+                    clubCustomDomain={club.customDomain}
+                />
+            </div>
 
-            <main className="relative z-10 flex-1 flex items-start sm:items-center justify-center px-4 pb-10">
+            <main className="relative z-10 flex-1 flex justify-center px-4 pt-2 pb-10">
                 <div className="w-full max-w-sm space-y-5">
+                    <BackToClubCard club={club} hostname={hostname} />
                     {/* Ingresso: flyer em cima, QR embaixo */}
                     <div className="rounded-[2rem] overflow-hidden bg-white text-black shadow-2xl shadow-black/60">
                         {flyer && (

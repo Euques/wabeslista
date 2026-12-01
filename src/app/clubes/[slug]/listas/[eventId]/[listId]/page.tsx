@@ -14,7 +14,9 @@ import { buildGuestQrValue } from '@/types';
 import { useClubBySlug } from '@/hooks/use-club-by-slug';
 import { formatCountdown, getGuestQrPath, getListClosesAt, isListOpen, useNow } from '@/lib/guest-list';
 import { ManagedImage } from '@/components/managed-image';
-import { getSafeDate, formatInBRT } from '@/lib/utils';
+import { getSafeDate, formatInBRT, getClubUrl } from '@/lib/utils';
+import { Header } from '@/components/header';
+import { BackToClubCard } from '@/components/club/back-to-club-card';
 import { useToast } from '@/hooks/use-toast';
 
 // Um lote do Firestore aceita até 500 gravações; separamos envios grandes em vários lotes.
@@ -204,12 +206,17 @@ export default function PublicGuestListPage() {
 
     return (
         <div className="flex flex-col min-h-screen bg-black text-white font-sans">
-            <header className="py-6 border-b border-white/5 flex justify-center">
-                <div className="text-xl font-black tracking-widest">{club.name.toUpperCase()}</div>
-            </header>
+            <Header
+                title={club.name.toUpperCase()}
+                backUrl={getClubUrl({ slug: club.slug, customDomain: club.customDomain }, hostname)}
+                clubSlug={club.slug}
+                clubCustomDomain={club.customDomain}
+            />
 
-            <main className="flex-1 flex items-center justify-center p-4">
+            <main className="flex-1 flex justify-center p-4">
                 <div className="w-full max-w-md space-y-8 animate-in fade-in zoom-in-95 duration-500">
+                    <BackToClubCard club={club} hostname={hostname} />
+
                     <Card className="bg-[#121212] border-zinc-800 overflow-hidden rounded-[2.5rem]">
                         <div className="relative aspect-[16/9] w-full">
                             <ManagedImage
