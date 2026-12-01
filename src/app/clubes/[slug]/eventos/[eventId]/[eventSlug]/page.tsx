@@ -191,7 +191,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                             </div>
                         )}
 
-                        <EventActions eventTitle={event.title} venue={event.venue} address={event.address} eventUrl={event.url} />
+                        <EventActions eventTitle={event.title} venue={event.venue} address={event.address} eventUrl={event.url} clubId={club.id} clubSlug={club.slug} eventId={event.id} />
                     </div>
                 </div>
 

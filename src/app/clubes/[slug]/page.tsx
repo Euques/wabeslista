@@ -239,6 +239,7 @@ export default async function ClubProfilePage({ params }: { params: Promise<{ sl
                         events={events} 
                         hostname={hostname} 
                         clubSlug={clubProfile.slug} 
+                        clubId={clubProfile.id}
                         clubCustomDomain={clubProfile.customDomain}
                     />
                 </section>

@@ -1,78 +1,66 @@
-
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { useParams, useRouter } from 'next/navigation';
-import { useFirestore, useDoc, useMemoFirebase, addDocument, updateDocument } from '@/firebase';
-import { doc, collection, Timestamp, increment, getDoc } from 'firebase/firestore';
-import { Header } from '@/components/header';
+import { useParams } from 'next/navigation';
+import { useFirestore, useDoc, useMemoFirebase } from '@/firebase';
+import { doc, collection, increment, serverTimestamp, writeBatch } from 'firebase/firestore';
+import { QRCodeSVG } from 'qrcode.react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Loader2, CheckCircle2, User, Calendar, MapPin, ShieldCheck, AlertCircle } from 'lucide-react';
-import type { NightclubProfile, Event, GuestList } from '@/types';
+import { Loader2, CheckCircle2, User, Calendar, ShieldCheck, AlertCircle, Plus, X, Lock, QrCode, Share2 } from 'lucide-react';
+import type { Event, GuestList } from '@/types';
+import { buildGuestQrValue } from '@/types';
+import { useClubBySlug } from '@/hooks/use-club-by-slug';
+import { getGuestQrPath } from '@/lib/guest-list';
 import { ManagedImage } from '@/components/managed-image';
 import { getSafeDate, formatInBRT } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
+
+const MAX_NAMES_PER_SUBMIT = 20;
+
+interface SubmittedGuest {
+    id: string;
+    name: string;
+}
+
+function storageKey(eventId: string, listId: string) {
+    return `vip-list:${eventId}:${listId}`;
+}
+
+function normalizeName(name: string) {
+    return name.replace(/\s+/g, ' ').trim().toUpperCase();
+}
 
 export default function PublicGuestListPage() {
     const { slug, eventId, listId } = useParams();
     const firestore = useFirestore();
     const { toast } = useToast();
-    const [name, setName] = useState('');
+
+    const [names, setNames] = useState<string[]>(['']);
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const [isSuccess, setIsSuccess] = useState(false);
-    const [clubId, setClubId] = useState<string | null>(null);
+    const [submitted, setSubmitted] = useState<SubmittedGuest[]>([]);
+    const [showForm, setShowForm] = useState(true);
 
-    // 1. Precisamos descobrir o clubId através do slug (ou domínio personalizado)
+    // Clube pelo slug (ou domínio personalizado) para obter o UID real
+    const { club, isLoading: isLoadingProfile } = useClubBySlug(slug);
+    const [hostname, setHostname] = useState('');
+    useEffect(() => setHostname(window.location.hostname), []);
+
+    // Nomes já enviados deste aparelho (para mostrar os QR codes de novo)
     useEffect(() => {
-        async function fetchClubId() {
-            if (!firestore || !slug) return;
-            // O middleware já cuida de passar o identifier correto se for domínio customizado
-            const identifier = slug as string;
-            
-            try {
-                // Tentamos buscar por slug e depois por domínio se necessário
-                // Mas aqui já temos o clubId se o perfil for carregado
-                // Por simplicidade, vamos usar o hook useDoc assim que o clubId estiver disponível
-            } catch (e) {}
-        }
-        fetchClubId();
-    }, [firestore, slug]);
-
-    // Busca o perfil do clube pelo slug para obter o UID real
-    // Nota: Como estamos em uma página dinâmica, vamos simplificar a busca do clubId
-    // Para um MVP robusto, o ideal seria ter o clubId na URL ou um resolver de slug
-    // Vamos assumir que conseguimos carregar o perfil via slug na rota.
-
-    const [club, setClub] = useState<NightclubProfile | null>(null);
-    const [isLoadingProfile, setIsLoadingProfile] = useState(true);
-
-    useEffect(() => {
-        async function loadProfile() {
-            if (!firestore || !slug) return;
-            const identifier = slug as string;
-            setIsLoadingProfile(true);
-            try {
-                const { collection, query, where, getDocs, limit } = await import('firebase/firestore');
-                const q = query(collection(firestore, 'nightclubProfiles'), where('slug', '==', identifier), limit(1));
-                const domainQ = query(collection(firestore, 'nightclubProfiles'), where('customDomain', '==', identifier), limit(1));
-                
-                const [slugSnap, domainSnap] = await Promise.all([getDocs(q), getDocs(domainQ)]);
-                const snap = !slugSnap.empty ? slugSnap : domainSnap;
-
-                if (!snap.empty) {
-                    const data = snap.docs[0].data() as NightclubProfile;
-                    setClub({ ...data, id: snap.docs[0].id });
+        if (!eventId || !listId) return;
+        try {
+            const saved = localStorage.getItem(storageKey(eventId as string, listId as string));
+            if (saved) {
+                const parsed = JSON.parse(saved) as SubmittedGuest[];
+                if (Array.isArray(parsed) && parsed.length > 0) {
+                    setSubmitted(parsed);
+                    setShowForm(false);
                 }
-            } catch (e) {
-                console.error(e);
-            } finally {
-                setIsLoadingProfile(false);
             }
-        }
-        loadProfile();
-    }, [firestore, slug]);
+        } catch {}
+    }, [eventId, listId]);
 
     const eventRef = useMemoFirebase(() => {
         if (!club?.id || !firestore || !eventId) return null;
@@ -88,27 +76,92 @@ export default function PublicGuestListPage() {
 
     const { data: list, isLoading: isListLoading } = useDoc<GuestList>(listRef);
 
-    const handleAddName = async (e: React.FormEvent) => {
+    const guestCount = list?.guestCount || 0;
+    const maxGuests = list?.maxGuests ?? null;
+    const spotsLeft = maxGuests != null ? Math.max(0, maxGuests - guestCount) : null;
+    const isFull = spotsLeft !== null && spotsLeft <= 0;
+    const isClosed = !!list && !list.isActive;
+    const maxFields = Math.min(MAX_NAMES_PER_SUBMIT, spotsLeft ?? MAX_NAMES_PER_SUBMIT);
+
+    const validNames = names.map(normalizeName).filter(n => n.length >= 2);
+
+    const updateName = (index: number, value: string) => {
+        setNames(prev => prev.map((n, i) => (i === index ? value : n)));
+    };
+
+    const addField = () => {
+        if (names.length >= maxFields) return;
+        setNames(prev => [...prev, '']);
+    };
+
+    const removeField = (index: number) => {
+        setNames(prev => (prev.length <= 1 ? [''] : prev.filter((_, i) => i !== index)));
+    };
+
+    const shareQrLink = async (guest: SubmittedGuest, qrPath: string) => {
+        const url = `${window.location.origin}${qrPath}`;
+        try {
+            if (navigator.share) {
+                await navigator.share({ title: `QR code · ${guest.name}`, text: `Seu QR code para ${event?.title ?? 'o evento'}:`, url });
+                return;
+            }
+        } catch {
+            // compartilhamento cancelado: tenta copiar
+        }
+        try {
+            await navigator.clipboard.writeText(url);
+            toast({ title: 'Link copiado!', description: `Envie para ${guest.name}.` });
+        } catch {}
+    };
+
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!firestore || !club?.id || !eventId || !listId || !name.trim()) return;
+        if (!firestore || !club?.id || !eventId || !listId || !listRef) return;
+
+        // Remove nomes repetidos dentro do mesmo envio
+        const uniqueNames = Array.from(new Set(validNames));
+        if (uniqueNames.length === 0) return;
+
+        if (spotsLeft !== null && uniqueNames.length > spotsLeft) {
+            toast({ variant: 'destructive', title: 'Lista quase cheia', description: `Só restam ${spotsLeft} vaga(s) nesta lista.` });
+            return;
+        }
 
         setIsSubmitting(true);
         try {
-            const guestsColRef = collection(firestore, 'nightclubProfiles', club.id, 'agenda', eventId as string, 'guestLists', listId as string, 'guests');
-            await addDocument(guestsColRef, {
-                name: name.trim().toUpperCase(),
-                createdAt: Timestamp.now()
+            const guestsColRef = collection(listRef, 'guests');
+            const submissionId = doc(guestsColRef).id;
+            const batch = writeBatch(firestore);
+            const created: SubmittedGuest[] = [];
+
+            for (const name of uniqueNames) {
+                const guestRef = doc(guestsColRef);
+                batch.set(guestRef, {
+                    name,
+                    createdAt: serverTimestamp(),
+                    checkedIn: false,
+                    submissionId,
+                });
+                created.push({ id: guestRef.id, name });
+            }
+            batch.update(listRef, { guestCount: increment(uniqueNames.length) });
+            await batch.commit();
+
+            const all = [...submitted, ...created];
+            setSubmitted(all);
+            try {
+                localStorage.setItem(storageKey(eventId as string, listId as string), JSON.stringify(all));
+            } catch {}
+            setNames(['']);
+            setShowForm(false);
+            toast({ title: uniqueNames.length > 1 ? 'Nomes enviados!' : 'Nome enviado!', description: 'Apresente o QR code na portaria.' });
+        } catch (err) {
+            console.error('Erro ao enviar nomes:', err);
+            toast({
+                variant: 'destructive',
+                title: 'Não foi possível enviar',
+                description: 'A lista pode ter sido encerrada ou atingido o limite. Tente novamente.',
             });
-
-            // Incrementa contador na lista
-            const listDocRef = doc(firestore, 'nightclubProfiles', club.id, 'agenda', eventId as string, 'guestLists', listId as string);
-            await updateDocument(listDocRef, { guestCount: increment(1) });
-
-            setIsSuccess(true);
-            setName('');
-            toast({ title: 'Nome enviado!', description: 'Seu nome foi adicionado à lista com sucesso.' });
-        } catch (e) {
-            toast({ variant: 'destructive', title: 'Falha ao enviar', description: 'Tente novamente em instantes.' });
         } finally {
             setIsSubmitting(false);
         }
@@ -134,6 +187,7 @@ export default function PublicGuestListPage() {
     }
 
     const eventDate = getSafeDate(event.date);
+    const canSubmit = !isClosed && !isFull;
 
     return (
         <div className="flex flex-col min-h-screen bg-black text-white font-sans">
@@ -143,15 +197,13 @@ export default function PublicGuestListPage() {
 
             <main className="flex-1 flex items-center justify-center p-4">
                 <div className="w-full max-w-md space-y-8 animate-in fade-in zoom-in-95 duration-500">
-                    
-                    {/* Event Info Card */}
                     <Card className="bg-[#121212] border-zinc-800 overflow-hidden rounded-[2.5rem]">
                         <div className="relative aspect-[16/9] w-full">
-                            <ManagedImage 
-                                src={event.flyerUrl || club.coverPhotoUrl || ''} 
-                                alt={event.title} 
-                                fill 
-                                className="object-cover opacity-60" 
+                            <ManagedImage
+                                src={event.flyerUrl || club.coverPhotoUrl || ''}
+                                alt={event.title}
+                                fill
+                                className="object-cover opacity-60"
                             />
                             <div className="absolute inset-0 bg-gradient-to-t from-[#121212] to-transparent" />
                             <div className="absolute bottom-4 left-6">
@@ -166,37 +218,138 @@ export default function PublicGuestListPage() {
                         <CardContent className="p-8 space-y-8">
                             <div className="text-center space-y-2">
                                 <h2 className="text-xs font-black uppercase tracking-[0.4em] text-primary">{list.title}</h2>
-                                <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest">Coloque seu nome na lista abaixo</p>
+                                {canSubmit && showForm && (
+                                    <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest">
+                                        Coloque um ou mais nomes na lista
+                                    </p>
+                                )}
+                                {spotsLeft !== null && canSubmit && (
+                                    <p className="text-[10px] text-zinc-400 font-black uppercase tracking-widest">
+                                        {spotsLeft} vaga(s) restante(s)
+                                    </p>
+                                )}
                             </div>
 
-                            {isSuccess ? (
-                                <div className="text-center py-10 space-y-4 animate-in zoom-in-90 duration-300">
-                                    <div className="flex justify-center"><CheckCircle2 className="w-16 h-16 text-green-500" /></div>
-                                    <h3 className="text-xl font-black uppercase tracking-tighter">Nome Confirmado!</h3>
-                                    <p className="text-zinc-400 text-sm">Seu nome foi enviado para a portaria.</p>
-                                    <Button variant="outline" className="w-full mt-4 rounded-full h-12" onClick={() => setIsSuccess(false)}>
-                                        Enviar outro nome
-                                    </Button>
-                                </div>
-                            ) : (
-                                <form onSubmit={handleAddName} className="space-y-4">
-                                    <div className="relative">
-                                        <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-600" />
-                                        <Input 
-                                            placeholder="NOME COMPLETO" 
-                                            value={name}
-                                            onChange={(e) => setName(e.target.value)}
-                                            required
-                                            className="h-16 pl-12 bg-black border-zinc-800 rounded-2xl font-bold uppercase tracking-widest text-sm focus:ring-primary"
-                                        />
+                            {submitted.length > 0 && !showForm && (
+                                <div className="space-y-6 animate-in zoom-in-90 duration-300">
+                                    <div className="text-center space-y-2">
+                                        <div className="flex justify-center"><CheckCircle2 className="w-12 h-12 text-green-500" /></div>
+                                        <h3 className="text-xl font-black uppercase tracking-tighter">
+                                            {submitted.length > 1 ? 'Nomes confirmados!' : 'Nome confirmado!'}
+                                        </h3>
+                                        <p className="text-zinc-400 text-sm">
+                                            Cada nome tem o seu QR code. Envie o link para cada pessoa apresentar na portaria.
+                                        </p>
                                     </div>
-                                    <Button 
-                                        type="submit" 
+                                    <div className="space-y-3">
+                                        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-500">
+                                            Nomes que você colocou ({submitted.length})
+                                        </p>
+                                        {submitted.map(g => {
+                                            const qrPath = getGuestQrPath(club.slug, eventId as string, listId as string, g.id, hostname);
+                                            return (
+                                                <div key={g.id} className="flex items-center gap-3 rounded-2xl border border-zinc-800 bg-black p-3">
+                                                    <a href={qrPath} target="_blank" rel="noopener noreferrer" className="shrink-0 rounded-lg bg-white p-1.5" aria-label={`Abrir QR code de ${g.name}`}>
+                                                        <QRCodeSVG
+                                                            value={buildGuestQrValue(eventId as string, listId as string, g.id)}
+                                                            size={56}
+                                                            level="M"
+                                                        />
+                                                    </a>
+                                                    <div className="flex-1 min-w-0 text-left">
+                                                        <p className="font-black uppercase tracking-tight text-sm truncate">{g.name}</p>
+                                                        <a href={qrPath} target="_blank" rel="noopener noreferrer" className="text-[10px] font-bold uppercase tracking-widest text-primary hover:underline">
+                                                            Abrir QR code
+                                                        </a>
+                                                    </div>
+                                                    <Button
+                                                        type="button"
+                                                        size="icon"
+                                                        variant="ghost"
+                                                        onClick={() => shareQrLink(g, qrPath)}
+                                                        className="rounded-full h-10 w-10 shrink-0"
+                                                        aria-label={`Enviar link do QR de ${g.name}`}
+                                                    >
+                                                        <Share2 className="h-4 w-4" />
+                                                    </Button>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                    {canSubmit && (
+                                        <Button variant="outline" className="w-full rounded-full h-12" onClick={() => setShowForm(true)}>
+                                            <Plus className="mr-2 h-4 w-4" /> Adicionar mais nomes
+                                        </Button>
+                                    )}
+                                </div>
+                            )}
+
+                            {!canSubmit && (submitted.length === 0 || showForm) && (
+                                <div className="text-center py-8 space-y-3">
+                                    <div className="flex justify-center"><Lock className="w-12 h-12 text-zinc-500" /></div>
+                                    <h3 className="text-lg font-black uppercase tracking-tighter">
+                                        {isClosed ? 'Lista encerrada' : 'Lista lotada'}
+                                    </h3>
+                                    <p className="text-zinc-500 text-sm">Esta lista não está mais recebendo nomes.</p>
+                                </div>
+                            )}
+
+                            {canSubmit && showForm && (
+                                <form onSubmit={handleSubmit} className="space-y-4">
+                                    {names.map((value, index) => (
+                                        <div key={index} className="relative">
+                                            <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-600" />
+                                            <Input
+                                                placeholder={index === 0 ? 'NOME COMPLETO' : `NOME ${index + 1}`}
+                                                value={value}
+                                                onChange={(e) => updateName(index, e.target.value)}
+                                                maxLength={80}
+                                                autoFocus={index > 0 && index === names.length - 1}
+                                                className="h-14 pl-12 pr-12 bg-black border-zinc-800 rounded-2xl font-bold uppercase tracking-widest text-sm focus:ring-primary"
+                                            />
+                                            {names.length > 1 && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => removeField(index)}
+                                                    className="absolute right-3 top-1/2 -translate-y-1/2 p-2 text-zinc-500 hover:text-white"
+                                                    aria-label="Remover nome"
+                                                >
+                                                    <X className="w-4 h-4" />
+                                                </button>
+                                            )}
+                                        </div>
+                                    ))}
+
+                                    {names.length < maxFields && (
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            onClick={addField}
+                                            className="w-full h-12 rounded-full border border-dashed border-zinc-800 text-[10px] font-black uppercase tracking-widest text-zinc-400"
+                                        >
+                                            <Plus className="mr-2 h-4 w-4" /> Adicionar outro nome
+                                        </Button>
+                                    )}
+
+                                    <Button
+                                        type="submit"
                                         className="w-full h-16 rounded-full font-black uppercase tracking-widest text-xs shadow-2xl"
-                                        disabled={isSubmitting || !name.trim()}
+                                        disabled={isSubmitting || validNames.length === 0}
                                     >
-                                        {isSubmitting ? <Loader2 className="animate-spin" /> : 'Confirmar Presença'}
+                                        {isSubmitting ? (
+                                            <Loader2 className="animate-spin" />
+                                        ) : validNames.length > 1 ? (
+                                            `Confirmar ${validNames.length} nomes`
+                                        ) : (
+                                            'Confirmar presença'
+                                        )}
                                     </Button>
+
+                                    {submitted.length > 0 && (
+                                        <Button type="button" variant="ghost" className="w-full text-xs text-zinc-400" onClick={() => setShowForm(false)}>
+                                            <QrCode className="mr-2 h-4 w-4" /> Ver meus QR codes ({submitted.length})
+                                        </Button>
+                                    )}
                                 </form>
                             )}
 

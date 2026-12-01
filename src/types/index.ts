@@ -67,12 +67,34 @@ export interface GuestList {
     isActive: boolean;
     createdAt: Timestamp | string;
     guestCount?: number;
+    /** Limite de nomes na lista. null/ausente = sem limite. */
+    maxGuests?: number | null;
+    /** Pública: o botão da lista aparece na página do evento. Privada: só quem tem o link. */
+    isPublic?: boolean;
 }
 
 export interface Guest {
     id: string;
     name: string;
     createdAt: Timestamp | string;
+    checkedIn?: boolean;
+    checkedInAt?: Timestamp | string | null;
+    /** Agrupa os nomes enviados juntos pela mesma pessoa. */
+    submissionId?: string;
+}
+
+/** Prefixo do conteúdo do QR code de um convidado. */
+export const GUEST_QR_PREFIX = 'CLUBVIP';
+
+/** Monta o texto do QR code: CLUBVIP:<eventId>:<listId>:<guestId> */
+export function buildGuestQrValue(eventId: string, listId: string, guestId: string) {
+    return `${GUEST_QR_PREFIX}:${eventId}:${listId}:${guestId}`;
+}
+
+export function parseGuestQrValue(value: string): { eventId: string; listId: string; guestId: string } | null {
+    const parts = value.trim().split(':');
+    if (parts.length !== 4 || parts[0] !== GUEST_QR_PREFIX || parts.some(p => !p)) return null;
+    return { eventId: parts[1], listId: parts[2], guestId: parts[3] };
 }
 
 export const PixelCropSchema = z.object({

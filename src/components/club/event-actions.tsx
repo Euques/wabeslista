@@ -4,15 +4,19 @@ import React from 'react';
 import { Button } from '@/components/ui/button';
 import { MapPin, Share2, ExternalLink } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { GuestListButtons } from '@/components/club/guest-list-buttons';
 
 interface EventActionsProps {
   eventTitle: string;
   venue: string;
   address?: string;
   eventUrl?: string;
+  clubId?: string;
+  clubSlug?: string;
+  eventId?: string;
 }
 
-export function EventActions({ eventTitle, venue, address, eventUrl }: EventActionsProps) {
+export function EventActions({ eventTitle, venue, address, eventUrl, clubId, clubSlug, eventId }: EventActionsProps) {
   const { toast } = useToast();
 
   const handleShare = async () => {
@@ -66,6 +70,8 @@ export function EventActions({ eventTitle, venue, address, eventUrl }: EventActi
         </Button>
       </div>
       
+      <GuestListButtons clubId={clubId} clubSlug={clubSlug} eventId={eventId} size="large" />
+
       {eventUrl && (
         <a href={eventUrl} target="_blank" rel="noopener noreferrer" className="block">
           <Button className="w-full h-16 text-xs lg:text-sm font-black uppercase tracking-[0.2em] bg-white text-black hover:bg-zinc-200 rounded-full">

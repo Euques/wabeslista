@@ -1,0 +1,120 @@
+'use client';
+
+import { QRCodeSVG } from 'qrcode.react';
+import { Calendar, CheckCircle2, Share2, MapPin } from 'lucide-react';
+import type { Event, Guest, GuestList, NightclubProfile } from '@/types';
+import { Button } from '@/components/ui/button';
+import { ManagedImage } from '@/components/managed-image';
+import { formatInBRT, getSafeDate } from '@/lib/utils';
+
+interface GuestTicketProps {
+    club: NightclubProfile;
+    event: Event;
+    list: GuestList;
+    guest: Guest;
+    /** Conteúdo do QR code (veja buildGuestQrValue). */
+    qrValue: string;
+    onShare: () => void;
+}
+
+/** "Ingresso" do convidado: flyer do evento + QR code + nome. */
+export function GuestTicket({ club, event, list, guest, qrValue, onShare }: GuestTicketProps) {
+    const eventDate = getSafeDate(event.date);
+    const checkedAt = getSafeDate(guest.checkedInAt as any);
+
+    const flyer = event.flyerUrl || club.coverPhotoUrl || '';
+
+    return (
+        <div className="relative flex flex-col min-h-screen bg-black text-white overflow-hidden">
+            {/* Fundo: o próprio flyer, desfocado e escurecido */}
+            {flyer && (
+                <div className="fixed inset-0 -z-0 pointer-events-none" aria-hidden>
+                    <ManagedImage src={flyer} alt="" fill className="object-cover scale-125 blur-3xl opacity-50" />
+                    <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/70 to-black" />
+                </div>
+            )}
+
+            <header className="relative z-10 py-5 flex items-center justify-center gap-3">
+                {club.profilePictureUrl && (
+                    <div className="relative h-8 w-8 rounded-full overflow-hidden border border-white/20">
+                        <ManagedImage src={club.profilePictureUrl} alt={club.name} fill className="object-cover" />
+                    </div>
+                )}
+                <div className="text-sm font-black tracking-[0.3em]">{club.name.toUpperCase()}</div>
+            </header>
+
+            <main className="relative z-10 flex-1 flex items-start sm:items-center justify-center px-4 pb-10">
+                <div className="w-full max-w-sm space-y-5">
+                    {/* Ingresso: flyer em cima, QR embaixo */}
+                    <div className="rounded-[2rem] overflow-hidden bg-white text-black shadow-2xl shadow-black/60">
+                        {flyer && (
+                            <div className="relative aspect-square w-full bg-zinc-900">
+                                <ManagedImage src={flyer} alt={event.title} fill className="object-cover" />
+                                <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/90 to-transparent" />
+                                <div className="absolute inset-x-0 bottom-0 p-5 text-left text-white">
+                                    <span className="inline-block rounded-full bg-primary px-3 py-1 text-[9px] font-black uppercase tracking-[0.25em] text-primary-foreground">
+                                        {list.title}
+                                    </span>
+                                    <h1 className="mt-2 text-2xl font-black uppercase tracking-tighter leading-none">{event.title}</h1>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Linha picotada */}
+                        <div className="relative h-6 bg-white">
+                            <div className="absolute -left-3 top-1/2 -translate-y-1/2 h-6 w-6 rounded-full bg-black" />
+                            <div className="absolute -right-3 top-1/2 -translate-y-1/2 h-6 w-6 rounded-full bg-black" />
+                            <div className="absolute left-5 right-5 top-1/2 border-t-2 border-dashed border-zinc-300" />
+                        </div>
+
+                        <div className="px-6 pb-6 pt-1 flex flex-col items-center gap-4 text-center">
+                            {!flyer && (
+                                <div>
+                                    <p className="text-[9px] font-black uppercase tracking-[0.3em] text-zinc-500">{list.title}</p>
+                                    <h1 className="text-xl font-black uppercase tracking-tighter">{event.title}</h1>
+                                </div>
+                            )}
+                            <div className={guest.checkedIn ? 'opacity-30' : ''}>
+                                <QRCodeSVG
+                                    value={qrValue}
+                                    size={220}
+                                    level="M"
+                                />
+                            </div>
+                            <p className="text-xl font-black uppercase tracking-tight leading-tight">{guest.name}</p>
+                            <div className="w-full grid grid-cols-2 gap-3 border-t border-zinc-200 pt-4 text-left">
+                                <div>
+                                    <p className="text-[9px] font-black uppercase tracking-widest text-zinc-400 flex items-center gap-1">
+                                        <Calendar className="w-3 h-3" /> Data
+                                    </p>
+                                    <p className="text-xs font-black uppercase">
+                                        {eventDate ? formatInBRT(eventDate, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '-'}
+                                    </p>
+                                </div>
+                                <div>
+                                    <p className="text-[9px] font-black uppercase tracking-widest text-zinc-400 flex items-center gap-1">
+                                        <MapPin className="w-3 h-3" /> Local
+                                    </p>
+                                    <p className="text-xs font-black uppercase truncate">{event.venue || club.name}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {guest.checkedIn ? (
+                        <p className="flex items-center justify-center gap-2 text-green-400 text-sm font-bold uppercase tracking-widest">
+                            <CheckCircle2 className="w-4 h-4" />
+                            Entrada registrada{checkedAt ? ` às ${formatInBRT(checkedAt, { hour: '2-digit', minute: '2-digit' })}` : ''}
+                        </p>
+                    ) : (
+                        <p className="text-center text-zinc-300 text-sm">Apresente este QR code na portaria.</p>
+                    )}
+
+                    <Button onClick={onShare} className="w-full h-12 rounded-full bg-white/10 backdrop-blur border border-white/15 text-white hover:bg-white/20 text-xs font-black uppercase tracking-widest">
+                        <Share2 className="mr-2 h-4 w-4" /> Compartilhar este QR
+                    </Button>
+                </div>
+            </main>
+        </div>
+    );
+}

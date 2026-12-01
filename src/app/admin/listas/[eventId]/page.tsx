@@ -1,17 +1,19 @@
-
 'use client';
 
-import { useMemoFirebase, useCollection, useUser, useFirestore, useDoc, addDocument, deleteDocument } from '@/firebase';
+import { useMemoFirebase, useCollection, useUser, useFirestore, useDoc, addDocument, updateDocument } from '@/firebase';
 import { doc, collection, query, orderBy, getDocs, serverTimestamp } from 'firebase/firestore';
 import { useRouter, useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Loader2, ListPlus, Trash2, ExternalLink, Users, ArrowLeft, Copy, Download } from 'lucide-react';
+import { Loader2, ListPlus, Trash2, ExternalLink, Users, ArrowLeft, Copy, Download, ScanLine, ListChecks } from 'lucide-react';
 import { Header } from '@/components/header';
 import type { NightclubProfile, Event, GuestList } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/hooks/use-toast';
+import { deleteGuestList, getGuestListPath } from '@/lib/guest-list';
 import {
   Dialog,
   DialogContent,
@@ -20,7 +22,11 @@ import {
   DialogTrigger,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { getSafeDate, formatInBRT } from '@/lib/utils';
+
+function parseLimit(value: string): number | null {
+    const n = parseInt(value.trim(), 10);
+    return Number.isFinite(n) && n > 0 ? n : null;
+}
 
 export default function EventListsPage() {
     const { user, isUserLoading } = useUser();
@@ -30,6 +36,8 @@ export default function EventListsPage() {
     const { toast } = useToast();
 
     const [newListTitle, setNewListTitle] = useState('');
+    const [newListLimit, setNewListLimit] = useState('');
+    const [newListPublic, setNewListPublic] = useState(false);
     const [isCreating, setIsCreating] = useState(false);
     const [isExporting, setIsExporting] = useState(false);
     const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -62,18 +70,27 @@ export default function EventListsPage() {
         if (!isUserLoading && !user) router.push('/login');
     }, [user, isUserLoading, router]);
 
+    const listDocRef = (listId: string) => {
+        if (!firestore || !user?.uid || !eventId) return null;
+        return doc(firestore, 'nightclubProfiles', user.uid, 'agenda', eventId as string, 'guestLists', listId);
+    };
+
     const handleCreateList = async () => {
-        if (!firestore || !user?.uid || !eventId || !newListTitle) return;
+        if (!firestore || !user?.uid || !eventId || !newListTitle.trim()) return;
         setIsCreating(true);
         try {
             const colRef = collection(firestore, 'nightclubProfiles', user.uid, 'agenda', eventId as string, 'guestLists');
             await addDocument(colRef, {
-                title: newListTitle,
+                title: newListTitle.trim(),
                 isActive: true,
                 createdAt: serverTimestamp(),
-                guestCount: 0
+                guestCount: 0,
+                maxGuests: parseLimit(newListLimit),
+                isPublic: newListPublic,
             });
             setNewListTitle('');
+            setNewListLimit('');
+            setNewListPublic(false);
             setIsDialogOpen(false);
             toast({ title: 'Lista Criada!', description: 'O link já está pronto para ser compartilhado.' });
         } catch (e) {
@@ -84,11 +101,58 @@ export default function EventListsPage() {
         }
     };
 
-    const handleDeleteList = async (listId: string) => {
-        if (!firestore || !user?.uid || !eventId || !listId) return;
+    const handleToggleActive = async (list: GuestList, isActive: boolean) => {
+        const ref = listDocRef(list.id);
+        if (!ref) return;
         try {
-            const listRef = doc(firestore, 'nightclubProfiles', user.uid, 'agenda', eventId as string, 'guestLists', listId);
-            await deleteDocument(listRef);
+            await updateDocument(ref, { isActive });
+            toast({
+                title: isActive ? 'Lista reaberta' : 'Lista encerrada',
+                description: isActive ? 'O link voltou a aceitar nomes.' : 'O link não aceita mais nomes.',
+            });
+        } catch (e) {
+            toast({ variant: 'destructive', title: 'Erro ao atualizar a lista' });
+        }
+    };
+
+    const handleTogglePublic = async (list: GuestList, isPublic: boolean) => {
+        const ref = listDocRef(list.id);
+        if (!ref) return;
+        try {
+            await updateDocument(ref, { isPublic });
+            toast({
+                title: isPublic ? 'Lista pública' : 'Lista privada',
+                description: isPublic ? 'O botão da lista aparece na página do evento.' : 'Só quem tiver o link consegue acessar.',
+            });
+        } catch (e) {
+            toast({ variant: 'destructive', title: 'Erro ao atualizar a lista' });
+        }
+    };
+
+    const handleChangeLimit = async (list: GuestList) => {
+        const ref = listDocRef(list.id);
+        if (!ref) return;
+        const current = list.maxGuests != null ? String(list.maxGuests) : '';
+        const answer = window.prompt('Limite de nomes nesta lista (deixe vazio para sem limite):', current);
+        if (answer === null) return;
+        const maxGuests = parseLimit(answer);
+        if (answer.trim() !== '' && maxGuests === null) {
+            toast({ variant: 'destructive', title: 'Limite inválido', description: 'Use um número inteiro maior que zero.' });
+            return;
+        }
+        try {
+            await updateDocument(ref, { maxGuests });
+            toast({ title: 'Limite atualizado', description: maxGuests ? `Máximo de ${maxGuests} nomes.` : 'Lista sem limite de nomes.' });
+        } catch (e) {
+            toast({ variant: 'destructive', title: 'Erro ao atualizar o limite' });
+        }
+    };
+
+    const handleDeleteList = async (listId: string) => {
+        if (!firestore || !user?.uid || !eventId) return;
+        if (!window.confirm('Remover esta lista e todos os nomes dela? O link e os QR codes deixarão de funcionar.')) return;
+        try {
+            await deleteGuestList(firestore, user.uid, eventId as string, listId);
             toast({ title: 'Lista Removida' });
         } catch (e) {
             toast({ variant: 'destructive', title: 'Erro ao remover' });
@@ -97,15 +161,7 @@ export default function EventListsPage() {
 
     const copyListUrl = (listId: string) => {
         if (!clubProfile) return;
-        const hostname = window.location.hostname;
-        const isPlatform = hostname.includes('club.wabes.com.br') || hostname.includes('localhost');
-        
-        let url = '';
-        if (isPlatform) {
-            url = `${window.location.origin}/clubes/${clubProfile.slug}/listas/${eventId}/${listId}`;
-        } else {
-            url = `${window.location.origin}/listas/${eventId}/${listId}`;
-        }
+        const url = `${window.location.origin}${getGuestListPath(clubProfile.slug, eventId as string, listId, window.location.hostname)}`;
 
         navigator.clipboard.writeText(url).then(() => {
             toast({ title: 'Link Copiado!', description: 'Envie para seus promoters ou convidados.' });
@@ -119,7 +175,7 @@ export default function EventListsPage() {
             const guestsRef = collection(firestore, 'nightclubProfiles', user.uid, 'agenda', eventId as string, 'guestLists', list.id, 'guests');
             const q = query(guestsRef, orderBy('name', 'asc'));
             const snap = await getDocs(q);
-            
+
             const names = snap.docs.map(doc => doc.data().name).join('\n');
             const blob = new Blob([names], { type: 'text/plain' });
             const url = window.URL.createObjectURL(blob);
@@ -157,36 +213,73 @@ export default function EventListsPage() {
                             <h1 className="text-3xl font-black uppercase tracking-tighter">{event.title}</h1>
                             <p className="text-muted-foreground text-sm uppercase tracking-widest mt-1">Gerenciamento de Listas de Convidados</p>
                         </div>
-                        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-                            <DialogTrigger asChild>
-                                <Button className="h-12 rounded-full px-6 font-black uppercase text-xs tracking-widest">
-                                    <ListPlus className="mr-2 h-5 w-5" /> Nova Lista
-                                </Button>
-                            </DialogTrigger>
-                            <DialogContent className="bg-zinc-900 border-zinc-800">
-                                <DialogHeader>
-                                    <DialogTitle className="uppercase tracking-widest font-black">Criar Nova Lista</DialogTitle>
-                                </DialogHeader>
-                                <div className="space-y-4 py-4">
-                                    <Input 
-                                        placeholder="Ex: Lista VIP, Promoter João, etc." 
-                                        value={newListTitle}
-                                        onChange={(e) => setNewListTitle(e.target.value)}
-                                        className="h-12 bg-black border-zinc-800"
-                                        onKeyDown={(e) => {
-                                            if (e.key === 'Enter' && newListTitle && !isCreating) {
-                                                handleCreateList();
-                                            }
-                                        }}
-                                    />
-                                </div>
-                                <DialogFooter>
-                                    <Button onClick={handleCreateList} disabled={isCreating || !newListTitle} className="w-full h-12">
-                                        {isCreating ? <Loader2 className="animate-spin" /> : 'Confirmar e Criar'}
+                        <div className="flex flex-wrap gap-2">
+                            <Button
+                                variant="outline"
+                                onClick={() => router.push(`/admin/listas/${eventId}/portaria`)}
+                                className="h-12 rounded-full px-6 font-black uppercase text-xs tracking-widest border-zinc-800"
+                            >
+                                <ScanLine className="mr-2 h-5 w-5" /> Portaria / Check-in
+                            </Button>
+                            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+                                <DialogTrigger asChild>
+                                    <Button className="h-12 rounded-full px-6 font-black uppercase text-xs tracking-widest">
+                                        <ListPlus className="mr-2 h-5 w-5" /> Nova Lista
                                     </Button>
-                                </DialogFooter>
-                            </DialogContent>
-                        </Dialog>
+                                </DialogTrigger>
+                                <DialogContent className="bg-zinc-900 border-zinc-800">
+                                    <DialogHeader>
+                                        <DialogTitle className="uppercase tracking-widest font-black">Criar Nova Lista</DialogTitle>
+                                    </DialogHeader>
+                                    <div className="space-y-4 py-4">
+                                        <div className="space-y-2">
+                                            <Label htmlFor="list-title" className="text-xs uppercase tracking-widest text-muted-foreground">Nome da lista</Label>
+                                            <Input
+                                                id="list-title"
+                                                placeholder="Ex: Lista VIP, Promoter João, etc."
+                                                value={newListTitle}
+                                                onChange={(e) => setNewListTitle(e.target.value)}
+                                                className="h-12 bg-black border-zinc-800"
+                                                onKeyDown={(e) => {
+                                                    if (e.key === 'Enter' && newListTitle.trim() && !isCreating) {
+                                                        handleCreateList();
+                                                    }
+                                                }}
+                                            />
+                                        </div>
+                                        <div className="space-y-2">
+                                            <Label htmlFor="list-limit" className="text-xs uppercase tracking-widest text-muted-foreground">Limite de nomes (opcional)</Label>
+                                            <Input
+                                                id="list-limit"
+                                                type="number"
+                                                min={1}
+                                                inputMode="numeric"
+                                                placeholder="Sem limite"
+                                                value={newListLimit}
+                                                onChange={(e) => setNewListLimit(e.target.value)}
+                                                className="h-12 bg-black border-zinc-800"
+                                            />
+                                        </div>
+                                        <label className="flex items-start gap-3 rounded-xl border border-zinc-800 bg-black p-4 cursor-pointer">
+                                            <Switch checked={newListPublic} onCheckedChange={setNewListPublic} className="mt-0.5" />
+                                            <span className="space-y-1">
+                                                <span className="block text-sm font-bold">Lista pública</span>
+                                                <span className="block text-xs text-muted-foreground">
+                                                    {newListPublic
+                                                        ? 'O botão da lista aparece na página do evento, junto com os outros botões.'
+                                                        : 'Não aparece na página do evento: só quem receber o link consegue colocar nomes.'}
+                                                </span>
+                                            </span>
+                                        </label>
+                                    </div>
+                                    <DialogFooter>
+                                        <Button onClick={handleCreateList} disabled={isCreating || !newListTitle.trim()} className="w-full h-12">
+                                            {isCreating ? <Loader2 className="animate-spin" /> : 'Confirmar e Criar'}
+                                        </Button>
+                                    </DialogFooter>
+                                </DialogContent>
+                            </Dialog>
+                        </div>
                     </div>
                 </div>
 
@@ -205,33 +298,56 @@ export default function EventListsPage() {
                                             <div>
                                                 <h3 className="font-bold text-lg uppercase tracking-tight">{list.title}</h3>
                                                 <p className="text-xs text-muted-foreground font-black uppercase tracking-widest mt-0.5">
-                                                    {list.guestCount || 0} CONVIDADOS NA LISTA
+                                                    {list.guestCount || 0}{list.maxGuests ? ` / ${list.maxGuests}` : ''} convidados na lista
                                                 </p>
                                             </div>
                                         </div>
-                                        
+
                                         <div className="flex flex-wrap items-center gap-2">
+                                            <Button size="sm" onClick={() => router.push(`/admin/listas/${eventId}/${list.id}`)} className="rounded-full text-[10px] uppercase font-black tracking-widest h-10 px-4">
+                                                <ListChecks className="mr-2 h-3.5 w-3.5" /> Ver nomes
+                                            </Button>
                                             <Button variant="outline" size="sm" onClick={() => copyListUrl(list.id)} className="rounded-full border-zinc-800 text-[10px] uppercase font-black tracking-widest h-10 px-4">
                                                 <Copy className="mr-2 h-3.5 w-3.5" /> Copiar Link
                                             </Button>
                                             <Button variant="secondary" size="sm" onClick={() => exportGuests(list)} disabled={isExporting} className="rounded-full text-[10px] uppercase font-black tracking-widest h-10 px-4">
                                                 <Download className="mr-2 h-3.5 w-3.5" /> Exportar TXT
                                             </Button>
-                                            <Button variant="ghost" size="icon" onClick={() => handleDeleteList(list.id)} className="text-destructive hover:bg-destructive/10 rounded-full h-10 w-10">
+                                            <Button variant="ghost" size="icon" onClick={() => handleDeleteList(list.id)} className="text-destructive hover:bg-destructive/10 rounded-full h-10 w-10" aria-label="Remover lista">
                                                 <Trash2 className="h-5 w-5" />
                                             </Button>
                                         </div>
                                     </div>
-                                    <div className="bg-zinc-900/50 px-6 py-2 flex items-center justify-between">
-                                         <span className="text-[9px] font-bold text-zinc-500 uppercase tracking-[0.2em]">Status: {list.isActive ? 'Ativa' : 'Encerrada'}</span>
-                                         <a 
-                                            href={clubProfile ? `/clubes/${clubProfile.slug}/listas/${eventId}/${list.id}` : '#'} 
-                                            target="_blank" 
+                                    <div className="bg-zinc-900/50 px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+                                        <div className="flex flex-wrap items-center gap-5">
+                                            <label className="flex items-center gap-2 cursor-pointer">
+                                                <Switch checked={!!list.isActive} onCheckedChange={(v) => handleToggleActive(list, v)} />
+                                                <span className="text-[9px] font-bold text-zinc-400 uppercase tracking-[0.2em]">
+                                                    {list.isActive ? 'Aberta para nomes' : 'Encerrada'}
+                                                </span>
+                                            </label>
+                                            <label className="flex items-center gap-2 cursor-pointer">
+                                                <Switch checked={!!list.isPublic} onCheckedChange={(v) => handleTogglePublic(list, v)} />
+                                                <span className="text-[9px] font-bold text-zinc-400 uppercase tracking-[0.2em]">
+                                                    {list.isPublic ? 'Pública (na página do evento)' : 'Privada (só com link)'}
+                                                </span>
+                                            </label>
+                                            <button
+                                                type="button"
+                                                onClick={() => handleChangeLimit(list)}
+                                                className="text-[9px] font-bold text-zinc-400 uppercase tracking-[0.2em] hover:text-white underline-offset-4 hover:underline"
+                                            >
+                                                Limite: {list.maxGuests ? list.maxGuests : 'sem limite'} · alterar
+                                            </button>
+                                        </div>
+                                        <a
+                                            href={clubProfile ? getGuestListPath(clubProfile.slug, eventId as string, list.id) : '#'}
+                                            target="_blank"
                                             rel="noopener noreferrer"
                                             className="text-[9px] font-bold text-primary flex items-center gap-1 hover:underline uppercase tracking-widest"
-                                         >
-                                             Visualizar página <ExternalLink className="w-2.5 h-2.5" />
-                                         </a>
+                                        >
+                                            Visualizar página <ExternalLink className="w-2.5 h-2.5" />
+                                        </a>
                                     </div>
                                 </CardContent>
                             </Card>

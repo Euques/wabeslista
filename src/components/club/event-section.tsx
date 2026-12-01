@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import type { Event } from '@/types';
 import { getSafeDate, cn, getEventUrl, formatDayOfWeekBRT, formatDayBRT, formatMonthBRT, formatInBRT } from '@/lib/utils';
 import { ManagedImage } from '../managed-image';
+import { GuestListButtons } from './guest-list-buttons';
 import Link from 'next/link';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useToast } from '@/hooks/use-toast';
@@ -56,7 +57,7 @@ function DateBlock({ date }: { date: any }) {
     );
 }
 
-function EventDetailsContent({ event, hostname, clubSlug, clubCustomDomain }: { event: Event, hostname?: string, clubSlug: string, clubCustomDomain?: string }) {
+function EventDetailsContent({ event, hostname, clubSlug, clubCustomDomain, clubId }: { event: Event, hostname?: string, clubSlug: string, clubCustomDomain?: string, clubId?: string }) {
     const [mounted, setMounted] = useState(false);
     const { toast } = useToast();
 
@@ -148,7 +149,9 @@ function EventDetailsContent({ event, hostname, clubSlug, clubCustomDomain }: { 
                     <Share2 className="mr-2 h-4 w-4" /> Compartilhar
                 </Button>
             </div>
-            
+
+            <GuestListButtons clubId={event.clubProfileId || clubId} clubSlug={clubSlug} eventId={event.id} size="compact" />
+
             {event.url && (
                 <a href={event.url} target="_blank" rel="noopener noreferrer" className="block w-full" onClick={(e) => e.stopPropagation()}>
                     <Button className="w-full h-12 rounded-full bg-white text-black font-black uppercase text-[11px] tracking-widest hover:bg-zinc-200">
@@ -201,7 +204,7 @@ const weekDays = [
     { label: 'SAB', value: 6 },
 ];
 
-export function EventSection({ events, hostname, clubSlug, clubCustomDomain }: { events: Event[], hostname?: string, clubSlug: string, clubCustomDomain?: string }) {
+export function EventSection({ events, hostname, clubSlug, clubCustomDomain, clubId }: { events: Event[], hostname?: string, clubSlug: string, clubCustomDomain?: string, clubId?: string }) {
     const isMobile = useIsMobile();
     const [selectedDay, setSelectedDay] = useState<number | null>(null);
     const [mounted, setMounted] = useState(false);
@@ -301,6 +304,7 @@ export function EventSection({ events, hostname, clubSlug, clubCustomDomain }: {
                                                     hostname={hostname} 
                                                     clubSlug={clubSlug}
                                                     clubCustomDomain={clubCustomDomain}
+                                                    clubId={clubId}
                                                 />
                                             </AccordionContent>
                                         </AccordionItem>

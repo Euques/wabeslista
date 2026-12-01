@@ -1,4 +1,3 @@
-
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -14,15 +13,49 @@ service cloud.firestore {
 
     function isSuperAdmin() {
       return isSignedIn() && (
-        request.auth.token.isSuperAdmin == true || 
+        request.auth.token.isSuperAdmin == true ||
         request.auth.token.email == "euques@gmail.com" ||
-        (exists(/databases/$(database)/documents/nightclubProfiles/$(request.auth.uid)) && 
+        (exists(/databases/$(database)/documents/nightclubProfiles/$(request.auth.uid)) &&
          get(/databases/$(database)/documents/nightclubProfiles/$(request.auth.uid)).data.isSuperAdmin == true)
       );
     }
-    
+
+    function isClubAdmin(clubId) {
+      return isOwner(clubId) || isSuperAdmin();
+    }
+
+    // Visitante só pode aumentar o contador de nomes de uma lista ativa,
+    // sem passar do limite (maxGuests) e no máximo 20 nomes por envio.
+    function isPublicGuestCountIncrement() {
+      let before = resource.data;
+      let after = request.resource.data;
+      let oldCount = before.get('guestCount', 0);
+      let maxGuests = before.get('maxGuests', null);
+      return after.diff(before).affectedKeys().hasOnly(['guestCount'])
+        && before.get('isActive', false) == true
+        && after.guestCount is int
+        && after.guestCount > oldCount
+        && after.guestCount <= oldCount + 20
+        && (maxGuests == null || after.guestCount <= maxGuests);
+    }
+
+    // Um nome novo só entra junto (mesmo batch) com o aumento do contador da lista.
+    function isValidNewGuest(clubId, eventId, listId) {
+      let listPath = /databases/$(database)/documents/nightclubProfiles/$(clubId)/agenda/$(eventId)/guestLists/$(listId);
+      let data = request.resource.data;
+      return exists(listPath)
+        && get(listPath).data.get('isActive', false) == true
+        && getAfter(listPath).data.get('guestCount', 0) > get(listPath).data.get('guestCount', 0)
+        && data.keys().hasOnly(['name', 'createdAt', 'checkedIn', 'submissionId'])
+        && data.name is string
+        && data.name.size() >= 2
+        && data.name.size() <= 80
+        && data.checkedIn == false
+        && data.createdAt == request.time;
+    }
+
     // --- Regras de Leitura Pública ---
-    match /nightclubProfiles/{clubId}/{documents=**} {
+    match /nightclubProfiles/{clubId} {
       allow read: if true;
     }
 
@@ -37,19 +70,22 @@ service cloud.firestore {
     // --- Regras de Escrita ---
     match /nightclubProfiles/{clubId} {
       allow create: if isOwner(clubId);
-      allow update, delete: if isOwner(clubId) || isSuperAdmin();
+      allow update, delete: if isClubAdmin(clubId);
 
       match /agenda/{eventId} {
-        allow write: if isOwner(clubId) || isSuperAdmin();
-        
+        allow write: if isClubAdmin(clubId);
+
         match /guestLists/{listId} {
-          allow write: if isOwner(clubId) || isSuperAdmin();
-          
+          allow create, delete: if isClubAdmin(clubId);
+          allow update: if isClubAdmin(clubId) || isPublicGuestCountIncrement();
+
           match /guests/{guestId} {
-            // Qualquer pessoa pode adicionar seu nome a uma lista ativa
-            allow create: if true;
-            // Apenas o dono pode ver ou gerenciar a lista de nomes
-            allow read, delete: if isOwner(clubId) || isSuperAdmin();
+            // Qualquer pessoa pode adicionar nomes a uma lista ativa (respeitando o limite)
+            allow create: if isClubAdmin(clubId) || isValidNewGuest(clubId, eventId, listId);
+            // Quem tem o link do QR (que contém o ID do nome) pode abrir aquele nome.
+            // Listar todos os nomes, fazer check-in ou remover: apenas o dono.
+            allow get: if true;
+            allow list, update, delete: if isClubAdmin(clubId);
           }
         }
       }
