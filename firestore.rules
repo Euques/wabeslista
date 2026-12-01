@@ -94,12 +94,15 @@ service cloud.firestore {
                 && d.birthday.photo.matches('^data:image/(webp|jpeg|png);base64,.*')));
     }
 
-    // Hostess autorizada pelo dono do clube (documento staffAccess/{clubId}_{email}).
-    // Exige e-mail verificado (login com Google), para ninguém se passar pela hostess.
+    // Hostess autorizada pelo dono do clube.
+    // Atual: login e senha criados pelo dono → documento staffAccess/{clubId}_{uid}.
+    // Antigo: conta Google (e-mail verificado) → documento staffAccess/{clubId}_{email}.
     function isStaff(clubId) {
-      return isSignedIn()
-        && request.auth.token.email_verified == true
-        && exists(/databases/$(database)/documents/staffAccess/$(clubId + '_' + request.auth.token.email.lower()));
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/staffAccess/$(clubId + '_' + request.auth.uid))
+        || (request.auth.token.email_verified == true
+            && exists(/databases/$(database)/documents/staffAccess/$(clubId + '_' + request.auth.token.email.lower())))
+      );
     }
 
     // --- Regras de Leitura Pública ---
@@ -120,16 +123,20 @@ service cloud.firestore {
       // O dono cadastra/remove; a hostess vê os acessos dela (para achar os clubes).
       allow read: if isSignedIn() && (
         resource.data.clubId == request.auth.uid
+        || resource.data.get('uid', '') == request.auth.uid
         || (request.auth.token.email_verified == true && resource.data.email == request.auth.token.email.lower())
         || isSuperAdmin()
       );
+      // O dono cria o acesso da conta (login e senha) que ele mesmo acabou de criar.
       allow create: if isSignedIn()
         && request.resource.data.clubId == request.auth.uid
-        && accessId == request.auth.uid + '_' + request.resource.data.email
-        && request.resource.data.keys().hasOnly(['clubId', 'clubName', 'email', 'createdAt'])
+        && request.resource.data.uid is string
+        && accessId == request.auth.uid + '_' + request.resource.data.uid
+        && request.resource.data.keys().hasOnly(['clubId', 'clubName', 'clubSlug', 'login', 'uid', 'email', 'createdAt'])
+        && request.resource.data.login is string
+        && request.resource.data.login.matches('^[a-z0-9._-]{3,30}$')
         && request.resource.data.email is string
-        && request.resource.data.email == request.resource.data.email.lower()
-        && request.resource.data.email.size() <= 120;
+        && request.resource.data.email.size() <= 160;
       allow delete: if isSignedIn() && (resource.data.clubId == request.auth.uid || isSuperAdmin());
     }
 

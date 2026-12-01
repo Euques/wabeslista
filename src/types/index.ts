@@ -83,11 +83,19 @@ export interface GuestList {
     birthday?: { name: string; photo?: string } | null;
 }
 
-/** Acesso de hostess à portaria de um clube. ID do documento: `${clubId}_${email}`. */
+/**
+ * Acesso de hostess à portaria de um clube.
+ * ID do documento: `${clubId}_${uid}` (login e senha criados pelo admin).
+ * Acessos antigos, por conta Google, usam `${clubId}_${email}` e não têm `uid`/`login`.
+ */
 export interface StaffAccess {
     id: string;
     clubId: string;
     clubName: string;
+    clubSlug?: string;
+    /** Login que a hostess digita (sem o e-mail interno). */
+    login?: string;
+    uid?: string;
     email: string;
     createdAt: Timestamp | string;
 }

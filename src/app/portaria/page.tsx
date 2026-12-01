@@ -1,219 +1,313 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { GoogleAuthProvider, signInWithPopup, signOut } from 'firebase/auth';
-import { collection, doc, getDoc, getDocs, orderBy, query, Timestamp, where } from 'firebase/firestore';
-import { Loader2, LogOut, RefreshCw, ScanLine, ShieldAlert } from 'lucide-react';
+import { signInWithEmailAndPassword, signOut } from 'firebase/auth';
+import { collection, doc, getDoc, getDocs, limit, orderBy, query, Timestamp, where } from 'firebase/firestore';
+import { ArrowLeft, CalendarDays, Eye, EyeOff, Loader2, LogIn, LogOut, ScanLine, ShieldAlert } from 'lucide-react';
 import { useAuth, useFirestore, useUser } from '@/firebase';
 import type { Event, NightclubProfile, StaffAccess } from '@/types';
-import { Button } from '@/components/ui/button';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Input } from '@/components/ui/input';
 import { DoorCheckIn } from '@/components/club/door-check-in';
-import { formatInBRT } from '@/lib/utils';
-import { useToast } from '@/hooks/use-toast';
+import { DashedDivider, MenuButton, SectionTitle } from '@/components/club/menu-button';
+import { useClubBySlug } from '@/hooks/use-club-by-slug';
+import { formatInBRT, getSafeDate } from '@/lib/utils';
+import { hostessEmail, normalizeHostessLogin } from '@/lib/staff';
 
 type DoorClub = { id: string; name: string; role: 'owner' | 'staff' };
 
-const LAST_CLUB_KEY = 'portaria:lastClub';
-// Eventos "da noite": começaram há até 14h ou começam nas próximas 14h.
-const WINDOW_BEFORE_MS = 14 * 60 * 60 * 1000;
-const WINDOW_AFTER_MS = 14 * 60 * 60 * 1000;
+// Festas que aparecem para escolher: começaram há até 14h ou ainda vão acontecer
+const SINCE_MS = 14 * 60 * 60 * 1000;
 
-function FullScreen({ children }: { children: React.ReactNode }) {
+function Screen({ children }: { children: React.ReactNode }) {
     return (
-        <div className="flex flex-col min-h-screen bg-black text-white items-center justify-center p-6 text-center">
-            {children}
+        <div className="flex min-h-screen flex-col bg-black text-white">
+            <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-5 py-10">{children}</main>
         </div>
     );
 }
 
-/** Portaria universal: hostess (ou dono) faz check-in em todas as listas dos eventos da noite. */
-export default function UniversalDoorPage() {
+/** Portaria da hostess: login e senha → escolher a festa → check-in geral das listas. */
+export default function DoorPage() {
     const auth = useAuth();
     const firestore = useFirestore();
     const { user, isUserLoading } = useUser();
-    const { toast } = useToast();
 
+    // Clube vindo do menu (?clube=<slug>)
+    const [slug, setSlug] = useState<string | undefined>(undefined);
+    const [slugRead, setSlugRead] = useState(false);
+    useEffect(() => {
+        setSlug(new URLSearchParams(window.location.search).get('clube') || undefined);
+        setSlugRead(true);
+    }, []);
+    const { club: loginClub, isLoading: isLoginClubLoading } = useClubBySlug(slug);
+
+    // Formulário de login
+    const [login, setLogin] = useState('');
+    const [password, setPassword] = useState('');
+    const [showPassword, setShowPassword] = useState(false);
+    const [loginError, setLoginError] = useState('');
+    const [isSigningIn, setIsSigningIn] = useState(false);
+
+    // Depois de logado
     const [clubs, setClubs] = useState<DoorClub[] | null>(null);
     const [clubId, setClubId] = useState<string | null>(null);
     const [events, setEvents] = useState<Event[] | null>(null);
-    const [isSigningIn, setIsSigningIn] = useState(false);
+    const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
 
-    const email = user?.email?.toLowerCase() ?? '';
-
-    // Clubes em que este usuário pode trabalhar na portaria
-    useEffect(() => {
-        if (!firestore || !user) return;
-        let cancelled = false;
-        setClubs(null);
-        (async () => {
-            const found: DoorClub[] = [];
-            try {
-                const own = await getDoc(doc(firestore, 'nightclubProfiles', user.uid));
-                if (own.exists()) found.push({ id: own.id, name: (own.data() as NightclubProfile).name, role: 'owner' });
-            } catch (e) {
-                console.error('Erro ao verificar clube próprio:', e);
-            }
-            if (email && user.emailVerified) {
-                try {
-                    const snap = await getDocs(query(collection(firestore, 'staffAccess'), where('email', '==', email)));
-                    snap.docs.forEach(d => {
-                        const a = d.data() as StaffAccess;
-                        if (!found.some(c => c.id === a.clubId)) found.push({ id: a.clubId, name: a.clubName, role: 'staff' });
-                    });
-                } catch (e) {
-                    console.error('Erro ao buscar acessos de portaria:', e);
-                }
-            }
-            if (cancelled) return;
-            setClubs(found);
-            const last = localStorage.getItem(LAST_CLUB_KEY);
-            setClubId(found.find(c => c.id === last)?.id ?? found[0]?.id ?? null);
-        })();
-        return () => { cancelled = true; };
-    }, [firestore, user, email]);
-
-    // Eventos da noite do clube escolhido
-    const loadEvents = useCallback(async () => {
-        if (!firestore || !clubId) return;
-        setEvents(null);
-        try {
-            const now = Date.now();
-            const snap = await getDocs(query(
-                collection(firestore, 'nightclubProfiles', clubId, 'agenda'),
-                where('date', '>=', Timestamp.fromMillis(now - WINDOW_BEFORE_MS)),
-                where('date', '<=', Timestamp.fromMillis(now + WINDOW_AFTER_MS)),
-                orderBy('date', 'asc'),
-            ));
-            setEvents(snap.docs.map(d => ({ ...(d.data() as Event), id: d.id })));
-        } catch (e) {
-            console.error('Erro ao carregar eventos:', e);
-            setEvents([]);
-            toast({ variant: 'destructive', title: 'Erro ao carregar os eventos de hoje' });
-        }
-    }, [firestore, clubId, toast]);
-
-    useEffect(() => {
-        if (clubId) {
-            localStorage.setItem(LAST_CLUB_KEY, clubId);
-            loadEvents();
-        }
-    }, [clubId, loadEvents]);
-
-    const handleGoogle = async () => {
+    const handleLogin = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!loginClub) return;
+        setLoginError('');
         setIsSigningIn(true);
         try {
-            await signInWithPopup(auth, new GoogleAuthProvider());
-        } catch (e: any) {
-            if (e?.code !== 'auth/popup-closed-by-user') {
-                toast({ variant: 'destructive', title: 'Não foi possível entrar', description: e?.message });
-            }
+            await signInWithEmailAndPassword(auth, hostessEmail(login, loginClub.id), password);
+            setPassword('');
+        } catch (err: any) {
+            const code = err?.code as string | undefined;
+            setLoginError(
+                code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found' || code === 'auth/invalid-email'
+                    ? 'Login ou senha incorretos.'
+                    : code === 'auth/too-many-requests'
+                        ? 'Muitas tentativas. Aguarde um pouco e tente de novo.'
+                        : 'Não foi possível entrar. Verifique a conexão.',
+            );
         } finally {
             setIsSigningIn(false);
         }
     };
 
-    if (isUserLoading || (user && clubs === null)) {
-        return <FullScreen><Loader2 className="w-10 h-10 animate-spin text-primary" /></FullScreen>;
+    // Clubes em que este usuário trabalha na portaria (dono, hostess por login, ou acesso antigo por Google)
+    useEffect(() => {
+        if (!firestore || !user) { setClubs(null); return; }
+        let cancelled = false;
+        (async () => {
+            const found: DoorClub[] = [];
+            const add = (c: DoorClub) => { if (!found.some(x => x.id === c.id)) found.push(c); };
+            try {
+                const own = await getDoc(doc(firestore, 'nightclubProfiles', user.uid));
+                if (own.exists()) add({ id: own.id, name: (own.data() as NightclubProfile).name, role: 'owner' });
+            } catch {}
+            try {
+                const snap = await getDocs(query(collection(firestore, 'staffAccess'), where('uid', '==', user.uid)));
+                snap.docs.forEach(d => { const a = d.data() as StaffAccess; add({ id: a.clubId, name: a.clubName, role: 'staff' }); });
+            } catch (e) { console.error('Erro ao buscar acessos:', e); }
+            const email = user.email?.toLowerCase();
+            if (email && user.emailVerified) {
+                try {
+                    const snap = await getDocs(query(collection(firestore, 'staffAccess'), where('email', '==', email)));
+                    snap.docs.forEach(d => { const a = d.data() as StaffAccess; add({ id: a.clubId, name: a.clubName, role: 'staff' }); });
+                } catch {}
+            }
+            if (cancelled) return;
+            setClubs(found);
+            // Prefere o clube do menu de onde a hostess veio
+            setClubId(found.find(c => c.id === loginClub?.id)?.id ?? found[0]?.id ?? null);
+        })();
+        return () => { cancelled = true; };
+    }, [firestore, user, loginClub?.id]);
+
+    const loadEvents = useCallback(async () => {
+        if (!firestore || !clubId) return;
+        setEvents(null);
+        try {
+            const snap = await getDocs(query(
+                collection(firestore, 'nightclubProfiles', clubId, 'agenda'),
+                where('date', '>=', Timestamp.fromMillis(Date.now() - SINCE_MS)),
+                orderBy('date', 'asc'),
+                limit(20),
+            ));
+            setEvents(snap.docs.map(d => ({ ...(d.data() as Event), id: d.id })));
+        } catch (e) {
+            console.error('Erro ao carregar festas:', e);
+            setEvents([]);
+        }
+    }, [firestore, clubId]);
+
+    useEffect(() => {
+        setSelectedEvent(null);
+        if (clubId) loadEvents();
+    }, [clubId, loadEvents]);
+
+    const handleLogout = async () => {
+        setSelectedEvent(null);
+        setClubs(null);
+        await signOut(auth);
+    };
+
+    // --- Carregando ---
+    if (isUserLoading || !slugRead || (user && clubs === null) || (!user && slug && isLoginClubLoading)) {
+        return <Screen><Loader2 className="mx-auto h-8 w-8 animate-spin text-zinc-500" /></Screen>;
     }
 
+    // --- Login ---
     if (!user) {
-        return (
-            <FullScreen>
-                <div className="w-full max-w-sm space-y-6">
-                    <ScanLine className="w-14 h-14 mx-auto text-primary" />
-                    <div className="space-y-2">
-                        <h1 className="text-3xl font-black uppercase tracking-tighter">Portaria</h1>
-                        <p className="text-zinc-400 text-sm">
-                            Entre com a conta Google que o dono do clube liberou para a portaria.
+        if (!slug || !loginClub) {
+            return (
+                <Screen>
+                    <div className="space-y-5 text-center">
+                        <ScanLine className="mx-auto h-10 w-10 text-zinc-500" strokeWidth={1.5} />
+                        <h1 className="text-xl font-semibold uppercase tracking-[0.12em]">Portaria</h1>
+                        <p className="text-sm text-zinc-400">
+                            Abra a página do clube, toque no menu <span className="text-white">☰</span> e escolha <span className="text-white">Adm hostess</span>.
                         </p>
+                        <MenuButton label="Sou o dono do clube" icon={LogIn} href="/login" variant="outline" />
                     </div>
-                    <Button onClick={handleGoogle} disabled={isSigningIn} className="w-full h-14 rounded-full bg-white text-black hover:bg-zinc-200 font-black uppercase tracking-widest text-xs">
-                        {isSigningIn ? <Loader2 className="animate-spin" /> : 'Entrar com Google'}
-                    </Button>
+                </Screen>
+            );
+        }
+        return (
+            <Screen>
+                <div className="space-y-6">
+                    <div className="flex flex-col items-center gap-3 text-center">
+                        <Avatar className="h-16 w-16 border border-white/15">
+                            <AvatarImage src={loginClub.profilePictureUrl} className="object-cover" />
+                            <AvatarFallback className="bg-zinc-800 font-black">{loginClub.name.substring(0, 2).toUpperCase()}</AvatarFallback>
+                        </Avatar>
+                        <p className="text-lg uppercase tracking-[0.12em]">{loginClub.name}</p>
+                    </div>
+                    <DashedDivider />
+                    <SectionTitle>Área da hostess</SectionTitle>
+                    <form onSubmit={handleLogin} className="space-y-3">
+                        <Input
+                            autoComplete="username"
+                            autoCapitalize="none"
+                            autoCorrect="off"
+                            placeholder="Login"
+                            value={login}
+                            onChange={(e) => setLogin(normalizeHostessLogin(e.target.value))}
+                            className="h-14 rounded-full border-white/25 bg-transparent px-6 text-base placeholder:text-zinc-500 focus-visible:ring-white/40"
+                        />
+                        <div className="relative">
+                            <Input
+                                type={showPassword ? 'text' : 'password'}
+                                autoComplete="current-password"
+                                placeholder="Senha"
+                                value={password}
+                                onChange={(e) => setPassword(e.target.value)}
+                                className="h-14 rounded-full border-white/25 bg-transparent px-6 pr-14 text-base placeholder:text-zinc-500 focus-visible:ring-white/40"
+                            />
+                            <button
+                                type="button"
+                                onClick={() => setShowPassword(v => !v)}
+                                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-2 text-zinc-500 hover:bg-white/10 hover:text-white"
+                                aria-label={showPassword ? 'Esconder senha' : 'Mostrar senha'}
+                            >
+                                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                            </button>
+                        </div>
+                        {loginError && <p className="text-center text-sm text-red-400">{loginError}</p>}
+                        <MenuButton
+                            type="submit"
+                            variant="solid"
+                            label="Entrar"
+                            icon={isSigningIn ? Loader2 : LogIn}
+                            disabled={isSigningIn || !login || !password}
+                            className={isSigningIn ? '[&_svg]:animate-spin' : undefined}
+                        />
+                    </form>
+                    <p className="text-center text-[11px] text-zinc-500">O login e a senha são criados pelo administrador do clube.</p>
                 </div>
-            </FullScreen>
+            </Screen>
         );
     }
 
+    // --- Sem acesso ---
     if (!clubs || clubs.length === 0) {
         return (
-            <FullScreen>
-                <div className="w-full max-w-sm space-y-5">
-                    <ShieldAlert className="w-14 h-14 mx-auto text-amber-400" />
-                    <h1 className="text-2xl font-black uppercase tracking-tighter">Acesso não liberado</h1>
-                    <p className="text-zinc-400 text-sm">
-                        O e-mail <span className="text-white font-bold">{user.email}</span> ainda não tem acesso à portaria.
-                        Peça ao dono do clube para cadastrá-lo em <span className="text-white">Lista de Convidados → Equipe da portaria</span>.
-                    </p>
-                    {!user.emailVerified && (
-                        <p className="text-amber-300 text-xs">Use o botão “Entrar com Google”: o acesso da portaria exige uma conta Google.</p>
-                    )}
-                    <Button variant="outline" onClick={() => signOut(auth)} className="w-full rounded-full border-zinc-800">
-                        <LogOut className="mr-2 h-4 w-4" /> Sair e entrar com outra conta
-                    </Button>
+            <Screen>
+                <div className="space-y-5 text-center">
+                    <ShieldAlert className="mx-auto h-10 w-10 text-amber-400" strokeWidth={1.5} />
+                    <h1 className="text-xl font-semibold uppercase tracking-[0.12em]">Acesso não liberado</h1>
+                    <p className="text-sm text-zinc-400">Esta conta não tem acesso à portaria. Peça um login ao administrador do clube.</p>
+                    <MenuButton label="Sair" icon={LogOut} onClick={handleLogout} variant="outline" />
                 </div>
-            </FullScreen>
+            </Screen>
         );
     }
 
     const club = clubs.find(c => c.id === clubId) ?? clubs[0];
 
     return (
-        <div className="flex flex-col min-h-screen bg-black text-white">
-            <header className="border-b border-white/5">
-                <div className="container mx-auto max-w-xl px-4 py-3 flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                        <p className="text-[9px] font-black uppercase tracking-[0.3em] text-primary">Portaria</p>
-                        {clubs.length > 1 ? (
-                            <select
-                                value={club.id}
-                                onChange={(e) => setClubId(e.target.value)}
-                                className="bg-transparent text-lg font-black uppercase tracking-tight outline-none max-w-full"
+        <div className="flex min-h-screen flex-col bg-black text-white">
+            <header className="sticky top-0 z-20 border-b border-white/5 bg-black/95 backdrop-blur">
+                <div className="mx-auto flex max-w-xl items-center justify-between gap-3 px-4 py-3">
+                    <div className="flex min-w-0 items-center gap-2">
+                        {selectedEvent && (
+                            <button
+                                type="button"
+                                onClick={() => setSelectedEvent(null)}
+                                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full hover:bg-white/10 active:scale-95"
+                                aria-label="Trocar festa"
                             >
-                                {clubs.map(c => <option key={c.id} value={c.id} className="bg-black">{c.name}</option>)}
-                            </select>
-                        ) : (
-                            <p className="text-lg font-black uppercase tracking-tight truncate">{club.name}</p>
+                                <ArrowLeft className="h-5 w-5" />
+                            </button>
                         )}
+                        <div className="min-w-0">
+                            <p className="text-[10px] uppercase tracking-[0.22em] text-zinc-500">Portaria · {club.name}</p>
+                            <p className="truncate text-base font-semibold uppercase tracking-[0.08em]">
+                                {selectedEvent ? selectedEvent.title : 'Escolha a festa'}
+                            </p>
+                        </div>
                     </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                        <Button variant="ghost" size="icon" onClick={loadEvents} aria-label="Atualizar eventos" className="rounded-full">
-                            <RefreshCw className="h-4 w-4" />
-                        </Button>
-                        <Button variant="ghost" size="icon" onClick={() => signOut(auth)} aria-label="Sair" className="rounded-full">
-                            <LogOut className="h-4 w-4" />
-                        </Button>
-                    </div>
+                    <button
+                        type="button"
+                        onClick={handleLogout}
+                        className="flex h-10 shrink-0 items-center gap-2 rounded-full px-3 text-[11px] uppercase tracking-[0.14em] text-zinc-300 hover:bg-white/10 active:scale-95"
+                    >
+                        <LogOut className="h-4 w-4" /> Sair
+                    </button>
                 </div>
             </header>
 
-            <main className="flex-1 container mx-auto max-w-xl p-4 space-y-5">
-                {events === null ? (
-                    <div className="flex justify-center py-20"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>
+            <main className="mx-auto w-full max-w-xl flex-1 space-y-5 p-4">
+                {clubs.length > 1 && !selectedEvent && (
+                    <div className="flex gap-2 overflow-x-auto pb-1">
+                        {clubs.map(c => (
+                            <button
+                                key={c.id}
+                                type="button"
+                                onClick={() => setClubId(c.id)}
+                                className={`h-9 shrink-0 rounded-full border px-4 text-[11px] uppercase tracking-[0.12em] ${c.id === club.id ? 'border-white bg-white text-black' : 'border-white/20 text-zinc-300'}`}
+                            >
+                                {c.name}
+                            </button>
+                        ))}
+                    </div>
+                )}
+
+                {selectedEvent ? (
+                    <DoorCheckIn key={selectedEvent.id} clubId={club.id} events={[selectedEvent]} />
+                ) : events === null ? (
+                    <div className="flex justify-center py-16"><Loader2 className="h-7 w-7 animate-spin text-zinc-500" /></div>
                 ) : events.length === 0 ? (
-                    <div className="text-center py-16 space-y-2">
-                        <p className="text-lg font-black uppercase tracking-tight">Nenhum evento hoje</p>
-                        <p className="text-sm text-zinc-500">A portaria mostra os eventos que começam ou começaram nas últimas/próximas 14 horas.</p>
+                    <div className="space-y-2 py-16 text-center">
+                        <CalendarDays className="mx-auto h-10 w-10 text-zinc-600" strokeWidth={1.5} />
+                        <p className="text-sm uppercase tracking-[0.14em] text-zinc-400">Nenhuma festa agendada</p>
                     </div>
                 ) : (
-                    <>
-                        <div className="space-y-1">
-                            {events.map(e => (
-                                <p key={e.id} className="text-sm font-black uppercase tracking-tight">
-                                    {e.title}
-                                    <span className="ml-2 text-[10px] font-bold text-zinc-500 tracking-widest">
-                                        {formatInBRT(e.date, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
-                                    </span>
-                                </p>
-                            ))}
-                        </div>
-                        <DoorCheckIn key={club.id} clubId={club.id} events={events} />
-                    </>
+                    <section className="space-y-3">
+                        <SectionTitle>Escolha a festa para o check-in</SectionTitle>
+                        {events.map(ev => {
+                            const date = getSafeDate(ev.date);
+                            const isTonight = !!date && Math.abs(date.getTime() - Date.now()) < SINCE_MS;
+                            return (
+                                <MenuButton
+                                    key={ev.id}
+                                    label={ev.title}
+                                    hint={`${isTonight ? 'Hoje · ' : ''}${date ? formatInBRT(date, { weekday: 'short', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''}`}
+                                    icon={ScanLine}
+                                    onClick={() => setSelectedEvent(ev)}
+                                    variant={isTonight ? 'solid' : 'default'}
+                                />
+                            );
+                        })}
+                    </section>
                 )}
             </main>
 
-            <footer className="py-4 text-center text-[10px] text-zinc-600 uppercase tracking-widest">
-                {user.email} · {club.role === 'owner' ? 'dono' : 'hostess'}
+            <footer className="py-4 text-center text-[10px] uppercase tracking-[0.2em] text-zinc-600">
+                {club.role === 'owner' ? 'Dono do clube' : 'Hostess'} · Club by Wabes
             </footer>
         </div>
     );

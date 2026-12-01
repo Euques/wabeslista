@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import {
-    CalendarDays, Cake, Home, Instagram, Lock, MapPin, Menu, MessageCircle, ScanLine, X,
+    CalendarDays, Cake, Home, Lock, PartyPopper, MapPin, Menu, MessageCircle, X,
 } from 'lucide-react';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger, SheetClose } from '@/components/ui/sheet';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -72,9 +72,9 @@ export function ClubMenu({ clubSlug }: { clubSlug: string }) {
                             <SectionTitle>Área do cliente</SectionTitle>
                             <MenuButton label="Início" icon={Home} href={getClubPagePath(clubSlug, '', hostname)} />
                             <MenuButton label="Próximas festas" icon={CalendarDays} href={getClubPagePath(clubSlug, '/eventos', hostname)} />
+                            <MenuButton label="Aniversariantes" icon={PartyPopper} href={getClubPagePath(clubSlug, '/aniversariantes', hostname)} />
                             <MenuButton label="Comemorar aniversário" icon={Cake} href={getBirthdayPath(clubSlug, hostname)} />
                             {whatsappUrl && <MenuButton label="Falar com o clube" icon={MessageCircle} href={whatsappUrl} external />}
-                            {club?.socials?.instagram && <MenuButton label="Instagram" icon={Instagram} href={club.socials.instagram} external />}
                         </section>
 
                         <DashedDivider />
@@ -82,7 +82,7 @@ export function ClubMenu({ clubSlug }: { clubSlug: string }) {
                         {/* Hostess */}
                         <section className="space-y-3">
                             <SectionTitle>Área da hostess</SectionTitle>
-                            <MenuButton label="Portaria / check-in" icon={ScanLine} href="/portaria" hint="Acesso com a conta Google liberada pelo clube" />
+                            <MenuButton label="Adm hostess" icon={Lock} href={`/portaria?clube=${encodeURIComponent(clubSlug)}`} hint="Login e senha fornecidos pelo clube" />
                         </section>
 
                         <DashedDivider />

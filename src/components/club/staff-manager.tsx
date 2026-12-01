@@ -2,21 +2,23 @@
 
 import { useState } from 'react';
 import { collection, deleteDoc, doc, query, serverTimestamp, setDoc, where } from 'firebase/firestore';
-import { Loader2, ScanLine, Trash2, UserPlus, ExternalLink } from 'lucide-react';
+import { Eye, EyeOff, Loader2, ScanLine, Trash2, UserPlus } from 'lucide-react';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import type { StaffAccess } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
+import { createHostessAccount, hostessEmail, HOSTESS_LOGIN_RE, normalizeHostessLogin } from '@/lib/staff';
 
-const EMAIL_RE = /^[^\s@/]+@[^\s@/]+\.[^\s@/]+$/;
-
-/** Dono do clube libera/remove o e-mail das hostess que usam a portaria universal (/portaria). */
-export function StaffManager({ clubId, clubName }: { clubId: string; clubName: string }) {
+/** Dono do clube cria o login e a senha das hostess da portaria. */
+export function StaffManager({ clubId, clubName, clubSlug }: { clubId: string; clubName: string; clubSlug: string }) {
     const firestore = useFirestore();
     const { toast } = useToast();
-    const [email, setEmail] = useState('');
+    const [login, setLogin] = useState('');
+    const [password, setPassword] = useState('');
+    const [showPassword, setShowPassword] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
 
     const staffQuery = useMemoFirebase(() => {
@@ -26,31 +28,46 @@ export function StaffManager({ clubId, clubName }: { clubId: string; clubName: s
     const { data: staff, isLoading } = useCollection<StaffAccess>(staffQuery);
 
     const handleAdd = async () => {
-        const value = email.trim().toLowerCase();
-        if (!EMAIL_RE.test(value)) {
-            toast({ variant: 'destructive', title: 'E-mail inválido' });
+        const value = normalizeHostessLogin(login);
+        if (!HOSTESS_LOGIN_RE.test(value)) {
+            toast({ variant: 'destructive', title: 'Login inválido', description: 'Use de 3 a 30 letras minúsculas, números, ponto, hífen ou sublinhado (sem espaços).' });
+            return;
+        }
+        if (password.length < 6) {
+            toast({ variant: 'destructive', title: 'Senha curta', description: 'A senha precisa ter pelo menos 6 caracteres.' });
             return;
         }
         setIsSaving(true);
         try {
-            await setDoc(doc(firestore, 'staffAccess', `${clubId}_${value}`), {
+            const uid = await createHostessAccount(value, password, clubId);
+            await setDoc(doc(firestore, 'staffAccess', `${clubId}_${uid}`), {
                 clubId,
                 clubName,
-                email: value,
+                clubSlug,
+                login: value,
+                uid,
+                email: hostessEmail(value, clubId),
                 createdAt: serverTimestamp(),
             });
-            setEmail('');
-            toast({ title: 'Hostess liberada', description: `${value} já pode entrar em /portaria com a conta Google.` });
-        } catch (e) {
+            toast({ title: 'Hostess criada', description: `Login "${value}". Anote a senha: ela não aparece de novo.` });
+            setLogin('');
+            setPassword('');
+        } catch (e: any) {
             console.error(e);
-            toast({ variant: 'destructive', title: 'Não foi possível liberar o e-mail' });
+            const description = e?.code === 'auth/email-already-in-use'
+                ? 'Esse login já foi usado neste clube. Escolha outro.'
+                : e?.code === 'auth/weak-password'
+                    ? 'Senha fraca. Use pelo menos 6 caracteres.'
+                    : 'Tente novamente em instantes.';
+            toast({ variant: 'destructive', title: 'Não foi possível criar a hostess', description });
         } finally {
             setIsSaving(false);
         }
     };
 
     const handleRemove = async (access: StaffAccess) => {
-        if (!window.confirm(`Remover o acesso de ${access.email} à portaria?`)) return;
+        const who = access.login || access.email;
+        if (!window.confirm(`Remover o acesso de "${who}" à portaria? Esse login deixa de funcionar.`)) return;
         try {
             await deleteDoc(doc(firestore, 'staffAccess', access.id));
             toast({ title: 'Acesso removido' });
@@ -63,34 +80,55 @@ export function StaffManager({ clubId, clubName }: { clubId: string; clubName: s
     return (
         <Card className="bg-card border-zinc-800">
             <CardContent className="p-6 space-y-5">
-                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                    <div>
-                        <h2 className="text-lg font-black uppercase tracking-tight flex items-center gap-2">
-                            <ScanLine className="w-5 h-5 text-primary" /> Equipe da portaria
-                        </h2>
-                        <p className="text-sm text-muted-foreground mt-1">
-                            A hostess entra em <span className="text-white font-bold">/portaria</span> com a conta Google dela e faz o check-in
-                            de todas as listas da noite, inclusive as de aniversário. Ela não consegue editar listas, eventos nem o perfil.
-                        </p>
-                    </div>
-                    <a href="/portaria" target="_blank" rel="noopener noreferrer">
-                        <Button variant="outline" className="rounded-full border-zinc-800 text-[10px] uppercase font-black tracking-widest shrink-0">
-                            Abrir portaria <ExternalLink className="ml-2 h-3.5 w-3.5" />
-                        </Button>
-                    </a>
+                <div>
+                    <h2 className="text-lg font-black uppercase tracking-tight flex items-center gap-2">
+                        <ScanLine className="w-5 h-5 text-primary" /> Equipe da portaria
+                    </h2>
+                    <p className="text-sm text-muted-foreground mt-1">
+                        Crie um login e uma senha para cada hostess. Ela entra pelo menu da página do clube, em
+                        <span className="text-white font-bold"> Adm hostess</span>, escolhe a festa e faz o check-in de todas as listas.
+                        Ela não consegue editar listas, eventos nem o perfil.
+                    </p>
                 </div>
 
-                <div className="flex gap-2">
-                    <Input
-                        type="email"
-                        placeholder="email.da.hostess@gmail.com"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        onKeyDown={(e) => { if (e.key === 'Enter' && !isSaving) handleAdd(); }}
-                        className="h-12 bg-black border-zinc-800"
-                    />
-                    <Button onClick={handleAdd} disabled={isSaving || !email.trim()} className="h-12 rounded-full px-5 font-black uppercase text-[10px] tracking-widest shrink-0">
-                        {isSaving ? <Loader2 className="animate-spin" /> : <><UserPlus className="mr-2 h-4 w-4" /> Liberar</>}
+                <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+                    <div className="space-y-1.5">
+                        <Label htmlFor="staff-login" className="text-xs uppercase tracking-widest text-muted-foreground">Login</Label>
+                        <Input
+                            id="staff-login"
+                            autoComplete="off"
+                            autoCapitalize="none"
+                            placeholder="ex: ana.portaria"
+                            value={login}
+                            onChange={(e) => setLogin(e.target.value.toLowerCase().replace(/\s/g, ''))}
+                            className="h-12 bg-black border-zinc-800"
+                        />
+                    </div>
+                    <div className="space-y-1.5">
+                        <Label htmlFor="staff-password" className="text-xs uppercase tracking-widest text-muted-foreground">Senha</Label>
+                        <div className="relative">
+                            <Input
+                                id="staff-password"
+                                type={showPassword ? 'text' : 'password'}
+                                autoComplete="new-password"
+                                placeholder="mínimo 6 caracteres"
+                                value={password}
+                                onChange={(e) => setPassword(e.target.value)}
+                                onKeyDown={(e) => { if (e.key === 'Enter' && !isSaving) handleAdd(); }}
+                                className="h-12 bg-black border-zinc-800 pr-11"
+                            />
+                            <button
+                                type="button"
+                                onClick={() => setShowPassword(v => !v)}
+                                className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-zinc-500 hover:text-white"
+                                aria-label={showPassword ? 'Esconder senha' : 'Mostrar senha'}
+                            >
+                                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                            </button>
+                        </div>
+                    </div>
+                    <Button onClick={handleAdd} disabled={isSaving || !login || !password} className="h-12 rounded-full px-5 font-black uppercase text-[10px] tracking-widest">
+                        {isSaving ? <Loader2 className="animate-spin" /> : <><UserPlus className="mr-2 h-4 w-4" /> Criar hostess</>}
                     </Button>
                 </div>
 
@@ -100,8 +138,11 @@ export function StaffManager({ clubId, clubName }: { clubId: string; clubName: s
                     <div className="divide-y divide-zinc-800 rounded-xl border border-zinc-800">
                         {staff.map(s => (
                             <div key={s.id} className="flex items-center justify-between gap-3 px-4 py-3">
-                                <span className="text-sm font-bold truncate">{s.email}</span>
-                                <Button variant="ghost" size="icon" onClick={() => handleRemove(s)} className="text-destructive hover:bg-destructive/10 rounded-full h-9 w-9 shrink-0" aria-label={`Remover ${s.email}`}>
+                                <div className="min-w-0">
+                                    <p className="text-sm font-bold truncate">{s.login || s.email}</p>
+                                    <p className="text-[10px] uppercase tracking-widest text-zinc-500">{s.login ? 'Login e senha' : 'Conta Google (antigo)'}</p>
+                                </div>
+                                <Button variant="ghost" size="icon" onClick={() => handleRemove(s)} className="text-destructive hover:bg-destructive/10 rounded-full h-9 w-9 shrink-0" aria-label={`Remover ${s.login || s.email}`}>
                                     <Trash2 className="h-4 w-4" />
                                 </Button>
                             </div>
@@ -110,6 +151,9 @@ export function StaffManager({ clubId, clubName }: { clubId: string; clubName: s
                 ) : (
                     <p className="text-xs text-muted-foreground">Nenhuma hostess cadastrada ainda.</p>
                 )}
+                <p className="text-[11px] text-zinc-500">
+                    Para trocar a senha, remova a hostess e crie de novo com outro login. A senha não fica salva em lugar nenhum: anote antes de passar para ela.
+                </p>
             </CardContent>
         </Card>
     );

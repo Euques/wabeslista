@@ -314,7 +314,10 @@ export default function BirthdayPage() {
                                         />
                                     </div>
                                 </div>
-                                <p className="text-center text-[11px] text-zinc-500">Nascimento e WhatsApp são opcionais e só o clube vê.</p>
+                                <p className="text-center text-[11px] text-zinc-500">
+                                    Sua foto e seu nome aparecem na página de aniversariantes do clube.
+                                    Nascimento e WhatsApp são opcionais e só o clube vê.
+                                </p>
 
                                 <MenuButton
                                     type="submit"
