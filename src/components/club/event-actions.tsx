@@ -1,10 +1,10 @@
 'use client';
 
 import React from 'react';
-import { Button } from '@/components/ui/button';
-import { MapPin, Share2, ExternalLink, Cake } from 'lucide-react';
+import { MapPin, Share2, Cake, Ticket } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { GuestListButtons } from '@/components/club/guest-list-buttons';
+import { MenuButton } from '@/components/club/menu-button';
 import { getBirthdayPath } from '@/lib/guest-list';
 
 interface EventActionsProps {
@@ -66,48 +66,28 @@ export function EventActions({ eventTitle, venue, address, eventUrl, clubId, clu
   const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address || venue)}`;
 
   return (
-    <div className="space-y-4 pt-4">
-      <div className="flex flex-col sm:flex-row gap-3">
-        <a 
-          href={googleMapsUrl} 
-          target="_blank" 
-          rel="noopener noreferrer"
-          className="flex-1"
-        >
-          <Button className="w-full h-16 text-xs lg:text-sm font-black uppercase tracking-[0.2em] bg-transparent border-white/10 border-2 text-white hover:bg-white hover:text-black rounded-full transition-all duration-300">
-            <MapPin className="mr-3 h-5 w-5" /> Como Chegar
-          </Button>
-        </a>
-        <Button 
-          variant="outline"
-          onClick={handleShare}
-          className="w-full sm:w-auto px-8 h-16 rounded-full border-white/10 text-[10px] font-black uppercase tracking-widest"
-        >
-          <Share2 className="mr-2 h-4 w-4" /> Compartilhar
-        </Button>
-      </div>
-      
+    <div className="space-y-3 pt-4">
+      {/* Ação principal: ingressos */}
+      {eventUrl && (
+        <MenuButton label="Ingressos" icon={Ticket} href={eventUrl} external variant="solid" />
+      )}
+
+      {/* Listas públicas do evento */}
       <GuestListButtons clubId={clubId} clubSlug={clubSlug} eventId={eventId} size="large" />
 
       {birthdayHref && (
-        <a href={birthdayHref} className="block">
-          <Button className="w-full h-16 text-xs lg:text-sm font-black uppercase tracking-[0.2em] bg-pink-500 hover:bg-pink-500/90 text-white rounded-full">
-            <Cake className="mr-3 h-5 w-5" /> Comemorar aniversário
-          </Button>
+        <div className="space-y-2">
+          <MenuButton label="Comemorar aniversário" icon={Cake} href={birthdayHref} />
           {birthdayRules && (
-            <p className="mt-2 px-4 text-center text-xs text-pink-300/90 whitespace-pre-wrap">🎁 {birthdayRules}</p>
+            <p className="px-6 text-xs leading-relaxed text-zinc-400 whitespace-pre-wrap">{birthdayRules}</p>
           )}
-        </a>
+        </div>
       )}
 
-      {eventUrl && (
-        <a href={eventUrl} target="_blank" rel="noopener noreferrer" className="block">
-          <Button className="w-full h-16 text-xs lg:text-sm font-black uppercase tracking-[0.2em] bg-white text-black hover:bg-zinc-200 rounded-full">
-            Garantir Ingressos / Lista
-            <ExternalLink className="ml-3 h-5 w-5" />
-          </Button>
-        </a>
-      )}
+      <div className="grid grid-cols-2 gap-3">
+        <MenuButton label="Como chegar" icon={MapPin} href={googleMapsUrl} external variant="outline" size="sm" />
+        <MenuButton label="Compartilhar" icon={Share2} onClick={handleShare} variant="outline" size="sm" />
+      </div>
     </div>
   );
 }

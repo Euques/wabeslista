@@ -2,12 +2,13 @@
 
 import React, { useState, useMemo, useEffect } from 'react';
 import { isToday } from 'date-fns';
-import { Calendar, ChevronRight, Clock, Share2, ExternalLink } from 'lucide-react';
+import { Calendar, ChevronRight, Clock, Share2, ExternalLink, MapPin, Ticket } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { Event } from '@/types';
 import { getSafeDate, cn, getEventUrl, formatDayOfWeekBRT, formatDayBRT, formatMonthBRT, formatInBRT } from '@/lib/utils';
 import { ManagedImage } from '../managed-image';
 import { GuestListButtons } from './guest-list-buttons';
+import { MenuButton } from './menu-button';
 import Link from 'next/link';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useToast } from '@/hooks/use-toast';
@@ -129,36 +130,26 @@ function EventDetailsContent({ event, hostname, clubSlug, clubCustomDomain, club
                 </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-                <a 
-                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.address || event.venue)}`} 
-                    target="_blank" 
-                    rel="noopener noreferrer"
-                    className="w-full"
-                    onClick={(e) => e.stopPropagation()}
-                >
-                    <Button variant="outline" className="w-full rounded-full border-zinc-800 h-12 uppercase text-[10px] font-black tracking-widest bg-transparent text-white hover:bg-zinc-800">
-                        Como Chegar
-                    </Button>
-                </a>
-                <Button 
-                    variant="outline" 
-                    onClick={handleShare}
-                    className="w-full rounded-full border-zinc-800 h-12 uppercase text-[10px] font-black tracking-widest bg-transparent text-white hover:bg-zinc-800"
-                >
-                    <Share2 className="mr-2 h-4 w-4" /> Compartilhar
-                </Button>
+            <div className="space-y-3">
+                {event.url && (
+                    <MenuButton label="Ingressos" icon={Ticket} href={event.url} external variant="solid" size="sm" onClick={(e) => e.stopPropagation()} />
+                )}
+
+                <GuestListButtons clubId={event.clubProfileId || clubId} clubSlug={clubSlug} eventId={event.id} size="compact" />
+
+                <div className="grid grid-cols-2 gap-3">
+                    <MenuButton
+                        label="Como chegar"
+                        icon={MapPin}
+                        href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.address || event.venue)}`}
+                        external
+                        variant="outline"
+                        size="sm"
+                        onClick={(e) => e.stopPropagation()}
+                    />
+                    <MenuButton label="Compartilhar" icon={Share2} onClick={handleShare} variant="outline" size="sm" />
+                </div>
             </div>
-
-            <GuestListButtons clubId={event.clubProfileId || clubId} clubSlug={clubSlug} eventId={event.id} size="compact" />
-
-            {event.url && (
-                <a href={event.url} target="_blank" rel="noopener noreferrer" className="block w-full" onClick={(e) => e.stopPropagation()}>
-                    <Button className="w-full h-12 rounded-full bg-white text-black font-black uppercase text-[11px] tracking-widest hover:bg-zinc-200">
-                        Ingressos / Lista <ExternalLink className="ml-2 h-4 w-4" />
-                    </Button>
-                </a>
-            )}
         </div>
     );
 }

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { collection, getDocs, query, where } from 'firebase/firestore';
 import { ListPlus } from 'lucide-react';
 import { useFirestore } from '@/firebase';
-import { Button } from '@/components/ui/button';
+import { MenuButton } from '@/components/club/menu-button';
 import { cn } from '@/lib/utils';
 import { getGuestListPath, isListOpen, useNow } from '@/lib/guest-list';
 import type { GuestList } from '@/types';
@@ -59,30 +59,17 @@ export function GuestListButtons({ clubId, clubSlug, eventId, size = 'large', cl
         <div className={cn('space-y-3', className)}>
             {lists.map(list => {
                 const full = list.maxGuests != null && (list.guestCount || 0) >= list.maxGuests;
-                const label = full ? `${list.title} · lotada` : `${list.title} · colocar nome`;
-                const button = (
-                    <Button
-                        disabled={full}
-                        className={cn(
-                            'w-full rounded-full font-black uppercase bg-primary text-primary-foreground hover:bg-primary/90',
-                            size === 'large' ? 'h-16 text-xs lg:text-sm tracking-[0.2em]' : 'h-12 text-[11px] tracking-widest',
-                        )}
-                    >
-                        <ListPlus className={cn(size === 'large' ? 'mr-3 h-5 w-5' : 'mr-2 h-4 w-4')} />
-                        {label}
-                    </Button>
-                );
-                return full ? (
-                    <div key={list.id}>{button}</div>
-                ) : (
-                    <a
+                return (
+                    <MenuButton
                         key={list.id}
-                        href={getGuestListPath(clubSlug, eventId, list.id, hostname)}
-                        className="block w-full"
+                        label={list.title}
+                        hint={full ? 'Lista lotada' : 'Colocar nome na lista'}
+                        icon={ListPlus}
+                        href={full ? undefined : getGuestListPath(clubSlug, eventId, list.id, hostname)}
                         onClick={(e) => e.stopPropagation()}
-                    >
-                        {button}
-                    </a>
+                        disabled={full}
+                        size={size === 'large' ? 'md' : 'sm'}
+                    />
                 );
             })}
         </div>

@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { UserNav } from '@/components/user-nav';
+import { ClubMenu } from '@/components/club/club-menu';
 import { Button } from './ui/button';
 import { useEffect, useState } from 'react';
 import { isPlatformDomain, getClubUrl } from '@/lib/utils';
@@ -59,8 +60,10 @@ export function Header({ title, backUrl, clubSlug, clubCustomDomain }: HeaderPro
               )}
           </nav>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2">
           <UserNav />
+          {/* Páginas de clube: menu com cliente / hostess / administrador */}
+          {clubSlug && <ClubMenu clubSlug={clubSlug} />}
         </div>
       </div>
     </header>

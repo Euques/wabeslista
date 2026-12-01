@@ -15,6 +15,13 @@ export function getGuestListPath(clubSlug: string, eventId: string, listId: stri
     return `${base}/listas/${eventId}/${listId}`;
 }
 
+/** Caminho de uma página do clube ("" = home, "/eventos", ...), no domínio da plataforma ou no próprio. */
+export function getClubPagePath(clubSlug: string, sub: string, hostname?: string) {
+    const isPlatform = !hostname || isPlatformDomain(hostname);
+    if (isPlatform) return `/clubes/${clubSlug}${sub}`;
+    return sub || '/';
+}
+
 /** Caminho da página "Comemorar aniversário" do clube. */
 export function getBirthdayPath(clubSlug: string, hostname?: string) {
     const isPlatform = !hostname || isPlatformDomain(hostname);
