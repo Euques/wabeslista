@@ -6,7 +6,7 @@ import { ListPlus } from 'lucide-react';
 import { useFirestore } from '@/firebase';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { getGuestListPath } from '@/lib/guest-list';
+import { getGuestListPath, isListOpen, useNow } from '@/lib/guest-list';
 import type { GuestList } from '@/types';
 
 /** Listas marcadas como públicas e abertas de um evento. */
@@ -47,7 +47,9 @@ interface GuestListButtonsProps {
 
 /** Botões "colocar nome na lista" para cada lista pública do evento. Não mostra nada se não houver. */
 export function GuestListButtons({ clubId, clubSlug, eventId, size = 'large', className }: GuestListButtonsProps) {
-    const lists = usePublicGuestLists(clubId, eventId);
+    const now = useNow(30000);
+    // Esconde as listas cujo timer de encerramento já passou
+    const lists = usePublicGuestLists(clubId, eventId).filter(l => isListOpen(l, now));
     const [hostname, setHostname] = useState('');
     useEffect(() => setHostname(window.location.hostname), []);
 

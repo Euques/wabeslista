@@ -71,6 +71,8 @@ export interface GuestList {
     maxGuests?: number | null;
     /** Pública: o botão da lista aparece na página do evento. Privada: só quem tem o link. */
     isPublic?: boolean;
+    /** Timer: a lista para de aceitar nomes nesse momento. null/ausente = sem timer. */
+    closesAt?: Timestamp | string | null;
 }
 
 export interface Guest {

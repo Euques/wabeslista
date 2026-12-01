@@ -24,18 +24,26 @@ service cloud.firestore {
       return isOwner(clubId) || isSuperAdmin();
     }
 
-    // Visitante só pode aumentar o contador de nomes de uma lista ativa,
-    // sem passar do limite (maxGuests) e no máximo 20 nomes por envio.
+    // Lista aceitando nomes: ativa e, se tiver timer (closesAt), antes do encerramento.
+    function isListOpen(list) {
+      let closesAt = list.get('closesAt', null);
+      return list.get('isActive', false) == true
+        && (closesAt == null || request.time < closesAt);
+    }
+
+    // Visitante só pode aumentar o contador de nomes de uma lista aberta,
+    // sem passar do limite (maxGuests). Sem maxGuests = ilimitado.
+    // (500 = máximo de gravações de um lote do Firestore; só evita abuso do contador.)
     function isPublicGuestCountIncrement() {
       let before = resource.data;
       let after = request.resource.data;
       let oldCount = before.get('guestCount', 0);
       let maxGuests = before.get('maxGuests', null);
       return after.diff(before).affectedKeys().hasOnly(['guestCount'])
-        && before.get('isActive', false) == true
+        && isListOpen(before)
         && after.guestCount is int
         && after.guestCount > oldCount
-        && after.guestCount <= oldCount + 20
+        && after.guestCount <= oldCount + 500
         && (maxGuests == null || after.guestCount <= maxGuests);
     }
 
@@ -44,7 +52,7 @@ service cloud.firestore {
       let listPath = /databases/$(database)/documents/nightclubProfiles/$(clubId)/agenda/$(eventId)/guestLists/$(listId);
       let data = request.resource.data;
       return exists(listPath)
-        && get(listPath).data.get('isActive', false) == true
+        && isListOpen(get(listPath).data)
         && getAfter(listPath).data.get('guestCount', 0) > get(listPath).data.get('guestCount', 0)
         && data.keys().hasOnly(['name', 'createdAt', 'checkedIn', 'submissionId'])
         && data.name is string

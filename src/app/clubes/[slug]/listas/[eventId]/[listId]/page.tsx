@@ -8,16 +8,17 @@ import { QRCodeSVG } from 'qrcode.react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Loader2, CheckCircle2, User, Calendar, ShieldCheck, AlertCircle, Plus, X, Lock, QrCode, Share2 } from 'lucide-react';
+import { Loader2, CheckCircle2, User, Calendar, ShieldCheck, AlertCircle, Plus, X, Lock, QrCode, Share2, Timer } from 'lucide-react';
 import type { Event, GuestList } from '@/types';
 import { buildGuestQrValue } from '@/types';
 import { useClubBySlug } from '@/hooks/use-club-by-slug';
-import { getGuestQrPath } from '@/lib/guest-list';
+import { formatCountdown, getGuestQrPath, getListClosesAt, isListOpen, useNow } from '@/lib/guest-list';
 import { ManagedImage } from '@/components/managed-image';
 import { getSafeDate, formatInBRT } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 
-const MAX_NAMES_PER_SUBMIT = 20;
+// Um lote do Firestore aceita até 500 gravações; separamos envios grandes em vários lotes.
+const NAMES_PER_BATCH = 400;
 
 interface SubmittedGuest {
     id: string;
@@ -80,8 +81,11 @@ export default function PublicGuestListPage() {
     const maxGuests = list?.maxGuests ?? null;
     const spotsLeft = maxGuests != null ? Math.max(0, maxGuests - guestCount) : null;
     const isFull = spotsLeft !== null && spotsLeft <= 0;
-    const isClosed = !!list && !list.isActive;
-    const maxFields = Math.min(MAX_NAMES_PER_SUBMIT, spotsLeft ?? MAX_NAMES_PER_SUBMIT);
+    const now = useNow(1000);
+    const closesAt = list ? getListClosesAt(list) : null;
+    const isClosed = !!list && !isListOpen(list, now);
+    // Sem limite na lista = campos ilimitados; com limite = até as vagas restantes.
+    const maxFields = spotsLeft ?? Infinity;
 
     const validNames = names.map(normalizeName).filter(n => n.length >= 2);
 
@@ -131,21 +135,27 @@ export default function PublicGuestListPage() {
         try {
             const guestsColRef = collection(listRef, 'guests');
             const submissionId = doc(guestsColRef).id;
-            const batch = writeBatch(firestore);
             const created: SubmittedGuest[] = [];
 
-            for (const name of uniqueNames) {
-                const guestRef = doc(guestsColRef);
-                batch.set(guestRef, {
-                    name,
-                    createdAt: serverTimestamp(),
-                    checkedIn: false,
-                    submissionId,
-                });
-                created.push({ id: guestRef.id, name });
+            // Cada lote grava os nomes + aumenta o contador da lista (as regras exigem os dois juntos).
+            for (let i = 0; i < uniqueNames.length; i += NAMES_PER_BATCH) {
+                const chunk = uniqueNames.slice(i, i + NAMES_PER_BATCH);
+                const batch = writeBatch(firestore);
+                const chunkCreated: SubmittedGuest[] = [];
+                for (const name of chunk) {
+                    const guestRef = doc(guestsColRef);
+                    batch.set(guestRef, {
+                        name,
+                        createdAt: serverTimestamp(),
+                        checkedIn: false,
+                        submissionId,
+                    });
+                    chunkCreated.push({ id: guestRef.id, name });
+                }
+                batch.update(listRef, { guestCount: increment(chunk.length) });
+                await batch.commit();
+                created.push(...chunkCreated);
             }
-            batch.update(listRef, { guestCount: increment(uniqueNames.length) });
-            await batch.commit();
 
             const all = [...submitted, ...created];
             setSubmitted(all);
@@ -157,10 +167,13 @@ export default function PublicGuestListPage() {
             toast({ title: uniqueNames.length > 1 ? 'Nomes enviados!' : 'Nome enviado!', description: 'Apresente o QR code na portaria.' });
         } catch (err) {
             console.error('Erro ao enviar nomes:', err);
+            const code = (err as { code?: string })?.code;
             toast({
                 variant: 'destructive',
                 title: 'Não foi possível enviar',
-                description: 'A lista pode ter sido encerrada ou atingido o limite. Tente novamente.',
+                description: code === 'permission-denied'
+                    ? 'A lista foi encerrada, atingiu o limite ou não está aceitando nomes agora.'
+                    : `Verifique sua conexão e tente novamente.${code ? ` (código: ${code})` : ''}`,
             });
         } finally {
             setIsSubmitting(false);
@@ -228,6 +241,19 @@ export default function PublicGuestListPage() {
                                         {spotsLeft} vaga(s) restante(s)
                                     </p>
                                 )}
+                                {closesAt && canSubmit && (
+                                    <div className="mx-auto mt-3 inline-flex flex-col items-center rounded-2xl border border-primary/30 bg-primary/10 px-5 py-2">
+                                        <span className="text-[9px] font-black uppercase tracking-[0.3em] text-zinc-400 flex items-center gap-1.5">
+                                            <Timer className="w-3 h-3" /> A lista encerra em
+                                        </span>
+                                        <span className="text-2xl font-black tabular-nums tracking-tight text-white">
+                                            {formatCountdown(closesAt.getTime() - now)}
+                                        </span>
+                                        <span className="text-[9px] font-bold uppercase tracking-widest text-zinc-500">
+                                            {formatInBRT(closesAt, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
+                                        </span>
+                                    </div>
+                                )}
                             </div>
 
                             {submitted.length > 0 && !showForm && (
@@ -290,7 +316,11 @@ export default function PublicGuestListPage() {
                                     <h3 className="text-lg font-black uppercase tracking-tighter">
                                         {isClosed ? 'Lista encerrada' : 'Lista lotada'}
                                     </h3>
-                                    <p className="text-zinc-500 text-sm">Esta lista não está mais recebendo nomes.</p>
+                                    <p className="text-zinc-500 text-sm">
+                                        {isClosed && list.isActive && closesAt
+                                            ? `O prazo para colocar nomes terminou às ${formatInBRT(closesAt, { hour: '2-digit', minute: '2-digit' })} de ${formatInBRT(closesAt, { day: '2-digit', month: '2-digit' })}.`
+                                            : 'Esta lista não está mais recebendo nomes.'}
+                                    </p>
                                 </div>
                             )}
 

@@ -1,10 +1,10 @@
 'use client';
 
 import { useMemoFirebase, useCollection, useUser, useFirestore, useDoc, addDocument, updateDocument } from '@/firebase';
-import { doc, collection, query, orderBy, getDocs, serverTimestamp } from 'firebase/firestore';
+import { doc, collection, query, orderBy, getDocs, serverTimestamp, Timestamp } from 'firebase/firestore';
 import { useRouter, useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Loader2, ListPlus, Trash2, ExternalLink, Users, ArrowLeft, Copy, Download, ScanLine, ListChecks } from 'lucide-react';
+import { Loader2, ListPlus, Trash2, ExternalLink, Users, ArrowLeft, Copy, Download, ScanLine, ListChecks, Timer, Settings2 } from 'lucide-react';
 import { Header } from '@/components/header';
 import type { NightclubProfile, Event, GuestList } from '@/types';
 import { Button } from '@/components/ui/button';
@@ -13,7 +13,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/hooks/use-toast';
-import { deleteGuestList, getGuestListPath } from '@/lib/guest-list';
+import { brtInputToDate, dateToBrtInput, deleteGuestList, formatCountdown, getGuestListPath, getListClosesAt, useNow } from '@/lib/guest-list';
+import { formatInBRT, getSafeDate } from '@/lib/utils';
 import {
   Dialog,
   DialogContent,
@@ -26,6 +27,46 @@ import {
 function parseLimit(value: string): number | null {
     const n = parseInt(value.trim(), 10);
     return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+/** Valor do campo de timer -> Timestamp (ou null = sem timer). Retorna undefined se inválido. */
+function parseClosesAt(value: string): Timestamp | null | undefined {
+    if (!value.trim()) return null;
+    const date = brtInputToDate(value);
+    return date ? Timestamp.fromDate(date) : undefined;
+}
+
+/** Campo de data/hora do timer, com atalhos. */
+function ClosesAtField({ id, value, onChange, eventDate }: { id: string; value: string; onChange: (v: string) => void; eventDate: Date | null }) {
+    return (
+        <div className="space-y-2">
+            <Label htmlFor={id} className="text-xs uppercase tracking-widest text-muted-foreground">
+                Encerrar automaticamente em (horário de Brasília, opcional)
+            </Label>
+            <Input
+                id={id}
+                type="datetime-local"
+                value={value}
+                onChange={(e) => onChange(e.target.value)}
+                className="h-12 bg-black border-zinc-800 [color-scheme:dark]"
+            />
+            <div className="flex flex-wrap gap-2">
+                {eventDate && (
+                    <Button type="button" variant="outline" size="sm" className="rounded-full border-zinc-800 text-[10px] uppercase tracking-widest" onClick={() => onChange(dateToBrtInput(eventDate))}>
+                        No horário do evento
+                    </Button>
+                )}
+                {value && (
+                    <Button type="button" variant="ghost" size="sm" className="rounded-full text-[10px] uppercase tracking-widest text-zinc-400" onClick={() => onChange('')}>
+                        Sem timer
+                    </Button>
+                )}
+            </div>
+            <p className="text-xs text-muted-foreground">
+                {value ? 'Nesse horário a lista para de aceitar nomes sozinha.' : 'Sem timer: a lista fica aberta até você encerrar.'}
+            </p>
+        </div>
+    );
 }
 
 export default function EventListsPage() {
@@ -41,6 +82,14 @@ export default function EventListsPage() {
     const [isCreating, setIsCreating] = useState(false);
     const [isExporting, setIsExporting] = useState(false);
     const [isDialogOpen, setIsDialogOpen] = useState(false);
+    const [newListClosesAt, setNewListClosesAt] = useState('');
+
+    // Edição de limite e timer de uma lista existente
+    const [editingList, setEditingList] = useState<GuestList | null>(null);
+    const [editLimit, setEditLimit] = useState('');
+    const [editClosesAt, setEditClosesAt] = useState('');
+    const [isSavingEdit, setIsSavingEdit] = useState(false);
+    const now = useNow(1000);
 
     const clubProfileRef = useMemoFirebase(() => {
         if (!user || !firestore) return null;
@@ -77,6 +126,15 @@ export default function EventListsPage() {
 
     const handleCreateList = async () => {
         if (!firestore || !user?.uid || !eventId || !newListTitle.trim()) return;
+        const closesAt = parseClosesAt(newListClosesAt);
+        if (closesAt === undefined) {
+            toast({ variant: 'destructive', title: 'Horário inválido', description: 'Confira a data e a hora do timer.' });
+            return;
+        }
+        if (closesAt && closesAt.toMillis() <= Date.now()) {
+            toast({ variant: 'destructive', title: 'Horário no passado', description: 'O timer precisa terminar no futuro.' });
+            return;
+        }
         setIsCreating(true);
         try {
             const colRef = collection(firestore, 'nightclubProfiles', user.uid, 'agenda', eventId as string, 'guestLists');
@@ -87,10 +145,12 @@ export default function EventListsPage() {
                 guestCount: 0,
                 maxGuests: parseLimit(newListLimit),
                 isPublic: newListPublic,
+                closesAt,
             });
             setNewListTitle('');
             setNewListLimit('');
             setNewListPublic(false);
+            setNewListClosesAt('');
             setIsDialogOpen(false);
             toast({ title: 'Lista Criada!', description: 'O link já está pronto para ser compartilhado.' });
         } catch (e) {
@@ -104,11 +164,16 @@ export default function EventListsPage() {
     const handleToggleActive = async (list: GuestList, isActive: boolean) => {
         const ref = listDocRef(list.id);
         if (!ref) return;
+        // Reabrir uma lista cujo timer já passou: remove o timer, senão ela continuaria fechada.
+        const closesAt = getListClosesAt(list);
+        const clearTimer = isActive && !!closesAt && closesAt.getTime() <= Date.now();
         try {
-            await updateDocument(ref, { isActive });
+            await updateDocument(ref, clearTimer ? { isActive, closesAt: null } : { isActive });
             toast({
                 title: isActive ? 'Lista reaberta' : 'Lista encerrada',
-                description: isActive ? 'O link voltou a aceitar nomes.' : 'O link não aceita mais nomes.',
+                description: isActive
+                    ? (clearTimer ? 'O timer já tinha terminado e foi removido. O link voltou a aceitar nomes.' : 'O link voltou a aceitar nomes.')
+                    : 'O link não aceita mais nomes.',
             });
         } catch (e) {
             toast({ variant: 'destructive', title: 'Erro ao atualizar a lista' });
@@ -129,22 +194,39 @@ export default function EventListsPage() {
         }
     };
 
-    const handleChangeLimit = async (list: GuestList) => {
-        const ref = listDocRef(list.id);
+    const openEdit = (list: GuestList) => {
+        setEditingList(list);
+        setEditLimit(list.maxGuests != null ? String(list.maxGuests) : '');
+        setEditClosesAt(dateToBrtInput(getListClosesAt(list)));
+    };
+
+    const handleSaveEdit = async () => {
+        if (!editingList) return;
+        const ref = listDocRef(editingList.id);
         if (!ref) return;
-        const current = list.maxGuests != null ? String(list.maxGuests) : '';
-        const answer = window.prompt('Limite de nomes nesta lista (deixe vazio para sem limite):', current);
-        if (answer === null) return;
-        const maxGuests = parseLimit(answer);
-        if (answer.trim() !== '' && maxGuests === null) {
-            toast({ variant: 'destructive', title: 'Limite inválido', description: 'Use um número inteiro maior que zero.' });
+        const maxGuests = parseLimit(editLimit);
+        if (editLimit.trim() !== '' && maxGuests === null) {
+            toast({ variant: 'destructive', title: 'Limite inválido', description: 'Use um número inteiro maior que zero, ou deixe vazio para sem limite.' });
             return;
         }
+        const closesAt = parseClosesAt(editClosesAt);
+        if (closesAt === undefined) {
+            toast({ variant: 'destructive', title: 'Horário inválido', description: 'Confira a data e a hora do timer.' });
+            return;
+        }
+        setIsSavingEdit(true);
         try {
-            await updateDocument(ref, { maxGuests });
-            toast({ title: 'Limite atualizado', description: maxGuests ? `Máximo de ${maxGuests} nomes.` : 'Lista sem limite de nomes.' });
+            await updateDocument(ref, { maxGuests, closesAt });
+            setEditingList(null);
+            const parts = [
+                maxGuests ? `Máximo de ${maxGuests} nomes` : 'Nomes ilimitados',
+                closesAt ? `encerra em ${formatInBRT(closesAt.toDate(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` : 'sem timer',
+            ];
+            toast({ title: 'Lista atualizada', description: parts.join(' · ') + '.' });
         } catch (e) {
-            toast({ variant: 'destructive', title: 'Erro ao atualizar o limite' });
+            toast({ variant: 'destructive', title: 'Erro ao atualizar a lista' });
+        } finally {
+            setIsSavingEdit(false);
         }
     };
 
@@ -199,6 +281,8 @@ export default function EventListsPage() {
             </div>
         );
     }
+
+    const eventDate = getSafeDate(event.date);
 
     return (
         <div className="flex flex-col min-h-screen bg-background text-white">
@@ -259,7 +343,9 @@ export default function EventListsPage() {
                                                 onChange={(e) => setNewListLimit(e.target.value)}
                                                 className="h-12 bg-black border-zinc-800"
                                             />
+                                            <p className="text-xs text-muted-foreground">Deixe vazio para aceitar nomes ilimitados.</p>
                                         </div>
+                                        <ClosesAtField id="list-closes-at" value={newListClosesAt} onChange={setNewListClosesAt} eventDate={eventDate} />
                                         <label className="flex items-start gap-3 rounded-xl border border-zinc-800 bg-black p-4 cursor-pointer">
                                             <Switch checked={newListPublic} onCheckedChange={setNewListPublic} className="mt-0.5" />
                                             <span className="space-y-1">
@@ -287,7 +373,11 @@ export default function EventListsPage() {
                     {areListsLoading ? (
                         <div className="flex justify-center py-12"><Loader2 className="animate-spin" /></div>
                     ) : lists && lists.length > 0 ? (
-                        lists.map((list) => (
+                        lists.map((list) => {
+                            const closesAt = getListClosesAt(list);
+                            const timerExpired = !!closesAt && closesAt.getTime() <= now;
+                            const acceptingNames = !!list.isActive && !timerExpired;
+                            return (
                             <Card key={list.id} className="bg-card border-zinc-800 overflow-hidden">
                                 <CardContent className="p-0">
                                     <div className="p-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
@@ -298,8 +388,16 @@ export default function EventListsPage() {
                                             <div>
                                                 <h3 className="font-bold text-lg uppercase tracking-tight">{list.title}</h3>
                                                 <p className="text-xs text-muted-foreground font-black uppercase tracking-widest mt-0.5">
-                                                    {list.guestCount || 0}{list.maxGuests ? ` / ${list.maxGuests}` : ''} convidados na lista
+                                                    {list.guestCount || 0}{list.maxGuests ? ` / ${list.maxGuests}` : ' (ilimitado)'} convidados na lista
                                                 </p>
+                                                {closesAt && (
+                                                    <p className={`mt-1 flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest ${timerExpired ? 'text-zinc-500' : 'text-primary'}`}>
+                                                        <Timer className="w-3 h-3" />
+                                                        {timerExpired
+                                                            ? `Timer encerrou em ${formatInBRT(closesAt, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`
+                                                            : `Encerra em ${formatCountdown(closesAt.getTime() - now)} · ${formatInBRT(closesAt, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`}
+                                                    </p>
+                                                )}
                                             </div>
                                         </div>
 
@@ -321,9 +419,9 @@ export default function EventListsPage() {
                                     <div className="bg-zinc-900/50 px-6 py-3 flex flex-wrap items-center justify-between gap-3">
                                         <div className="flex flex-wrap items-center gap-5">
                                             <label className="flex items-center gap-2 cursor-pointer">
-                                                <Switch checked={!!list.isActive} onCheckedChange={(v) => handleToggleActive(list, v)} />
+                                                <Switch checked={acceptingNames} onCheckedChange={(v) => handleToggleActive(list, v)} />
                                                 <span className="text-[9px] font-bold text-zinc-400 uppercase tracking-[0.2em]">
-                                                    {list.isActive ? 'Aberta para nomes' : 'Encerrada'}
+                                                    {acceptingNames ? 'Aberta para nomes' : timerExpired && list.isActive ? 'Encerrada pelo timer' : 'Encerrada'}
                                                 </span>
                                             </label>
                                             <label className="flex items-center gap-2 cursor-pointer">
@@ -334,10 +432,11 @@ export default function EventListsPage() {
                                             </label>
                                             <button
                                                 type="button"
-                                                onClick={() => handleChangeLimit(list)}
-                                                className="text-[9px] font-bold text-zinc-400 uppercase tracking-[0.2em] hover:text-white underline-offset-4 hover:underline"
+                                                onClick={() => openEdit(list)}
+                                                className="flex items-center gap-1.5 text-[9px] font-bold text-zinc-400 uppercase tracking-[0.2em] hover:text-white underline-offset-4 hover:underline"
                                             >
-                                                Limite: {list.maxGuests ? list.maxGuests : 'sem limite'} · alterar
+                                                <Settings2 className="w-3 h-3" />
+                                                Limite: {list.maxGuests ? list.maxGuests : 'ilimitado'} · Timer: {closesAt ? formatInBRT(closesAt, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : 'sem timer'} · alterar
                                             </button>
                                         </div>
                                         <a
@@ -351,7 +450,8 @@ export default function EventListsPage() {
                                     </div>
                                 </CardContent>
                             </Card>
-                        ))
+                            );
+                        })
                     ) : (
                         <div className="text-center py-20 bg-zinc-900/10 rounded-3xl border border-dashed border-zinc-800">
                             <Users className="w-12 h-12 text-zinc-800 mx-auto mb-4" />
@@ -361,6 +461,37 @@ export default function EventListsPage() {
                     )}
                 </div>
             </main>
+
+            {/* Editar limite e timer de uma lista */}
+            <Dialog open={!!editingList} onOpenChange={(open) => { if (!open) setEditingList(null); }}>
+                <DialogContent className="bg-zinc-900 border-zinc-800">
+                    <DialogHeader>
+                        <DialogTitle className="uppercase tracking-widest font-black">{editingList?.title}</DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-4 py-4">
+                        <div className="space-y-2">
+                            <Label htmlFor="edit-limit" className="text-xs uppercase tracking-widest text-muted-foreground">Limite de nomes</Label>
+                            <Input
+                                id="edit-limit"
+                                type="number"
+                                min={1}
+                                inputMode="numeric"
+                                placeholder="Sem limite"
+                                value={editLimit}
+                                onChange={(e) => setEditLimit(e.target.value)}
+                                className="h-12 bg-black border-zinc-800"
+                            />
+                            <p className="text-xs text-muted-foreground">Deixe vazio para aceitar nomes ilimitados.</p>
+                        </div>
+                        <ClosesAtField id="edit-closes-at" value={editClosesAt} onChange={setEditClosesAt} eventDate={eventDate} />
+                    </div>
+                    <DialogFooter>
+                        <Button onClick={handleSaveEdit} disabled={isSavingEdit} className="w-full h-12">
+                            {isSavingEdit ? <Loader2 className="animate-spin" /> : 'Salvar'}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }
