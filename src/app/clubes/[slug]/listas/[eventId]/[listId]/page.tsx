@@ -8,7 +8,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Loader2, CheckCircle2, User, Calendar, ShieldCheck, AlertCircle, Plus, X, Lock, QrCode, Share2, Timer, Cake, Check } from 'lucide-react';
+import { Loader2, CheckCircle2, User, Calendar, ShieldCheck, AlertCircle, Plus, X, Lock, QrCode, Share2, Timer, Cake, Check, Gift } from 'lucide-react';
 import type { Event, GuestList } from '@/types';
 import { buildGuestQrValue } from '@/types';
 import { useClubBySlug } from '@/hooks/use-club-by-slug';
@@ -293,6 +293,18 @@ export default function PublicGuestListPage() {
                                         <Cake className="w-4 h-4" /> Aniversário
                                     </p>
                                     <p className="text-2xl font-black uppercase tracking-tighter leading-none">{birthday.name}</p>
+                                    <p className="text-[10px] font-black uppercase tracking-widest text-zinc-400">
+                                        {guestCount} {guestCount === 1 ? 'nome' : 'nomes'} na lista
+                                    </p>
+                                </div>
+                            )}
+
+                            {birthday && event.birthdayRules && (
+                                <div className="rounded-2xl border border-pink-400/40 bg-pink-500/10 p-4 space-y-1 text-left">
+                                    <p className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.25em] text-pink-400">
+                                        <Gift className="w-3.5 h-3.5" /> Vantagem do aniversariante
+                                    </p>
+                                    <p className="text-sm text-white whitespace-pre-wrap">{event.birthdayRules}</p>
                                 </div>
                             )}
 

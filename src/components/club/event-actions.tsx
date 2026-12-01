@@ -17,20 +17,24 @@ interface EventActionsProps {
   eventId?: string;
   /** Data do evento (ISO). O botão de aniversário só aparece para eventos que ainda não passaram. */
   eventDate?: string;
+  /** Festa aceita aniversariantes (toggle do evento). */
+  birthdaysEnabled?: boolean;
+  /** Regra do aniversariante, mostrada abaixo do botão. */
+  birthdayRules?: string;
 }
 
-export function EventActions({ eventTitle, venue, address, eventUrl, clubId, clubSlug, eventId, eventDate }: EventActionsProps) {
+export function EventActions({ eventTitle, venue, address, eventUrl, clubId, clubSlug, eventId, eventDate, birthdaysEnabled = true, birthdayRules }: EventActionsProps) {
   const { toast } = useToast();
   const [birthdayHref, setBirthdayHref] = React.useState<string | null>(null);
 
   // Calculado no navegador: depende do domínio (plataforma ou próprio) e do horário atual
   React.useEffect(() => {
-    if (!clubSlug || !eventId) return;
+    if (!clubSlug || !eventId || !birthdaysEnabled) return;
     const startsAt = eventDate ? new Date(eventDate).getTime() : NaN;
     // Mesmo critério da página de aniversário: eventos que começaram há até 6h ou futuros
     if (!isNaN(startsAt) && startsAt < Date.now() - 6 * 60 * 60 * 1000) return;
     setBirthdayHref(`${getBirthdayPath(clubSlug, window.location.hostname)}?evento=${encodeURIComponent(eventId)}`);
-  }, [clubSlug, eventId, eventDate]);
+  }, [clubSlug, eventId, eventDate, birthdaysEnabled]);
 
   const handleShare = async () => {
     const url = window.location.href;
@@ -90,6 +94,9 @@ export function EventActions({ eventTitle, venue, address, eventUrl, clubId, clu
           <Button className="w-full h-16 text-xs lg:text-sm font-black uppercase tracking-[0.2em] bg-pink-500 hover:bg-pink-500/90 text-white rounded-full">
             <Cake className="mr-3 h-5 w-5" /> Comemorar aniversário
           </Button>
+          {birthdayRules && (
+            <p className="mt-2 px-4 text-center text-xs text-pink-300/90 whitespace-pre-wrap">🎁 {birthdayRules}</p>
+          )}
         </a>
       )}
 

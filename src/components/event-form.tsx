@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/hooks/use-toast';
 import { addDocument, setDocument, updateDocument, useStorage } from '@/firebase';
 import { collection, doc, Timestamp, getDoc, Firestore, serverTimestamp } from 'firebase/firestore';
@@ -22,7 +23,7 @@ import type { User } from 'firebase/auth';
 import type { NightclubProfile, Event } from '@/types';
 import { useEffect, useState, useCallback } from 'react';
 import { ImageUploader } from './image-uploader';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Cake } from 'lucide-react';
 import { formatForInput, generateSlug } from '@/lib/utils';
 import { ref as storageRef, uploadString, getDownloadURL } from 'firebase/storage';
 import Image from 'next/image';
@@ -37,6 +38,8 @@ const eventFormSchema = z.object({
   address: z.string().optional().or(z.literal('')),
   description: z.string().max(500, 'A descrição é muito longa').optional().or(z.literal('')),
   url: z.string().url("URL do evento inválida").optional().or(z.literal('')),
+  birthdaysEnabled: z.boolean(),
+  birthdayRules: z.string().max(500, 'A regra é muito longa').optional().or(z.literal('')),
 });
 
 type EventFormValues = z.infer<typeof eventFormSchema>;
@@ -66,6 +69,8 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
       address: '',
       description: '',
       url: '',
+      birthdaysEnabled: true,
+      birthdayRules: '',
     },
     mode: 'onChange',
   });
@@ -80,6 +85,9 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
         address: eventToEdit.address || '',
         description: eventToEdit.description || '',
         url: eventToEdit.url || '',
+        // Eventos antigos (sem o campo) contam como habilitados
+        birthdaysEnabled: eventToEdit.birthdaysEnabled !== false,
+        birthdayRules: eventToEdit.birthdayRules || '',
       });
       setFlyerUrl(eventToEdit.flyerUrl || '');
     } else {
@@ -91,6 +99,8 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
           address: clubProfile?.address || '',
           description: '',
           url: '',
+          birthdaysEnabled: true,
+          birthdayRules: '',
         });
         setFlyerUrl('');
     }
@@ -142,6 +152,8 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
           description: data.description || '',
           flyerUrl: finalFlyerUrl || '',
           url: data.url || '',
+          birthdaysEnabled: data.birthdaysEnabled,
+          birthdayRules: (data.birthdayRules || '').trim(),
           // Denormalized club data
           clubProfileId: user.uid,
           clubName: freshClubProfile.name,
@@ -320,6 +332,52 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
             </FormItem>
           )}
         />
+        {/* Aniversariantes */}
+        <div className="rounded-lg border border-pink-400/30 bg-pink-500/5 p-4 space-y-4">
+          <FormField
+            control={form.control}
+            name="birthdaysEnabled"
+            render={({ field }) => (
+              <FormItem className="flex items-start justify-between gap-4 space-y-0">
+                <div className="space-y-1">
+                  <FormLabel className="flex items-center gap-2 text-base">
+                    <Cake className="h-4 w-4 text-pink-400" /> Aniversariantes
+                  </FormLabel>
+                  <FormDescription>
+                    {field.value
+                      ? 'Clientes podem criar a própria lista de aniversário para esta festa.'
+                      : 'Desligado: o botão "Comemorar aniversário" não aparece para esta festa.'}
+                  </FormDescription>
+                </div>
+                <FormControl>
+                  <Switch checked={field.value} onCheckedChange={field.onChange} />
+                </FormControl>
+              </FormItem>
+            )}
+          />
+          {form.watch('birthdaysEnabled') && (
+            <FormField
+              control={form.control}
+              name="birthdayRules"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Regra do aniversariante (Opcional)</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      placeholder="Ex: Com 10 convidados o aniversariante ganha 1 garrafa de espumante. Com 20, ganha camarote."
+                      className="resize-none"
+                      rows={3}
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormDescription>Aparece para o cliente na hora de criar a lista e na página da lista dele.</FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          )}
+        </div>
+
         <Button type="submit" disabled={form.formState.isSubmitting}>
             {(form.formState.isSubmitting) && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {isEditing ? "Salvar Alterações" : "Adicionar Evento"}

@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { collection, doc, getDocs, increment, limit, orderBy, query, serverTimestamp, setDoc, Timestamp, where, writeBatch } from 'firebase/firestore';
-import { AlertCircle, Cake, Calendar, Camera, ChevronLeft, Loader2, User } from 'lucide-react';
+import { AlertCircle, Cake, Calendar, Camera, ChevronLeft, Gift, Loader2, User } from 'lucide-react';
 import { useFirestore } from '@/firebase';
 import { useClubBySlug } from '@/hooks/use-club-by-slug';
 import type { Event } from '@/types';
@@ -53,7 +53,8 @@ export default function BirthdayPage() {
         const since = Timestamp.fromMillis(Date.now() - 6 * 60 * 60 * 1000);
         getDocs(query(collection(firestore, 'nightclubProfiles', club.id, 'agenda'), where('date', '>=', since), orderBy('date', 'asc'), limit(30)))
             .then(snap => {
-                const list = snap.docs.map(d => ({ ...(d.data() as Event), id: d.id }));
+                // Só as festas com aniversariantes habilitado (ausente = habilitado)
+                const list = snap.docs.map(d => ({ ...(d.data() as Event), id: d.id })).filter(ev => ev.birthdaysEnabled !== false);
                 setEvents(list);
                 // Veio do botão da página do evento (?evento=<id>): já deixa o evento escolhido
                 const wanted = new URLSearchParams(window.location.search).get('evento');
@@ -178,7 +179,7 @@ export default function BirthdayPage() {
                             {events === null ? (
                                 <div className="flex justify-center py-10"><Loader2 className="w-6 h-6 animate-spin" /></div>
                             ) : events.length === 0 ? (
-                                <p className="text-center text-sm text-zinc-500 py-10">Nenhum evento disponível no momento.</p>
+                                <p className="text-center text-sm text-zinc-500 py-10">Nenhuma festa com aniversário disponível no momento.</p>
                             ) : (
                                 events.map(ev => (
                                     <button
@@ -217,6 +218,15 @@ export default function BirthdayPage() {
                                     <ChevronLeft className="mr-1 h-4 w-4" /> Trocar
                                 </Button>
                             </div>
+
+                            {selected.birthdayRules && (
+                                <div className="rounded-2xl border border-pink-400/40 bg-pink-500/10 p-4 space-y-1">
+                                    <p className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.25em] text-pink-400">
+                                        <Gift className="w-3.5 h-3.5" /> Vantagem do aniversariante
+                                    </p>
+                                    <p className="text-sm text-white whitespace-pre-wrap">{selected.birthdayRules}</p>
+                                </div>
+                            )}
 
                             <p className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-500">2. Seus dados</p>
 

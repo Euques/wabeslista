@@ -44,19 +44,22 @@ export function useDoc<T = any>(
   type StateDataType = WithId<T> | null;
 
   const [data, setData] = useState<StateDataType>(null);
-  // Initialize loading to true if we have a ref, to avoid race conditions in redirects
-  const [isLoading, setIsLoading] = useState<boolean>(!!memoizedDocRef);
   const [error, setError] = useState<FirestoreError | Error | null>(null);
+  // Referência cujo resultado já chegou. "Carregando" é derivado disso, e não guardado num estado
+  // separado: quando a referência muda (ex.: o login terminou), já no MESMO render isLoading passa
+  // a ser true. Antes havia um render com isLoading=false e data=null, e páginas que redirecionam
+  // quando "o documento não existe" (como a Agenda → Editar Perfil) redirecionavam por engano.
+  const [loadedRef, setLoadedRef] = useState<DocumentReference<DocumentData> | null>(null);
+  const isLoading = !!memoizedDocRef && loadedRef !== memoizedDocRef;
 
   useEffect(() => {
     if (!memoizedDocRef) {
       setData(null);
-      setIsLoading(false);
       setError(null);
+      setLoadedRef(null);
       return;
     }
 
-    setIsLoading(true);
     setError(null);
 
     const unsubscribe = onSnapshot(
@@ -69,7 +72,7 @@ export function useDoc<T = any>(
           setData(null);
         }
         setError(null); // Clear any previous error on successful snapshot (even if doc doesn't exist)
-        setIsLoading(false);
+        setLoadedRef(memoizedDocRef);
       },
       (error: FirestoreError) => {
         const contextualError = new FirestorePermissionError({
@@ -79,7 +82,7 @@ export function useDoc<T = any>(
 
         setError(contextualError)
         setData(null)
-        setIsLoading(false)
+        setLoadedRef(memoizedDocRef)
 
         // trigger global error propagation
         errorEmitter.emit('permission-error', contextualError);

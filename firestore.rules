@@ -74,6 +74,8 @@ service cloud.firestore {
       let d = request.resource.data;
       return exists(eventPath)
         && get(eventPath).data.date > request.time - duration.value(12, 'h')
+        // Toggle "Aniversariantes" do evento (ausente = habilitado)
+        && get(eventPath).data.get('birthdaysEnabled', true) == true
         && d.keys().hasOnly(['title', 'type', 'isActive', 'isPublic', 'guestCount', 'maxGuests', 'createdAt', 'closesAt', 'birthday'])
         && d.type == 'birthday'
         && d.isActive == true

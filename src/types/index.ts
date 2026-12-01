@@ -58,6 +58,10 @@ export interface Event {
     flyerUrl?: string;
     url?: string;
     lastUpdatedAt?: Timestamp | string;
+    /** Clientes podem criar lista de aniversário nesta festa. Ausente = habilitado. */
+    birthdaysEnabled?: boolean;
+    /** Regra/benefício do aniversariante (ex.: "com 10 convidados ganha 1 espumante"). */
+    birthdayRules?: string;
 }
 
 export interface GuestList {
