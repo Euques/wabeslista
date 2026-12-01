@@ -3,12 +3,12 @@
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import { useFirestore, useDoc, useMemoFirebase } from '@/firebase';
-import { doc, collection, increment, serverTimestamp, writeBatch } from 'firebase/firestore';
+import { doc, collection, increment, onSnapshot, serverTimestamp, writeBatch } from 'firebase/firestore';
 import { QRCodeSVG } from 'qrcode.react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Loader2, CheckCircle2, User, Calendar, ShieldCheck, AlertCircle, Plus, X, Lock, QrCode, Share2, Timer, Cake } from 'lucide-react';
+import { Loader2, CheckCircle2, User, Calendar, ShieldCheck, AlertCircle, Plus, X, Lock, QrCode, Share2, Timer, Cake, Check } from 'lucide-react';
 import type { Event, GuestList } from '@/types';
 import { buildGuestQrValue } from '@/types';
 import { useClubBySlug } from '@/hooks/use-club-by-slug';
@@ -84,6 +84,25 @@ export default function PublicGuestListPage() {
     }, [club?.id, firestore, eventId, listId]);
 
     const { data: list, isLoading: isListLoading } = useDoc<GuestList>(listRef);
+
+    // Acompanha a entrada (check-in) de cada nome enviado deste aparelho
+    const [checkedInIds, setCheckedInIds] = useState<Set<string>>(new Set());
+    const submittedKey = submitted.map(g => g.id).join(',');
+    useEffect(() => {
+        if (!listRef || !submittedKey) return;
+        const unsubs = submittedKey.split(',').map(id =>
+            onSnapshot(
+                doc(listRef, 'guests', id),
+                snap => setCheckedInIds(prev => {
+                    const next = new Set(prev);
+                    if (snap.exists() && snap.data()?.checkedIn) next.add(id); else next.delete(id);
+                    return next;
+                }),
+                () => {},
+            ),
+        );
+        return () => unsubs.forEach(u => u());
+    }, [listRef, submittedKey]);
 
     const guestCount = list?.guestCount || 0;
     const maxGuests = list?.maxGuests ?? null;
@@ -332,15 +351,26 @@ export default function PublicGuestListPage() {
                                             const qrPath = getGuestQrPath(club.slug, eventId as string, listId as string, g.id, hostname);
                                             return (
                                                 <div key={g.id} className="flex items-center gap-3 rounded-2xl border border-zinc-800 bg-black p-3">
-                                                    <a href={qrPath} target="_blank" rel="noopener noreferrer" className="shrink-0 rounded-lg bg-white p-1.5" aria-label={`Abrir QR code de ${g.name}`}>
+                                                    <a href={qrPath} target="_blank" rel="noopener noreferrer" className="relative shrink-0 rounded-lg bg-white p-1.5" aria-label={`Abrir QR code de ${g.name}`}>
                                                         <QRCodeSVG
                                                             value={buildGuestQrValue(eventId as string, listId as string, g.id)}
                                                             size={56}
                                                             level="M"
+                                                            className={checkedInIds.has(g.id) ? 'opacity-20' : ''}
                                                         />
+                                                        {checkedInIds.has(g.id) && (
+                                                            <span className="absolute inset-0 flex items-center justify-center">
+                                                                <span className="h-9 w-9 rounded-full bg-green-500 flex items-center justify-center shadow-lg">
+                                                                    <Check className="h-6 w-6 text-white" strokeWidth={4} />
+                                                                </span>
+                                                            </span>
+                                                        )}
                                                     </a>
                                                     <div className="flex-1 min-w-0 text-left">
                                                         <p className="font-black uppercase tracking-tight text-sm truncate">{g.name}</p>
+                                                        {checkedInIds.has(g.id) && (
+                                                            <p className="text-[10px] font-black uppercase tracking-widest text-green-400">Check-in feito</p>
+                                                        )}
                                                         <a href={qrPath} target="_blank" rel="noopener noreferrer" className="text-[10px] font-bold uppercase tracking-widest text-primary hover:underline">
                                                             Abrir QR code
                                                         </a>

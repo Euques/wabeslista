@@ -1,7 +1,7 @@
 'use client';
 
 import { QRCodeSVG } from 'qrcode.react';
-import { Calendar, CheckCircle2, Share2, MapPin } from 'lucide-react';
+import { Calendar, Check, CheckCircle2, Share2, MapPin } from 'lucide-react';
 import type { Event, Guest, GuestList, NightclubProfile } from '@/types';
 import { Button } from '@/components/ui/button';
 import { ManagedImage } from '@/components/managed-image';
@@ -79,12 +79,25 @@ export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostna
                                     <h1 className="text-xl font-black uppercase tracking-tighter">{event.title}</h1>
                                 </div>
                             )}
-                            <div className={guest.checkedIn ? 'opacity-30' : ''}>
-                                <QRCodeSVG
-                                    value={qrValue}
-                                    size={220}
-                                    level="M"
-                                />
+                            <div className="relative">
+                                <div className={guest.checkedIn ? 'opacity-15' : ''}>
+                                    <QRCodeSVG
+                                        value={qrValue}
+                                        size={220}
+                                        level="M"
+                                    />
+                                </div>
+                                {/* Depois da entrada: selo de check-in por cima do QR */}
+                                {guest.checkedIn && (
+                                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 animate-in zoom-in-50 duration-300">
+                                        <div className="h-24 w-24 rounded-full bg-green-500 flex items-center justify-center shadow-xl shadow-green-500/40 ring-8 ring-green-500/20">
+                                            <Check className="h-14 w-14 text-white" strokeWidth={4} />
+                                        </div>
+                                        <span className="rounded-full bg-green-600 px-4 py-1 text-[11px] font-black uppercase tracking-[0.25em] text-white">
+                                            Check-in feito
+                                        </span>
+                                    </div>
+                                )}
                             </div>
                             <p className="text-xl font-black uppercase tracking-tight leading-tight">{guest.name}</p>
                             <div className="w-full grid grid-cols-2 gap-3 border-t border-zinc-200 pt-4 text-left">

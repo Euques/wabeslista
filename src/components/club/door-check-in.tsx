@@ -3,7 +3,7 @@
 import { collection, onSnapshot } from 'firebase/firestore';
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Search, CheckCircle2, Circle, XCircle, AlertTriangle, Camera, CameraOff, Cake, Keyboard, ScanLine } from 'lucide-react';
+import { Search, CheckCircle2, Circle, XCircle, AlertTriangle, Camera, CameraOff, Cake, Keyboard, ScanLine, List } from 'lucide-react';
 import { useFirestore } from '@/firebase';
 import type { Event, Guest, GuestList } from '@/types';
 import { parseGuestQrValue } from '@/types';
@@ -56,7 +56,8 @@ export function DoorCheckIn({ clubId, events }: DoorCheckInProps) {
     const firestore = useFirestore();
     const { toast } = useToast();
 
-    const [mode, setMode] = useState<'scan' | 'search'>('scan');
+    const [mode, setMode] = useState<'scan' | 'search' | 'all'>('scan');
+    const [statusFilter, setStatusFilter] = useState<'pending' | 'in' | 'all'>('pending');
     const [eventFilter, setEventFilter] = useState<string>('all');
     const [result, setResult] = useState<ScanResult | null>(null);
     const [search, setSearch] = useState('');
@@ -132,6 +133,13 @@ export function DoorCheckIn({ clubId, events }: DoorCheckInProps) {
         return visibleGuests.filter(g => normalizeForSearch(g.name).includes(term)).slice(0, 60);
     }, [visibleGuests, search]);
 
+    // "Listar todos": todos os nomes, com filtro de quem falta entrar / já entrou
+    const listed = useMemo(() => {
+        if (statusFilter === 'pending') return visibleGuests.filter(g => !g.checkedIn);
+        if (statusFilter === 'in') return visibleGuests.filter(g => g.checkedIn);
+        return visibleGuests;
+    }, [visibleGuests, statusFilter]);
+
     const doCheckIn = useCallback(async (guest: DoorGuest, checkedIn: boolean) => {
         if (!firestore) return false;
         setBusyId(guest.id);
@@ -185,6 +193,41 @@ export function DoorCheckIn({ clubId, events }: DoorCheckInProps) {
         return () => clearTimeout(t);
     }, [result]);
 
+    // Linha de um nome (usada em "Digitar" e "Listar todos")
+    const renderGuestRow = (guest: DoorGuest) => {
+        const photo = guest.isBirthdayPerson ? guest.list.birthday?.photo : undefined;
+        const checkedAt = guest.checkedIn ? getSafeDate(guest.checkedInAt as any) : null;
+        return (
+            <div key={`${guest.eventId}-${guest.listId}-${guest.id}`} className="flex items-center gap-3 px-4 py-3">
+                {photo && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={photo} alt="" className="h-10 w-10 rounded-full object-cover shrink-0" />
+                )}
+                <div className="flex-1 min-w-0">
+                    <p className={cn('font-bold uppercase tracking-tight truncate', guest.checkedIn && 'text-green-400')}>{guest.name}</p>
+                    <ListBadge guest={guest} />
+                    {checkedAt && (
+                        <p className="text-[10px] text-green-500/80 uppercase tracking-widest">
+                            Entrou às {formatInBRT(checkedAt, { hour: '2-digit', minute: '2-digit' })}
+                        </p>
+                    )}
+                    {events.length > 1 && <p className="text-[10px] text-zinc-600 uppercase tracking-widest truncate">{guest.eventTitle}</p>}
+                </div>
+                <Button
+                    size="sm"
+                    variant={guest.checkedIn ? 'secondary' : 'default'}
+                    disabled={busyId === guest.id}
+                    onClick={() => doCheckIn(guest, !guest.checkedIn)}
+                    className="rounded-full text-[10px] uppercase font-black tracking-widest shrink-0"
+                >
+                    {guest.checkedIn
+                        ? <><CheckCircle2 className="mr-1.5 h-3.5 w-3.5 text-green-400" /> Entrou</>
+                        : <><Circle className="mr-1.5 h-3.5 w-3.5" /> Dar entrada</>}
+                </Button>
+            </div>
+        );
+    };
+
     const resultGuest = result && result.kind !== 'invalid' ? result.guest : null;
     const resultPhoto = resultGuest?.isBirthdayPerson ? resultGuest.list.birthday?.photo : undefined;
     const resultCheckedAt = resultGuest ? getSafeDate(resultGuest.checkedInAt as any) : null;
@@ -222,20 +265,27 @@ export function DoorCheckIn({ clubId, events }: DoorCheckInProps) {
             )}
 
             {/* Escolha: ler QR ou digitar o nome */}
-            <div className="grid grid-cols-2 gap-2 rounded-full bg-zinc-900 p-1">
+            <div className="grid grid-cols-3 gap-1 rounded-full bg-zinc-900 p-1">
                 <button
                     type="button"
                     onClick={() => { setMode('scan'); setResult(null); }}
-                    className={cn('h-11 rounded-full text-[11px] font-black uppercase tracking-widest flex items-center justify-center gap-2', mode === 'scan' ? 'bg-white text-black' : 'text-zinc-400')}
+                    className={cn('h-11 rounded-full text-[10px] sm:text-[11px] font-black uppercase tracking-wider flex items-center justify-center gap-1.5', mode === 'scan' ? 'bg-white text-black' : 'text-zinc-400')}
                 >
-                    <ScanLine className="w-4 h-4" /> Ler QR code
+                    <ScanLine className="w-4 h-4 shrink-0" /> Ler QR
                 </button>
                 <button
                     type="button"
                     onClick={() => { setMode('search'); setResult(null); }}
-                    className={cn('h-11 rounded-full text-[11px] font-black uppercase tracking-widest flex items-center justify-center gap-2', mode === 'search' ? 'bg-white text-black' : 'text-zinc-400')}
+                    className={cn('h-11 rounded-full text-[10px] sm:text-[11px] font-black uppercase tracking-wider flex items-center justify-center gap-1.5', mode === 'search' ? 'bg-white text-black' : 'text-zinc-400')}
                 >
-                    <Keyboard className="w-4 h-4" /> Digitar nome
+                    <Keyboard className="w-4 h-4 shrink-0" /> Digitar
+                </button>
+                <button
+                    type="button"
+                    onClick={() => { setMode('all'); setResult(null); }}
+                    className={cn('h-11 rounded-full text-[10px] sm:text-[11px] font-black uppercase tracking-wider flex items-center justify-center gap-1.5', mode === 'all' ? 'bg-white text-black' : 'text-zinc-400')}
+                >
+                    <List className="w-4 h-4 shrink-0" /> Listar todos
                 </button>
             </div>
 
@@ -298,7 +348,7 @@ export function DoorCheckIn({ clubId, events }: DoorCheckInProps) {
                         </div>
                     </CardContent>
                 </Card>
-            ) : (
+            ) : mode === 'search' ? (
                 <div className="space-y-3">
                     <div className="relative">
                         <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
@@ -319,35 +369,7 @@ export function DoorCheckIn({ clubId, events }: DoorCheckInProps) {
                         <p className="text-center text-sm text-muted-foreground py-6">Nenhum nome encontrado nas listas.</p>
                     ) : (
                         <Card className="bg-card border-zinc-800">
-                            <CardContent className="p-0 divide-y divide-zinc-800">
-                                {filtered.map(guest => {
-                                    const photo = guest.isBirthdayPerson ? guest.list.birthday?.photo : undefined;
-                                    return (
-                                        <div key={`${guest.eventId}-${guest.listId}-${guest.id}`} className="flex items-center gap-3 px-4 py-3">
-                                            {photo && (
-                                                // eslint-disable-next-line @next/next/no-img-element
-                                                <img src={photo} alt="" className="h-10 w-10 rounded-full object-cover shrink-0" />
-                                            )}
-                                            <div className="flex-1 min-w-0">
-                                                <p className={cn('font-bold uppercase tracking-tight truncate', guest.checkedIn && 'text-green-400')}>{guest.name}</p>
-                                                <ListBadge guest={guest} />
-                                                {events.length > 1 && <p className="text-[10px] text-zinc-600 uppercase tracking-widest truncate">{guest.eventTitle}</p>}
-                                            </div>
-                                            <Button
-                                                size="sm"
-                                                variant={guest.checkedIn ? 'secondary' : 'default'}
-                                                disabled={busyId === guest.id}
-                                                onClick={() => doCheckIn(guest, !guest.checkedIn)}
-                                                className="rounded-full text-[10px] uppercase font-black tracking-widest shrink-0"
-                                            >
-                                                {guest.checkedIn
-                                                    ? <><CheckCircle2 className="mr-1.5 h-3.5 w-3.5 text-green-400" /> Entrou</>
-                                                    : <><Circle className="mr-1.5 h-3.5 w-3.5" /> Dar entrada</>}
-                                            </Button>
-                                        </div>
-                                    );
-                                })}
-                            </CardContent>
+                            <CardContent className="p-0 divide-y divide-zinc-800">{filtered.map(renderGuestRow)}</CardContent>
                         </Card>
                     )}
 
@@ -356,6 +378,41 @@ export function DoorCheckIn({ clubId, events }: DoorCheckInProps) {
                             <Camera className="mr-2 h-4 w-4" /> Voltar a ler QR code
                         </Button>
                     </div>
+                </div>
+            ) : (
+                <div className="space-y-3">
+                    {/* Filtro: falta entrar / já entraram / todos */}
+                    <div className="flex gap-2">
+                        {([
+                            { id: 'pending', label: `Falta entrar (${visibleGuests.length - checkedInCount})` },
+                            { id: 'in', label: `Entraram (${checkedInCount})` },
+                            { id: 'all', label: `Todos (${visibleGuests.length})` },
+                        ] as const).map(f => (
+                            <button
+                                key={f.id}
+                                type="button"
+                                onClick={() => setStatusFilter(f.id)}
+                                className={cn(
+                                    'flex-1 rounded-full border h-9 text-[10px] font-black uppercase tracking-wider',
+                                    statusFilter === f.id ? 'bg-white text-black border-white' : 'border-zinc-800 text-zinc-400',
+                                )}
+                            >
+                                {f.label}
+                            </button>
+                        ))}
+                    </div>
+
+                    {listed.length === 0 ? (
+                        <p className="text-center text-sm text-muted-foreground py-8">
+                            {visibleGuests.length === 0
+                                ? 'Ainda não há nomes nas listas.'
+                                : statusFilter === 'pending' ? 'Todo mundo já entrou! 🎉' : 'Ninguém entrou ainda.'}
+                        </p>
+                    ) : (
+                        <Card className="bg-card border-zinc-800">
+                            <CardContent className="p-0 divide-y divide-zinc-800">{listed.map(renderGuestRow)}</CardContent>
+                        </Card>
+                    )}
                 </div>
             )}
         </div>
