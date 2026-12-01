@@ -5,18 +5,18 @@ import { useParams } from 'next/navigation';
 import { useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { doc, collection, increment, onSnapshot, serverTimestamp, writeBatch } from 'firebase/firestore';
 import { QRCodeSVG } from 'qrcode.react';
-import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Loader2, CheckCircle2, User, Calendar, ShieldCheck, AlertCircle, Plus, X, Lock, QrCode, Share2, Timer, Cake, Check, Gift } from 'lucide-react';
+import { Loader2, CheckCircle2, AlertCircle, Plus, X, Lock, QrCode, Share2, Timer, Cake, Check, Gift, Send, ShieldCheck } from 'lucide-react';
 import type { Event, GuestList } from '@/types';
 import { buildGuestQrValue } from '@/types';
 import { useClubBySlug } from '@/hooks/use-club-by-slug';
-import { formatCountdown, getGuestQrPath, getListClosesAt, isListOpen, useNow } from '@/lib/guest-list';
+import { formatCountdown, getBirthdayPath, getGuestQrPath, getListClosesAt, isListOpen, useNow } from '@/lib/guest-list';
 import { ManagedImage } from '@/components/managed-image';
 import { getSafeDate, formatInBRT, getClubUrl } from '@/lib/utils';
 import { Header } from '@/components/header';
 import { BackToClubCard } from '@/components/club/back-to-club-card';
+import { DashedDivider, MenuButton, SectionTitle } from '@/components/club/menu-button';
 import { useToast } from '@/hooks/use-toast';
 
 // Um lote do Firestore aceita até 500 gravações; separamos envios grandes em vários lotes.
@@ -250,6 +250,7 @@ export default function PublicGuestListPage() {
     const eventDate = getSafeDate(event.date);
     const canSubmit = !isClosed && !isFull;
     const birthday = list.type === 'birthday' ? list.birthday : null;
+    const showBirthdayCta = event.birthdaysEnabled !== false && !(birthday && isBirthdayOwner);
 
     return (
         <div className="flex flex-col min-h-screen bg-black text-white font-sans">
@@ -260,238 +261,233 @@ export default function PublicGuestListPage() {
                 clubCustomDomain={club.customDomain}
             />
 
-            <main className="flex-1 flex justify-center p-4">
-                <div className="w-full max-w-md space-y-8 animate-in fade-in zoom-in-95 duration-500">
+            <main className="flex-1 flex justify-center px-4 pb-10">
+                <div className="w-full max-w-md space-y-6 animate-in fade-in duration-500">
                     <BackToClubCard club={club} hostname={hostname} />
 
-                    <Card className="bg-[#121212] border-zinc-800 overflow-hidden rounded-[2.5rem]">
-                        <div className="relative aspect-[16/9] w-full">
-                            <ManagedImage
-                                src={event.flyerUrl || club.coverPhotoUrl || ''}
-                                alt={event.title}
-                                fill
-                                className="object-cover opacity-60"
-                            />
-                            <div className="absolute inset-0 bg-gradient-to-t from-[#121212] to-transparent" />
-                            <div className="absolute bottom-4 left-6">
-                                <h1 className="text-2xl font-black uppercase tracking-tighter leading-none">{event.title}</h1>
-                                <p className="text-[10px] font-black text-zinc-400 uppercase tracking-widest mt-2 flex items-center gap-2">
-                                    <Calendar className="w-3 h-3" />
-                                    {eventDate ? formatInBRT(eventDate, { day: '2-digit', month: 'long', year: 'numeric' }) : ''}
+                    {/* Evento */}
+                    <div className="space-y-1 pt-2 text-center">
+                        <p className="text-xs uppercase tracking-[0.22em] text-zinc-500">{birthday ? 'Aniversário' : list.title}</p>
+                        <h1 className="text-2xl font-semibold uppercase tracking-[0.06em]">{event.title}</h1>
+                        {eventDate && (
+                            <p className="text-sm uppercase tracking-[0.14em] text-zinc-300">
+                                {formatInBRT(eventDate, { weekday: 'short', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                            </p>
+                        )}
+                    </div>
+
+                    {(event.flyerUrl || club.coverPhotoUrl) && (
+                        <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-zinc-900">
+                            <ManagedImage src={event.flyerUrl || club.coverPhotoUrl || ''} alt={event.title} fill className="object-cover" />
+                        </div>
+                    )}
+
+                    {/* Caixa da lista */}
+                    <section className="space-y-6 rounded-2xl border border-dashed border-white/20 p-5">
+                        {birthday ? (
+                            <div className="flex flex-col items-center gap-3 text-center">
+                                <SectionTitle>Aniversariante</SectionTitle>
+                                {birthday.photo && (
+                                    // eslint-disable-next-line @next/next/no-img-element
+                                    <img src={birthday.photo} alt={birthday.name} className="h-32 w-32 rounded-full object-cover ring-4 ring-zinc-700" />
+                                )}
+                                <p className="text-lg uppercase tracking-[0.12em]">{birthday.name}</p>
+                                <p className="text-[11px] uppercase tracking-[0.16em] text-zinc-500">
+                                    {guestCount} {guestCount === 1 ? 'nome' : 'nomes'} na lista
                                 </p>
                             </div>
-                        </div>
+                        ) : (
+                            <div className="space-y-1 text-center">
+                                <SectionTitle>Lista</SectionTitle>
+                                <p className="text-lg uppercase tracking-[0.12em]">{list.title}</p>
+                            </div>
+                        )}
 
-                        <CardContent className="p-8 space-y-8">
-                            {birthday && (
-                                <div className="flex flex-col items-center gap-3 -mt-2 text-center">
-                                    {birthday.photo && (
-                                        // eslint-disable-next-line @next/next/no-img-element
-                                        <img src={birthday.photo} alt={birthday.name} className="h-28 w-28 rounded-full object-cover border-4 border-pink-400 shadow-2xl" />
-                                    )}
-                                    <p className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.3em] text-pink-400">
-                                        <Cake className="w-4 h-4" /> Aniversário
-                                    </p>
-                                    <p className="text-2xl font-black uppercase tracking-tighter leading-none">{birthday.name}</p>
-                                    <p className="text-[10px] font-black uppercase tracking-widest text-zinc-400">
-                                        {guestCount} {guestCount === 1 ? 'nome' : 'nomes'} na lista
-                                    </p>
-                                </div>
-                            )}
+                        {birthday && event.birthdayRules && (
+                            <>
+                                <DashedDivider />
+                                <p className="flex items-start justify-center gap-2 text-center text-sm uppercase leading-relaxed tracking-[0.08em] text-zinc-200">
+                                    <Gift className="mt-0.5 h-4 w-4 shrink-0 text-zinc-400" strokeWidth={1.75} />
+                                    <span className="whitespace-pre-wrap">{event.birthdayRules}</span>
+                                </p>
+                            </>
+                        )}
 
-                            {birthday && event.birthdayRules && (
-                                <div className="rounded-2xl border border-pink-400/40 bg-pink-500/10 p-4 space-y-1 text-left">
-                                    <p className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.25em] text-pink-400">
-                                        <Gift className="w-3.5 h-3.5" /> Vantagem do aniversariante
-                                    </p>
-                                    <p className="text-sm text-white whitespace-pre-wrap">{event.birthdayRules}</p>
-                                </div>
-                            )}
-
-                            {birthday && isBirthdayOwner && (
-                                <div className="rounded-2xl border border-pink-400/40 bg-pink-500/10 p-4 space-y-3 text-center">
-                                    <p className="text-sm font-bold">Sua lista está pronta! Mande este link para os amigos colocarem o nome:</p>
-                                    <Button type="button" onClick={shareListLink} className="w-full h-12 rounded-full bg-pink-500 hover:bg-pink-500/90 text-white font-black uppercase tracking-widest text-[11px]">
-                                        <Share2 className="mr-2 h-4 w-4" /> Compartilhar meu link
-                                    </Button>
-                                </div>
-                            )}
-
-                            <div className="text-center space-y-2">
-                                {!birthday && <h2 className="text-xs font-black uppercase tracking-[0.4em] text-primary">{list.title}</h2>}
-                                {canSubmit && showForm && (
-                                    <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest">
-                                        Coloque um ou mais nomes na lista
-                                    </p>
-                                )}
-                                {spotsLeft !== null && canSubmit && (
-                                    <p className="text-[10px] text-zinc-400 font-black uppercase tracking-widest">
-                                        {spotsLeft} vaga(s) restante(s)
-                                    </p>
-                                )}
-                                {closesAt && canSubmit && (
-                                    <div className="mx-auto mt-3 inline-flex flex-col items-center rounded-2xl border border-primary/30 bg-primary/10 px-5 py-2">
-                                        <span className="text-[9px] font-black uppercase tracking-[0.3em] text-zinc-400 flex items-center gap-1.5">
-                                            <Timer className="w-3 h-3" /> A lista encerra em
+                        {/* Prazo e vagas */}
+                        {canSubmit && (closesAt || spotsLeft !== null) && (
+                            <div className="flex flex-col items-center gap-1 text-center">
+                                {closesAt && (
+                                    <>
+                                        <span className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.18em] text-zinc-500">
+                                            <Timer className="h-3.5 w-3.5" strokeWidth={1.75} /> A lista encerra em
                                         </span>
-                                        <span className="text-2xl font-black tabular-nums tracking-tight text-white">
-                                            {formatCountdown(closesAt.getTime() - now)}
-                                        </span>
-                                        <span className="text-[9px] font-bold uppercase tracking-widest text-zinc-500">
+                                        <span className="text-3xl font-semibold tabular-nums tracking-tight">{formatCountdown(closesAt.getTime() - now)}</span>
+                                        <span className="text-[11px] uppercase tracking-[0.14em] text-zinc-500">
                                             {formatInBRT(closesAt, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
                                         </span>
-                                    </div>
+                                    </>
+                                )}
+                                {spotsLeft !== null && (
+                                    <span className="text-[11px] uppercase tracking-[0.18em] text-zinc-400">{spotsLeft} vaga(s) restante(s)</span>
                                 )}
                             </div>
+                        )}
 
-                            {submitted.length > 0 && !showForm && (
-                                <div className="space-y-6 animate-in zoom-in-90 duration-300">
-                                    <div className="text-center space-y-2">
-                                        <div className="flex justify-center"><CheckCircle2 className="w-12 h-12 text-green-500" /></div>
-                                        <h3 className="text-xl font-black uppercase tracking-tighter">
-                                            {submitted.length > 1 ? 'Nomes confirmados!' : 'Nome confirmado!'}
-                                        </h3>
-                                        <p className="text-zinc-400 text-sm">
-                                            Cada nome tem o seu QR code. Envie o link para cada pessoa apresentar na portaria.
-                                        </p>
+                        {/* Formulário */}
+                        {canSubmit && showForm && (
+                            <form onSubmit={handleSubmit} className="space-y-3">
+                                {names.map((value, index) => (
+                                    <div key={index} className="relative">
+                                        <Input
+                                            placeholder={index === 0 ? 'Coloque nome e sobrenome' : `Nome ${index + 1}`}
+                                            value={value}
+                                            onChange={(e) => updateName(index, e.target.value)}
+                                            maxLength={80}
+                                            autoFocus={index > 0 && index === names.length - 1}
+                                            className="h-14 rounded-full border-white/25 bg-transparent px-6 pr-12 text-base placeholder:text-zinc-500 focus-visible:ring-white/40"
+                                        />
+                                        {names.length > 1 && (
+                                            <button
+                                                type="button"
+                                                onClick={() => removeField(index)}
+                                                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-2 text-zinc-500 hover:bg-white/10 hover:text-white"
+                                                aria-label="Remover nome"
+                                            >
+                                                <X className="h-4 w-4" />
+                                            </button>
+                                        )}
                                     </div>
-                                    <div className="space-y-3">
-                                        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-500">
-                                            Nomes que você colocou ({submitted.length})
-                                        </p>
-                                        {submitted.map(g => {
-                                            const qrPath = getGuestQrPath(club.slug, eventId as string, listId as string, g.id, hostname);
-                                            return (
-                                                <div key={g.id} className="flex items-center gap-3 rounded-2xl border border-zinc-800 bg-black p-3">
-                                                    <a href={qrPath} target="_blank" rel="noopener noreferrer" className="relative shrink-0 rounded-lg bg-white p-1.5" aria-label={`Abrir QR code de ${g.name}`}>
-                                                        <QRCodeSVG
-                                                            value={buildGuestQrValue(eventId as string, listId as string, g.id)}
-                                                            size={56}
-                                                            level="M"
-                                                            className={checkedInIds.has(g.id) ? 'opacity-20' : ''}
-                                                        />
-                                                        {checkedInIds.has(g.id) && (
-                                                            <span className="absolute inset-0 flex items-center justify-center">
-                                                                <span className="h-9 w-9 rounded-full bg-green-500 flex items-center justify-center shadow-lg">
-                                                                    <Check className="h-6 w-6 text-white" strokeWidth={4} />
-                                                                </span>
-                                                            </span>
-                                                        )}
-                                                    </a>
-                                                    <div className="flex-1 min-w-0 text-left">
-                                                        <p className="font-black uppercase tracking-tight text-sm truncate">{g.name}</p>
-                                                        {checkedInIds.has(g.id) && (
-                                                            <p className="text-[10px] font-black uppercase tracking-widest text-green-400">Check-in feito</p>
-                                                        )}
-                                                        <a href={qrPath} target="_blank" rel="noopener noreferrer" className="text-[10px] font-bold uppercase tracking-widest text-primary hover:underline">
-                                                            Abrir QR code
-                                                        </a>
-                                                    </div>
-                                                    <Button
-                                                        type="button"
-                                                        size="icon"
-                                                        variant="ghost"
-                                                        onClick={() => shareQrLink(g, qrPath)}
-                                                        className="rounded-full h-10 w-10 shrink-0"
-                                                        aria-label={`Enviar link do QR de ${g.name}`}
-                                                    >
-                                                        <Share2 className="h-4 w-4" />
-                                                    </Button>
-                                                </div>
-                                            );
-                                        })}
-                                    </div>
-                                    {canSubmit && (
-                                        <Button variant="outline" className="w-full rounded-full h-12" onClick={() => setShowForm(true)}>
-                                            <Plus className="mr-2 h-4 w-4" /> Adicionar mais nomes
-                                        </Button>
-                                    )}
-                                </div>
-                            )}
+                                ))}
 
-                            {!canSubmit && (submitted.length === 0 || showForm) && (
-                                <div className="text-center py-8 space-y-3">
-                                    <div className="flex justify-center"><Lock className="w-12 h-12 text-zinc-500" /></div>
-                                    <h3 className="text-lg font-black uppercase tracking-tighter">
-                                        {isClosed ? 'Lista encerrada' : 'Lista lotada'}
-                                    </h3>
-                                    <p className="text-zinc-500 text-sm">
-                                        {isClosed && list.isActive && closesAt
-                                            ? `O prazo para colocar nomes terminou às ${formatInBRT(closesAt, { hour: '2-digit', minute: '2-digit' })} de ${formatInBRT(closesAt, { day: '2-digit', month: '2-digit' })}.`
-                                            : 'Esta lista não está mais recebendo nomes.'}
+                                {names.length < maxFields && (
+                                    <button
+                                        type="button"
+                                        onClick={addField}
+                                        className="flex w-full items-center justify-center gap-2 rounded-full py-2 text-[11px] uppercase tracking-[0.16em] text-zinc-400 transition hover:text-white"
+                                    >
+                                        <Plus className="h-4 w-4" /> Adicionar outro nome
+                                    </button>
+                                )}
+
+                                <MenuButton
+                                    type="submit"
+                                    variant="solid"
+                                    icon={isSubmitting ? Loader2 : Send}
+                                    disabled={isSubmitting || validNames.length === 0}
+                                    label={validNames.length > 1 ? `Enviar ${validNames.length} nomes` : 'Enviar nome pra lista'}
+                                    className={isSubmitting ? '[&_svg]:animate-spin' : undefined}
+                                />
+
+                                {submitted.length > 0 && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowForm(false)}
+                                        className="flex w-full items-center justify-center gap-2 py-2 text-[11px] uppercase tracking-[0.16em] text-zinc-400 hover:text-white"
+                                    >
+                                        <QrCode className="h-4 w-4" /> Ver meus QR codes ({submitted.length})
+                                    </button>
+                                )}
+                            </form>
+                        )}
+
+                        {/* Nomes enviados deste aparelho */}
+                        {submitted.length > 0 && !showForm && (
+                            <div className="space-y-4">
+                                <div className="flex flex-col items-center gap-1 text-center">
+                                    <CheckCircle2 className="h-8 w-8 text-green-500" strokeWidth={1.75} />
+                                    <p className="text-sm uppercase tracking-[0.14em]">
+                                        {submitted.length > 1 ? 'Nomes confirmados' : 'Nome confirmado'}
                                     </p>
+                                    <p className="text-xs text-zinc-400">Cada nome tem o seu QR code para apresentar na portaria.</p>
                                 </div>
-                            )}
-
-                            {canSubmit && showForm && (
-                                <form onSubmit={handleSubmit} className="space-y-4">
-                                    {names.map((value, index) => (
-                                        <div key={index} className="relative">
-                                            <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-600" />
-                                            <Input
-                                                placeholder={index === 0 ? 'NOME COMPLETO' : `NOME ${index + 1}`}
-                                                value={value}
-                                                onChange={(e) => updateName(index, e.target.value)}
-                                                maxLength={80}
-                                                autoFocus={index > 0 && index === names.length - 1}
-                                                className="h-14 pl-12 pr-12 bg-black border-zinc-800 rounded-2xl font-bold uppercase tracking-widest text-sm focus:ring-primary"
-                                            />
-                                            {names.length > 1 && (
+                                <div className="space-y-2">
+                                    {submitted.map(g => {
+                                        const qrPath = getGuestQrPath(club.slug, eventId as string, listId as string, g.id, hostname);
+                                        const checked = checkedInIds.has(g.id);
+                                        return (
+                                            <div key={g.id} className="flex items-center gap-3 rounded-2xl bg-zinc-900 p-2.5 pr-3">
+                                                <a href={qrPath} target="_blank" rel="noopener noreferrer" className="relative shrink-0 rounded-xl bg-white p-1.5" aria-label={`Abrir QR code de ${g.name}`}>
+                                                    <QRCodeSVG
+                                                        value={buildGuestQrValue(eventId as string, listId as string, g.id)}
+                                                        size={52}
+                                                        level="M"
+                                                        className={checked ? 'opacity-20' : ''}
+                                                    />
+                                                    {checked && (
+                                                        <span className="absolute inset-0 flex items-center justify-center">
+                                                            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-green-500 shadow-lg">
+                                                                <Check className="h-6 w-6 text-white" strokeWidth={4} />
+                                                            </span>
+                                                        </span>
+                                                    )}
+                                                </a>
+                                                <a href={qrPath} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1">
+                                                    <p className="truncate text-sm uppercase tracking-[0.08em]">{g.name}</p>
+                                                    <p className={`text-[11px] uppercase tracking-[0.14em] ${checked ? 'text-green-400' : 'text-zinc-500'}`}>
+                                                        {checked ? 'Check-in feito' : 'Abrir QR code'}
+                                                    </p>
+                                                </a>
                                                 <button
                                                     type="button"
-                                                    onClick={() => removeField(index)}
-                                                    className="absolute right-3 top-1/2 -translate-y-1/2 p-2 text-zinc-500 hover:text-white"
-                                                    aria-label="Remover nome"
+                                                    onClick={() => shareQrLink(g, qrPath)}
+                                                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-zinc-300 transition hover:bg-white/10 active:scale-95"
+                                                    aria-label={`Enviar link do QR de ${g.name}`}
                                                 >
-                                                    <X className="w-4 h-4" />
+                                                    <Share2 className="h-4 w-4" strokeWidth={1.75} />
                                                 </button>
-                                            )}
-                                        </div>
-                                    ))}
-
-                                    {names.length < maxFields && (
-                                        <Button
-                                            type="button"
-                                            variant="ghost"
-                                            onClick={addField}
-                                            className="w-full h-12 rounded-full border border-dashed border-zinc-800 text-[10px] font-black uppercase tracking-widest text-zinc-400"
-                                        >
-                                            <Plus className="mr-2 h-4 w-4" /> Adicionar outro nome
-                                        </Button>
-                                    )}
-
-                                    <Button
-                                        type="submit"
-                                        className="w-full h-16 rounded-full font-black uppercase tracking-widest text-xs shadow-2xl"
-                                        disabled={isSubmitting || validNames.length === 0}
-                                    >
-                                        {isSubmitting ? (
-                                            <Loader2 className="animate-spin" />
-                                        ) : validNames.length > 1 ? (
-                                            `Confirmar ${validNames.length} nomes`
-                                        ) : (
-                                            'Confirmar presença'
-                                        )}
-                                    </Button>
-
-                                    {submitted.length > 0 && (
-                                        <Button type="button" variant="ghost" className="w-full text-xs text-zinc-400" onClick={() => setShowForm(false)}>
-                                            <QrCode className="mr-2 h-4 w-4" /> Ver meus QR codes ({submitted.length})
-                                        </Button>
-                                    )}
-                                </form>
-                            )}
-
-                            <div className="pt-4 flex items-center justify-center gap-2">
-                                <ShieldCheck className="w-4 h-4 text-zinc-500" />
-                                <span className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest">LISTA SEGURA & OFICIAL</span>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                                {canSubmit && (
+                                    <MenuButton label="Adicionar mais nomes" icon={Plus} onClick={() => setShowForm(true)} variant="outline" size="sm" />
+                                )}
                             </div>
-                        </CardContent>
-                    </Card>
+                        )}
 
-                    <div className="text-center">
-                        <p className="text-[9px] font-black text-zinc-700 uppercase tracking-[0.3em]">Plataforma por CLUB BY WABES</p>
-                    </div>
+                        {/* Encerrada / lotada */}
+                        {!canSubmit && (submitted.length === 0 || showForm) && (
+                            <div className="flex flex-col items-center gap-2 py-4 text-center">
+                                <Lock className="h-8 w-8 text-zinc-500" strokeWidth={1.75} />
+                                <p className="text-sm uppercase tracking-[0.16em]">{isClosed ? 'Lista encerrada' : 'Lista lotada'}</p>
+                                <p className="text-xs text-zinc-500">
+                                    {isClosed && list.isActive && closesAt
+                                        ? `O prazo para colocar nomes terminou às ${formatInBRT(closesAt, { hour: '2-digit', minute: '2-digit' })} de ${formatInBRT(closesAt, { day: '2-digit', month: '2-digit' })}.`
+                                        : 'Esta lista não está mais recebendo nomes.'}
+                                </p>
+                            </div>
+                        )}
+
+                        <p className="flex items-center justify-center gap-1.5 text-[10px] uppercase tracking-[0.18em] text-zinc-600">
+                            <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.75} /> Lista oficial do clube
+                        </p>
+                    </section>
+
+                    {/* Aniversariante dono da lista: chamar os amigos */}
+                    {birthday && isBirthdayOwner && (
+                        <section className="space-y-3">
+                            <DashedDivider />
+                            <SectionTitle className="pt-3">Não esqueça de chamar os amigos</SectionTitle>
+                            <MenuButton label="Convidar seus amigos" icon={Share2} onClick={shareListLink} variant="solid" />
+                        </section>
+                    )}
+
+                    {/* Convite para quem também faz aniversário */}
+                    {showBirthdayCta && (
+                        <section className="space-y-3">
+                            <DashedDivider />
+                            <SectionTitle className="pt-3">É aniversariante do mês?</SectionTitle>
+                            <MenuButton
+                                label="Comemore seu aniversário"
+                                icon={Cake}
+                                href={`${getBirthdayPath(club.slug, hostname)}?evento=${encodeURIComponent(event.id)}`}
+                                variant="outline"
+                            />
+                        </section>
+                    )}
+
+                    <DashedDivider />
+                    <p className="text-center text-[10px] uppercase tracking-[0.2em] text-zinc-600">© {new Date().getFullYear()} · Club by Wabes</p>
                 </div>
             </main>
         </div>

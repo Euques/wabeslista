@@ -3,14 +3,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { collection, doc, getDocs, increment, limit, orderBy, query, serverTimestamp, setDoc, Timestamp, where, writeBatch } from 'firebase/firestore';
-import { AlertCircle, Cake, Calendar, Camera, ChevronLeft, Gift, Loader2, User } from 'lucide-react';
+import { AlertCircle, Cake, Calendar, Camera, ChevronRight, Gift, Loader2 } from 'lucide-react';
 import { useFirestore } from '@/firebase';
 import { useClubBySlug } from '@/hooks/use-club-by-slug';
 import type { Event } from '@/types';
 import { Header } from '@/components/header';
 import { BackToClubCard } from '@/components/club/back-to-club-card';
+import { DashedDivider, MenuButton, SectionTitle } from '@/components/club/menu-button';
 import { ManagedImage } from '@/components/managed-image';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
@@ -160,158 +160,176 @@ export default function BirthdayPage() {
                 clubCustomDomain={club.customDomain}
             />
 
-            <main className="flex-1 flex justify-center p-4 pb-16">
-                <div className="w-full max-w-md space-y-8">
+            <main className="flex-1 flex justify-center px-4 pb-10">
+                <div className="w-full max-w-md space-y-6">
                     <BackToClubCard club={club} hostname={hostname} />
 
-                    <div className="text-center space-y-2">
-                        <Cake className="w-12 h-12 mx-auto text-pink-400" />
-                        <h1 className="text-3xl font-black uppercase tracking-tighter">Comemore seu aniversário</h1>
-                        <p className="text-zinc-400 text-sm">
-                            Escolha a noite, mande sua foto e ganhe um link para os amigos colocarem o nome na sua lista.
+                    <div className="space-y-2 pt-2 text-center">
+                        <p className="text-xs uppercase tracking-[0.22em] text-zinc-500">É aniversariante?</p>
+                        <h1 className="text-2xl font-semibold uppercase tracking-[0.06em]">Comemore seu aniversário</h1>
+                        <p className="text-sm text-zinc-400">
+                            Escolha a festa, mande sua foto e ganhe um link para os amigos colocarem o nome na sua lista.
                         </p>
                     </div>
 
+                    <DashedDivider />
+
                     {!selected ? (
-                        // Passo 1: escolher o evento
-                        <div className="space-y-3">
-                            <p className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-500">1. Escolha o evento</p>
+                        // Passo 1: escolher a festa
+                        <section className="space-y-3">
+                            <SectionTitle>1 · Escolha a festa</SectionTitle>
                             {events === null ? (
-                                <div className="flex justify-center py-10"><Loader2 className="w-6 h-6 animate-spin" /></div>
+                                <div className="flex justify-center py-10"><Loader2 className="h-6 w-6 animate-spin text-zinc-500" /></div>
                             ) : events.length === 0 ? (
-                                <p className="text-center text-sm text-zinc-500 py-10">Nenhuma festa com aniversário disponível no momento.</p>
+                                <p className="py-10 text-center text-sm text-zinc-500">Nenhuma festa com aniversário disponível no momento.</p>
                             ) : (
                                 events.map(ev => (
                                     <button
                                         key={ev.id}
                                         type="button"
                                         onClick={() => setSelected(ev)}
-                                        className="w-full flex items-center gap-4 rounded-2xl border border-zinc-800 bg-zinc-950 p-3 text-left hover:border-pink-400/60 transition-colors"
+                                        className="group flex w-full items-center gap-4 rounded-2xl border border-white/[0.06] bg-zinc-900 p-2.5 pr-5 text-left transition hover:border-white/15 hover:bg-zinc-800 active:scale-[0.98]"
                                     >
-                                        <div className="relative h-16 w-16 shrink-0 rounded-xl overflow-hidden bg-zinc-900">
+                                        <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-zinc-800">
                                             {ev.flyerUrl
                                                 ? <ManagedImage src={ev.flyerUrl} alt={ev.title} fill className="object-cover" />
-                                                : <Calendar className="w-6 h-6 m-5 text-zinc-700" />}
+                                                : <Calendar className="m-5 h-6 w-6 text-zinc-600" />}
                                         </div>
-                                        <div className="min-w-0">
-                                            <p className="font-black uppercase tracking-tight truncate">{ev.title}</p>
-                                            <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">
+                                        <div className="min-w-0 flex-1">
+                                            <p className="truncate text-sm font-semibold uppercase tracking-[0.1em]">{ev.title}</p>
+                                            <p className="text-[11px] uppercase tracking-[0.14em] text-zinc-400">
                                                 {formatInBRT(ev.date, { weekday: 'short', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
                                             </p>
                                         </div>
+                                        <ChevronRight className="h-5 w-5 shrink-0 text-zinc-400 transition-transform group-hover:translate-x-0.5" strokeWidth={1.75} />
                                     </button>
                                 ))
                             )}
-                        </div>
+                        </section>
                     ) : (
                         // Passo 2: dados e foto
                         <form onSubmit={handleSubmit} className="space-y-6">
-                            <div className="flex items-center justify-between gap-3 rounded-2xl border border-zinc-800 bg-zinc-950 p-3">
-                                <div className="min-w-0">
-                                    <p className="text-[9px] font-black uppercase tracking-[0.3em] text-zinc-500">Evento</p>
-                                    <p className="font-black uppercase tracking-tight truncate">{selected.title}</p>
-                                    <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">
-                                        {formatInBRT(selected.date, { weekday: 'short', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                            <section className="space-y-3">
+                                <SectionTitle>Festa escolhida</SectionTitle>
+                                <div className="flex items-center gap-4 rounded-2xl bg-zinc-900 p-2.5 pr-3">
+                                    <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-zinc-800">
+                                        {selected.flyerUrl && <ManagedImage src={selected.flyerUrl} alt={selected.title} fill className="object-cover" />}
+                                    </div>
+                                    <div className="min-w-0 flex-1">
+                                        <p className="truncate text-sm font-semibold uppercase tracking-[0.1em]">{selected.title}</p>
+                                        <p className="text-[11px] uppercase tracking-[0.14em] text-zinc-400">
+                                            {formatInBRT(selected.date, { weekday: 'short', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                                        </p>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => setSelected(null)}
+                                        className="shrink-0 rounded-full px-3 py-2 text-[11px] uppercase tracking-[0.14em] text-zinc-300 transition hover:bg-white/10"
+                                    >
+                                        Trocar
+                                    </button>
+                                </div>
+                                {selected.birthdayRules && (
+                                    <p className="flex items-start justify-center gap-2 px-2 pt-1 text-center text-sm uppercase leading-relaxed tracking-[0.08em] text-zinc-200">
+                                        <Gift className="mt-0.5 h-4 w-4 shrink-0 text-zinc-400" strokeWidth={1.75} />
+                                        <span className="whitespace-pre-wrap">{selected.birthdayRules}</span>
+                                    </p>
+                                )}
+                            </section>
+
+                            <DashedDivider />
+
+                            <section className="space-y-5">
+                                <SectionTitle>2 · Seus dados</SectionTitle>
+
+                                {/* Foto */}
+                                <div className="flex flex-col items-center gap-3">
+                                    <button
+                                        type="button"
+                                        onClick={() => fileRef.current?.click()}
+                                        className={cn(
+                                            'relative flex h-36 w-36 items-center justify-center overflow-hidden rounded-full transition active:scale-95',
+                                            photo ? 'ring-4 ring-zinc-700' : 'border border-dashed border-white/25 bg-zinc-900 hover:border-white/50',
+                                        )}
+                                        aria-label="Escolher foto"
+                                    >
+                                        {isProcessingPhoto ? (
+                                            <Loader2 className="h-6 w-6 animate-spin" />
+                                        ) : photo ? (
+                                            // eslint-disable-next-line @next/next/no-img-element
+                                            <img src={photo} alt="Sua foto" className="h-full w-full object-cover" />
+                                        ) : (
+                                            <span className="flex flex-col items-center gap-2 text-zinc-400">
+                                                <Camera className="h-7 w-7" strokeWidth={1.5} />
+                                                <span className="text-[10px] uppercase tracking-[0.16em]">Sua foto</span>
+                                            </span>
+                                        )}
+                                    </button>
+                                    <input
+                                        ref={fileRef}
+                                        type="file"
+                                        accept="image/*"
+                                        className="hidden"
+                                        onChange={(e) => handlePhoto(e.target.files?.[0])}
+                                    />
+                                    <p className="text-center text-[11px] uppercase tracking-[0.14em] text-zinc-500">
+                                        {photo ? 'Toque na foto para trocar' : 'Obrigatória · a portaria usa para te reconhecer'}
                                     </p>
                                 </div>
-                                <Button type="button" variant="ghost" size="sm" onClick={() => setSelected(null)} className="shrink-0 text-[10px] uppercase tracking-widest">
-                                    <ChevronLeft className="mr-1 h-4 w-4" /> Trocar
-                                </Button>
-                            </div>
 
-                            {selected.birthdayRules && (
-                                <div className="rounded-2xl border border-pink-400/40 bg-pink-500/10 p-4 space-y-1">
-                                    <p className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.25em] text-pink-400">
-                                        <Gift className="w-3.5 h-3.5" /> Vantagem do aniversariante
-                                    </p>
-                                    <p className="text-sm text-white whitespace-pre-wrap">{selected.birthdayRules}</p>
-                                </div>
-                            )}
-
-                            <p className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-500">2. Seus dados</p>
-
-                            {/* Foto */}
-                            <div className="flex flex-col items-center gap-3">
-                                <button
-                                    type="button"
-                                    onClick={() => fileRef.current?.click()}
-                                    className={cn(
-                                        'relative h-36 w-36 rounded-full overflow-hidden border-2 border-dashed flex items-center justify-center',
-                                        photo ? 'border-pink-400' : 'border-zinc-700 bg-zinc-950',
-                                    )}
-                                    aria-label="Escolher foto"
-                                >
-                                    {isProcessingPhoto ? (
-                                        <Loader2 className="w-6 h-6 animate-spin" />
-                                    ) : photo ? (
-                                        // eslint-disable-next-line @next/next/no-img-element
-                                        <img src={photo} alt="Sua foto" className="h-full w-full object-cover" />
-                                    ) : (
-                                        <span className="flex flex-col items-center gap-2 text-zinc-500">
-                                            <Camera className="w-8 h-8" />
-                                            <span className="text-[9px] font-black uppercase tracking-widest">Sua foto</span>
-                                        </span>
-                                    )}
-                                </button>
-                                <input
-                                    ref={fileRef}
-                                    type="file"
-                                    accept="image/*"
-                                    className="hidden"
-                                    onChange={(e) => handlePhoto(e.target.files?.[0])}
-                                />
-                                <p className="text-[10px] text-zinc-500 uppercase tracking-widest">
-                                    {photo ? 'Toque na foto para trocar' : 'Obrigatória · a portaria usa para te reconhecer'}
-                                </p>
-                            </div>
-
-                            <div className="space-y-2">
-                                <Label htmlFor="bd-name" className="text-xs uppercase tracking-widest text-zinc-400">Nome completo do aniversariante</Label>
-                                <div className="relative">
-                                    <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-600" />
+                                <div className="space-y-2">
+                                    <Label htmlFor="bd-name" className="block px-6 text-[11px] uppercase tracking-[0.16em] text-zinc-400">Nome do aniversariante</Label>
                                     <Input
                                         id="bd-name"
                                         value={name}
                                         onChange={(e) => setName(e.target.value)}
                                         maxLength={80}
-                                        placeholder="NOME COMPLETO"
-                                        className="h-14 pl-12 bg-black border-zinc-800 rounded-2xl font-bold uppercase tracking-widest text-sm"
+                                        placeholder="Nome e sobrenome"
+                                        className="h-14 rounded-full border-white/25 bg-transparent px-6 text-base placeholder:text-zinc-500 focus-visible:ring-white/40"
                                     />
                                 </div>
-                            </div>
 
-                            <div className="grid grid-cols-2 gap-3">
-                                <div className="space-y-2">
-                                    <Label htmlFor="bd-date" className="text-xs uppercase tracking-widest text-zinc-400">Nascimento</Label>
-                                    <Input
-                                        id="bd-date"
-                                        type="date"
-                                        value={birthDate}
-                                        onChange={(e) => setBirthDate(e.target.value)}
-                                        className="h-12 bg-black border-zinc-800 rounded-2xl [color-scheme:dark]"
-                                    />
+                                <div className="grid grid-cols-2 gap-3">
+                                    <div className="space-y-2">
+                                        <Label htmlFor="bd-date" className="block px-5 text-[11px] uppercase tracking-[0.16em] text-zinc-400">Nascimento</Label>
+                                        <Input
+                                            id="bd-date"
+                                            type="date"
+                                            value={birthDate}
+                                            onChange={(e) => setBirthDate(e.target.value)}
+                                            className="h-12 rounded-full border-white/25 bg-transparent px-5 [color-scheme:dark] focus-visible:ring-white/40"
+                                        />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="bd-phone" className="block px-5 text-[11px] uppercase tracking-[0.16em] text-zinc-400">WhatsApp</Label>
+                                        <Input
+                                            id="bd-phone"
+                                            type="tel"
+                                            inputMode="tel"
+                                            value={phone}
+                                            onChange={(e) => setPhone(e.target.value)}
+                                            maxLength={20}
+                                            placeholder="(11) 99999-9999"
+                                            className="h-12 rounded-full border-white/25 bg-transparent px-5 placeholder:text-zinc-500 focus-visible:ring-white/40"
+                                        />
+                                    </div>
                                 </div>
-                                <div className="space-y-2">
-                                    <Label htmlFor="bd-phone" className="text-xs uppercase tracking-widest text-zinc-400">WhatsApp</Label>
-                                    <Input
-                                        id="bd-phone"
-                                        type="tel"
-                                        inputMode="tel"
-                                        value={phone}
-                                        onChange={(e) => setPhone(e.target.value)}
-                                        maxLength={20}
-                                        placeholder="(11) 99999-9999"
-                                        className="h-12 bg-black border-zinc-800 rounded-2xl"
-                                    />
-                                </div>
-                            </div>
-                            <p className="text-[10px] text-zinc-600 -mt-3">Nascimento e WhatsApp são opcionais e só o clube vê.</p>
+                                <p className="text-center text-[11px] text-zinc-500">Nascimento e WhatsApp são opcionais e só o clube vê.</p>
 
-                            <Button type="submit" disabled={!canSubmit} className="w-full h-16 rounded-full font-black uppercase tracking-widest text-xs bg-pink-500 hover:bg-pink-500/90 text-white">
-                                {isSubmitting ? <Loader2 className="animate-spin" /> : <><Cake className="mr-2 h-5 w-5" /> Criar minha lista</>}
-                            </Button>
+                                <MenuButton
+                                    type="submit"
+                                    variant="solid"
+                                    icon={isSubmitting ? Loader2 : Cake}
+                                    disabled={!canSubmit}
+                                    label="Criar minha lista"
+                                    className={isSubmitting ? '[&_svg]:animate-spin' : undefined}
+                                />
+                            </section>
                         </form>
                     )}
+
+                    <DashedDivider />
+                    <p className="text-center text-[10px] uppercase tracking-[0.2em] text-zinc-600">© {new Date().getFullYear()} · Club by Wabes</p>
                 </div>
             </main>
         </div>

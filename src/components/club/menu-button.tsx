@@ -28,6 +28,8 @@ interface MenuButtonProps {
     hint?: React.ReactNode;
     disabled?: boolean;
     size?: 'md' | 'sm';
+    /** "submit" para enviar formulários. */
+    type?: 'button' | 'submit';
     className?: string;
 }
 
@@ -45,6 +47,7 @@ export function MenuButton({
     hint,
     disabled,
     size = 'md',
+    type = 'button',
     className,
 }: MenuButtonProps) {
     const classes = cn(
@@ -94,7 +97,7 @@ export function MenuButton({
         );
     }
     return (
-        <button type="button" onClick={onClick} disabled={disabled} className={classes}>
+        <button type={type} onClick={onClick} disabled={disabled} className={classes}>
             {content}
         </button>
     );
