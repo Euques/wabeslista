@@ -52,7 +52,14 @@ export default function BirthdayPage() {
         if (!firestore || !club?.id) return;
         const since = Timestamp.fromMillis(Date.now() - 6 * 60 * 60 * 1000);
         getDocs(query(collection(firestore, 'nightclubProfiles', club.id, 'agenda'), where('date', '>=', since), orderBy('date', 'asc'), limit(30)))
-            .then(snap => setEvents(snap.docs.map(d => ({ ...(d.data() as Event), id: d.id }))))
+            .then(snap => {
+                const list = snap.docs.map(d => ({ ...(d.data() as Event), id: d.id }));
+                setEvents(list);
+                // Veio do botão da página do evento (?evento=<id>): já deixa o evento escolhido
+                const wanted = new URLSearchParams(window.location.search).get('evento');
+                const match = wanted ? list.find(ev => ev.id === wanted) : undefined;
+                if (match) setSelected(match);
+            })
             .catch(err => {
                 console.error('Erro ao carregar eventos:', err);
                 setEvents([]);

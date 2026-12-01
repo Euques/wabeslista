@@ -2,9 +2,10 @@
 
 import React from 'react';
 import { Button } from '@/components/ui/button';
-import { MapPin, Share2, ExternalLink } from 'lucide-react';
+import { MapPin, Share2, ExternalLink, Cake } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { GuestListButtons } from '@/components/club/guest-list-buttons';
+import { getBirthdayPath } from '@/lib/guest-list';
 
 interface EventActionsProps {
   eventTitle: string;
@@ -14,10 +15,22 @@ interface EventActionsProps {
   clubId?: string;
   clubSlug?: string;
   eventId?: string;
+  /** Data do evento (ISO). O botão de aniversário só aparece para eventos que ainda não passaram. */
+  eventDate?: string;
 }
 
-export function EventActions({ eventTitle, venue, address, eventUrl, clubId, clubSlug, eventId }: EventActionsProps) {
+export function EventActions({ eventTitle, venue, address, eventUrl, clubId, clubSlug, eventId, eventDate }: EventActionsProps) {
   const { toast } = useToast();
+  const [birthdayHref, setBirthdayHref] = React.useState<string | null>(null);
+
+  // Calculado no navegador: depende do domínio (plataforma ou próprio) e do horário atual
+  React.useEffect(() => {
+    if (!clubSlug || !eventId) return;
+    const startsAt = eventDate ? new Date(eventDate).getTime() : NaN;
+    // Mesmo critério da página de aniversário: eventos que começaram há até 6h ou futuros
+    if (!isNaN(startsAt) && startsAt < Date.now() - 6 * 60 * 60 * 1000) return;
+    setBirthdayHref(`${getBirthdayPath(clubSlug, window.location.hostname)}?evento=${encodeURIComponent(eventId)}`);
+  }, [clubSlug, eventId, eventDate]);
 
   const handleShare = async () => {
     const url = window.location.href;
@@ -71,6 +84,14 @@ export function EventActions({ eventTitle, venue, address, eventUrl, clubId, clu
       </div>
       
       <GuestListButtons clubId={clubId} clubSlug={clubSlug} eventId={eventId} size="large" />
+
+      {birthdayHref && (
+        <a href={birthdayHref} className="block">
+          <Button className="w-full h-16 text-xs lg:text-sm font-black uppercase tracking-[0.2em] bg-pink-500 hover:bg-pink-500/90 text-white rounded-full">
+            <Cake className="mr-3 h-5 w-5" /> Comemorar aniversário
+          </Button>
+        </a>
+      )}
 
       {eventUrl && (
         <a href={eventUrl} target="_blank" rel="noopener noreferrer" className="block">
