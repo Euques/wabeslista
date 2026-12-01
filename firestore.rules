@@ -50,16 +50,54 @@ service cloud.firestore {
     // Um nome novo só entra junto (mesmo batch) com o aumento do contador da lista.
     function isValidNewGuest(clubId, eventId, listId) {
       let listPath = /databases/$(database)/documents/nightclubProfiles/$(clubId)/agenda/$(eventId)/guestLists/$(listId);
+      let list = get(listPath).data;
       let data = request.resource.data;
       return exists(listPath)
-        && isListOpen(get(listPath).data)
-        && getAfter(listPath).data.get('guestCount', 0) > get(listPath).data.get('guestCount', 0)
-        && data.keys().hasOnly(['name', 'createdAt', 'checkedIn', 'submissionId'])
+        && isListOpen(list)
+        && getAfter(listPath).data.get('guestCount', 0) > list.get('guestCount', 0)
+        && data.keys().hasOnly(['name', 'createdAt', 'checkedIn', 'submissionId', 'isBirthdayPerson', 'phone', 'birthDate'])
         && data.name is string
         && data.name.size() >= 2
         && data.name.size() <= 80
         && data.checkedIn == false
-        && data.createdAt == request.time;
+        && data.createdAt == request.time
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 20))
+        && (!('birthDate' in data) || (data.birthDate is string && data.birthDate.size() <= 10))
+        // Só o primeiro nome de uma lista de aniversário pode ser o aniversariante
+        && (data.get('isBirthdayPerson', false) == false
+            || (list.get('type', 'standard') == 'birthday' && list.get('guestCount', 0) == 0));
+    }
+
+    // Lista de aniversário criada pelo próprio cliente na página do clube.
+    function isValidPublicBirthdayList(clubId, eventId) {
+      let eventPath = /databases/$(database)/documents/nightclubProfiles/$(clubId)/agenda/$(eventId);
+      let d = request.resource.data;
+      return exists(eventPath)
+        && get(eventPath).data.date > request.time - duration.value(12, 'h')
+        && d.keys().hasOnly(['title', 'type', 'isActive', 'isPublic', 'guestCount', 'maxGuests', 'createdAt', 'closesAt', 'birthday'])
+        && d.type == 'birthday'
+        && d.isActive == true
+        && d.isPublic == false
+        && d.guestCount == 0
+        && d.maxGuests == null
+        && d.closesAt == null
+        && d.createdAt == request.time
+        && d.title is string && d.title.size() <= 100
+        && d.birthday is map
+        && d.birthday.keys().hasOnly(['name', 'photo'])
+        && d.birthday.name is string && d.birthday.name.size() >= 2 && d.birthday.name.size() <= 80
+        && (!('photo' in d.birthday)
+            || (d.birthday.photo is string
+                && d.birthday.photo.size() <= 200000
+                && d.birthday.photo.matches('^data:image/(webp|jpeg|png);base64,.*')));
+    }
+
+    // Hostess autorizada pelo dono do clube (documento staffAccess/{clubId}_{email}).
+    // Exige e-mail verificado (login com Google), para ninguém se passar pela hostess.
+    function isStaff(clubId) {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/staffAccess/$(clubId + '_' + request.auth.token.email.lower()));
     }
 
     // --- Regras de Leitura Pública ---
@@ -75,6 +113,24 @@ service cloud.firestore {
       allow read: if true;
     }
 
+    // --- Equipe da portaria ---
+    match /staffAccess/{accessId} {
+      // O dono cadastra/remove; a hostess vê os acessos dela (para achar os clubes).
+      allow read: if isSignedIn() && (
+        resource.data.clubId == request.auth.uid
+        || (request.auth.token.email_verified == true && resource.data.email == request.auth.token.email.lower())
+        || isSuperAdmin()
+      );
+      allow create: if isSignedIn()
+        && request.resource.data.clubId == request.auth.uid
+        && accessId == request.auth.uid + '_' + request.resource.data.email
+        && request.resource.data.keys().hasOnly(['clubId', 'clubName', 'email', 'createdAt'])
+        && request.resource.data.email is string
+        && request.resource.data.email == request.resource.data.email.lower()
+        && request.resource.data.email.size() <= 120;
+      allow delete: if isSignedIn() && (resource.data.clubId == request.auth.uid || isSuperAdmin());
+    }
+
     // --- Regras de Escrita ---
     match /nightclubProfiles/{clubId} {
       allow create: if isOwner(clubId);
@@ -84,16 +140,22 @@ service cloud.firestore {
         allow write: if isClubAdmin(clubId);
 
         match /guestLists/{listId} {
-          allow create, delete: if isClubAdmin(clubId);
+          allow create: if isClubAdmin(clubId) || isValidPublicBirthdayList(clubId, eventId);
+          allow delete: if isClubAdmin(clubId);
           allow update: if isClubAdmin(clubId) || isPublicGuestCountIncrement();
 
           match /guests/{guestId} {
-            // Qualquer pessoa pode adicionar nomes a uma lista ativa (respeitando o limite)
+            // Qualquer pessoa pode adicionar nomes a uma lista aberta (respeitando o limite)
             allow create: if isClubAdmin(clubId) || isValidNewGuest(clubId, eventId, listId);
             // Quem tem o link do QR (que contém o ID do nome) pode abrir aquele nome.
-            // Listar todos os nomes, fazer check-in ou remover: apenas o dono.
             allow get: if true;
-            allow list, update, delete: if isClubAdmin(clubId);
+            // Listar os nomes: dono ou hostess da portaria.
+            allow list: if isClubAdmin(clubId) || isStaff(clubId);
+            // Check-in: dono, ou hostess (só os campos de entrada).
+            allow update: if isClubAdmin(clubId)
+              || (isStaff(clubId)
+                  && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['checkedIn', 'checkedInAt']));
+            allow delete: if isClubAdmin(clubId);
           }
         }
       }

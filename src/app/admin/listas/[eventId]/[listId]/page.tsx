@@ -159,6 +159,15 @@ export default function GuestListNamesPage() {
                                         <span className="w-8 text-xs text-zinc-600 tabular-nums">{i + 1}</span>
                                         <div className="flex-1 min-w-0">
                                             <p className={`font-bold uppercase tracking-tight truncate ${guest.checkedIn ? 'text-green-400' : ''}`}>{guest.name}</p>
+                                            {guest.isBirthdayPerson && (
+                                                <p className="text-[10px] font-black uppercase tracking-widest text-pink-400">
+                                                    🎂 Aniversariante
+                                                    {guest.birthDate ? ` · nasc. ${guest.birthDate.split('-').reverse().join('/')}` : ''}
+                                                    {guest.phone ? (
+                                                        <> · <a href={`https://wa.me/${guest.phone.replace(/\D/g, '').replace(/^(?!55)/, '55')}`} target="_blank" rel="noopener noreferrer" className="underline">{guest.phone}</a></>
+                                                    ) : null}
+                                                </p>
+                                            )}
                                             <p className="text-[10px] text-zinc-500 uppercase tracking-widest">
                                                 {guest.checkedIn && checkedAt
                                                     ? `Entrou às ${formatInBRT(checkedAt, { hour: '2-digit', minute: '2-digit' })}`

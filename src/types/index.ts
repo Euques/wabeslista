@@ -73,6 +73,19 @@ export interface GuestList {
     isPublic?: boolean;
     /** Timer: a lista para de aceitar nomes nesse momento. null/ausente = sem timer. */
     closesAt?: Timestamp | string | null;
+    /** "birthday": lista criada pelo próprio aniversariante na página do clube. */
+    type?: 'standard' | 'birthday';
+    /** Dados públicos do aniversariante (só nas listas de aniversário). */
+    birthday?: { name: string; photo?: string } | null;
+}
+
+/** Acesso de hostess à portaria de um clube. ID do documento: `${clubId}_${email}`. */
+export interface StaffAccess {
+    id: string;
+    clubId: string;
+    clubName: string;
+    email: string;
+    createdAt: Timestamp | string;
 }
 
 export interface Guest {
@@ -83,6 +96,11 @@ export interface Guest {
     checkedInAt?: Timestamp | string | null;
     /** Agrupa os nomes enviados juntos pela mesma pessoa. */
     submissionId?: string;
+    /** O próprio aniversariante (lista de aniversário). */
+    isBirthdayPerson?: boolean;
+    /** Contato do aniversariante (só no nome dele; não fica no documento público da lista). */
+    phone?: string;
+    birthDate?: string;
 }
 
 /** Prefixo do conteúdo do QR code de um convidado. */

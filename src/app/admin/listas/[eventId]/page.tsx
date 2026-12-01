@@ -4,7 +4,7 @@ import { useMemoFirebase, useCollection, useUser, useFirestore, useDoc, addDocum
 import { doc, collection, query, orderBy, getDocs, serverTimestamp, Timestamp } from 'firebase/firestore';
 import { useRouter, useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Loader2, ListPlus, Trash2, ExternalLink, Users, ArrowLeft, Copy, Download, ScanLine, ListChecks, Timer, Settings2 } from 'lucide-react';
+import { Loader2, ListPlus, Trash2, ExternalLink, Users, ArrowLeft, Copy, Download, ScanLine, ListChecks, Timer, Settings2, Cake } from 'lucide-react';
 import { Header } from '@/components/header';
 import type { NightclubProfile, Event, GuestList } from '@/types';
 import { Button } from '@/components/ui/button';
@@ -382,10 +382,20 @@ export default function EventListsPage() {
                                 <CardContent className="p-0">
                                     <div className="p-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
                                         <div className="flex items-center gap-4">
-                                            <div className="w-12 h-12 rounded-full bg-zinc-900 border border-zinc-800 flex items-center justify-center shrink-0">
-                                                <Users className="w-6 h-6 text-zinc-500" />
-                                            </div>
+                                            {list.type === 'birthday' && list.birthday?.photo ? (
+                                                // eslint-disable-next-line @next/next/no-img-element
+                                                <img src={list.birthday.photo} alt="" className="w-12 h-12 rounded-full object-cover border-2 border-pink-400 shrink-0" />
+                                            ) : (
+                                                <div className="w-12 h-12 rounded-full bg-zinc-900 border border-zinc-800 flex items-center justify-center shrink-0">
+                                                    <Users className="w-6 h-6 text-zinc-500" />
+                                                </div>
+                                            )}
                                             <div>
+                                                {list.type === 'birthday' && (
+                                                    <p className="flex items-center gap-1 text-[9px] font-black uppercase tracking-[0.25em] text-pink-400">
+                                                        <Cake className="w-3 h-3" /> Aniversário · criada pelo cliente
+                                                    </p>
+                                                )}
                                                 <h3 className="font-bold text-lg uppercase tracking-tight">{list.title}</h3>
                                                 <p className="text-xs text-muted-foreground font-black uppercase tracking-widest mt-0.5">
                                                     {list.guestCount || 0}{list.maxGuests ? ` / ${list.maxGuests}` : ' (ilimitado)'} convidados na lista

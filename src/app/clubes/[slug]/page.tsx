@@ -6,6 +6,7 @@ import { firebaseConfig } from '@/firebase/config';
 import type { NightclubProfile, Event } from '@/types';
 import { Header } from '@/components/header';
 import { ClubFooter } from '@/components/club/club-footer';
+import { BirthdayCta } from '@/components/club/birthday-cta';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { MapPin, ShieldCheck, Instagram, Facebook, Youtube, Twitter } from 'lucide-react';
 import { AboutSection } from '@/components/club/about-section';
@@ -243,6 +244,9 @@ export default async function ClubProfilePage({ params }: { params: Promise<{ sl
                         clubCustomDomain={clubProfile.customDomain}
                     />
                 </section>
+            )}
+            {events.length > 0 && (
+                <section><BirthdayCta clubSlug={clubProfile.slug} /></section>
             )}
             <section><LinkSection clubProfile={clubProfile} /></section>
             <section><AboutSection clubProfile={clubProfile} /></section>

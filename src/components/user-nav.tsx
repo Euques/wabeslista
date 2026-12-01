@@ -27,7 +27,8 @@ import {
     Eye, 
     ShieldCheck, 
     Link as LinkIcon,
-    Users
+    Users,
+    ScanLine,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
@@ -121,6 +122,13 @@ function UserNavContent() {
             <DropdownMenuItem className="focus:bg-white/5 focus:text-white py-3 px-3 cursor-pointer group rounded-lg">
               <Users className="mr-4 h-4 w-4 text-zinc-500 group-hover:text-white transition-colors" />
               <span className="text-[10px] font-black uppercase tracking-[0.15em]">Lista de Convidados</span>
+            </DropdownMenuItem>
+          </Link>
+
+          <Link href="/portaria">
+            <DropdownMenuItem className="focus:bg-white/5 focus:text-white py-3 px-3 cursor-pointer group rounded-lg">
+              <ScanLine className="mr-4 h-4 w-4 text-zinc-500 group-hover:text-white transition-colors" />
+              <span className="text-[10px] font-black uppercase tracking-[0.15em]">Portaria</span>
             </DropdownMenuItem>
           </Link>
 

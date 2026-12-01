@@ -13,6 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Input } from '@/components/ui/input';
 import { getSafeDate, formatInBRT } from '@/lib/utils';
 import { Separator } from '@/components/ui/separator';
+import { StaffManager } from '@/components/club/staff-manager';
 
 export default function AdminListManagerPage() {
     const { user, isUserLoading } = useUser();
@@ -81,6 +82,8 @@ export default function AdminListManagerPage() {
                         </p>
                     </div>
                 </div>
+
+                <StaffManager clubId={user.uid} clubName={clubProfile.name} />
 
                 <div className="relative max-w-md">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />

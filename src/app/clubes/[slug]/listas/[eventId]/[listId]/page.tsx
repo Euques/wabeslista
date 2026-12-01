@@ -8,7 +8,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Loader2, CheckCircle2, User, Calendar, ShieldCheck, AlertCircle, Plus, X, Lock, QrCode, Share2, Timer } from 'lucide-react';
+import { Loader2, CheckCircle2, User, Calendar, ShieldCheck, AlertCircle, Plus, X, Lock, QrCode, Share2, Timer, Cake } from 'lucide-react';
 import type { Event, GuestList } from '@/types';
 import { buildGuestQrValue } from '@/types';
 import { useClubBySlug } from '@/hooks/use-club-by-slug';
@@ -50,9 +50,15 @@ export default function PublicGuestListPage() {
     const [hostname, setHostname] = useState('');
     useEffect(() => setHostname(window.location.hostname), []);
 
+    // Quem criou a lista de aniversário neste aparelho vê a caixa "compartilhe seu link"
+    const [isBirthdayOwner, setIsBirthdayOwner] = useState(false);
+
     // Nomes já enviados deste aparelho (para mostrar os QR codes de novo)
     useEffect(() => {
         if (!eventId || !listId) return;
+        try {
+            setIsBirthdayOwner(localStorage.getItem(`birthday-owner:${listId}`) === '1');
+        } catch {}
         try {
             const saved = localStorage.getItem(storageKey(eventId as string, listId as string));
             if (saved) {
@@ -117,6 +123,27 @@ export default function PublicGuestListPage() {
         try {
             await navigator.clipboard.writeText(url);
             toast({ title: 'Link copiado!', description: `Envie para ${guest.name}.` });
+        } catch {}
+    };
+
+    const shareListLink = async () => {
+        const url = window.location.href.split('?')[0];
+        const bdName = list?.birthday?.name ?? '';
+        try {
+            if (navigator.share) {
+                await navigator.share({
+                    title: `Aniversário de ${bdName}`,
+                    text: `Coloque seu nome na lista do meu aniversário em ${event?.title ?? 'o evento'}! 🎂`,
+                    url,
+                });
+                return;
+            }
+        } catch {
+            // cancelado: tenta copiar
+        }
+        try {
+            await navigator.clipboard.writeText(url);
+            toast({ title: 'Link copiado!', description: 'Mande para os seus amigos.' });
         } catch {}
     };
 
@@ -203,6 +230,7 @@ export default function PublicGuestListPage() {
 
     const eventDate = getSafeDate(event.date);
     const canSubmit = !isClosed && !isFull;
+    const birthday = list.type === 'birthday' ? list.birthday : null;
 
     return (
         <div className="flex flex-col min-h-screen bg-black text-white font-sans">
@@ -236,8 +264,30 @@ export default function PublicGuestListPage() {
                         </div>
 
                         <CardContent className="p-8 space-y-8">
+                            {birthday && (
+                                <div className="flex flex-col items-center gap-3 -mt-2 text-center">
+                                    {birthday.photo && (
+                                        // eslint-disable-next-line @next/next/no-img-element
+                                        <img src={birthday.photo} alt={birthday.name} className="h-28 w-28 rounded-full object-cover border-4 border-pink-400 shadow-2xl" />
+                                    )}
+                                    <p className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.3em] text-pink-400">
+                                        <Cake className="w-4 h-4" /> Aniversário
+                                    </p>
+                                    <p className="text-2xl font-black uppercase tracking-tighter leading-none">{birthday.name}</p>
+                                </div>
+                            )}
+
+                            {birthday && isBirthdayOwner && (
+                                <div className="rounded-2xl border border-pink-400/40 bg-pink-500/10 p-4 space-y-3 text-center">
+                                    <p className="text-sm font-bold">Sua lista está pronta! Mande este link para os amigos colocarem o nome:</p>
+                                    <Button type="button" onClick={shareListLink} className="w-full h-12 rounded-full bg-pink-500 hover:bg-pink-500/90 text-white font-black uppercase tracking-widest text-[11px]">
+                                        <Share2 className="mr-2 h-4 w-4" /> Compartilhar meu link
+                                    </Button>
+                                </div>
+                            )}
+
                             <div className="text-center space-y-2">
-                                <h2 className="text-xs font-black uppercase tracking-[0.4em] text-primary">{list.title}</h2>
+                                {!birthday && <h2 className="text-xs font-black uppercase tracking-[0.4em] text-primary">{list.title}</h2>}
                                 {canSubmit && showForm && (
                                     <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest">
                                         Coloque um ou mais nomes na lista
