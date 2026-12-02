@@ -15,6 +15,7 @@ import { LinkSection } from '@/components/club/link-section';
 import { Card, CardContent } from '@/components/ui/card';
 import { ManagedImage } from '@/components/managed-image';
 import type { Metadata } from 'next';
+import { clubProfileMetadata } from '@/lib/og';
 import { getSafeDate } from '@/lib/utils';
 import { headers } from 'next/headers';
 
@@ -69,24 +70,9 @@ async function getClubProfile(identifier: string): Promise<NightclubProfile | nu
   }
 }
 
-export async function generateMetadata(
-  { params }: { params: Promise<{ slug: string }> }
-): Promise<Metadata> {
-  const { slug } = await params;
-  const clubProfile = await getClubProfile(slug);
-
-  if (!clubProfile) {
-    return { title: 'Perfil não encontrado | Club' }
-  }
-
-  const profileImage = clubProfile.profilePictureUrl || 'https://club.wabes.com.br/tumb.jpg';
-  return {
-    title: `${clubProfile.name} | Club`,
-    description: clubProfile.bio || `Confira o perfil e a agenda de ${clubProfile.name}.`,
-    openGraph: {
-      images: [{ url: profileImage }],
-    },
-  }
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+    const p = await params;
+    return clubProfileMetadata(p.slug);
 }
 
 async function getClubEvents(clubId: string): Promise<Event[]> {

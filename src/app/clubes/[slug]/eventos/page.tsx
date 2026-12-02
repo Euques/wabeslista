@@ -7,6 +7,13 @@ import { Header } from '@/components/header';
 import { ClubFooter } from '@/components/club/club-footer';
 import { headers } from 'next/headers';
 import { ClubEventsClient } from './club-events-client';
+import type { Metadata } from 'next';
+import { clubAgendaMetadata } from '@/lib/og';
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  return clubAgendaMetadata(slug);
+}
 
 const getFirestoreInstance = () => {
     if (!getApps().length) initializeApp(firebaseConfig);

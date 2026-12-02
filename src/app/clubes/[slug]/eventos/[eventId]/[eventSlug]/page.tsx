@@ -11,6 +11,7 @@ import Link from 'next/link';
 import { ManagedImage } from '@/components/managed-image';
 import { getSafeDate, getEventUrl, getClubUrl, formatFullDateBRT, formatTimeBRT, isPlatformDomain } from '@/lib/utils';
 import type { Metadata } from 'next';
+import { eventMetadata } from '@/lib/og';
 import { EventActions } from '@/components/club/event-actions';
 import { headers } from 'next/headers';
 import { BackToClubCard } from '@/components/club/back-to-club-card';
@@ -83,20 +84,8 @@ async function getOtherEvents(clubId: string, currentEventId: string): Promise<E
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string, eventId: string }> }): Promise<Metadata> {
-    const { slug, eventId } = await params;
-    const club = await getClubProfile(slug);
-    if (!club) return { title: 'Evento não encontrado' };
-    
-    const event = await getEvent(club.id, eventId);
-    if (!event) return { title: 'Evento não encontrado' };
-
-    return {
-        title: `${event.title} | ${club.name}`,
-        description: event.description || `Confira este evento em ${club.name}.`,
-        openGraph: {
-            images: [event.flyerUrl || club.profilePictureUrl || ''],
-        }
-    }
+    const p = await params;
+    return eventMetadata(p.slug, p.eventId);
 }
 
 export default async function EventPage({ params }: { params: Promise<{ slug: string, eventId: string, eventSlug: string }> }) {

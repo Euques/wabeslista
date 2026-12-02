@@ -1,0 +1,245 @@
+import type { Metadata } from 'next';
+import { headers } from 'next/headers';
+import { initializeApp, getApps } from 'firebase/app';
+import { collection, doc, getDoc, getDocs, getFirestore, limit, orderBy, query, Timestamp, where } from 'firebase/firestore';
+import { firebaseConfig } from '@/firebase/config';
+import { formatInBRT, getSafeDate } from '@/lib/utils';
+import type { Event, GuestList, NightclubProfile } from '@/types';
+
+/**
+ * Tags Open Graph dinâmicas: cada link compartilhado (perfil, agenda, festa, convite,
+ * aniversariante) sai com título, descrição e imagem do próprio conteúdo.
+ */
+
+const FALLBACK_IMAGE = 'https://club.wabes.com.br/tumb.jpg';
+
+const db = () => {
+    if (!getApps().length) initializeApp(firebaseConfig);
+    return getFirestore();
+};
+
+export async function ogClub(identifier: string): Promise<NightclubProfile | null> {
+    try {
+        const id = decodeURIComponent(identifier);
+        const col = collection(db(), 'nightclubProfiles');
+        const [bySlug, byDomain] = await Promise.all([
+            getDocs(query(col, where('slug', '==', id), limit(1))),
+            getDocs(query(col, where('customDomain', '==', id), limit(1))),
+        ]);
+        const snap = !bySlug.empty ? bySlug : byDomain;
+        if (snap.empty) return null;
+        return { ...(snap.docs[0].data() as NightclubProfile), id: snap.docs[0].id };
+    } catch {
+        return null;
+    }
+}
+
+export async function ogEvent(clubId: string, eventId: string): Promise<Event | null> {
+    try {
+        const snap = await getDoc(doc(db(), 'nightclubProfiles', clubId, 'agenda', eventId));
+        return snap.exists() ? ({ ...(snap.data() as Event), id: snap.id }) : null;
+    } catch {
+        return null;
+    }
+}
+
+export async function ogList(clubId: string, eventId: string, listId: string): Promise<GuestList | null> {
+    try {
+        const snap = await getDoc(doc(db(), 'nightclubProfiles', clubId, 'agenda', eventId, 'guestLists', listId));
+        return snap.exists() ? ({ ...(snap.data() as GuestList), id: snap.id }) : null;
+    } catch {
+        return null;
+    }
+}
+
+export async function ogUpcomingEvents(clubId: string, max = 4): Promise<Event[]> {
+    try {
+        // Inclui festas que começaram há até 6h (ainda acontecendo)
+        const since = Timestamp.fromMillis(Date.now() - 6 * 60 * 60 * 1000);
+        const snap = await getDocs(query(
+            collection(db(), 'nightclubProfiles', clubId, 'agenda'),
+            where('date', '>=', since), orderBy('date', 'asc'), limit(max),
+        ));
+        return snap.docs.map(d => ({ ...(d.data() as Event), id: d.id }));
+    } catch {
+        return [];
+    }
+}
+
+/** "qui., 03 de dez. · 23h" */
+export function ogDate(date: Event['date']): string {
+    const d = getSafeDate(date);
+    if (!d) return '';
+    const day = formatInBRT(d, { weekday: 'short', day: '2-digit', month: 'short' });
+    const time = formatInBRT(d, { hour: '2-digit', minute: '2-digit', hour12: false }).replace(':00', 'h').replace(':', 'h');
+    return `${day} · ${time}`;
+}
+
+/** Data curta: "03/12" */
+export function ogShortDate(date: Event['date']): string {
+    const d = getSafeDate(date);
+    return d ? formatInBRT(d, { day: '2-digit', month: '2-digit' }) : '';
+}
+
+export function clip(text: string | undefined, max = 180): string {
+    const t = (text ?? '').replace(/\s+/g, ' ').trim();
+    return t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t;
+}
+
+/** Garante pontuação no fim, para emendar com a frase seguinte. */
+function sentence(text: string): string {
+    return text && !/[.!?…]$/.test(text) ? `${text}.` : text;
+}
+
+/** Endereço do site atual (domínio da plataforma ou domínio próprio do clube). */
+export async function siteOrigin(): Promise<string> {
+    const h = await headers();
+    const host = (h.get('x-forwarded-host') ?? h.get('host') ?? 'club.wabes.com.br').split(',')[0].trim();
+    const proto = h.get('x-forwarded-proto')?.split(',')[0].trim()
+        ?? (host.startsWith('localhost') || host.startsWith('127.') ? 'http' : 'https');
+    return `${proto}://${host}`;
+}
+
+/** Fotos guardadas como data URL não servem de prévia: só URLs http(s). */
+export function usableImage(...candidates: (string | undefined | null)[]): string | undefined {
+    return candidates.find((c): c is string => !!c && /^https?:\/\//.test(c));
+}
+
+export async function buildMetadata({
+    title, description, image, imageAlt, siteName,
+}: { title: string; description: string; image?: string; imageAlt?: string; siteName?: string }): Promise<Metadata> {
+    const origin = await siteOrigin();
+    const img = image || FALLBACK_IMAGE;
+    return {
+        metadataBase: new URL(origin),
+        title,
+        description,
+        openGraph: {
+            title,
+            description,
+            siteName: siteName || 'Club',
+            locale: 'pt_BR',
+            type: 'website',
+            images: [{ url: img, alt: imageAlt || title }],
+        },
+        twitter: {
+            card: 'summary_large_image',
+            title,
+            description,
+            images: [img],
+        },
+    };
+}
+
+export const notFoundMetadata: Metadata = { title: 'Não encontrado | Club' };
+
+/** Local da casa para descrições: "O Bar · Suzano - SP". */
+export function clubPlace(club: NightclubProfile): string {
+    return [club.name, club.location].filter(Boolean).join(' · ');
+}
+
+// ---------- Metadados prontos por tipo de página ----------
+
+export async function clubProfileMetadata(slug: string): Promise<Metadata> {
+    const club = await ogClub(slug);
+    if (!club) return notFoundMetadata;
+    const next = await ogUpcomingEvents(club.id, 3);
+    const agenda = next.length
+        ? `Próximas festas: ${next.map(e => `${e.title} (${ogShortDate(e.date)})`).join(', ')}.`
+        : '';
+    return buildMetadata({
+        title: club.name,
+        description: clip([sentence(clip(club.bio, 110)), agenda || `Agenda, listas e aniversários${club.location ? ` · ${club.location}` : ''}.`].filter(Boolean).join(' ')),
+        image: usableImage(club.coverPhotoUrl, club.profilePictureUrl),
+        siteName: club.name,
+    });
+}
+
+export async function clubAgendaMetadata(slug: string): Promise<Metadata> {
+    const club = await ogClub(slug);
+    if (!club) return notFoundMetadata;
+    const next = await ogUpcomingEvents(club.id, 4);
+    return buildMetadata({
+        title: `Agenda · ${club.name}`,
+        description: next.length
+            ? clip(`Próximas festas: ${next.map(e => `${e.title} (${ogShortDate(e.date)})`).join(' · ')}`)
+            : `Todas as próximas festas do ${club.name} em um só lugar.`,
+        image: usableImage(next[0]?.flyerUrl, club.coverPhotoUrl, club.profilePictureUrl),
+        siteName: club.name,
+    });
+}
+
+export async function eventMetadata(slug: string, eventId: string): Promise<Metadata> {
+    const club = await ogClub(slug);
+    if (!club) return notFoundMetadata;
+    const event = await ogEvent(club.id, eventId);
+    if (!event) return notFoundMetadata;
+    const extras = [
+        event.vipListEnabled ? 'Lista VIP aberta' : '',
+        event.birthdaysEnabled !== false ? 'Comemore seu aniversário' : '',
+    ].filter(Boolean).join(' · ');
+    return buildMetadata({
+        title: `${event.title} · ${club.name}`,
+        description: clip([
+            `${ogDate(event.date)} · ${[event.venue || club.name, event.city].filter(Boolean).join(', ')}.`,
+            extras && `${extras}.`,
+            clip(event.description, 90),
+        ].filter(Boolean).join(' ')),
+        image: usableImage(event.flyerUrl, club.profilePictureUrl),
+        imageAlt: event.title,
+        siteName: club.name,
+    });
+}
+
+export async function guestListMetadata(slug: string, eventId: string, listId: string): Promise<Metadata> {
+    const club = await ogClub(slug);
+    if (!club) return notFoundMetadata;
+    const [event, list] = await Promise.all([ogEvent(club.id, eventId), ogList(club.id, eventId, listId)]);
+    if (!event || !list) return notFoundMetadata;
+    const when = ogDate(event.date);
+
+    if (list.type === 'birthday' && list.birthday?.name) {
+        const name = list.birthday.name;
+        const origin = await siteOrigin();
+        // Prévia composta: foto do aniversariante + nome + festa (a foto fica guardada no próprio documento)
+        const image = `${origin}/api/og/aniversario?c=${encodeURIComponent(club.id)}&e=${encodeURIComponent(eventId)}&l=${encodeURIComponent(listId)}`;
+        return buildMetadata({
+            title: `Aniversário de ${name} 🎂 · ${event.title}`,
+            description: clip(`${name} vai comemorar no ${club.name} — ${when}. Coloque seu nome na lista de aniversário!${event.birthdayRules ? ` ${event.birthdayRules}` : ''}`),
+            image,
+            imageAlt: `Aniversário de ${name}`,
+            siteName: club.name,
+        });
+    }
+
+    const rules = list.rules || (list.autoVip ? event.vipListRules : undefined);
+    return buildMetadata({
+        title: `${list.title} · ${event.title}`,
+        description: clip(`Coloque seu nome na ${list.title.toLowerCase().startsWith('lista') ? list.title : `lista ${list.title}`} — ${event.title}, ${when} no ${club.name}.${rules ? ` ${rules}` : ''}`),
+        image: usableImage(event.flyerUrl, club.profilePictureUrl),
+        imageAlt: event.title,
+        siteName: club.name,
+    });
+}
+
+export async function birthdayCreateMetadata(slug: string): Promise<Metadata> {
+    const club = await ogClub(slug);
+    if (!club) return notFoundMetadata;
+    return buildMetadata({
+        title: `Comemore seu aniversário no ${club.name} 🎂`,
+        description: 'Escolha a festa, crie sua lista com foto e chame os amigos. É rápido e grátis.',
+        image: usableImage(club.coverPhotoUrl, club.profilePictureUrl),
+        siteName: club.name,
+    });
+}
+
+export async function birthdaysListMetadata(slug: string): Promise<Metadata> {
+    const club = await ogClub(slug);
+    if (!club) return notFoundMetadata;
+    return buildMetadata({
+        title: `Aniversariantes · ${club.name}`,
+        description: `Veja quem vai comemorar o aniversário nas próximas festas do ${club.name} e coloque seu nome na lista.`,
+        image: usableImage(club.coverPhotoUrl, club.profilePictureUrl),
+        siteName: club.name,
+    });
+}

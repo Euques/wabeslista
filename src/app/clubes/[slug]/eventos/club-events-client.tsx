@@ -1,7 +1,9 @@
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
-import { Search, Calendar, X } from 'lucide-react';
+import { Search, Calendar, Share2, X } from 'lucide-react';
+import { MenuButton } from '@/components/club/menu-button';
+import { useToast } from '@/hooks/use-toast';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { SimpleEventCard } from '@/components/simple-event-card';
@@ -26,6 +28,24 @@ export function ClubEventsClient({ club, hostname }: { club: NightclubProfile, h
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedDay, setSelectedDay] = useState<number | null>(null);
     const [mounted, setMounted] = useState(false);
+    const { toast } = useToast();
+
+    // Compartilha o link desta agenda (a prévia do link mostra as próximas festas)
+    const handleShare = async () => {
+        const url = window.location.href;
+        try {
+            if (navigator.share) {
+                await navigator.share({ title: `Agenda · ${club.name}`, text: `Próximas festas no ${club.name}`, url });
+                return;
+            }
+        } catch (e) {
+            if ((e as Error)?.name === 'AbortError') return;
+        }
+        try {
+            await navigator.clipboard.writeText(url);
+            toast({ title: 'Link copiado!', description: 'O link da agenda foi copiado.' });
+        } catch {}
+    };
 
     useEffect(() => {
         setMounted(true);
@@ -95,7 +115,7 @@ export function ClubEventsClient({ club, hostname }: { club: NightclubProfile, h
                             size="sm"
                             className={cn(
                                 "rounded-full w-10 h-10 p-0",
-                                selectedDay !== null && "bg-card hover:bg-zinc-800"
+                                selectedDay !== null && "bg-card text-white hover:bg-zinc-800"
                             )}
                         >
                             <Calendar className="w-4 h-4" />
@@ -108,7 +128,7 @@ export function ClubEventsClient({ club, hostname }: { club: NightclubProfile, h
                                 size="sm"
                                 className={cn(
                                     "rounded-full text-[10px] font-black h-10 w-10 sm:w-auto sm:px-4 uppercase tracking-widest", 
-                                    selectedDay !== day.value && "bg-card hover:bg-zinc-800"
+                                    selectedDay !== day.value && "bg-card text-white hover:bg-zinc-800"
                                 )}
                             >
                                 <span className="hidden sm:inline">{day.label}</span>
@@ -139,6 +159,10 @@ export function ClubEventsClient({ club, hostname }: { club: NightclubProfile, h
                     ))}
                 </div>
             )}
+
+            <div className="max-w-lg mx-auto">
+                <MenuButton label="Compartilhar agenda" icon={Share2} onClick={handleShare} />
+            </div>
         </div>
     );
 }

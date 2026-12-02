@@ -13,6 +13,7 @@ import { getSafeDate, getEventUrl } from '@/lib/utils';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import type { Metadata } from 'next';
+import { eventMetadata } from '@/lib/og';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { EventActions } from '@/components/club/event-actions';
 import { headers } from 'next/headers';
@@ -83,20 +84,8 @@ async function getOtherEvents(clubId: string, currentEventId: string): Promise<E
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string, eventId: string }> }): Promise<Metadata> {
-    const { slug, eventId } = await params;
-    const club = await getClubProfile(slug);
-    if (!club) return { title: 'Evento não encontrado' };
-    
-    const event = await getEvent(club.id, eventId);
-    if (!event) return { title: 'Evento não encontrado' };
-
-    return {
-        title: `${event.title} | ${club.name}`,
-        description: event.description || `Confira este evento em ${club.name}.`,
-        openGraph: {
-            images: [event.flyerUrl || club.profilePictureUrl || ''],
-        }
-    }
+    const p = await params;
+    return eventMetadata(p.slug, p.eventId);
 }
 
 export default async function EventPage({ params }: { params: Promise<{ slug: string, eventId: string }> }) {
