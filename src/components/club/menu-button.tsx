@@ -64,7 +64,7 @@ export function MenuButton({
     const content = (
         <>
             <span className="min-w-0">
-                <span className={cn('block truncate font-semibold uppercase', size === 'md' ? 'text-[13px] tracking-[0.14em]' : 'text-[11px] tracking-[0.06em]')}>
+                <span className={cn('block truncate font-semibold uppercase', size === 'md' ? 'text-[13px] tracking-[0.14em]' : 'text-[10.5px] tracking-[0.03em]')}>
                     {label}
                 </span>
                 {hint && (

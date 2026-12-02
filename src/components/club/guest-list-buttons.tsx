@@ -2,9 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { collection, getDocs, query, where } from 'firebase/firestore';
-import { ListPlus } from 'lucide-react';
+import { ChevronRight, Crown } from 'lucide-react';
 import { useFirestore } from '@/firebase';
-import { MenuButton } from '@/components/club/menu-button';
 import { cn } from '@/lib/utils';
 import { getGuestListPath, isListOpen, useNow } from '@/lib/guest-list';
 import type { GuestList } from '@/types';
@@ -59,17 +58,29 @@ export function GuestListButtons({ clubId, clubSlug, eventId, size = 'large', cl
         <div className={cn('space-y-3', className)}>
             {lists.map(list => {
                 const full = list.maxGuests != null && (list.guestCount || 0) >= list.maxGuests;
+                const href = full ? undefined : getGuestListPath(clubSlug, eventId, list.id, hostname);
+                // Botão da lista: cinza claro, coroa à esquerda (padrão dos accordions)
                 const button = (
-                    <MenuButton
+                    <a
                         key={list.id}
-                        label={list.title}
-                        hint={full ? 'Lista lotada' : 'Colocar nome na lista'}
-                        icon={ListPlus}
-                        href={full ? undefined : getGuestListPath(clubSlug, eventId, list.id, hostname)}
+                        href={href}
                         onClick={(e) => e.stopPropagation()}
-                        disabled={full}
-                        size={size === 'large' ? 'md' : 'sm'}
-                    />
+                        aria-disabled={full}
+                        className={cn(
+                            'group flex w-full items-center justify-between gap-3 rounded-2xl bg-zinc-700 text-white transition-colors hover:bg-zinc-600 active:scale-[0.99]',
+                            size === 'large' ? 'min-h-[60px] px-5 py-3' : 'min-h-[52px] px-4 py-2.5',
+                            full && 'pointer-events-none opacity-50',
+                        )}
+                    >
+                        <span className="flex min-w-0 items-center gap-3">
+                            <Crown className="h-5 w-5 shrink-0 text-white" strokeWidth={1.75} />
+                            <span className="min-w-0 text-left">
+                                <span className="block truncate text-[13px] font-semibold uppercase tracking-[0.08em]">{list.title}</span>
+                                <span className="block truncate text-[11px] text-zinc-300">{full ? 'Lista lotada' : 'Colocar nome na lista'}</span>
+                            </span>
+                        </span>
+                        <ChevronRight className="h-4 w-4 shrink-0 text-zinc-300 transition-transform group-hover:translate-x-0.5" />
+                    </a>
                 );
                 if (!list.rules) return button;
                 // Regra da lista (ex.: Lista VIP) logo abaixo do botão

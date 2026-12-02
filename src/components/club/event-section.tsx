@@ -113,19 +113,18 @@ function EventDetailsContent({ event, hostname, clubSlug, clubCustomDomain, club
                         <Clock className="w-4 h-4 text-white" />
                     </div>
                     <div>
-                        <p className="text-[10px] font-black uppercase text-zinc-500 tracking-wider">Data e Hora</p>
+                        <p className="text-[10px] font-bold uppercase text-zinc-400 tracking-wider">Data e Hora</p>
                         <p className="text-sm font-bold text-white uppercase">{mounted ? formattedFullDate : '...'}</p>
                     </div>
                 </div>
 
                 <div className="flex items-start gap-4">
                     <div className="p-2.5 bg-card rounded-xl">
-                        <div className="w-4 h-4 bg-zinc-700/50 rounded-full" />
+                        <MapPin className="w-4 h-4 text-white" />
                     </div>
                     <div>
-                        <p className="text-[10px] font-black uppercase text-zinc-500 tracking-wider">Localização</p>
+                        <p className="text-[10px] font-bold uppercase text-zinc-400 tracking-wider">Localização</p>
                         <p className="text-sm font-bold text-white uppercase">{event.venue}</p>
-                        {event.address && <p className="text-xs font-medium text-zinc-400 uppercase mt-0.5">{event.address}</p>}
                     </div>
                 </div>
             </div>
