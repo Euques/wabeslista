@@ -14,6 +14,7 @@ import { Input } from '@/components/ui/input';
 import { getSafeDate, formatInBRT } from '@/lib/utils';
 import { Separator } from '@/components/ui/separator';
 import { StaffManager } from '@/components/club/staff-manager';
+import { Footer } from '@/components/footer';
 
 export default function AdminListManagerPage() {
     const { user, isUserLoading } = useUser();
@@ -144,10 +145,7 @@ export default function AdminListManagerPage() {
                     )}
                 </div>
             </main>
-            <footer className="py-8 text-center flex flex-col items-center justify-center gap-4">
-                <div className="text-2xl font-bold tracking-wider text-white">CLUB</div>
-                <p className="text-[10px] text-muted-foreground/60">© {new Date().getFullYear()} - CLUB BY WABES</p>
-            </footer>
+            <Footer />
         </div>
     );
 }

@@ -17,6 +17,7 @@ import { Header } from '@/components/header';
 import { useRouter } from 'next/navigation';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
+import { Footer } from '@/components/footer';
 
 const linkSchema = z.object({
     title: z.string().min(1, 'O título é obrigatório.').max(50, 'Título muito longo.'),
@@ -232,17 +233,7 @@ export default function AdminLinksPage() {
             <main className="flex-1 container mx-auto p-4 lg:p-6 space-y-8">
                  <LinkManagerForm clubProfile={clubProfile} />
             </main>
-             <footer className="py-8 text-center flex flex-col items-center justify-center gap-4">
-                <div className="text-2xl font-bold tracking-wider text-white">CLUB</div>
-                <a 
-                  href="https://wabes.com.br" 
-                  target="_blank" 
-                  rel="noopener noreferrer"
-                  className="text-[10px] text-muted-foreground/60 hover:text-muted-foreground transition-colors"
-                >
-                  © {new Date().getFullYear()} - CLUB BY WABES - TODOS OS DIREITOS RESERVADOS
-                </a>
-            </footer>
+             <Footer />
         </div>
     );
 }

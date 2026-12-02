@@ -4,11 +4,11 @@ import { UserNav } from '@/components/user-nav';
 import { ClubMenu } from '@/components/club/club-menu';
 import { Button } from './ui/button';
 import { useEffect, useState } from 'react';
-import { usePathname } from 'next/navigation';
 import { doc } from 'firebase/firestore';
 import { isPlatformDomain, getClubUrl } from '@/lib/utils';
 import { useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import type { NightclubProfile } from '@/types';
+import { isHostessAccount } from '@/lib/staff';
 
 interface HeaderProps {
   title?: string;
@@ -27,21 +27,21 @@ export function Header({ title, backUrl, clubSlug, clubCustomDomain }: HeaderPro
     setIsMainDomain(isPlatformDomain(hostname));
   }, []);
 
-  // Painel administrativo: o cabeçalho mostra o nome da casa, com link para o perfil dela
-  const pathname = usePathname();
-  const isAdminArea = !title && !!pathname?.startsWith('/admin');
+  // Logado como dono de clube (fora das páginas de um clube): marca, links e menu levam ao perfil da casa
   const { user } = useUser();
   const firestore = useFirestore();
-  const adminClubRef = useMemoFirebase(() => {
-    if (!isAdminArea || !firestore || !user) return null;
+  const ownClubRef = useMemoFirebase(() => {
+    if (clubSlug || !firestore || !user || isHostessAccount(user.email)) return null;
     return doc(firestore, 'nightclubProfiles', user.uid);
-  }, [isAdminArea, firestore, user]);
-  const { data: adminClub } = useDoc<NightclubProfile>(adminClubRef);
-  const adminClubLink = adminClub?.slug
-    ? getClubUrl(adminClub, mounted ? window.location.hostname : undefined)
+  }, [clubSlug, firestore, user]);
+  const { data: ownClub } = useDoc<NightclubProfile>(ownClubRef);
+  const ownSlug = !clubSlug && ownClub?.slug ? ownClub.slug : undefined;
+  const ownClubLink = ownClub?.slug
+    ? getClubUrl(ownClub, mounted ? window.location.hostname : undefined)
     : undefined;
-  const brandTitle = title || (isAdminArea && adminClub?.name ? adminClub.name.toUpperCase() : 'CLUB');
-  const brandHref = backUrl || adminClubLink || '/';
+  const brandTitle = title || (ownSlug && ownClub?.name ? ownClub.name.toUpperCase() : 'CLUB');
+  const brandHref = backUrl || (ownSlug ? ownClubLink : undefined) || '/';
+  const menuSlug = clubSlug || ownSlug;
 
   // Determina para onde o link "Eventos" deve apontar
   const getEventsLink = () => {
@@ -53,8 +53,8 @@ export function Header({ title, backUrl, clubSlug, clubCustomDomain }: HeaderPro
       return "/eventos";
     }
     
-    if (clubSlug) {
-      return `/clubes/${clubSlug}/eventos`;
+    if (menuSlug) {
+      return `/clubes/${menuSlug}/eventos`;
     }
 
     return "/eventos";
@@ -73,7 +73,7 @@ export function Header({ title, backUrl, clubSlug, clubCustomDomain }: HeaderPro
               <Link href={getEventsLink()}>
                   <Button variant="link" className="text-muted-foreground hover:text-white">Eventos</Button>
               </Link>
-              {mounted && isMainDomain && !clubSlug && (
+              {mounted && isMainDomain && !menuSlug && (
                 <Link href="/clubes">
                     <Button variant="link" className="text-muted-foreground hover:text-white">Clubes</Button>
                 </Link>
@@ -83,7 +83,7 @@ export function Header({ title, backUrl, clubSlug, clubCustomDomain }: HeaderPro
         <div className="flex items-center gap-2">
           <UserNav />
           {/* Páginas de clube: menu com cliente / hostess / administrador */}
-          {clubSlug && <ClubMenu clubSlug={clubSlug} />}
+          {menuSlug && <ClubMenu clubSlug={menuSlug} />}
         </div>
       </div>
     </header>

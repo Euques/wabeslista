@@ -1,20 +1,30 @@
 'use client';
 
+import { doc } from 'firebase/firestore';
+import { useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
+import type { NightclubProfile } from '@/types';
+import { isHostessAccount } from '@/lib/staff';
+import { ClubFooter, WabesSignature } from '@/components/club/club-footer';
+
 /**
- * Rodapé padrão da plataforma, centralizado para consistência em todas as páginas.
+ * Rodapé padrão. Logado como dono de clube: rodapé do perfil da casa.
+ * Sem login: rodapé da plataforma.
  */
 export function Footer() {
+  const { user } = useUser();
+  const firestore = useFirestore();
+  const ownClubRef = useMemoFirebase(() => {
+    if (!firestore || !user || isHostessAccount(user.email)) return null;
+    return doc(firestore, 'nightclubProfiles', user.uid);
+  }, [firestore, user]);
+  const { data: ownClub } = useDoc<NightclubProfile>(ownClubRef);
+
+  if (ownClub?.name) return <ClubFooter club={ownClub} />;
+
   return (
     <footer className="py-8 text-center flex flex-col items-center justify-center gap-4">
       <div className="text-2xl font-bold tracking-wider text-white">CLUB</div>
-      <a 
-        href="https://wabes.com.br" 
-        target="_blank" 
-        rel="noopener noreferrer"
-        className="text-[10px] text-muted-foreground/60 hover:text-muted-foreground transition-colors"
-      >
-        © {new Date().getFullYear()} - CLUB BY WABES - TODOS OS DIREITOS RESERVADOS
-      </a>
+      <WabesSignature />
     </footer>
   );
 }

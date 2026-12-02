@@ -33,6 +33,7 @@ import {
 import { deleteDj, setAdminClaim } from '@/firebase/admin-actions';
 import { getAuth } from 'firebase/auth';
 import { useClubs } from '@/hooks/use-clubs';
+import { Footer } from '@/components/footer';
 
 
 const SUPER_ADMIN_EMAIL = "euques@gmail.com";
@@ -358,17 +359,7 @@ export default function SuperAdminPage() {
             <main className="flex-1 container mx-auto p-4 lg:p-6 space-y-12">
                  <SuperAdminDashboard currentUser={user} />
             </main>
-             <footer className="py-8 text-center flex flex-col items-center justify-center gap-4">
-                <div className="text-2xl font-bold tracking-wider text-white">CLUB</div>
-                <a 
-                  href="https://wabes.com.br" 
-                  target="_blank" 
-                  rel="noopener noreferrer"
-                  className="text-[10px] text-muted-foreground/60 hover:text-muted-foreground transition-colors"
-                >
-                  © {new Date().getFullYear()} - CLUB BY WABES - TODOS OS DIREITOS RESERVADOS
-                </a>
-              </footer>
+             <Footer />
         </div>
     );
 }
