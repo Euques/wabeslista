@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { collection, getDocs, limit, orderBy, query, Timestamp, where } from 'firebase/firestore';
-import { AlertCircle, CalendarPlus, Cake, Loader2 } from 'lucide-react';
+import { AlertCircle, CalendarPlus, Cake, ChevronRight, Loader2, Users } from 'lucide-react';
 import { useFirestore } from '@/firebase';
 import { useClubBySlug } from '@/hooks/use-club-by-slug';
 import type { Event, GuestList } from '@/types';
@@ -117,36 +117,43 @@ export default function BirthdaysPage() {
                                         <p className="text-base uppercase tracking-[0.1em]">{event.title}</p>
                                     </div>
 
-                                    <div className="grid grid-cols-3 gap-x-3 gap-y-5">
-                                        {lists.map(list => (
-                                            <a
-                                                key={list.id}
-                                                href={getGuestListPath(club.slug, event.id, list.id, hostname)}
-                                                className="group flex flex-col items-center gap-2 text-center"
-                                            >
-                                                <span className="relative block h-20 w-20 overflow-hidden rounded-full bg-card ring-2 ring-zinc-700 transition group-hover:ring-zinc-400 group-active:scale-95">
-                                                    {list.birthday?.photo ? (
-                                                        // eslint-disable-next-line @next/next/no-img-element
-                                                        <img src={list.birthday.photo} alt={list.birthday.name} className="h-full w-full object-cover" />
-                                                    ) : (
-                                                        <Cake className="m-6 h-8 w-8 text-zinc-600" strokeWidth={1.5} />
-                                                    )}
-                                                </span>
-                                                <span className="line-clamp-2 text-[11px] uppercase leading-tight tracking-[0.08em]">
-                                                    {list.birthday?.name ?? list.title}
-                                                </span>
-                                                <span className="text-[10px] uppercase tracking-[0.12em] text-zinc-500">
-                                                    {list.guestCount || 0} na lista
-                                                </span>
-                                            </a>
-                                        ))}
+                                    {/* Um card por aniversariante, em lista */}
+                                    <div className="space-y-2">
+                                        {lists.map(list => {
+                                            const name = list.birthday?.name ?? list.title;
+                                            const count = list.guestCount || 0;
+                                            return (
+                                                <a
+                                                    key={list.id}
+                                                    href={getGuestListPath(club.slug, event.id, list.id, hostname)}
+                                                    className="group flex items-center gap-3 rounded-2xl bg-card p-3 transition hover:bg-zinc-800 active:scale-[0.99]"
+                                                >
+                                                    <span className="relative block h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-zinc-800">
+                                                        {list.birthday?.photo ? (
+                                                            // eslint-disable-next-line @next/next/no-img-element
+                                                            <img src={list.birthday.photo} alt={name} className="h-full w-full object-cover" />
+                                                        ) : (
+                                                            <Cake className="m-4 h-6 w-6 text-zinc-500" strokeWidth={1.5} />
+                                                        )}
+                                                    </span>
+                                                    <span className="min-w-0 flex-1 text-left">
+                                                        <span className="block truncate text-[15px] font-bold uppercase leading-tight">{name}</span>
+                                                        <span className="mt-1 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.08em] text-zinc-400">
+                                                            <Users className="h-3.5 w-3.5" />
+                                                            {count} {count === 1 ? 'nome' : 'nomes'} na lista
+                                                        </span>
+                                                    </span>
+                                                    <span className="hidden shrink-0 text-[10px] font-semibold uppercase tracking-[0.08em] text-zinc-300 min-[380px]:block">Entrar na lista</span>
+                                                    <ChevronRight className="h-4 w-4 shrink-0 text-zinc-400 transition-transform group-hover:translate-x-0.5" />
+                                                </a>
+                                            );
+                                        })}
                                     </div>
 
                                     <MenuButton
                                         label="Comemorar nessa data"
                                         icon={Cake}
                                         href={`${birthdayPath}?evento=${encodeURIComponent(event.id)}`}
-                                        variant="outline"
                                     />
                                 </section>
                             );
