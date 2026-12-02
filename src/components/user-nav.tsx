@@ -31,6 +31,7 @@ import {
     ScanLine,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { isHostessAccount } from '@/lib/staff';
 
 const SUPER_ADMIN_EMAIL = "euques@gmail.com";
 
@@ -40,10 +41,13 @@ function UserNavContent() {
   const firestore = useFirestore();
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
 
+  // Hostess (login e senha da portaria): só vê Portaria e Sair
+  const isHostess = isHostessAccount(user?.email);
+
   const clubProfileRef = useMemoFirebase(() => {
-    if (isUserLoading || !user || !firestore) return null;
+    if (isUserLoading || !user || !firestore || isHostess) return null;
     return doc(firestore, 'nightclubProfiles', user.uid);
-  }, [isUserLoading, user, firestore]);
+  }, [isUserLoading, user, firestore, isHostess]);
 
   const { data: clubProfile, isLoading: isProfileLoading } = useDoc<NightclubProfile>(clubProfileRef);
   
@@ -86,7 +90,10 @@ function UserNavContent() {
   }
   
   const avatarUrl = clubProfile?.profilePictureUrl;
-  const avatarName = clubProfile?.name || 'Clube';
+  const avatarName = isHostess ? 'Hostess' : clubProfile?.name || 'Clube';
+  // E-mail interno: <login>.<clubId>@... → mostra só o login
+  const hostessLocal = isHostess ? user.email!.split('@')[0] : '';
+  const hostessLogin = isHostess ? hostessLocal.slice(0, hostessLocal.lastIndexOf('.')) : null;
 
   return (
     <DropdownMenu>
@@ -104,13 +111,21 @@ function UserNavContent() {
         {/* User Header */}
         <div className="px-3 py-4 space-y-0.5">
           <p className="text-[11px] font-black uppercase tracking-widest text-white">{avatarName}</p>
-          <p className="text-[10px] font-medium text-zinc-500 lowercase truncate">{user.email}</p>
+          <p className="text-[10px] font-medium text-zinc-500 lowercase truncate">{hostessLogin ? `login: ${hostessLogin}` : user.email}</p>
         </div>
         
         <DropdownMenuSeparator className="bg-white/5 mx-[-8px] mb-2" />
 
         {/* Primary Menu Items */}
         <div className="space-y-1">
+          {isHostess ? (
+          <Link href="/portaria">
+            <DropdownMenuItem className="focus:bg-white/5 focus:text-white py-3 px-3 cursor-pointer group rounded-lg">
+              <ScanLine className="mr-4 h-4 w-4 text-zinc-500 group-hover:text-white transition-colors" />
+              <span className="text-[10px] font-black uppercase tracking-[0.15em]">Portaria</span>
+            </DropdownMenuItem>
+          </Link>
+          ) : (<>
           <Link href="/admin/painel-de-controle">
             <DropdownMenuItem className="focus:bg-white/5 focus:text-white py-3 px-3 cursor-pointer group rounded-lg">
               <LayoutDashboard className="mr-4 h-4 w-4 text-zinc-500 group-hover:text-white transition-colors" />
@@ -152,6 +167,7 @@ function UserNavContent() {
               <span className="text-[10px] font-black uppercase tracking-[0.15em]">Editar Perfil</span>
             </DropdownMenuItem>
           </Link>
+          </>)}
         </div>
 
         {/* Super Admin Section */}

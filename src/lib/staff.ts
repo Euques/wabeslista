@@ -15,8 +15,15 @@ export function normalizeHostessLogin(value: string) {
  * E-mail interno (nunca recebe mensagens) usado no Firebase Auth para o login da hostess.
  * Inclui o ID do clube, então o mesmo login pode existir em clubes diferentes.
  */
+export const HOSTESS_EMAIL_DOMAIN = 'hostess.club.wabes.com.br';
+
 export function hostessEmail(login: string, clubId: string) {
-    return `${normalizeHostessLogin(login)}.${clubId.toLowerCase()}@hostess.club.wabes.com.br`;
+    return `${normalizeHostessLogin(login)}.${clubId.toLowerCase()}@${HOSTESS_EMAIL_DOMAIN}`;
+}
+
+/** Conta criada pelo admin para a portaria (login e senha). */
+export function isHostessAccount(email?: string | null) {
+    return !!email && email.toLowerCase().endsWith(`@${HOSTESS_EMAIL_DOMAIN}`);
 }
 
 /**

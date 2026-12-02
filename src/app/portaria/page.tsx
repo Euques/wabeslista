@@ -13,17 +13,41 @@ import { DashedDivider, MenuButton, SectionTitle } from '@/components/club/menu-
 import { useClubBySlug } from '@/hooks/use-club-by-slug';
 import { formatInBRT, getSafeDate } from '@/lib/utils';
 import { hostessEmail, normalizeHostessLogin } from '@/lib/staff';
+import { Header } from '@/components/header';
+import { ClubFooter, WabesSignature } from '@/components/club/club-footer';
+import { getClubPagePath } from '@/lib/guest-list';
 
 type DoorClub = { id: string; name: string; role: 'owner' | 'staff' };
 
 // Festas que aparecem para escolher: começaram há até 14h ou ainda vão acontecer
 const SINCE_MS = 14 * 60 * 60 * 1000;
 
-function Screen({ children }: { children: React.ReactNode }) {
+/** Cabeçalho (com o menu do clube) e rodapé do clube em volta da portaria. */
+function DoorLayout({ profile, children }: { profile: NightclubProfile | null; children: React.ReactNode }) {
+    const [hostname, setHostname] = useState('');
+    useEffect(() => setHostname(window.location.hostname), []);
     return (
         <div className="flex min-h-screen flex-col bg-black text-white">
-            <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-5 py-10">{children}</main>
+            {profile?.slug ? (
+                <Header
+                    title={profile.name.toUpperCase()}
+                    backUrl={getClubPagePath(profile.slug, '', hostname)}
+                    clubSlug={profile.slug}
+                />
+            ) : (
+                <Header />
+            )}
+            <div className="flex flex-1 flex-col">{children}</div>
+            {profile ? <ClubFooter club={profile} /> : <WabesSignature className="py-8" />}
         </div>
+    );
+}
+
+function Screen({ profile, children }: { profile: NightclubProfile | null; children: React.ReactNode }) {
+    return (
+        <DoorLayout profile={profile}>
+            <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-5 py-10">{children}</main>
+        </DoorLayout>
     );
 }
 
@@ -129,6 +153,19 @@ export default function DoorPage() {
         if (clubId) loadEvents();
     }, [clubId, loadEvents]);
 
+    // Perfil do clube (cabeçalho, menu e rodapé): o da festa escolhida ou o do menu de onde veio
+    const [activeProfile, setActiveProfile] = useState<NightclubProfile | null>(null);
+    useEffect(() => {
+        if (!firestore || !user || !clubId) { setActiveProfile(null); return; }
+        if (loginClub?.id === clubId) { setActiveProfile(loginClub); return; }
+        let cancelled = false;
+        getDoc(doc(firestore, 'nightclubProfiles', clubId))
+            .then(snap => { if (!cancelled) setActiveProfile(snap.exists() ? { ...(snap.data() as NightclubProfile), id: snap.id } : null); })
+            .catch(() => {});
+        return () => { cancelled = true; };
+    }, [firestore, user, clubId, loginClub]);
+    const profile = (user ? activeProfile : null) ?? loginClub ?? null;
+
     const handleLogout = async () => {
         setSelectedEvent(null);
         setClubs(null);
@@ -137,14 +174,14 @@ export default function DoorPage() {
 
     // --- Carregando ---
     if (isUserLoading || !slugRead || (user && clubs === null) || (!user && slug && isLoginClubLoading)) {
-        return <Screen><Loader2 className="mx-auto h-8 w-8 animate-spin text-zinc-500" /></Screen>;
+        return <Screen profile={profile}><Loader2 className="mx-auto h-8 w-8 animate-spin text-zinc-500" /></Screen>;
     }
 
     // --- Login ---
     if (!user) {
         if (!slug || !loginClub) {
             return (
-                <Screen>
+                <Screen profile={profile}>
                     <div className="space-y-5 text-center">
                         <ScanLine className="mx-auto h-10 w-10 text-zinc-500" strokeWidth={1.5} />
                         <h1 className="text-xl font-semibold uppercase tracking-[0.12em]">Portaria</h1>
@@ -157,7 +194,7 @@ export default function DoorPage() {
             );
         }
         return (
-            <Screen>
+            <Screen profile={profile}>
                 <div className="space-y-6">
                     <div className="flex flex-col items-center gap-3 text-center">
                         <Avatar className="h-16 w-16 border border-white/15">
@@ -215,7 +252,7 @@ export default function DoorPage() {
     // --- Sem acesso ---
     if (!clubs || clubs.length === 0) {
         return (
-            <Screen>
+            <Screen profile={profile}>
                 <div className="space-y-5 text-center">
                     <ShieldAlert className="mx-auto h-10 w-10 text-amber-400" strokeWidth={1.5} />
                     <h1 className="text-xl font-semibold uppercase tracking-[0.12em]">Acesso não liberado</h1>
@@ -229,8 +266,8 @@ export default function DoorPage() {
     const club = clubs.find(c => c.id === clubId) ?? clubs[0];
 
     return (
-        <div className="flex min-h-screen flex-col bg-black text-white">
-            <header className="sticky top-0 z-20 border-b border-white/5 bg-black/95 backdrop-blur">
+        <DoorLayout profile={profile}>
+            <div className="sticky top-0 z-20 border-y border-white/5 bg-black/95 backdrop-blur">
                 <div className="mx-auto flex max-w-xl items-center justify-between gap-3 px-4 py-3">
                     <div className="flex min-w-0 items-center gap-2">
                         {selectedEvent && (
@@ -244,7 +281,7 @@ export default function DoorPage() {
                             </button>
                         )}
                         <div className="min-w-0">
-                            <p className="text-[10px] uppercase tracking-[0.22em] text-zinc-500">Portaria · {club.name}</p>
+                            <p className="text-[10px] uppercase tracking-[0.22em] text-zinc-500">Portaria · {club.role === 'owner' ? 'Dono do clube' : 'Hostess'}</p>
                             <p className="truncate text-base font-semibold uppercase tracking-[0.08em]">
                                 {selectedEvent ? selectedEvent.title : 'Escolha a festa'}
                             </p>
@@ -258,7 +295,7 @@ export default function DoorPage() {
                         <LogOut className="h-4 w-4" /> Sair
                     </button>
                 </div>
-            </header>
+            </div>
 
             <main className="mx-auto w-full max-w-xl flex-1 space-y-5 p-4">
                 {clubs.length > 1 && !selectedEvent && (
@@ -305,10 +342,6 @@ export default function DoorPage() {
                     </section>
                 )}
             </main>
-
-            <footer className="py-4 text-center text-[10px] uppercase tracking-[0.2em] text-zinc-600">
-                {club.role === 'owner' ? 'Dono do clube' : 'Hostess'} · Club by Wabes
-            </footer>
-        </div>
+        </DoorLayout>
     );
 }
