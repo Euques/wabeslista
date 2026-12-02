@@ -198,7 +198,7 @@ export default function SuperAdminAgendaPage() {
                                 Adicionar Evento
                             </Button>
                         </SheetTrigger>
-                        <SheetContent className="bg-zinc-950 border-l border-zinc-800 w-full sm:max-w-lg overflow-y-auto">
+                        <SheetContent className="bg-black border-l-0 w-full sm:max-w-lg overflow-y-auto">
                             <SheetHeader>
                                 <SheetTitle>{editingEvent ? "Editar Evento" : "Adicionar Novo Evento"}</SheetTitle>
                                 <SheetDescription>
