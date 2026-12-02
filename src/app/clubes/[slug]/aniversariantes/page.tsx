@@ -126,9 +126,9 @@ export default function BirthdaysPage() {
                                                 <a
                                                     key={list.id}
                                                     href={getGuestListPath(club.slug, event.id, list.id, hostname)}
-                                                    className="group flex items-center gap-3 rounded-2xl bg-card p-3 transition hover:bg-zinc-800 active:scale-[0.99]"
+                                                    className="group flex items-center gap-3 rounded-full bg-card py-2 pl-2 pr-5 transition hover:bg-zinc-800 active:scale-[0.99]"
                                                 >
-                                                    <span className="relative block h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-zinc-800">
+                                                    <span className="relative block h-14 w-14 shrink-0 overflow-hidden rounded-full bg-zinc-800">
                                                         {list.birthday?.photo ? (
                                                             // eslint-disable-next-line @next/next/no-img-element
                                                             <img src={list.birthday.photo} alt={name} className="h-full w-full object-cover" />
@@ -143,7 +143,6 @@ export default function BirthdaysPage() {
                                                             {count} {count === 1 ? 'nome' : 'nomes'} na lista
                                                         </span>
                                                     </span>
-                                                    <span className="hidden shrink-0 text-[10px] font-semibold uppercase tracking-[0.08em] text-zinc-300 min-[380px]:block">Entrar na lista</span>
                                                     <ChevronRight className="h-4 w-4 shrink-0 text-zinc-400 transition-transform group-hover:translate-x-0.5" />
                                                 </a>
                                             );
