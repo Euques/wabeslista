@@ -108,13 +108,13 @@ export function ClubEventsClient({ club, hostname }: { club: NightclubProfile, h
                             </Button>
                         )}
                     </div>
-                    <div className="flex flex-wrap justify-center gap-2">
+                    <div className="flex flex-nowrap justify-center gap-1.5 sm:flex-wrap sm:gap-2">
                         <Button 
                             onClick={() => setSelectedDay(null)}
                             variant={selectedDay === null ? 'destructive' : 'secondary'}
                             size="sm"
                             className={cn(
-                                "rounded-full w-10 h-10 p-0",
+                                "rounded-full h-9 w-9 shrink-0 p-0 sm:h-10 sm:w-10",
                                 selectedDay !== null && "bg-card text-white hover:bg-zinc-800"
                             )}
                         >
@@ -127,7 +127,7 @@ export function ClubEventsClient({ club, hostname }: { club: NightclubProfile, h
                                 variant={selectedDay === day.value ? 'destructive' : 'secondary'}
                                 size="sm"
                                 className={cn(
-                                    "rounded-full text-[10px] font-black h-10 w-10 sm:w-auto sm:px-4 uppercase tracking-widest", 
+                                    "rounded-full text-[10px] font-black h-9 w-9 shrink-0 p-0 sm:h-10 sm:w-auto sm:px-4 uppercase sm:tracking-widest", 
                                     selectedDay !== day.value && "bg-card text-white hover:bg-zinc-800"
                                 )}
                             >
