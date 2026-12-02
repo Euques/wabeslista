@@ -5,7 +5,6 @@ import Link from "next/link";
 import { getSafeDate, formatDayOfWeekBRT, formatDayBRT, formatMonthBRT, getEventUrl, cn } from "@/lib/utils";
 import { isToday } from 'date-fns';
 import { ShieldCheck, Calendar } from "lucide-react";
-import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { useMemo, useState, useEffect } from 'react';
 import { ManagedImage } from "./managed-image";
 
@@ -50,16 +49,16 @@ export function SimpleEventCard({ event, hostname }: { event: Event, hostname?: 
 
     return (
         <Link href={eventLink} className="block group h-full">
-            <Card className="bg-card rounded-[2rem] hover:bg-zinc-800 transition-all duration-300 h-full overflow-hidden">
-                 <div className="p-4 flex items-center gap-4 h-full">
-                    {/* Flyer Section */}
-                    <div className="relative h-20 w-20 shrink-0 rounded-2xl overflow-hidden bg-zinc-800">
+            <Card className="bg-card rounded-2xl hover:bg-zinc-800 transition-colors duration-300 h-full overflow-hidden">
+                <div className="p-3 flex items-center gap-4 h-full">
+                    {/* Miniatura */}
+                    <div className="relative h-16 w-16 sm:h-20 sm:w-20 shrink-0 rounded-lg overflow-hidden bg-zinc-800">
                         {event.flyerUrl ? (
                             <ManagedImage
                                 src={event.flyerUrl}
                                 alt={event.title}
                                 fill
-                                className="object-cover transition-transform duration-500 group-hover:scale-110"
+                                className="object-cover transition-transform duration-500 group-hover:scale-105"
                             />
                         ) : (
                             <div className="flex items-center justify-center h-full w-full">
@@ -68,44 +67,35 @@ export function SimpleEventCard({ event, hostname }: { event: Event, hostname?: 
                         )}
                     </div>
 
-                    {/* Date Block Section */}
-                    <div className="flex flex-col items-center justify-center w-14 shrink-0 text-center">
+                    {/* Data em destaque */}
+                    <div className="flex flex-col items-center justify-center w-12 sm:w-14 shrink-0 text-center">
                         <span className={cn(
-                            "text-[9px] font-black uppercase tracking-tighter",
-                            (isEventToday || isHappeningNow) ? "text-red-500" : "text-zinc-400"
+                            "text-[9px] font-bold uppercase tracking-[0.08em]",
+                            (isEventToday || isHappeningNow) ? "text-red-500" : "text-zinc-300"
                         )}>
                             {isHappeningNow ? 'AGORA' : isEventToday ? 'HOJE' : dayOfWeek}
                         </span>
-                        <span className="text-2xl font-black text-white leading-none my-0.5 tracking-tighter">
+                        <span className="text-2xl font-bold text-white leading-none my-1 tabular-nums">
                             {day}
                         </span>
-                        <span className="text-[9px] font-black uppercase text-zinc-400 tracking-widest">
+                        <span className="text-[9px] font-bold uppercase tracking-[0.08em] text-zinc-400">
                             {month}
                         </span>
                     </div>
 
-                    {/* Vertical Divider */}
-                    <div className="w-px h-12 bg-zinc-700" />
-
-                    {/* Info Section */}
-                    <div className="flex-1 min-w-0 flex flex-col justify-center py-1">
-                        <h3 className="font-black text-xs sm:text-sm text-white truncate uppercase tracking-tight ">
+                    {/* Título, local e cidade */}
+                    <div className="flex-1 min-w-0 pl-1">
+                        <h3 className="font-bold text-sm sm:text-base text-white truncate uppercase tracking-tight leading-tight">
                             {event.title}
                         </h3>
-                        
-                        <div className="flex items-center gap-1.5 text-[10px] text-zinc-400 mt-1 font-bold uppercase truncate">
-                            <span className="truncate">{event.venue}, {event.city}</span>
-                        </div>
-
-                        <div className="flex items-center gap-2 mt-2">
-                            <Avatar className="h-5 w-5">
-                                <AvatarImage src={event.clubProfilePictureUrl} />
-                                <AvatarFallback className="bg-zinc-800 text-[8px] font-black">{event.clubName?.substring(0, 2).toUpperCase()}</AvatarFallback>
-                            </Avatar>
-                            <div className="flex items-center gap-1 min-w-0">
-                                <span className="text-[10px] font-black text-zinc-300 uppercase tracking-tight truncate">{event.clubName}</span>
+                        <div className="mt-1 flex flex-col gap-0.5">
+                            <span className="flex items-center gap-1 text-[10px] sm:text-[11px] font-semibold text-zinc-300 uppercase tracking-[0.16em] min-w-0">
+                                <span className="truncate">{event.venue}</span>
                                 {event.clubIsVerified && <ShieldCheck className="w-3 h-3 text-blue-500 shrink-0" />}
-                            </div>
+                            </span>
+                            <span className="text-[9px] sm:text-[10px] font-medium text-zinc-500 truncate uppercase tracking-[0.16em]">
+                                {event.city}
+                            </span>
                         </div>
                     </div>
                 </div>
