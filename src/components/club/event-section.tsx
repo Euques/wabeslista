@@ -43,15 +43,15 @@ function DateBlock({ date }: { date: any }) {
     return (
         <div className="flex flex-col items-center justify-center w-12 sm:w-14 shrink-0 text-center">
             <span className={cn(
-                "text-[9px] font-bold uppercase tracking-[0.08em]",
-                isEventToday ? "text-red-500" : "text-zinc-300"
+                "text-[10px] font-bold uppercase tracking-[0.06em]",
+                isEventToday ? "text-red-500" : "text-white"
             )}>
                 {isEventToday ? 'HOJE' : dayOfWeek}
             </span>
-            <span className="text-2xl font-bold text-white leading-none my-1 tabular-nums">
+            <span className="text-[22px] font-bold text-white leading-none my-1 tabular-nums">
                 {day}
             </span>
-            <span className="text-[9px] font-bold uppercase tracking-[0.08em] text-zinc-400">
+            <span className="text-[9px] font-semibold uppercase tracking-[0.08em] text-zinc-400">
                 {month}
             </span>
         </div>
@@ -157,7 +157,7 @@ function EventDetailsContent({ event, hostname, clubSlug, clubCustomDomain, club
 function EventRowHeader({ event }: { event: Event }) {
     return (
         <div className="flex items-center gap-3 sm:gap-4 text-left w-full">
-            <div className="relative h-16 w-16 sm:h-20 sm:w-20 shrink-0 rounded-lg overflow-hidden bg-zinc-800 transition-all duration-500 ease-in-out group-data-[state=open]:w-0 group-data-[state=open]:h-0 group-data-[state=open]:opacity-0 group-data-[state=open]:mr-[-12px]">
+            <div className="relative h-16 w-16 sm:h-20 sm:w-20 shrink-0 rounded-xl overflow-hidden bg-zinc-800 transition-all duration-500 ease-in-out group-data-[state=open]:w-0 group-data-[state=open]:h-0 group-data-[state=open]:opacity-0 group-data-[state=open]:mr-[-12px]">
                 {event.flyerUrl ? (
                     <ManagedImage src={event.flyerUrl} alt={event.title} fill className="object-cover" />
                 ) : (
@@ -168,15 +168,16 @@ function EventRowHeader({ event }: { event: Event }) {
             </div>
             
             <DateBlock date={event.date} />
-            <div className="flex-1 min-w-0 pl-1">
-                <h3 className="font-bold text-sm sm:text-base text-white truncate uppercase tracking-tight leading-tight">
+            <div className="h-10 w-px shrink-0 bg-zinc-700" />
+            <div className="flex-1 min-w-0">
+                <h3 className="font-bold text-[15px] sm:text-base text-white truncate uppercase leading-tight">
                     {event.title}
                 </h3>
                 <div className="mt-1 flex flex-col gap-0.5">
-                    <span className="text-[10px] sm:text-[11px] font-semibold text-zinc-300 truncate uppercase tracking-[0.16em]">
+                    <span className="text-[11px] font-bold text-zinc-300 truncate uppercase tracking-[0.1em]">
                         {event.venue}
                     </span>
-                    <span className="text-[9px] sm:text-[10px] font-medium text-zinc-500 truncate uppercase tracking-[0.16em]">
+                    <span className="text-[10px] font-medium text-zinc-500 truncate uppercase tracking-[0.1em]">
                         {event.city}
                     </span>
                 </div>

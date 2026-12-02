@@ -52,7 +52,7 @@ export function SimpleEventCard({ event, hostname }: { event: Event, hostname?: 
             <Card className="bg-card rounded-2xl hover:bg-zinc-800 transition-colors duration-300 h-full overflow-hidden">
                 <div className="p-3 flex items-center gap-4 h-full">
                     {/* Miniatura */}
-                    <div className="relative h-16 w-16 sm:h-20 sm:w-20 shrink-0 rounded-lg overflow-hidden bg-zinc-800">
+                    <div className="relative h-16 w-16 sm:h-20 sm:w-20 shrink-0 rounded-xl overflow-hidden bg-zinc-800">
                         {event.flyerUrl ? (
                             <ManagedImage
                                 src={event.flyerUrl}
@@ -70,30 +70,31 @@ export function SimpleEventCard({ event, hostname }: { event: Event, hostname?: 
                     {/* Data em destaque */}
                     <div className="flex flex-col items-center justify-center w-12 sm:w-14 shrink-0 text-center">
                         <span className={cn(
-                            "text-[9px] font-bold uppercase tracking-[0.08em]",
-                            (isEventToday || isHappeningNow) ? "text-red-500" : "text-zinc-300"
+                            "text-[10px] font-bold uppercase tracking-[0.06em]",
+                            (isEventToday || isHappeningNow) ? "text-red-500" : "text-white"
                         )}>
                             {isHappeningNow ? 'AGORA' : isEventToday ? 'HOJE' : dayOfWeek}
                         </span>
-                        <span className="text-2xl font-bold text-white leading-none my-1 tabular-nums">
+                        <span className="text-[22px] font-bold text-white leading-none my-1 tabular-nums">
                             {day}
                         </span>
-                        <span className="text-[9px] font-bold uppercase tracking-[0.08em] text-zinc-400">
+                        <span className="text-[9px] font-semibold uppercase tracking-[0.08em] text-zinc-400">
                             {month}
                         </span>
                     </div>
 
                     {/* Título, local e cidade */}
-                    <div className="flex-1 min-w-0 pl-1">
-                        <h3 className="font-bold text-sm sm:text-base text-white truncate uppercase tracking-tight leading-tight">
+                    <div className="h-10 w-px shrink-0 bg-zinc-700" />
+                    <div className="flex-1 min-w-0">
+                        <h3 className="font-bold text-[15px] sm:text-base text-white truncate uppercase leading-tight">
                             {event.title}
                         </h3>
                         <div className="mt-1 flex flex-col gap-0.5">
-                            <span className="flex items-center gap-1 text-[10px] sm:text-[11px] font-semibold text-zinc-300 uppercase tracking-[0.16em] min-w-0">
+                            <span className="flex items-center gap-1 text-[11px] font-bold text-zinc-300 uppercase tracking-[0.1em] min-w-0">
                                 <span className="truncate">{event.venue}</span>
                                 {event.clubIsVerified && <ShieldCheck className="w-3 h-3 text-blue-500 shrink-0" />}
                             </span>
-                            <span className="text-[9px] sm:text-[10px] font-medium text-zinc-500 truncate uppercase tracking-[0.16em]">
+                            <span className="text-[10px] font-medium text-zinc-500 truncate uppercase tracking-[0.1em]">
                                 {event.city}
                             </span>
                         </div>
