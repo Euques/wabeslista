@@ -143,7 +143,7 @@ export default function GuestListNamesPage() {
                     <div className="flex justify-center py-12"><Loader2 className="animate-spin" /></div>
                 ) : filtered.length === 0 ? (
                     <div className="text-center py-16 rounded-3xl bg-card">
-                        <Users className="w-10 h-10 text-zinc-700 mx-auto mb-3" />
+                        <Users className="w-10 h-10 text-zinc-500 mx-auto mb-3" />
                         <p className="text-sm text-muted-foreground">
                             {search ? 'Nenhum nome encontrado.' : 'Ainda não há nomes nesta lista.'}
                         </p>

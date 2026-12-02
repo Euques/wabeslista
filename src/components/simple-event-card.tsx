@@ -50,10 +50,10 @@ export function SimpleEventCard({ event, hostname }: { event: Event, hostname?: 
 
     return (
         <Link href={eventLink} className="block group h-full">
-            <Card className="bg-[#121212] border-none rounded-[2rem] hover:bg-zinc-800/40 transition-all duration-300 h-full overflow-hidden">
+            <Card className="bg-card rounded-[2rem] hover:bg-zinc-800 transition-all duration-300 h-full overflow-hidden">
                  <div className="p-4 flex items-center gap-4 h-full">
                     {/* Flyer Section */}
-                    <div className="relative h-20 w-20 shrink-0 rounded-2xl overflow-hidden bg-card">
+                    <div className="relative h-20 w-20 shrink-0 rounded-2xl overflow-hidden bg-zinc-800">
                         {event.flyerUrl ? (
                             <ManagedImage
                                 src={event.flyerUrl}
@@ -63,7 +63,7 @@ export function SimpleEventCard({ event, hostname }: { event: Event, hostname?: 
                             />
                         ) : (
                             <div className="flex items-center justify-center h-full w-full">
-                                <Calendar className="w-6 h-6 text-zinc-800" />
+                                <Calendar className="w-6 h-6 text-zinc-500" />
                             </div>
                         )}
                     </div>
@@ -72,24 +72,24 @@ export function SimpleEventCard({ event, hostname }: { event: Event, hostname?: 
                     <div className="flex flex-col items-center justify-center w-14 shrink-0 text-center">
                         <span className={cn(
                             "text-[9px] font-black uppercase tracking-tighter",
-                            (isEventToday || isHappeningNow) ? "text-red-500" : "text-zinc-500"
+                            (isEventToday || isHappeningNow) ? "text-red-500" : "text-zinc-400"
                         )}>
                             {isHappeningNow ? 'AGORA' : isEventToday ? 'HOJE' : dayOfWeek}
                         </span>
                         <span className="text-2xl font-black text-white leading-none my-0.5 tracking-tighter">
                             {day}
                         </span>
-                        <span className="text-[9px] font-black uppercase text-zinc-500 tracking-widest">
+                        <span className="text-[9px] font-black uppercase text-zinc-400 tracking-widest">
                             {month}
                         </span>
                     </div>
 
                     {/* Vertical Divider */}
-                    <div className="w-px h-12 bg-zinc-800/50" />
+                    <div className="w-px h-12 bg-zinc-700" />
 
                     {/* Info Section */}
                     <div className="flex-1 min-w-0 flex flex-col justify-center py-1">
-                        <h3 className="font-black text-xs sm:text-sm text-white truncate uppercase tracking-tight group-hover:text-primary transition-colors">
+                        <h3 className="font-black text-xs sm:text-sm text-white truncate uppercase tracking-tight ">
                             {event.title}
                         </h3>
                         

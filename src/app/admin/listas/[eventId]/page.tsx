@@ -464,7 +464,7 @@ export default function EventListsPage() {
                         })
                     ) : (
                         <div className="text-center py-20 rounded-3xl bg-card">
-                            <Users className="w-12 h-12 text-zinc-800 mx-auto mb-4" />
+                            <Users className="w-12 h-12 text-zinc-500 mx-auto mb-4" />
                             <h3 className="text-sm font-black uppercase text-zinc-500 tracking-[0.3em]">Nenhuma lista ativa</h3>
                             <p className="text-xs text-muted-foreground mt-2">Clique em "Nova Lista" para começar a receber nomes.</p>
                         </div>

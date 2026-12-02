@@ -133,7 +133,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16">
                     <div className="lg:col-span-5">
                         <div className="relative aspect-[3/4] w-full rounded-[2rem] overflow-hidden bg-card">
-                            {event.flyerUrl ? <ManagedImage src={event.flyerUrl} alt={event.title} fill className="object-cover" priority /> : <div className="flex items-center justify-center h-full"><Calendar className="w-16 h-16 text-zinc-800" /></div>}
+                            {event.flyerUrl ? <ManagedImage src={event.flyerUrl} alt={event.title} fill className="object-cover" priority /> : <div className="flex items-center justify-center h-full"><Calendar className="w-16 h-16 text-zinc-600" /></div>}
                         </div>
                     </div>
 
@@ -141,16 +141,16 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                         <h1 className="text-4xl lg:text-7xl font-black tracking-tighter uppercase leading-[0.9]">{event.title}</h1>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div className="flex items-center gap-4 p-5 bg-card rounded-[1.5rem]">
-                                <div className="p-3 bg-zinc-800 rounded-2xl"><Calendar className="w-6 h-6 text-zinc-400" /></div>
+                                <div className="p-3 bg-zinc-800 rounded-2xl"><Calendar className="w-6 h-6 text-white" /></div>
                                 <div>
-                                    <p className="text-[9px] font-black uppercase text-zinc-500 tracking-widest mb-0.5">Data</p>
+                                    <p className="text-[9px] font-black uppercase text-zinc-400 tracking-widest mb-0.5">Data</p>
                                     <p className="text-sm font-black uppercase">{eventDate ? format(eventDate, "dd 'de' MMMM 'de' yyyy", { locale: ptBR }) : 'A definir'}</p>
                                 </div>
                             </div>
                             <div className="flex items-center gap-4 p-5 bg-card rounded-[1.5rem]">
-                                <div className="p-3 bg-zinc-800 rounded-2xl"><Clock className="w-6 h-6 text-zinc-400" /></div>
+                                <div className="p-3 bg-zinc-800 rounded-2xl"><Clock className="w-6 h-6 text-white" /></div>
                                 <div>
-                                    <p className="text-[9px] font-black uppercase text-zinc-500 tracking-widest mb-0.5">Início</p>
+                                    <p className="text-[9px] font-black uppercase text-zinc-400 tracking-widest mb-0.5">Início</p>
                                     <p className="text-sm font-black uppercase">{eventDate ? format(eventDate, "HH:mm'h'", { locale: ptBR }) : '--:--'}</p>
                                 </div>
                             </div>

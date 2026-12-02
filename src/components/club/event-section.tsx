@@ -162,7 +162,7 @@ function EventRowHeader({ event }: { event: Event }) {
                     <ManagedImage src={event.flyerUrl} alt={event.title} fill className="object-cover" />
                 ) : (
                     <div className="flex items-center justify-center h-full w-full bg-card">
-                        <Calendar className="w-6 h-6 text-zinc-700" />
+                        <Calendar className="w-6 h-6 text-zinc-500" />
                     </div>
                 )}
             </div>

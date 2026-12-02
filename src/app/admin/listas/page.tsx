@@ -136,7 +136,7 @@ export default function AdminListManagerPage() {
                         })
                     ) : (
                         <div className="text-center py-20 rounded-2xl bg-card">
-                            <Calendar className="w-12 h-12 text-zinc-800 mx-auto mb-4" />
+                            <Calendar className="w-12 h-12 text-zinc-500 mx-auto mb-4" />
                             <p className="text-muted-foreground uppercase text-xs font-black tracking-widest">Nenhum evento futuro encontrado</p>
                             <Button className="mt-4" variant="outline" onClick={() => router.push('/admin/agenda')}>
                                 Cadastrar novo evento

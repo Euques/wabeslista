@@ -216,7 +216,7 @@ function EventsPageContent() {
 
                 {!isLoading && (!filteredEvents || filteredEvents.length === 0) && (
                     <div className="text-center py-20 px-4 rounded-3xl bg-card">
-                        <Calendar className="w-12 h-12 text-zinc-800 mx-auto mb-4" />
+                        <Calendar className="w-12 h-12 text-zinc-500 mx-auto mb-4" />
                         <h3 className="text-lg font-black text-white uppercase tracking-tighter">
                             {searchTerm ? `Nenhum resultado para "${searchTerm}"` : 'Nenhum evento futuro encontrado.'}
                         </h3>

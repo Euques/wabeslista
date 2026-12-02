@@ -128,7 +128,7 @@ export function ClubEventsClient({ club, hostname }: { club: NightclubProfile, h
                 </div>
             ) : filteredEvents.length === 0 ? (
                 <div className="text-center py-20 rounded-[2rem] bg-card">
-                    <Calendar className="w-12 h-12 text-zinc-800 mx-auto mb-4" />
+                    <Calendar className="w-12 h-12 text-zinc-500 mx-auto mb-4" />
                     <h3 className="text-lg font-black text-white uppercase tracking-tighter">Nenhum evento encontrado</h3>
                     <p className="text-zinc-500 mt-2 text-[10px] font-bold uppercase tracking-widest">Tente mudar o filtro ou a busca.</p>
                 </div>
