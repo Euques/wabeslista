@@ -8,6 +8,7 @@ import type { Event } from '@/types';
 import { getSafeDate, cn, getEventUrl, formatDayOfWeekBRT, formatDayBRT, formatMonthBRT, formatInBRT } from '@/lib/utils';
 import { ManagedImage } from '../managed-image';
 import { GuestListButtons } from './guest-list-buttons';
+import { ExpandableFlyer } from './expandable-flyer';
 import { MenuButton } from './menu-button';
 import Link from 'next/link';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -102,9 +103,7 @@ function EventDetailsContent({ event, hostname, clubSlug, clubCustomDomain, club
     return (
         <div className="space-y-6 pt-6 border-t border-zinc-800/50 mt-4">
             {event.flyerUrl && (
-                <div className="relative aspect-square w-full rounded-2xl overflow-hidden bg-card">
-                    <ManagedImage src={event.flyerUrl} alt={event.title} fill className="object-cover" />
-                </div>
+                <ExpandableFlyer src={event.flyerUrl} alt={event.title} />
             )}
 
             <div className="space-y-4">
