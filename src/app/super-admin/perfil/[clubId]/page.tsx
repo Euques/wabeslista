@@ -93,7 +93,7 @@ function AdminProfileFormWrapper({ clubId, currentUser }: { clubId: string, curr
                 isEditing={true}
                 onImageUpload={handleImageUploadAndUpdate}
             />
-            <div className="pt-8 border-t border-zinc-800">
+            <div className="pt-8 border-t">
                 {clubProfile && <CustomDomainManager clubProfile={clubProfile} />}
             </div>
         </div>

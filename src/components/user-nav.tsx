@@ -74,7 +74,7 @@ export function UserNav() {
                 <button
                     type="button"
                     aria-label="Abrir menu da conta"
-                    className="flex h-11 items-center gap-3 rounded-full border border-white/10 bg-zinc-900/50 py-1.5 pl-4 pr-1.5 transition hover:bg-zinc-800 active:scale-95"
+                    className="flex h-11 items-center gap-3 rounded-full bg-card py-1.5 pl-4 pr-1.5 transition hover:bg-zinc-800 active:scale-95"
                 >
                     <span className="max-w-[9rem] truncate text-[11px] font-black uppercase tracking-tight text-white/90">{name}</span>
                     <Avatar className="h-8 w-8 border border-white/20">

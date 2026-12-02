@@ -123,7 +123,7 @@ export default function GuestListNamesPage() {
                     <Button
                         variant="outline"
                         onClick={() => router.push(`/admin/listas/${eventId}/portaria`)}
-                        className="rounded-full font-black uppercase text-xs tracking-widest border-zinc-800"
+                        className="rounded-full font-black uppercase text-xs tracking-widest"
                     >
                         <ScanLine className="mr-2 h-4 w-4" /> Abrir portaria
                     </Button>
@@ -135,21 +135,21 @@ export default function GuestListNamesPage() {
                         placeholder="Buscar nome..."
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
-                        className="h-12 pl-11 bg-black border-zinc-800 rounded-full"
+                        className="h-12 pl-11 rounded-full"
                     />
                 </div>
 
                 {areGuestsLoading ? (
                     <div className="flex justify-center py-12"><Loader2 className="animate-spin" /></div>
                 ) : filtered.length === 0 ? (
-                    <div className="text-center py-16 rounded-3xl border border-dashed border-zinc-800">
+                    <div className="text-center py-16 rounded-3xl bg-card">
                         <Users className="w-10 h-10 text-zinc-700 mx-auto mb-3" />
                         <p className="text-sm text-muted-foreground">
                             {search ? 'Nenhum nome encontrado.' : 'Ainda não há nomes nesta lista.'}
                         </p>
                     </div>
                 ) : (
-                    <Card className="bg-card border-zinc-800">
+                    <Card className="bg-card">
                         <CardContent className="p-0 divide-y divide-zinc-800">
                             {filtered.map((guest, i) => {
                                 const created = getSafeDate(guest.createdAt);
@@ -181,7 +181,7 @@ export default function GuestListNamesPage() {
                                             variant={guest.checkedIn ? 'secondary' : 'outline'}
                                             disabled={busyId === guest.id}
                                             onClick={() => toggleCheckIn(guest)}
-                                            className="rounded-full text-[10px] uppercase font-black tracking-widest border-zinc-800"
+                                            className="rounded-full text-[10px] uppercase font-black tracking-widest"
                                         >
                                             {guest.checkedIn
                                                 ? <><CheckCircle2 className="mr-1.5 h-3.5 w-3.5 text-green-400" /> Entrou</>

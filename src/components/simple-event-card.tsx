@@ -53,7 +53,7 @@ export function SimpleEventCard({ event, hostname }: { event: Event, hostname?: 
             <Card className="bg-[#121212] border-none rounded-[2rem] hover:bg-zinc-800/40 transition-all duration-300 h-full overflow-hidden">
                  <div className="p-4 flex items-center gap-4 h-full">
                     {/* Flyer Section */}
-                    <div className="relative h-20 w-20 shrink-0 rounded-2xl overflow-hidden bg-zinc-900 border border-white/5">
+                    <div className="relative h-20 w-20 shrink-0 rounded-2xl overflow-hidden bg-card">
                         {event.flyerUrl ? (
                             <ManagedImage
                                 src={event.flyerUrl}
@@ -98,7 +98,7 @@ export function SimpleEventCard({ event, hostname }: { event: Event, hostname?: 
                         </div>
 
                         <div className="flex items-center gap-2 mt-2">
-                            <Avatar className="h-5 w-5 border border-white/5">
+                            <Avatar className="h-5 w-5">
                                 <AvatarImage src={event.clubProfilePictureUrl} />
                                 <AvatarFallback className="bg-zinc-800 text-[8px] font-black">{event.clubName?.substring(0, 2).toUpperCase()}</AvatarFallback>
                             </Avatar>

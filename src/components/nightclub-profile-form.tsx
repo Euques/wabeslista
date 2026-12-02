@@ -214,7 +214,7 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
       <form onSubmit={handleSubmit(onSubmit, onValidationError)} className="space-y-8">
         
         {/* ETAPA 1: INFORMAÇÕES BÁSICAS */}
-        <div className="grid gap-6 p-6 rounded-2xl bg-zinc-900/50 border border-white/5 shadow-2xl">
+        <div className="grid gap-6 p-6 rounded-2xl bg-card shadow-2xl">
           <div className="flex items-center gap-3 mb-2">
             <div className="p-2 bg-primary/10 rounded-lg">
                 <Sparkles className="w-5 h-5 text-primary" />
@@ -310,10 +310,10 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
                 </div>
 
                 {/* IMAGENS */}
-                <div className="space-y-4 rounded-2xl border border-white/5 bg-zinc-900/50 p-6 shadow-xl">
+                <div className="space-y-4 rounded-2xl bg-card p-6 shadow-xl">
                     <FormLabel className="text-md">Imagens da Marca</FormLabel>
                     
-                    <div className="relative w-full aspect-[2/1] rounded-xl overflow-hidden bg-zinc-800 flex items-center justify-center border border-white/5">
+                    <div className="relative w-full aspect-[2/1] rounded-xl overflow-hidden bg-zinc-800 flex items-center justify-center">
                         {clubProfile?.coverPhotoUrl && (
                             <Image
                                 src={clubProfile.coverPhotoUrl}
@@ -351,7 +351,7 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
                 </div>
 
                 {/* DETALHES ADICIONAIS */}
-                <div className="grid gap-6 p-6 rounded-2xl bg-zinc-900/50 border border-white/5 shadow-xl">
+                <div className="grid gap-6 p-6 rounded-2xl bg-card shadow-xl">
                     <FormField
                     control={form.control}
                     name="bio"
@@ -361,7 +361,7 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
                         <FormControl>
                             <Textarea
                             placeholder="Descreva o que torna o seu lugar especial..."
-                            className="resize-none bg-zinc-950 border-white/5"
+                            className="resize-none"
                             rows={4}
                             {...field}
                             />
@@ -379,7 +379,7 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
                                 <FormItem>
                                 <FormLabel>Cidade e Estado</FormLabel>
                                 <FormControl>
-                                    <Input placeholder="Ex: São Paulo, SP" className="bg-zinc-950 border-white/5" {...field} />
+                                    <Input placeholder="Ex: São Paulo, SP" className="" {...field} />
                                 </FormControl>
                                 <FormMessage />
                                 </FormItem>
@@ -392,7 +392,7 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
                                 <FormItem>
                                 <FormLabel>WhatsApp</FormLabel>
                                 <FormControl>
-                                    <Input placeholder="DDD + Número" className="bg-zinc-950 border-white/5" {...field} />
+                                    <Input placeholder="DDD + Número" className="" {...field} />
                                 </FormControl>
                                 <FormMessage />
                                 </FormItem>
@@ -407,7 +407,7 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
                         <FormItem>
                         <FormLabel>Endereço Completo</FormLabel>
                         <FormControl>
-                            <Input placeholder="Rua, Número, Bairro..." className="bg-zinc-950 border-white/5" {...field} />
+                            <Input placeholder="Rua, Número, Bairro..." className="" {...field} />
                         </FormControl>
                         <FormMessage />
                         </FormItem>
@@ -421,7 +421,7 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
                         <FormItem>
                         <FormLabel>Estilos Musicais (Tags)</FormLabel>
                         <FormControl>
-                            <Input placeholder="Techno, House, Hip Hop..." className="bg-zinc-950 border-white/5" {...field} />
+                            <Input placeholder="Techno, House, Hip Hop..." className="" {...field} />
                         </FormControl>
                         <FormDescription className="text-[10px]">Separe por vírgula.</FormDescription>
                         <FormMessage />
@@ -429,7 +429,7 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
                     )}
                     />
 
-                    <Accordion type="single" collapsible className="w-full border border-white/5 rounded-xl overflow-hidden bg-zinc-950/50">
+                    <Accordion type="single" collapsible className="w-full rounded-xl overflow-hidden bg-zinc-950/50">
                         <AccordionItem value="social-links" className="border-b-0">
                             <AccordionTrigger className="px-4 hover:no-underline py-4">
                             <div className="flex items-center gap-2">
@@ -437,19 +437,19 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
                                 <span className="text-xs font-bold uppercase tracking-widest">Redes Sociais</span>
                             </div>
                             </AccordionTrigger>
-                            <AccordionContent className="px-4 pb-6 space-y-4 pt-2 border-t border-white/5">
+                            <AccordionContent className="px-4 pb-6 space-y-4 pt-2 border-t">
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     <FormField control={form.control} name="instagram" render={({ field }) => (
-                                        <FormItem><FormLabel className="text-[10px]">Instagram</FormLabel><Input className="bg-zinc-900 border-white/5 h-8 text-xs" {...field} /></FormItem>
+                                        <FormItem><FormLabel className="text-[10px]">Instagram</FormLabel><Input className="h-8 text-xs" {...field} /></FormItem>
                                     )} />
                                     <FormField control={form.control} name="facebook" render={({ field }) => (
-                                        <FormItem><FormLabel className="text-[10px]">Facebook</FormLabel><Input className="bg-zinc-900 border-white/5 h-8 text-xs" {...field} /></FormItem>
+                                        <FormItem><FormLabel className="text-[10px]">Facebook</FormLabel><Input className="h-8 text-xs" {...field} /></FormItem>
                                     )} />
                                     <FormField control={form.control} name="tiktok" render={({ field }) => (
-                                        <FormItem><FormLabel className="text-[10px]">TikTok</FormLabel><Input className="bg-zinc-900 border-white/5 h-8 text-xs" {...field} /></FormItem>
+                                        <FormItem><FormLabel className="text-[10px]">TikTok</FormLabel><Input className="h-8 text-xs" {...field} /></FormItem>
                                     )} />
                                     <FormField control={form.control} name="youtube" render={({ field }) => (
-                                        <FormItem><FormLabel className="text-[10px]">YouTube</FormLabel><Input className="bg-zinc-900 border-white/5 h-8 text-xs" {...field} /></FormItem>
+                                        <FormItem><FormLabel className="text-[10px]">YouTube</FormLabel><Input className="h-8 text-xs" {...field} /></FormItem>
                                     )} />
                                 </div>
                             </AccordionContent>

@@ -40,7 +40,7 @@ function ClubCard({ club, hostname }: { club: NightclubProfile, hostname: string
     
     return (
         <Link href={clubUrl} className="block group">
-            <Card className="overflow-hidden bg-card h-full transition-all duration-300 hover:bg-zinc-800/50 hover:border-zinc-700">
+            <Card className="overflow-hidden bg-card h-full transition-all duration-300 hover:bg-zinc-800/50">
                 <div className="relative aspect-[2/1]">
                     <ManagedImage
                         src={club.coverPhotoUrl || 'https://picsum.photos/seed/placeholder-lg/800/800'}
@@ -200,7 +200,7 @@ export default function ClubsPage() {
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                         <Input 
                             placeholder="Buscar por nome ou cidade..."
-                            className="pl-10 h-12 bg-zinc-900/50 border-white/5 rounded-full"
+                            className="pl-10 h-12 rounded-full"
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
                         />

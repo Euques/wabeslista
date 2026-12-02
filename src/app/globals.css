@@ -6,12 +6,12 @@
   :root {
     --background: 0 0% 2%;
     --foreground: 0 0% 98%;
-    --card: 240 3.8% 8.4%;
+    --card: 240 3.8% 12%;
     --card-foreground: 0 0% 98%;
     --popover: 240 10% 3.9%;
     --popover-foreground: 0 0% 98%;
-    --primary: 0 84.2% 60.2%;
-    --primary-foreground: 0 0% 98%;
+    --primary: 0 0% 98%;
+    --primary-foreground: 0 0% 4%;
     --secondary: 240 3.7% 15.9%;
     --secondary-foreground: 0 0% 98%;
     --muted: 240 3.7% 15.9%;
@@ -21,8 +21,8 @@
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
     --border: 0 0% 6.7%;
-    --input: 0 0% 8.2%;
-    --ring: 240 4% 46%;
+    --input: 240 3.8% 16%;
+    --ring: 0 0% 70%;
     --radius: 1rem;
     --zinc-900: 240 5.9% 10%;
   }
@@ -30,12 +30,12 @@
   .dark {
     --background: 0 0% 2%;
     --foreground: 0 0% 98%;
-    --card: 240 3.8% 8.4%;
+    --card: 240 3.8% 12%;
     --card-foreground: 0 0% 98%;
     --popover: 240 10% 3.9%;
     --popover-foreground: 0 0% 98%;
-    --primary: 0 84.2% 60.2%;
-    --primary-foreground: 0 0% 98%;
+    --primary: 0 0% 98%;
+    --primary-foreground: 0 0% 4%;
     --secondary: 240 3.7% 15.9%;
     --secondary-foreground: 0 0% 98%;
     --muted: 240 3.7% 15.9%;
@@ -45,8 +45,8 @@
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
     --border: 0 0% 6.7%;
-    --input: 0 0% 8.2%;
-    --ring: 240 4% 46%;
+    --input: 240 3.8% 16%;
+    --ring: 0 0% 70%;
     --zinc-900: 240 5.9% 10%;
   }
 }

@@ -124,7 +124,7 @@ export default function BirthdaysPage() {
                                                 href={getGuestListPath(club.slug, event.id, list.id, hostname)}
                                                 className="group flex flex-col items-center gap-2 text-center"
                                             >
-                                                <span className="relative block h-20 w-20 overflow-hidden rounded-full bg-zinc-900 ring-2 ring-zinc-700 transition group-hover:ring-zinc-400 group-active:scale-95">
+                                                <span className="relative block h-20 w-20 overflow-hidden rounded-full bg-card ring-2 ring-zinc-700 transition group-hover:ring-zinc-400 group-active:scale-95">
                                                     {list.birthday?.photo ? (
                                                         // eslint-disable-next-line @next/next/no-img-element
                                                         <img src={list.birthday.photo} alt={list.birthday.name} className="h-full w-full object-cover" />

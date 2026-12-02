@@ -265,7 +265,7 @@ export function DoorCheckIn({ clubId, events }: DoorCheckInProps) {
             )}
 
             {/* Escolha: ler QR ou digitar o nome */}
-            <div className="grid grid-cols-3 gap-1 rounded-full bg-zinc-900 p-1">
+            <div className="grid grid-cols-3 gap-1 rounded-full bg-card p-1">
                 <button
                     type="button"
                     onClick={() => { setMode('scan'); setResult(null); }}
@@ -290,7 +290,7 @@ export function DoorCheckIn({ clubId, events }: DoorCheckInProps) {
             </div>
 
             {mode === 'scan' ? (
-                <Card className="bg-card border-zinc-800 overflow-hidden">
+                <Card className="bg-card overflow-hidden">
                     <CardContent className="p-0">
                         <div className="relative aspect-square w-full bg-black">
                             <Scanner
@@ -357,7 +357,7 @@ export function DoorCheckIn({ clubId, events }: DoorCheckInProps) {
                             placeholder="Digite o nome da pessoa..."
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
-                            className="h-14 pl-11 bg-black border-zinc-800 rounded-full text-base"
+                            className="h-14 pl-11 rounded-full text-base"
                         />
                     </div>
 
@@ -368,7 +368,7 @@ export function DoorCheckIn({ clubId, events }: DoorCheckInProps) {
                     ) : filtered.length === 0 ? (
                         <p className="text-center text-sm text-muted-foreground py-6">Nenhum nome encontrado nas listas.</p>
                     ) : (
-                        <Card className="bg-card border-zinc-800">
+                        <Card className="bg-card">
                             <CardContent className="p-0 divide-y divide-zinc-800">{filtered.map(renderGuestRow)}</CardContent>
                         </Card>
                     )}
@@ -409,7 +409,7 @@ export function DoorCheckIn({ clubId, events }: DoorCheckInProps) {
                                 : statusFilter === 'pending' ? 'Todo mundo já entrou! 🎉' : 'Ninguém entrou ainda.'}
                         </p>
                     ) : (
-                        <Card className="bg-card border-zinc-800">
+                        <Card className="bg-card">
                             <CardContent className="p-0 divide-y divide-zinc-800">{listed.map(renderGuestRow)}</CardContent>
                         </Card>
                     )}

@@ -39,7 +39,7 @@ function ClubCard({ club, hostname }: { club: NightclubProfile, hostname: string
     
     return (
         <Link href={clubUrl} className="block group">
-            <Card className="overflow-hidden bg-card h-full transition-all duration-300 hover:bg-zinc-800/50 hover:border-zinc-700">
+            <Card className="overflow-hidden bg-card h-full transition-all duration-300 hover:bg-zinc-800/50">
                 <div className="relative aspect-[2/1]">
                     <ManagedImage
                         src={club.coverPhotoUrl || 'https://picsum.photos/seed/placeholder-lg/800/800'}

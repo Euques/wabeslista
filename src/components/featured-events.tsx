@@ -57,7 +57,7 @@ function FeaturedEventsContent() {
                     </CarouselContent>
                 </Carousel>
             ) : !isLoading && featuredEvents.length === 0 ? (
-                 <div className="text-center py-10 px-4 rounded-lg bg-card border-border">
+                 <div className="text-center py-10 px-4 rounded-lg bg-card">
                     <p className="text-muted-foreground">Nenhum evento com flyer encontrado no momento.</p>
                 </div>
             ) : (

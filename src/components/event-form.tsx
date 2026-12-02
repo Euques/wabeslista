@@ -232,7 +232,7 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
 
   if (!clubProfile?.id) {
       return (
-        <div className="flex items-center justify-center p-8 rounded-lg bg-card border border-border">
+        <div className="flex items-center justify-center p-8 rounded-lg bg-card">
             <Loader2 className="animate-spin w-6 h-6 mr-3 text-muted-foreground" />
             <span className="text-muted-foreground">Carregando dados do perfil...</span>
         </div>
@@ -245,12 +245,8 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
         onSubmit={form.handleSubmit(onSubmit)}
         className={[
           'space-y-8',
-          // Campos sem contorno, no tom dos accordions do perfil, um pouco mais claro
-          '[&_input]:h-12 [&_input]:rounded-xl [&_input]:border-0 [&_input]:bg-[hsl(240_3.8%_16%)] [&_input]:text-white [&_input]:placeholder:text-zinc-500',
-          '[&_textarea]:rounded-xl [&_textarea]:border-0 [&_textarea]:bg-[hsl(240_3.8%_16%)] [&_textarea]:text-white [&_textarea]:placeholder:text-zinc-500',
-          '[&_input:focus-visible]:ring-1 [&_input:focus-visible]:ring-white/50 [&_input:focus-visible]:ring-offset-0 [&_textarea:focus-visible]:ring-1 [&_textarea:focus-visible]:ring-white/50 [&_textarea:focus-visible]:ring-offset-0',
-          // Rótulos e textos de ajuda mais legíveis
-          '[&_input]:[color-scheme:dark] [&_label]:text-zinc-100',
+          // Campos seguem o padrão global (sem contorno, cinza claro); aqui só a altura e os rótulos
+          '[&_input]:h-12 [&_label]:text-zinc-100',
           // Botões (ex.: enviar flyer) brancos
           '[&_label.cursor-pointer]:bg-white [&_label.cursor-pointer]:text-black [&_label.cursor-pointer]:hover:bg-zinc-200 [&_label.cursor-pointer]:rounded-full',
         ].join(' ')}
@@ -322,7 +318,7 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
           )}
         />
        
-        <div className="rounded-2xl bg-[hsl(240_3.8%_12%)] p-4 space-y-4">
+        <div className="rounded-2xl bg-card p-4 space-y-4">
             <FormItem>
                 <FormLabel>Flyer do Evento (Opcional)</FormLabel>
                  {flyerUrl && (
@@ -380,7 +376,7 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
           )}
         />
         {/* Aniversariantes */}
-        <div className="rounded-2xl bg-[hsl(240_3.8%_12%)] p-4 space-y-4">
+        <div className="rounded-2xl bg-card p-4 space-y-4">
           <FormField
             control={form.control}
             name="birthdaysEnabled"
@@ -426,7 +422,7 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
         </div>
 
         {/* Lista VIP */}
-        <div className="rounded-2xl bg-[hsl(240_3.8%_12%)] p-4 space-y-4">
+        <div className="rounded-2xl bg-card p-4 space-y-4">
           <FormField
             control={form.control}
             name="vipListEnabled"

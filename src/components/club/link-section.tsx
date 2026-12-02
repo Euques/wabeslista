@@ -26,7 +26,7 @@ export function LinkSection({ clubProfile }: { clubProfile: NightclubProfile }) 
             >
                 <AccordionTrigger className="p-5 hover:no-underline [&[data-state=open]>div>svg]:rotate-180">
                     <div className="flex items-center gap-3">
-                        <div className="p-2 bg-zinc-900 rounded-lg">
+                        <div className="p-2 bg-card rounded-lg">
                             <PlusCircle className="w-5 h-5 text-white" />
                         </div>
                         <div className="text-left">

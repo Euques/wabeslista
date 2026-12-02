@@ -17,7 +17,7 @@ export function BackToClubCard({ club, hostname }: BackToClubCardProps) {
 
   return (
     <Link href={clubUrl} className="block group">
-      <div className="relative overflow-hidden bg-zinc-900 rounded-[2rem] h-28 sm:h-32 flex items-center px-6 sm:px-8 border border-white/5 shadow-2xl transition-all duration-500 hover:scale-[1.01]">
+      <div className="relative overflow-hidden bg-card rounded-[2rem] h-28 sm:h-32 flex items-center px-6 sm:px-8 shadow-2xl transition-all duration-500 hover:scale-[1.01]">
         
         {/* Background Dinâmico Vivido (Extrai cores da foto) */}
         {club.profilePictureUrl && (

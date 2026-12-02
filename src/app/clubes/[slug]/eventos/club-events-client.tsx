@@ -73,7 +73,7 @@ export function ClubEventsClient({ club, hostname }: { club: NightclubProfile, h
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                         <Input 
                             placeholder="Buscar por nome ou local..."
-                            className="pl-10 h-12 bg-zinc-900/50 border-white/5 rounded-full"
+                            className="pl-10 h-12 rounded-full"
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
                         />
@@ -95,7 +95,7 @@ export function ClubEventsClient({ club, hostname }: { club: NightclubProfile, h
                             size="sm"
                             className={cn(
                                 "rounded-full w-10 h-10 p-0",
-                                selectedDay !== null && "bg-zinc-900 hover:bg-zinc-800"
+                                selectedDay !== null && "bg-card hover:bg-zinc-800"
                             )}
                         >
                             <Calendar className="w-4 h-4" />
@@ -108,7 +108,7 @@ export function ClubEventsClient({ club, hostname }: { club: NightclubProfile, h
                                 size="sm"
                                 className={cn(
                                     "rounded-full text-[10px] font-black h-10 w-10 sm:w-auto sm:px-4 uppercase tracking-widest", 
-                                    selectedDay !== day.value && "bg-zinc-900 hover:bg-zinc-800"
+                                    selectedDay !== day.value && "bg-card hover:bg-zinc-800"
                                 )}
                             >
                                 <span className="hidden sm:inline">{day.label}</span>
@@ -127,7 +127,7 @@ export function ClubEventsClient({ club, hostname }: { club: NightclubProfile, h
                     <EventCardSkeleton />
                 </div>
             ) : filteredEvents.length === 0 ? (
-                <div className="text-center py-20 bg-zinc-900/20 rounded-[2rem] border border-dashed border-zinc-800">
+                <div className="text-center py-20 rounded-[2rem] bg-card">
                     <Calendar className="w-12 h-12 text-zinc-800 mx-auto mb-4" />
                     <h3 className="text-lg font-black text-white uppercase tracking-tighter">Nenhum evento encontrado</h3>
                     <p className="text-zinc-500 mt-2 text-[10px] font-bold uppercase tracking-widest">Tente mudar o filtro ou a busca.</p>

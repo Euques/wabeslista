@@ -112,7 +112,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
             <div className="flex flex-col min-h-screen bg-black text-white">
                 <Header title="INDISPONÍVEL" />
                 <main className="flex-1 flex flex-col justify-center items-center text-center p-6 space-y-6">
-                    <div className="p-6 bg-zinc-900 rounded-full"><AlertCircle className="w-16 h-16 text-red-500" /></div>
+                    <div className="p-6 bg-card rounded-full"><AlertCircle className="w-16 h-16 text-red-500" /></div>
                     <h1 className="text-2xl font-black uppercase tracking-tighter">Página Indisponível</h1>
                     <Link href="/"><Button variant="outline">Voltar para a Home</Button></Link>
                 </main>
@@ -143,7 +143,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
 
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16">
                     <div className="lg:col-span-5">
-                        <div className="relative aspect-[3/4] w-full rounded-[2.5rem] overflow-hidden bg-zinc-900 border border-white/5 shadow-2xl">
+                        <div className="relative aspect-[3/4] w-full rounded-[2.5rem] overflow-hidden bg-card shadow-2xl">
                             {event.flyerUrl ? <ManagedImage src={event.flyerUrl} alt={event.title} fill className="object-cover" priority /> : <div className="flex items-center justify-center h-full"><Calendar className="w-16 h-16 text-zinc-800" /></div>}
                         </div>
                     </div>
@@ -152,24 +152,24 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                         <h1 className="text-3xl lg:text-5xl font-black tracking-tighter uppercase leading-[0.9] mb-8">{event.title}</h1>
                         
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div className="flex items-center gap-5 p-6 bg-zinc-900/40 rounded-[2rem] border border-white/5">
-                                <div className="p-4 bg-zinc-800/80 rounded-2xl border border-white/5"><Calendar className="w-6 h-6 text-zinc-400" /></div>
+                            <div className="flex items-center gap-5 p-6 bg-card rounded-[2rem]">
+                                <div className="p-4 bg-zinc-800/80 rounded-2xl"><Calendar className="w-6 h-6 text-zinc-400" /></div>
                                 <div>
                                     <p className="text-[10px] font-black uppercase text-zinc-500 tracking-[0.2em] mb-1">Data</p>
                                     <p className="text-sm sm:text-base font-black uppercase">{formatFullDateBRT(event.date)}</p>
                                 </div>
                             </div>
                             
-                            <div className="flex items-center gap-5 p-6 bg-zinc-900/40 rounded-[2rem] border border-white/5">
-                                <div className="p-4 bg-zinc-800/80 rounded-2xl border border-white/5"><Clock className="w-6 h-6 text-zinc-400" /></div>
+                            <div className="flex items-center gap-5 p-6 bg-card rounded-[2rem]">
+                                <div className="p-4 bg-zinc-800/80 rounded-2xl"><Clock className="w-6 h-6 text-zinc-400" /></div>
                                 <div>
                                     <p className="text-[10px] font-black uppercase text-zinc-500 tracking-[0.2em] mb-1">Início</p>
                                     <p className="text-sm sm:text-base font-black uppercase">{formatTimeBRT(event.date)}h</p>
                                 </div>
                             </div>
 
-                            <div className="sm:col-span-2 flex items-center gap-5 p-6 bg-zinc-900/40 rounded-[2rem] border border-white/5">
-                                <div className="p-4 bg-zinc-800/80 rounded-2xl border border-white/5">
+                            <div className="sm:col-span-2 flex items-center gap-5 p-6 bg-card rounded-[2rem]">
+                                <div className="p-4 bg-zinc-800/80 rounded-2xl">
                                     <MapPin className="w-6 h-6 text-zinc-400" />
                                 </div>
                                 <div>
@@ -195,7 +195,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                     </div>
                 </div>
 
-                <div className="pt-16 pb-12 space-y-10 border-t border-white/5">
+                <div className="pt-16 pb-12 space-y-10 border-t">
                     <h2 className="text-xl lg:text-3xl font-black uppercase tracking-tighter">Outros eventos</h2>
                     {otherEvents.length > 0 ? (
                         <>
@@ -213,7 +213,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                             </div>
                         </>
                     ) : (
-                        <div className="text-center py-12 bg-zinc-900/20 rounded-[2rem] border border-dashed border-zinc-800">
+                        <div className="text-center py-12 rounded-[2rem] bg-card">
                              <p className="text-zinc-500 text-[10px] font-black uppercase tracking-widest">Nenhum outro evento agendado no momento</p>
                              <div className="mt-6">
                                 <Link href={allEventsUrl}>
@@ -226,7 +226,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                     )}
                 </div>
 
-                <div className="space-y-8 border-t border-white/5 pt-12 pb-8">
+                <div className="space-y-8 border-t pt-12 pb-8">
                     <section><AboutSection clubProfile={club} /></section>
                 </div>
             </main>

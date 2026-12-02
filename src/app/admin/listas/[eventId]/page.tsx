@@ -48,11 +48,11 @@ function ClosesAtField({ id, value, onChange, eventDate }: { id: string; value: 
                 type="datetime-local"
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
-                className="h-12 bg-black border-zinc-800 [color-scheme:dark]"
+                className="h-12"
             />
             <div className="flex flex-wrap gap-2">
                 {eventDate && (
-                    <Button type="button" variant="outline" size="sm" className="rounded-full border-zinc-800 text-[10px] uppercase tracking-widest" onClick={() => onChange(dateToBrtInput(eventDate))}>
+                    <Button type="button" variant="outline" size="sm" className="rounded-full text-[10px] uppercase tracking-widest" onClick={() => onChange(dateToBrtInput(eventDate))}>
                         No horário do evento
                     </Button>
                 )}
@@ -301,7 +301,7 @@ export default function EventListsPage() {
                             <Button
                                 variant="outline"
                                 onClick={() => router.push(`/admin/listas/${eventId}/portaria`)}
-                                className="h-12 rounded-full px-6 font-black uppercase text-xs tracking-widest border-zinc-800"
+                                className="h-12 rounded-full px-6 font-black uppercase text-xs tracking-widest"
                             >
                                 <ScanLine className="mr-2 h-5 w-5" /> Portaria / Check-in
                             </Button>
@@ -311,7 +311,7 @@ export default function EventListsPage() {
                                         <ListPlus className="mr-2 h-5 w-5" /> Nova Lista
                                     </Button>
                                 </DialogTrigger>
-                                <DialogContent className="bg-zinc-900 border-zinc-800">
+                                <DialogContent className="bg-card">
                                     <DialogHeader>
                                         <DialogTitle className="uppercase tracking-widest font-black">Criar Nova Lista</DialogTitle>
                                     </DialogHeader>
@@ -323,7 +323,7 @@ export default function EventListsPage() {
                                                 placeholder="Ex: Lista VIP, Promoter João, etc."
                                                 value={newListTitle}
                                                 onChange={(e) => setNewListTitle(e.target.value)}
-                                                className="h-12 bg-black border-zinc-800"
+                                                className="h-12"
                                                 onKeyDown={(e) => {
                                                     if (e.key === 'Enter' && newListTitle.trim() && !isCreating) {
                                                         handleCreateList();
@@ -341,12 +341,12 @@ export default function EventListsPage() {
                                                 placeholder="Sem limite"
                                                 value={newListLimit}
                                                 onChange={(e) => setNewListLimit(e.target.value)}
-                                                className="h-12 bg-black border-zinc-800"
+                                                className="h-12"
                                             />
                                             <p className="text-xs text-muted-foreground">Deixe vazio para aceitar nomes ilimitados.</p>
                                         </div>
                                         <ClosesAtField id="list-closes-at" value={newListClosesAt} onChange={setNewListClosesAt} eventDate={eventDate} />
-                                        <label className="flex items-start gap-3 rounded-xl border border-zinc-800 bg-black p-4 cursor-pointer">
+                                        <label className="flex items-start gap-3 rounded-xl bg-black p-4 cursor-pointer">
                                             <Switch checked={newListPublic} onCheckedChange={setNewListPublic} className="mt-0.5" />
                                             <span className="space-y-1">
                                                 <span className="block text-sm font-bold">Lista pública</span>
@@ -378,7 +378,7 @@ export default function EventListsPage() {
                             const timerExpired = !!closesAt && closesAt.getTime() <= now;
                             const acceptingNames = !!list.isActive && !timerExpired;
                             return (
-                            <Card key={list.id} className="bg-card border-zinc-800 overflow-hidden">
+                            <Card key={list.id} className="bg-card overflow-hidden">
                                 <CardContent className="p-0">
                                     <div className="p-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
                                         <div className="flex items-center gap-4">
@@ -386,7 +386,7 @@ export default function EventListsPage() {
                                                 // eslint-disable-next-line @next/next/no-img-element
                                                 <img src={list.birthday.photo} alt="" className="w-12 h-12 rounded-full object-cover border-2 border-pink-400 shrink-0" />
                                             ) : (
-                                                <div className="w-12 h-12 rounded-full bg-zinc-900 border border-zinc-800 flex items-center justify-center shrink-0">
+                                                <div className="w-12 h-12 rounded-full bg-card flex items-center justify-center shrink-0">
                                                     <Users className="w-6 h-6 text-zinc-500" />
                                                 </div>
                                             )}
@@ -415,7 +415,7 @@ export default function EventListsPage() {
                                             <Button size="sm" onClick={() => router.push(`/admin/listas/${eventId}/${list.id}`)} className="rounded-full text-[10px] uppercase font-black tracking-widest h-10 px-4">
                                                 <ListChecks className="mr-2 h-3.5 w-3.5" /> Ver nomes
                                             </Button>
-                                            <Button variant="outline" size="sm" onClick={() => copyListUrl(list.id)} className="rounded-full border-zinc-800 text-[10px] uppercase font-black tracking-widest h-10 px-4">
+                                            <Button variant="outline" size="sm" onClick={() => copyListUrl(list.id)} className="rounded-full text-[10px] uppercase font-black tracking-widest h-10 px-4">
                                                 <Copy className="mr-2 h-3.5 w-3.5" /> Copiar Link
                                             </Button>
                                             <Button variant="secondary" size="sm" onClick={() => exportGuests(list)} disabled={isExporting} className="rounded-full text-[10px] uppercase font-black tracking-widest h-10 px-4">
@@ -426,7 +426,7 @@ export default function EventListsPage() {
                                             </Button>
                                         </div>
                                     </div>
-                                    <div className="bg-zinc-900/50 px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+                                    <div className="bg-card px-6 py-3 flex flex-wrap items-center justify-between gap-3">
                                         <div className="flex flex-wrap items-center gap-5">
                                             <label className="flex items-center gap-2 cursor-pointer">
                                                 <Switch checked={acceptingNames} onCheckedChange={(v) => handleToggleActive(list, v)} />
@@ -463,7 +463,7 @@ export default function EventListsPage() {
                             );
                         })
                     ) : (
-                        <div className="text-center py-20 bg-zinc-900/10 rounded-3xl border border-dashed border-zinc-800">
+                        <div className="text-center py-20 rounded-3xl bg-card">
                             <Users className="w-12 h-12 text-zinc-800 mx-auto mb-4" />
                             <h3 className="text-sm font-black uppercase text-zinc-500 tracking-[0.3em]">Nenhuma lista ativa</h3>
                             <p className="text-xs text-muted-foreground mt-2">Clique em "Nova Lista" para começar a receber nomes.</p>
@@ -474,7 +474,7 @@ export default function EventListsPage() {
 
             {/* Editar limite e timer de uma lista */}
             <Dialog open={!!editingList} onOpenChange={(open) => { if (!open) setEditingList(null); }}>
-                <DialogContent className="bg-zinc-900 border-zinc-800">
+                <DialogContent className="bg-card">
                     <DialogHeader>
                         <DialogTitle className="uppercase tracking-widest font-black">{editingList?.title}</DialogTitle>
                     </DialogHeader>
@@ -489,7 +489,7 @@ export default function EventListsPage() {
                                 placeholder="Sem limite"
                                 value={editLimit}
                                 onChange={(e) => setEditLimit(e.target.value)}
-                                className="h-12 bg-black border-zinc-800"
+                                className="h-12"
                             />
                             <p className="text-xs text-muted-foreground">Deixe vazio para aceitar nomes ilimitados.</p>
                         </div>

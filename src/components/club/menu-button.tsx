@@ -8,7 +8,7 @@ type Variant = 'default' | 'outline' | 'solid';
 
 const variants: Record<Variant, string> = {
     // Fundo grafite discreto (padrão das listas de ações)
-    default: 'bg-zinc-900 border border-white/[0.06] text-white hover:bg-zinc-800 hover:border-white/10',
+    default: 'bg-card text-white hover:bg-zinc-800',
     // Só contorno, para ações secundárias
     outline: 'bg-transparent border border-white/20 text-white hover:bg-white/[0.06] hover:border-white/40',
     // Destaque: a ação principal da tela

@@ -28,7 +28,7 @@ function DateBlock({ date }: { date: any }) {
     const eventDate = getSafeDate(date);
 
     if (!eventDate || !mounted) return (
-        <div className="flex flex-col items-center justify-center w-14 sm:w-16 shrink-0 bg-transparent border-r border-zinc-800 pr-3 sm:pr-4">
+        <div className="flex flex-col items-center justify-center w-14 sm:w-16 shrink-0 bg-transparent border-r pr-3 sm:pr-4">
             <div className="h-3 w-8 bg-zinc-800 rounded animate-pulse mb-1" />
             <div className="h-6 w-10 bg-zinc-800 rounded animate-pulse mb-1" />
             <div className="h-3 w-8 bg-zinc-800 rounded animate-pulse" />
@@ -41,7 +41,7 @@ function DateBlock({ date }: { date: any }) {
     const isEventToday = isToday(eventDate);
 
     return (
-        <div className="flex flex-col items-center justify-center w-14 sm:w-16 shrink-0 bg-transparent border-r border-zinc-800 pr-3 sm:pr-4">
+        <div className="flex flex-col items-center justify-center w-14 sm:w-16 shrink-0 bg-transparent border-r pr-3 sm:pr-4">
             <span className={cn(
                 "text-[10px] sm:text-xs font-bold",
                 isEventToday ? "text-red-500" : "text-white/60"
@@ -102,14 +102,14 @@ function EventDetailsContent({ event, hostname, clubSlug, clubCustomDomain, club
     return (
         <div className="space-y-6 pt-6 border-t border-zinc-800/50 mt-4">
             {event.flyerUrl && (
-                <div className="relative aspect-square w-full rounded-2xl overflow-hidden bg-zinc-900 border border-zinc-800">
+                <div className="relative aspect-square w-full rounded-2xl overflow-hidden bg-card">
                     <ManagedImage src={event.flyerUrl} alt={event.title} fill className="object-cover" />
                 </div>
             )}
 
             <div className="space-y-4">
                 <div className="flex items-start gap-4">
-                    <div className="p-2.5 bg-zinc-900 rounded-xl border border-zinc-800">
+                    <div className="p-2.5 bg-card rounded-xl">
                         <Clock className="w-4 h-4 text-white" />
                     </div>
                     <div>
@@ -119,7 +119,7 @@ function EventDetailsContent({ event, hostname, clubSlug, clubCustomDomain, club
                 </div>
 
                 <div className="flex items-start gap-4">
-                    <div className="p-2.5 bg-zinc-900 rounded-xl border border-zinc-800">
+                    <div className="p-2.5 bg-card rounded-xl">
                         <div className="w-4 h-4 bg-zinc-700/50 rounded-full" />
                     </div>
                     <div>
@@ -161,7 +161,7 @@ function EventRowHeader({ event }: { event: Event }) {
                 {event.flyerUrl ? (
                     <ManagedImage src={event.flyerUrl} alt={event.title} fill className="object-cover" />
                 ) : (
-                    <div className="flex items-center justify-center h-full w-full bg-zinc-900">
+                    <div className="flex items-center justify-center h-full w-full bg-card">
                         <Calendar className="w-6 h-6 text-zinc-700" />
                     </div>
                 )}
@@ -224,7 +224,7 @@ export function EventSection({ events, hostname, clubSlug, clubCustomDomain, clu
             >
                 <AccordionTrigger className="p-5 hover:no-underline [&[data-state=open]>div>svg]:rotate-180">
                     <div className="flex items-center gap-3">
-                        <div className="p-2 bg-zinc-900 rounded-lg">
+                        <div className="p-2 bg-card rounded-lg">
                             <Calendar className="w-5 h-5 text-white" />
                         </div>
                         <div className="text-left">
@@ -242,8 +242,8 @@ export function EventSection({ events, hostname, clubSlug, clubCustomDomain, clu
                                 variant="ghost"
                                 size="icon"
                                 className={cn(
-                                    "rounded-full w-9 h-9 border border-zinc-800",
-                                    selectedDay === null ? "bg-white text-black hover:bg-zinc-200" : "bg-zinc-900 text-zinc-400 hover:bg-zinc-800"
+                                    "rounded-full w-9 h-9",
+                                    selectedDay === null ? "bg-white text-black hover:bg-zinc-200" : "bg-card text-zinc-400 hover:bg-zinc-800"
                                 )}
                             >
                                 <Calendar className="w-4 h-4" />
@@ -254,8 +254,8 @@ export function EventSection({ events, hostname, clubSlug, clubCustomDomain, clu
                                     onClick={() => setSelectedDay(day.value)}
                                     variant="ghost"
                                     className={cn(
-                                        "rounded-full w-9 h-9 p-0 text-[10px] font-black border border-zinc-800 transition-all", 
-                                        selectedDay === day.value ? "bg-red-600 text-white border-red-600" : "bg-zinc-900 text-zinc-500 hover:bg-zinc-800"
+                                        "rounded-full w-9 h-9 p-0 text-[10px] font-black transition-all", 
+                                        selectedDay === day.value ? "bg-red-600 text-white border-red-600" : "bg-card text-zinc-500 hover:bg-zinc-800"
                                     )}
                                 >
                                     {day.label[0]}
@@ -270,7 +270,7 @@ export function EventSection({ events, hostname, clubSlug, clubCustomDomain, clu
                     </div>
 
                     {filteredEvents.length === 0 ? (
-                        <div className="text-center py-20 bg-zinc-900/20 rounded-2xl border border-dashed border-zinc-800">
+                        <div className="text-center py-20 rounded-2xl bg-card">
                             <p className="text-zinc-500 text-[10px] font-black uppercase tracking-widest">Nenhum evento agendado</p>
                         </div>
                     ) : (
@@ -311,7 +311,7 @@ export function EventSection({ events, hostname, clubSlug, clubCustomDomain, clu
                                             href={url} 
                                             className="group block"
                                         >
-                                            <div className="flex items-center gap-4 p-4 rounded-2xl bg-card border border-zinc-800/50 transition-all duration-300 hover:bg-zinc-800/60 hover:border-zinc-700 h-full">
+                                            <div className="flex items-center gap-4 p-4 rounded-2xl bg-card transition-all duration-300 hover:bg-zinc-800/60 h-full">
                                                 <EventRowHeader event={event} />
                                                 <div className="h-8 w-8 rounded-full bg-white flex items-center justify-center shrink-0 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
                                                     <ChevronRight className="w-4 h-4 text-black" />

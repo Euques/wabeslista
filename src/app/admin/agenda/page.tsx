@@ -209,7 +209,7 @@ export default function AdminAgendaPage() {
                             ))}
                         </div>
                     ) : (
-                        <div className="text-center text-muted-foreground py-10 px-4 rounded-lg bg-card border border-border">
+                        <div className="text-center text-muted-foreground py-10 px-4 rounded-lg bg-card">
                           <p>Nenhum evento na sua agenda futura.</p>
                           <Button onClick={handleAddNew} size="sm" className="mt-4 rounded-full bg-white text-black hover:bg-zinc-200 font-bold">
                             <PlusCircle className="mr-2 h-4 w-4" />

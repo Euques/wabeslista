@@ -278,13 +278,13 @@ export default function PublicGuestListPage() {
                     </div>
 
                     {(event.flyerUrl || club.coverPhotoUrl) && (
-                        <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-zinc-900">
+                        <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-card">
                             <ManagedImage src={event.flyerUrl || club.coverPhotoUrl || ''} alt={event.title} fill className="object-cover" />
                         </div>
                     )}
 
                     {/* Caixa da lista */}
-                    <section className="space-y-6 rounded-2xl border border-dashed border-white/20 p-5">
+                    <section className="space-y-6 rounded-2xl bg-card p-5">
                         {birthday ? (
                             <div className="flex flex-col items-center gap-3 text-center">
                                 <SectionTitle>Aniversariante</SectionTitle>
@@ -355,7 +355,7 @@ export default function PublicGuestListPage() {
                                             onChange={(e) => updateName(index, e.target.value)}
                                             maxLength={80}
                                             autoFocus={index > 0 && index === names.length - 1}
-                                            className="h-14 rounded-full border-white/25 bg-transparent px-6 pr-12 text-base placeholder:text-zinc-500 focus-visible:ring-white/40"
+                                            className="h-14 rounded-full px-6 pr-12 text-base"
                                         />
                                         {names.length > 1 && (
                                             <button
@@ -416,7 +416,7 @@ export default function PublicGuestListPage() {
                                         const qrPath = getGuestQrPath(club.slug, eventId as string, listId as string, g.id, hostname);
                                         const checked = checkedInIds.has(g.id);
                                         return (
-                                            <div key={g.id} className="flex items-center gap-3 rounded-2xl bg-zinc-900 p-2.5 pr-3">
+                                            <div key={g.id} className="flex items-center gap-3 rounded-2xl bg-card p-2.5 pr-3">
                                                 <a href={qrPath} target="_blank" rel="noopener noreferrer" className="relative shrink-0 rounded-xl bg-white p-1.5" aria-label={`Abrir QR code de ${g.name}`}>
                                                     <QRCodeSVG
                                                         value={buildGuestQrValue(eventId as string, listId as string, g.id)}

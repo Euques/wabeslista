@@ -213,7 +213,7 @@ export default function DoorPage() {
                             placeholder="Login"
                             value={login}
                             onChange={(e) => setLogin(normalizeHostessLogin(e.target.value))}
-                            className="h-14 rounded-full border-white/25 bg-transparent px-6 text-base placeholder:text-zinc-500 focus-visible:ring-white/40"
+                            className="h-14 rounded-full px-6 text-base"
                         />
                         <div className="relative">
                             <Input
@@ -222,7 +222,7 @@ export default function DoorPage() {
                                 placeholder="Senha"
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
-                                className="h-14 rounded-full border-white/25 bg-transparent px-6 pr-14 text-base placeholder:text-zinc-500 focus-visible:ring-white/40"
+                                className="h-14 rounded-full px-6 pr-14 text-base"
                             />
                             <button
                                 type="button"
@@ -267,7 +267,7 @@ export default function DoorPage() {
 
     return (
         <DoorLayout profile={profile}>
-            <div className="sticky top-0 z-20 border-y border-white/5 bg-black/95 backdrop-blur">
+            <div className="sticky top-0 z-20 border-y bg-black/95 backdrop-blur">
                 <div className="mx-auto flex max-w-xl items-center justify-between gap-3 px-4 py-3">
                     <div className="flex min-w-0 items-center gap-2">
                         {selectedEvent && (

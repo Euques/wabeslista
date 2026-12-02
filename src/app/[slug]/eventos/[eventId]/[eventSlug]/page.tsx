@@ -112,7 +112,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
             <div className="flex flex-col min-h-screen bg-black text-white">
                 <Header title="INDISPONÍVEL" />
                 <main className="flex-1 flex flex-col justify-center items-center text-center p-6 space-y-6">
-                    <div className="p-6 bg-zinc-900 rounded-full"><AlertCircle className="w-16 h-16 text-red-500" /></div>
+                    <div className="p-6 bg-card rounded-full"><AlertCircle className="w-16 h-16 text-red-500" /></div>
                     <h1 className="text-3xl font-black uppercase tracking-tighter">Página Indisponível</h1>
                     <Link href="/"><Button variant="outline">Voltar para a Home</Button></Link>
                 </main>
@@ -132,7 +132,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
             <main className="flex-1 container mx-auto p-4 lg:p-8 space-y-8 lg:space-y-12">
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16">
                     <div className="lg:col-span-5">
-                        <div className="relative aspect-[3/4] w-full rounded-[2rem] overflow-hidden bg-zinc-900 border border-white/5">
+                        <div className="relative aspect-[3/4] w-full rounded-[2rem] overflow-hidden bg-card">
                             {event.flyerUrl ? <ManagedImage src={event.flyerUrl} alt={event.title} fill className="object-cover" priority /> : <div className="flex items-center justify-center h-full"><Calendar className="w-16 h-16 text-zinc-800" /></div>}
                         </div>
                     </div>
@@ -140,14 +140,14 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                     <div className="lg:col-span-7 space-y-8 pt-4">
                         <h1 className="text-4xl lg:text-7xl font-black tracking-tighter uppercase leading-[0.9]">{event.title}</h1>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div className="flex items-center gap-4 p-5 bg-zinc-900/40 rounded-[1.5rem] border border-white/5">
+                            <div className="flex items-center gap-4 p-5 bg-card rounded-[1.5rem]">
                                 <div className="p-3 bg-zinc-800 rounded-2xl"><Calendar className="w-6 h-6 text-zinc-400" /></div>
                                 <div>
                                     <p className="text-[9px] font-black uppercase text-zinc-500 tracking-widest mb-0.5">Data</p>
                                     <p className="text-sm font-black uppercase">{eventDate ? format(eventDate, "dd 'de' MMMM 'de' yyyy", { locale: ptBR }) : 'A definir'}</p>
                                 </div>
                             </div>
-                            <div className="flex items-center gap-4 p-5 bg-zinc-900/40 rounded-[1.5rem] border border-white/5">
+                            <div className="flex items-center gap-4 p-5 bg-card rounded-[1.5rem]">
                                 <div className="p-3 bg-zinc-800 rounded-2xl"><Clock className="w-6 h-6 text-zinc-400" /></div>
                                 <div>
                                     <p className="text-[9px] font-black uppercase text-zinc-500 tracking-widest mb-0.5">Início</p>
@@ -155,7 +155,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                                 </div>
                             </div>
                         </div>
-                        {event.description && <div className="p-8 bg-zinc-900/20 rounded-[2rem] border border-white/5"><p className="text-zinc-300 text-sm leading-relaxed font-medium whitespace-pre-wrap">{event.description}</p></div>}
+                        {event.description && <div className="p-8 bg-zinc-900/20 rounded-[2rem]"><p className="text-zinc-300 text-sm leading-relaxed font-medium whitespace-pre-wrap">{event.description}</p></div>}
                         <EventActions eventTitle={event.title} venue={event.venue} address={event.address} eventUrl={event.url} clubId={club.id} clubSlug={club.slug} eventId={event.id} eventDate={getSafeDate(event.date)?.toISOString()} birthdaysEnabled={event.birthdaysEnabled !== false} birthdayRules={event.birthdayRules} />
                     </div>
                 </div>
@@ -169,7 +169,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                                 return (
                                     <Link key={e.id} href={eUrl}>
                                         <div className="group space-y-4">
-                                            <div className="relative aspect-square rounded-[1.5rem] overflow-hidden bg-zinc-900 border border-white/5">
+                                            <div className="relative aspect-square rounded-[1.5rem] overflow-hidden bg-card">
                                                 <ManagedImage src={e.flyerUrl || club.profilePictureUrl || ''} alt={e.title} fill className="object-cover transition-transform duration-700 group-hover:scale-110" />
                                             </div>
                                             <h3 className="font-black uppercase tracking-tight text-sm truncate">{e.title}</h3>

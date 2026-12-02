@@ -156,7 +156,7 @@ function EventsPageContent() {
                             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                             <Input 
                                 placeholder="Buscar por evento, local, cidade ou clube..."
-                                className="pl-10 h-12 bg-zinc-900/50 border-white/5 rounded-full"
+                                className="pl-10 h-12 rounded-full"
                                 value={searchTerm}
                                 onChange={(e) => handleSearchChange(e.target.value)}
                             />
@@ -178,7 +178,7 @@ function EventsPageContent() {
                                 size="sm"
                                 className={cn(
                                     "rounded-full w-10 h-10 p-0",
-                                    selectedDay !== null && "bg-zinc-900 hover:bg-zinc-800"
+                                    selectedDay !== null && "bg-card hover:bg-zinc-800"
                                 )}
                             >
                                 <Calendar className="w-4 h-4" />
@@ -191,7 +191,7 @@ function EventsPageContent() {
                                     size="sm"
                                    className={cn(
                                         "rounded-full text-[10px] font-black h-10 w-10 sm:w-auto sm:px-4 uppercase tracking-widest", 
-                                        selectedDay !== day.value && "bg-zinc-900 hover:bg-zinc-800"
+                                        selectedDay !== day.value && "bg-card hover:bg-zinc-800"
                                     )}
                                 >
                                     <span className="hidden sm:inline">{day.label}</span>
@@ -215,7 +215,7 @@ function EventsPageContent() {
                 )}
 
                 {!isLoading && (!filteredEvents || filteredEvents.length === 0) && (
-                    <div className="text-center py-20 px-4 rounded-3xl bg-zinc-900/20 border border-dashed border-zinc-800">
+                    <div className="text-center py-20 px-4 rounded-3xl bg-card">
                         <Calendar className="w-12 h-12 text-zinc-800 mx-auto mb-4" />
                         <h3 className="text-lg font-black text-white uppercase tracking-tighter">
                             {searchTerm ? `Nenhum resultado para "${searchTerm}"` : 'Nenhum evento futuro encontrado.'}
@@ -252,7 +252,7 @@ function EventsPageContent() {
                         
                         {visibleCount < otherEvents.length && (
                             <div className="text-center pt-10">
-                                <Button onClick={handleLoadMore} variant="outline" className="rounded-full px-8 uppercase text-[10px] font-black tracking-widest border-zinc-800">
+                                <Button onClick={handleLoadMore} variant="outline" className="rounded-full px-8 uppercase text-[10px] font-black tracking-widest">
                                     Carregar Mais
                                 </Button>
                             </div>

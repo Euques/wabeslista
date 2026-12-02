@@ -82,7 +82,7 @@ export function AboutSection({ clubProfile }: { clubProfile: NightclubProfile })
 
 
     return (
-        <Accordion type="single" collapsible className="w-full bg-card rounded-lg border-border">
+        <Accordion type="single" collapsible className="w-full bg-card rounded-lg">
             <AccordionItem value="item-1" className="border-b-0">
             <AccordionTrigger className="p-4 hover:no-underline">
                 <div className="flex items-center gap-3">
@@ -107,7 +107,7 @@ export function AboutSection({ clubProfile }: { clubProfile: NightclubProfile })
                                     <span>VERIFICADO</span>
                                 </Button>
                             </DialogTrigger>
-                            <DialogContent className="sm:max-w-xs bg-zinc-900">
+                            <DialogContent className="sm:max-w-xs bg-card">
                                 <DialogHeader className="items-center text-center">
                                      <CheckCircle className="w-16 h-16 text-blue-500 mb-4" />
                                     <DialogTitle>Local Verificado</DialogTitle>
@@ -145,7 +145,7 @@ export function AboutSection({ clubProfile }: { clubProfile: NightclubProfile })
                     </div>
                 </div>
 
-                <div className="text-center space-y-4 pt-6 border-t border-border">
+                <div className="text-center space-y-4 pt-6 border-t">
                     <h3 className="font-semibold text-sm text-muted-foreground tracking-wider">COMPARTILHE ESTE PERFIL</h3>
                     {shareUrl && <QRCode url={shareUrl} />}
                     <div className={cn("grid gap-2 max-w-sm mx-auto", (clubProfile.whatsapp || isClient) ? 'grid-cols-2' : 'grid-cols-1' )}>

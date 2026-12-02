@@ -159,7 +159,7 @@ export default async function ClubProfilePage({ params }: { params: Promise<{ sl
         <div className="flex flex-col min-h-screen bg-black text-white">
             <Header title="INDISPONÍVEL" />
             <main className="flex-1 flex flex-col justify-center items-center text-center p-6 space-y-6">
-                <div className="p-6 bg-zinc-900 rounded-full"><AlertCircle className="w-16 h-16 text-red-500" /></div>
+                <div className="p-6 bg-card rounded-full"><AlertCircle className="w-16 h-16 text-red-500" /></div>
                 <h1 className="text-3xl font-black uppercase tracking-tighter">Perfil Indisponível</h1>
                 <Link href="/"><Button variant="outline">Voltar para a Home</Button></Link>
             </main>

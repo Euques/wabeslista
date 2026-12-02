@@ -78,7 +78,7 @@ export function StaffManager({ clubId, clubName, clubSlug }: { clubId: string; c
     };
 
     return (
-        <Card className="bg-card border-zinc-800">
+        <Card className="bg-card">
             <CardContent className="p-6 space-y-5">
                 <div>
                     <h2 className="text-lg font-black uppercase tracking-tight flex items-center gap-2">
@@ -101,7 +101,7 @@ export function StaffManager({ clubId, clubName, clubSlug }: { clubId: string; c
                             placeholder="ex: ana.portaria"
                             value={login}
                             onChange={(e) => setLogin(e.target.value.toLowerCase().replace(/\s/g, ''))}
-                            className="h-12 bg-black border-zinc-800"
+                            className="h-12"
                         />
                     </div>
                     <div className="space-y-1.5">
@@ -115,7 +115,7 @@ export function StaffManager({ clubId, clubName, clubSlug }: { clubId: string; c
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
                                 onKeyDown={(e) => { if (e.key === 'Enter' && !isSaving) handleAdd(); }}
-                                className="h-12 bg-black border-zinc-800 pr-11"
+                                className="h-12 pr-11"
                             />
                             <button
                                 type="button"
@@ -135,7 +135,7 @@ export function StaffManager({ clubId, clubName, clubSlug }: { clubId: string; c
                 {isLoading ? (
                     <div className="flex justify-center py-2"><Loader2 className="animate-spin w-5 h-5" /></div>
                 ) : staff && staff.length > 0 ? (
-                    <div className="divide-y divide-zinc-800 rounded-xl border border-zinc-800">
+                    <div className="divide-y divide-zinc-800 rounded-xl">
                         {staff.map(s => (
                             <div key={s.id} className="flex items-center justify-between gap-3 px-4 py-3">
                                 <div className="min-w-0">

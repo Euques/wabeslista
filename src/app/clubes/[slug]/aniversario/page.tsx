@@ -189,7 +189,7 @@ export default function BirthdayPage() {
                                         key={ev.id}
                                         type="button"
                                         onClick={() => setSelected(ev)}
-                                        className="group flex w-full items-center gap-4 rounded-2xl border border-white/[0.06] bg-zinc-900 p-2.5 pr-5 text-left transition hover:border-white/15 hover:bg-zinc-800 active:scale-[0.98]"
+                                        className="group flex w-full items-center gap-4 rounded-2xl bg-card p-2.5 pr-5 text-left transition hover:bg-zinc-800 active:scale-[0.98]"
                                     >
                                         <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-zinc-800">
                                             {ev.flyerUrl
@@ -212,7 +212,7 @@ export default function BirthdayPage() {
                         <form onSubmit={handleSubmit} className="space-y-6">
                             <section className="space-y-3">
                                 <SectionTitle>Festa escolhida</SectionTitle>
-                                <div className="flex items-center gap-4 rounded-2xl bg-zinc-900 p-2.5 pr-3">
+                                <div className="flex items-center gap-4 rounded-2xl bg-card p-2.5 pr-3">
                                     <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-zinc-800">
                                         {selected.flyerUrl && <ManagedImage src={selected.flyerUrl} alt={selected.title} fill className="object-cover" />}
                                     </div>
@@ -250,7 +250,7 @@ export default function BirthdayPage() {
                                         onClick={() => fileRef.current?.click()}
                                         className={cn(
                                             'relative flex h-36 w-36 items-center justify-center overflow-hidden rounded-full transition active:scale-95',
-                                            photo ? 'ring-4 ring-zinc-700' : 'border border-dashed border-white/25 bg-zinc-900 hover:border-white/50',
+                                            photo ? 'ring-4 ring-zinc-700' : 'border border-dashed border-white/25 bg-card hover:border-white/50',
                                         )}
                                         aria-label="Escolher foto"
                                     >
@@ -286,7 +286,7 @@ export default function BirthdayPage() {
                                         onChange={(e) => setName(e.target.value)}
                                         maxLength={80}
                                         placeholder="Nome e sobrenome"
-                                        className="h-14 rounded-full border-white/25 bg-transparent px-6 text-base placeholder:text-zinc-500 focus-visible:ring-white/40"
+                                        className="h-14 rounded-full px-6 text-base"
                                     />
                                 </div>
 
@@ -298,7 +298,7 @@ export default function BirthdayPage() {
                                             type="date"
                                             value={birthDate}
                                             onChange={(e) => setBirthDate(e.target.value)}
-                                            className="h-12 rounded-full border-white/25 bg-transparent px-5 [color-scheme:dark] focus-visible:ring-white/40"
+                                            className="h-12 rounded-full px-5"
                                         />
                                     </div>
                                     <div className="space-y-2">
@@ -311,7 +311,7 @@ export default function BirthdayPage() {
                                             onChange={(e) => setPhone(e.target.value)}
                                             maxLength={20}
                                             placeholder="(11) 99999-9999"
-                                            className="h-12 rounded-full border-white/25 bg-transparent px-5 placeholder:text-zinc-500 focus-visible:ring-white/40"
+                                            className="h-12 rounded-full px-5"
                                         />
                                     </div>
                                 </div>

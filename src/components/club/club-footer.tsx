@@ -38,7 +38,7 @@ export function ClubFooterInfo({ club }: { club: Pick<NightclubProfile, 'name' |
                 href={mapsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-1 inline-flex h-11 items-center gap-2 rounded-full bg-zinc-900 px-6 text-xs font-semibold uppercase tracking-[0.14em] text-white transition hover:bg-zinc-800 active:scale-95"
+                className="mt-1 inline-flex h-11 items-center gap-2 rounded-full bg-card px-6 text-xs font-semibold uppercase tracking-[0.14em] text-white transition hover:bg-zinc-800 active:scale-95"
             >
                 <MapPin className="h-4 w-4" strokeWidth={1.75} /> Como chegar
             </a>

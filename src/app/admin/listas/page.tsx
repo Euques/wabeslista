@@ -102,10 +102,10 @@ export default function AdminListManagerPage() {
                         filteredEvents.map((event) => {
                             const date = getSafeDate(event.date);
                             return (
-                                <Card key={event.id} className="bg-card hover:bg-zinc-800/50 transition-colors border-zinc-800">
+                                <Card key={event.id} className="bg-card hover:bg-zinc-800/50 transition-colors">
                                     <CardContent className="p-6 flex items-center justify-between gap-4">
                                         <div className="flex items-center gap-6 min-w-0">
-                                            <div className="hidden sm:flex flex-col items-center justify-center w-16 h-16 rounded-xl bg-zinc-900 border border-zinc-800 shrink-0">
+                                            <div className="hidden sm:flex flex-col items-center justify-center w-16 h-16 rounded-xl bg-card shrink-0">
                                                 <span className="text-[10px] font-black uppercase text-zinc-500">
                                                     {date ? formatInBRT(date, { month: 'short' }).toUpperCase() : '...'}
                                                 </span>
@@ -134,7 +134,7 @@ export default function AdminListManagerPage() {
                             )
                         })
                     ) : (
-                        <div className="text-center py-20 bg-zinc-900/20 rounded-2xl border border-dashed border-zinc-800">
+                        <div className="text-center py-20 rounded-2xl bg-card">
                             <Calendar className="w-12 h-12 text-zinc-800 mx-auto mb-4" />
                             <p className="text-muted-foreground uppercase text-xs font-black tracking-widest">Nenhum evento futuro encontrado</p>
                             <Button className="mt-4" variant="outline" onClick={() => router.push('/admin/agenda')}>
