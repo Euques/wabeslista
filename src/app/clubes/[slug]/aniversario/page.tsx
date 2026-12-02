@@ -16,6 +16,7 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { cn, formatInBRT, getClubUrl } from '@/lib/utils';
 import { compressPhotoToDataUrl, getGuestListPath } from '@/lib/guest-list';
+import { WabesSignature } from '@/components/club/club-footer';
 
 function normalizeName(name: string) {
     return name.replace(/\s+/g, ' ').trim().toUpperCase();
@@ -332,7 +333,7 @@ export default function BirthdayPage() {
                     )}
 
                     <DashedDivider />
-                    <p className="text-center text-[10px] uppercase tracking-[0.2em] text-zinc-600">© {new Date().getFullYear()} · Club by Wabes</p>
+                    <WabesSignature />
                 </div>
             </main>
         </div>

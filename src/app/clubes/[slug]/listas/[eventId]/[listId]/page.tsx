@@ -18,6 +18,7 @@ import { Header } from '@/components/header';
 import { BackToClubCard } from '@/components/club/back-to-club-card';
 import { DashedDivider, MenuButton, SectionTitle } from '@/components/club/menu-button';
 import { useToast } from '@/hooks/use-toast';
+import { WabesSignature } from '@/components/club/club-footer';
 
 // Um lote do Firestore aceita até 500 gravações; separamos envios grandes em vários lotes.
 const NAMES_PER_BATCH = 400;
@@ -487,7 +488,7 @@ export default function PublicGuestListPage() {
                     )}
 
                     <DashedDivider />
-                    <p className="text-center text-[10px] uppercase tracking-[0.2em] text-zinc-600">© {new Date().getFullYear()} · Club by Wabes</p>
+                    <WabesSignature />
                 </div>
             </main>
         </div>

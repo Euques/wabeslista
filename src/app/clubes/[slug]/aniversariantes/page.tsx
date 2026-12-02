@@ -12,6 +12,7 @@ import { BackToClubCard } from '@/components/club/back-to-club-card';
 import { DashedDivider, MenuButton, SectionTitle } from '@/components/club/menu-button';
 import { formatInBRT, getClubUrl, getSafeDate } from '@/lib/utils';
 import { getBirthdayPath, getGuestListPath } from '@/lib/guest-list';
+import { WabesSignature } from '@/components/club/club-footer';
 
 type DateGroup = { event: Event; lists: GuestList[] };
 
@@ -166,7 +167,7 @@ export default function BirthdaysPage() {
                     )}
 
                     <DashedDivider />
-                    <p className="text-center text-[10px] uppercase tracking-[0.2em] text-zinc-600">© {new Date().getFullYear()} · Club by Wabes</p>
+                    <WabesSignature />
                 </div>
             </main>
         </div>

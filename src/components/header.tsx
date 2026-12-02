@@ -4,7 +4,11 @@ import { UserNav } from '@/components/user-nav';
 import { ClubMenu } from '@/components/club/club-menu';
 import { Button } from './ui/button';
 import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
+import { doc } from 'firebase/firestore';
 import { isPlatformDomain, getClubUrl } from '@/lib/utils';
+import { useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
+import type { NightclubProfile } from '@/types';
 
 interface HeaderProps {
   title?: string;
@@ -22,6 +26,22 @@ export function Header({ title, backUrl, clubSlug, clubCustomDomain }: HeaderPro
     const hostname = window.location.hostname;
     setIsMainDomain(isPlatformDomain(hostname));
   }, []);
+
+  // Painel administrativo: o cabeçalho mostra o nome da casa, com link para o perfil dela
+  const pathname = usePathname();
+  const isAdminArea = !title && !!pathname?.startsWith('/admin');
+  const { user } = useUser();
+  const firestore = useFirestore();
+  const adminClubRef = useMemoFirebase(() => {
+    if (!isAdminArea || !firestore || !user) return null;
+    return doc(firestore, 'nightclubProfiles', user.uid);
+  }, [isAdminArea, firestore, user]);
+  const { data: adminClub } = useDoc<NightclubProfile>(adminClubRef);
+  const adminClubLink = adminClub?.slug
+    ? getClubUrl(adminClub, mounted ? window.location.hostname : undefined)
+    : undefined;
+  const brandTitle = title || (isAdminArea && adminClub?.name ? adminClub.name.toUpperCase() : 'CLUB');
+  const brandHref = backUrl || adminClubLink || '/';
 
   // Determina para onde o link "Eventos" deve apontar
   const getEventsLink = () => {
@@ -44,9 +64,9 @@ export function Header({ title, backUrl, clubSlug, clubCustomDomain }: HeaderPro
     <header className="py-4 bg-background">
       <div className="container mx-auto flex items-center justify-between px-4">
         <div className="flex items-center gap-6">
-          <Link href={backUrl || "/"}>
-            <div className="text-2xl font-bold tracking-wider text-white transition-opacity hover:opacity-80">
-              {title || 'CLUB'}
+          <Link href={brandHref} className="min-w-0">
+            <div className="truncate text-2xl font-bold tracking-wider text-white transition-opacity hover:opacity-80">
+              {brandTitle}
             </div>
           </Link>
           <nav className="hidden md:flex items-center gap-4">

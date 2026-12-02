@@ -1,60 +1,62 @@
 'use client';
 
-import React from 'react';
-import { Button } from '@/components/ui/button';
+import { MapPin } from 'lucide-react';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { DashedDivider } from '@/components/club/menu-button';
 import type { NightclubProfile } from '@/types';
 
-interface ClubFooterProps {
-  club: NightclubProfile;
+/** Assinatura da plataforma, com link para o desenvolvedor. */
+export function WabesSignature({ className = '' }: { className?: string }) {
+    return (
+        <a
+            href="https://wabes.com.br/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`block text-center text-[10px] uppercase leading-relaxed tracking-[0.2em] text-zinc-600 transition hover:text-zinc-400 ${className}`}
+        >
+            © {new Date().getFullYear()} - CLUB BY WABES - TODOS OS DIREITOS RESERVADOS
+        </a>
+    );
 }
 
-export function ClubFooter({ club }: ClubFooterProps) {
-  const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(club.address || club.name + ' ' + club.location)}`;
+/** Bloco do clube: foto, nome, endereço e "Como chegar" (rodapé do perfil e do menu). */
+export function ClubFooterInfo({ club }: { club: Pick<NightclubProfile, 'name' | 'address' | 'location' | 'profilePictureUrl'> }) {
+    const place = club.address || club.location;
+    const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(club.address || `${club.name} ${club.location ?? ''}`)}`;
 
-  return (
-    <footer className="mt-12 bg-zinc-950 border-t border-white/5 pt-16 pb-8">
-      <div className="container mx-auto px-4 text-center space-y-8">
-        {/* Club Brand Info */}
-        <div className="space-y-4">
-          <h2 className="text-3xl font-black uppercase tracking-tighter text-white">
-            {club.name}
-          </h2>
-          <div className="max-w-md mx-auto space-y-6">
-            <div className="flex flex-col items-center gap-2 text-zinc-400">
-              <p className="text-sm font-medium leading-relaxed uppercase tracking-tight">
-                {club.address || club.location}
-              </p>
-            </div>
-            
-            <a 
-              href={googleMapsUrl} 
-              target="_blank" 
-              rel="noopener noreferrer"
-              className="inline-block w-full sm:w-auto"
+    return (
+        <div className="flex flex-col items-center gap-3 text-center">
+            <Avatar className="h-16 w-16 border border-white/15">
+                <AvatarImage src={club.profilePictureUrl} className="object-cover" />
+                <AvatarFallback className="bg-zinc-800 font-black">{club.name.substring(0, 2).toUpperCase()}</AvatarFallback>
+            </Avatar>
+            <p className="text-lg font-semibold uppercase tracking-[0.12em] text-white">{club.name}</p>
+            {place && (
+                <p className="max-w-xs text-xs uppercase leading-relaxed tracking-[0.14em] text-zinc-500">{place}</p>
+            )}
+            <a
+                href={mapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-1 inline-flex h-11 items-center gap-2 rounded-full bg-zinc-900 px-6 text-xs font-semibold uppercase tracking-[0.14em] text-white transition hover:bg-zinc-800 active:scale-95"
             >
-              <Button 
-                variant="outline" 
-                className="w-full sm:px-12 h-14 rounded-full border-white/10 text-[10px] font-black uppercase tracking-[0.2em] hover:bg-white hover:text-black transition-all duration-300"
-              >
-                Como Chegar
-              </Button>
+                <MapPin className="h-4 w-4" strokeWidth={1.75} /> Como chegar
             </a>
-          </div>
         </div>
+    );
+}
 
-        {/* Platform Credits */}
-        <div className="pt-16 space-y-4 border-t border-white/5">
-          <div className="text-xl font-bold tracking-wider text-white/40 select-none">CLUB</div>
-          <a 
-            href="https://wabes.com.br" 
-            target="_blank" 
-            rel="noopener noreferrer"
-            className="text-[9px] text-zinc-700 hover:text-zinc-500 transition-colors uppercase tracking-widest block"
-          >
-            © {new Date().getFullYear()} - CLUB BY WABES - TODOS OS DIREITOS RESERVADOS
-          </a>
-        </div>
-      </div>
-    </footer>
-  );
+/** Rodapé das páginas do clube: mesmo padrão do rodapé do menu. */
+export function ClubFooter({ club }: { club: NightclubProfile }) {
+    return (
+        <footer className="mt-12 bg-black">
+            <div className="mx-auto max-w-md px-6 pb-10">
+                <DashedDivider />
+                <div className="pt-8">
+                    <ClubFooterInfo club={club} />
+                </div>
+                <WabesSignature className="pt-8" />
+            </div>
+        </footer>
+    );
 }
