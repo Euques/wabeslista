@@ -59,7 +59,7 @@ export function GuestListButtons({ clubId, clubSlug, eventId, size = 'large', cl
         <div className={cn('space-y-3', className)}>
             {lists.map(list => {
                 const full = list.maxGuests != null && (list.guestCount || 0) >= list.maxGuests;
-                return (
+                const button = (
                     <MenuButton
                         key={list.id}
                         label={list.title}
@@ -70,6 +70,14 @@ export function GuestListButtons({ clubId, clubSlug, eventId, size = 'large', cl
                         disabled={full}
                         size={size === 'large' ? 'md' : 'sm'}
                     />
+                );
+                if (!list.rules) return button;
+                // Regra da lista (ex.: Lista VIP) logo abaixo do botão
+                return (
+                    <div key={list.id} className="space-y-2">
+                        {button}
+                        <p className="px-6 text-xs leading-relaxed text-zinc-400 whitespace-pre-wrap">{list.rules}</p>
+                    </div>
                 );
             })}
         </div>

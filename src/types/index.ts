@@ -62,6 +62,12 @@ export interface Event {
     birthdaysEnabled?: boolean;
     /** Regra/benefício do aniversariante (ex.: "com 10 convidados ganha 1 espumante"). */
     birthdayRules?: string;
+    /** Lista VIP criada automaticamente com o evento. Ausente = desligado (eventos antigos). */
+    vipListEnabled?: boolean;
+    /** Regra da lista VIP (ex.: "free até 00h para nomes na lista"). */
+    vipListRules?: string;
+    /** ID da lista VIP automática dentro de guestLists. */
+    vipListId?: string | null;
 }
 
 export interface GuestList {
@@ -81,6 +87,10 @@ export interface GuestList {
     type?: 'standard' | 'birthday';
     /** Dados públicos do aniversariante (só nas listas de aniversário). */
     birthday?: { name: string; photo?: string } | null;
+    /** Regra da lista (ex.: lista VIP: "free até 00h"). */
+    rules?: string;
+    /** Criada automaticamente pelo toggle "Lista VIP" do evento. */
+    autoVip?: boolean;
 }
 
 /**

@@ -193,12 +193,12 @@ export default function SuperAdminAgendaPage() {
                     </div>
                     <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
                         <SheetTrigger asChild>
-                            <Button onClick={handleAddNew}>
+                            <Button onClick={handleAddNew} className="rounded-full bg-white text-black hover:bg-zinc-200 font-bold">
                                 <PlusCircle className="mr-2 h-4 w-4" />
                                 Adicionar Evento
                             </Button>
                         </SheetTrigger>
-                        <SheetContent className="bg-background/90 backdrop-blur-sm w-full sm:max-w-lg overflow-y-auto">
+                        <SheetContent className="bg-zinc-950 border-l border-zinc-800 w-full sm:max-w-lg overflow-y-auto">
                             <SheetHeader>
                                 <SheetTitle>{editingEvent ? "Editar Evento" : "Adicionar Novo Evento"}</SheetTitle>
                                 <SheetDescription>
@@ -241,7 +241,7 @@ export default function SuperAdminAgendaPage() {
                     ) : (
                         <div className="text-center text-muted-foreground py-10 px-4 rounded-lg bg-card border border-border">
                           <p>Nenhum evento na agenda futura deste clube.</p>
-                          <Button onClick={handleAddNew} size="sm" className="mt-4">
+                          <Button onClick={handleAddNew} size="sm" className="mt-4 rounded-full bg-white text-black hover:bg-zinc-200 font-bold">
                             <PlusCircle className="mr-2 h-4 w-4" />
                             Adicionar primeiro evento
                           </Button>

@@ -17,13 +17,13 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/hooks/use-toast';
-import { addDocument, setDocument, updateDocument, useStorage } from '@/firebase';
-import { collection, doc, Timestamp, getDoc, Firestore, serverTimestamp } from 'firebase/firestore';
+import { setDocument, updateDocument, useStorage } from '@/firebase';
+import { collection, doc, Timestamp, getDoc, setDoc, updateDoc, Firestore, serverTimestamp } from 'firebase/firestore';
 import type { User } from 'firebase/auth';
 import type { NightclubProfile, Event } from '@/types';
 import { useEffect, useState, useCallback } from 'react';
 import { ImageUploader } from './image-uploader';
-import { Loader2, Cake } from 'lucide-react';
+import { Loader2, Cake, ListPlus } from 'lucide-react';
 import { formatForInput, generateSlug } from '@/lib/utils';
 import { ref as storageRef, uploadString, getDownloadURL } from 'firebase/storage';
 import Image from 'next/image';
@@ -40,6 +40,8 @@ const eventFormSchema = z.object({
   url: z.string().url("URL do evento inválida").optional().or(z.literal('')),
   birthdaysEnabled: z.boolean(),
   birthdayRules: z.string().max(500, 'A regra é muito longa').optional().or(z.literal('')),
+  vipListEnabled: z.boolean(),
+  vipListRules: z.string().max(500, 'A regra é muito longa').optional().or(z.literal('')),
 });
 
 type EventFormValues = z.infer<typeof eventFormSchema>;
@@ -71,6 +73,8 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
       url: '',
       birthdaysEnabled: true,
       birthdayRules: '',
+      vipListEnabled: true,
+      vipListRules: '',
     },
     mode: 'onChange',
   });
@@ -88,6 +92,9 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
         // Eventos antigos (sem o campo) contam como habilitados
         birthdaysEnabled: eventToEdit.birthdaysEnabled !== false,
         birthdayRules: eventToEdit.birthdayRules || '',
+        // Eventos antigos (sem o campo) ficam desligados: não cria lista sem o dono pedir
+        vipListEnabled: eventToEdit.vipListEnabled === true,
+        vipListRules: eventToEdit.vipListRules || '',
       });
       setFlyerUrl(eventToEdit.flyerUrl || '');
     } else {
@@ -101,6 +108,8 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
           url: '',
           birthdaysEnabled: true,
           birthdayRules: '',
+          vipListEnabled: true,
+          vipListRules: '',
         });
         setFlyerUrl('');
     }
@@ -132,10 +141,16 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
     let finalFlyerUrl = flyerUrl;
 
     try {
-       // Only upload if flyerUrl is a new data URI
+       const agendaCollectionRef = collection(firestore, 'nightclubProfiles', user.uid, 'agenda');
+      // ID definido antes de salvar: usado no flyer e na lista VIP automática
+      const eventRef = isEditing && eventToEdit?.id
+        ? doc(agendaCollectionRef, eventToEdit.id)
+        : doc(agendaCollectionRef);
+      const eventId = eventRef.id;
+
+      // Only upload if flyerUrl is a new data URI
       if (flyerUrl && flyerUrl.startsWith('data:image')) {
         if (!storage) throw new Error("Serviço de Storage não está disponível.");
-        const eventId = eventToEdit?.id || doc(collection(firestore, 'dummy')).id;
         const filePath = `clubes/${user.uid}/events/${eventId}/flyer.webp`;
         const fileRef = storageRef(storage, filePath);
         
@@ -154,6 +169,9 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
           url: data.url || '',
           birthdaysEnabled: data.birthdaysEnabled,
           birthdayRules: (data.birthdayRules || '').trim(),
+          vipListEnabled: data.vipListEnabled,
+          vipListRules: (data.vipListRules || '').trim(),
+          vipListId: eventToEdit?.vipListId ?? null,
           // Denormalized club data
           clubProfileId: user.uid,
           clubName: freshClubProfile.name,
@@ -164,21 +182,37 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
           lastUpdatedAt: serverTimestamp(),
       };
 
-      if (isEditing && eventToEdit?.id) {
-          const eventRef = doc(firestore, 'nightclubProfiles', user.uid, 'agenda', eventToEdit.id);
-          await setDocument(eventRef, eventData, { merge: true });
-          toast({
-            title: 'Evento Atualizado!',
-            description: 'As informações do evento foram salvas.',
+      await setDocument(eventRef, eventData, { merge: true });
+
+      // Lista VIP automática: cria na primeira vez, depois só reabre/encerra e atualiza a regra
+      const vipRules = (data.vipListRules || '').trim();
+      const listsRef = collection(eventRef, 'guestLists');
+      const existingVipRef = eventToEdit?.vipListId ? doc(listsRef, eventToEdit.vipListId) : null;
+      const existingVip = existingVipRef ? await getDoc(existingVipRef) : null;
+      if (existingVipRef && existingVip?.exists()) {
+          await updateDoc(existingVipRef, data.vipListEnabled
+              ? { isActive: true, rules: vipRules }
+              : { isActive: false, rules: vipRules });
+      } else if (data.vipListEnabled) {
+          const vipRef = doc(listsRef);
+          await setDoc(vipRef, {
+              title: 'Lista VIP',
+              isActive: true,
+              isPublic: true,
+              createdAt: serverTimestamp(),
+              guestCount: 0,
+              maxGuests: null,
+              closesAt: null,
+              type: 'standard',
+              autoVip: true,
+              rules: vipRules,
           });
-      } else {
-          const agendaCollectionRef = collection(firestore, 'nightclubProfiles', user.uid, 'agenda');
-          const newDocRef = await addDocument(agendaCollectionRef, eventData);
-          toast({
-            title: 'Evento Criado!',
-            description: 'Seu evento foi adicionado à agenda.',
-          });
+          await updateDoc(eventRef, { vipListId: vipRef.id });
       }
+
+      toast(isEditing
+          ? { title: 'Evento Atualizado!', description: 'As informações do evento foram salvas.' }
+          : { title: 'Evento Criado!', description: data.vipListEnabled ? 'Evento adicionado à agenda com a Lista VIP pronta.' : 'Seu evento foi adicionado à agenda.' });
 
       // Update lastEventUpdate on Club Profile
       await updateDocument(profileRef, { lastEventUpdate: serverTimestamp() });
@@ -207,7 +241,20 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+      <form
+        onSubmit={form.handleSubmit(onSubmit)}
+        className={[
+          'space-y-8',
+          // Campos com contraste: fundo grafite, borda visível e texto branco
+          '[&_input]:h-12 [&_input]:rounded-xl [&_input]:border-zinc-600 [&_input]:bg-zinc-950 [&_input]:text-white [&_input]:placeholder:text-zinc-500',
+          '[&_textarea]:rounded-xl [&_textarea]:border-zinc-600 [&_textarea]:bg-zinc-950 [&_textarea]:text-white [&_textarea]:placeholder:text-zinc-500',
+          '[&_input:focus-visible]:border-white [&_textarea:focus-visible]:border-white',
+          // Rótulos e textos de ajuda mais legíveis
+          '[&_input]:[color-scheme:dark] [&_label]:text-zinc-100',
+          // Botões (ex.: enviar flyer) brancos
+          '[&_label.cursor-pointer]:bg-white [&_label.cursor-pointer]:text-black [&_label.cursor-pointer]:hover:bg-zinc-200 [&_label.cursor-pointer]:rounded-full',
+        ].join(' ')}
+      >
         <FormField
           control={form.control}
           name="title"
@@ -275,7 +322,7 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
           )}
         />
        
-        <div className="bg-zinc-900/50 p-4 rounded-lg space-y-4">
+        <div className="rounded-xl border border-zinc-700 bg-zinc-900 p-4 space-y-4">
             <FormItem>
                 <FormLabel>Flyer do Evento (Opcional)</FormLabel>
                  {flyerUrl && (
@@ -333,7 +380,7 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
           )}
         />
         {/* Aniversariantes */}
-        <div className="rounded-lg border border-pink-400/30 bg-pink-500/5 p-4 space-y-4">
+        <div className="rounded-xl border border-zinc-700 bg-zinc-900 p-4 space-y-4">
           <FormField
             control={form.control}
             name="birthdaysEnabled"
@@ -350,7 +397,7 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
                   </FormDescription>
                 </div>
                 <FormControl>
-                  <Switch checked={field.value} onCheckedChange={field.onChange} />
+                  <Switch checked={field.value} onCheckedChange={field.onChange} className="data-[state=checked]:bg-white data-[state=unchecked]:bg-zinc-700" />
                 </FormControl>
               </FormItem>
             )}
@@ -378,7 +425,59 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
           )}
         </div>
 
-        <Button type="submit" disabled={form.formState.isSubmitting}>
+        {/* Lista VIP */}
+        <div className="rounded-xl border border-zinc-700 bg-zinc-900 p-4 space-y-4">
+          <FormField
+            control={form.control}
+            name="vipListEnabled"
+            render={({ field }) => (
+              <FormItem className="flex items-start justify-between gap-4 space-y-0">
+                <div className="space-y-1">
+                  <FormLabel className="flex items-center gap-2 text-base">
+                    <ListPlus className="h-4 w-4 text-white" /> Lista VIP
+                  </FormLabel>
+                  <FormDescription>
+                    {field.value
+                      ? 'Cria automaticamente a "Lista VIP" pública desta festa, sem limite de nomes.'
+                      : eventToEdit?.vipListId
+                        ? 'Desligado: a Lista VIP fica encerrada (os nomes já enviados continuam salvos).'
+                        : 'Desligado: nenhuma lista é criada automaticamente.'}
+                  </FormDescription>
+                </div>
+                <FormControl>
+                  <Switch checked={field.value} onCheckedChange={field.onChange} className="data-[state=checked]:bg-white data-[state=unchecked]:bg-zinc-700" />
+                </FormControl>
+              </FormItem>
+            )}
+          />
+          {form.watch('vipListEnabled') && (
+            <FormField
+              control={form.control}
+              name="vipListRules"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Regra da lista VIP (Opcional)</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      placeholder="Ex: Nomes na lista têm entrada free até 00h. Depois, R$ 30."
+                      className="resize-none"
+                      rows={3}
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormDescription>Aparece embaixo do botão da lista na página do evento e na página da lista.</FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          )}
+        </div>
+
+        <Button
+          type="submit"
+          disabled={form.formState.isSubmitting}
+          className="h-12 w-full rounded-full bg-white text-black font-black uppercase tracking-[0.14em] text-xs hover:bg-zinc-200"
+        >
             {(form.formState.isSubmitting) && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {isEditing ? "Salvar Alterações" : "Adicionar Evento"}
         </Button>

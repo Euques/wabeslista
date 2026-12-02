@@ -304,6 +304,16 @@ export default function PublicGuestListPage() {
                             </div>
                         )}
 
+                        {!birthday && list.rules && (
+                            <>
+                                <DashedDivider />
+                                <p className="flex items-start justify-center gap-2 text-center text-sm uppercase leading-relaxed tracking-[0.08em] text-zinc-200">
+                                    <Gift className="mt-0.5 h-4 w-4 shrink-0 text-zinc-400" strokeWidth={1.75} />
+                                    <span className="whitespace-pre-wrap">{list.rules}</span>
+                                </p>
+                            </>
+                        )}
+
                         {birthday && event.birthdayRules && (
                             <>
                                 <DashedDivider />
