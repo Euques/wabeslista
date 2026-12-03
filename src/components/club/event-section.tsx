@@ -102,7 +102,7 @@ function EventDetailsContent({ event, hostname, clubSlug, clubCustomDomain, club
     };
 
     return (
-        <div className="space-y-6 pt-6 border-t border-zinc-800/50 mt-4">
+        <div className="space-y-6 pt-3 border-t border-zinc-800/50 mt-1">
             {event.flyerUrl && (
                 <ExpandableFlyer src={event.flyerUrl} alt={event.title} />
             )}
