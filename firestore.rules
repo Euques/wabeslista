@@ -68,6 +68,22 @@ service cloud.firestore {
             || (list.get('type', 'standard') == 'birthday' && list.get('guestCount', 0) == 0));
     }
 
+    // Cópia pública (só o nome) de um convidado de lista de aniversário.
+    // Só entra junto (mesmo batch) com o aumento do contador, como o nome de verdade.
+    function isValidPublicName(clubId, eventId, listId) {
+      let listPath = /databases/$(database)/documents/nightclubProfiles/$(clubId)/agenda/$(eventId)/guestLists/$(listId);
+      let list = get(listPath).data;
+      let data = request.resource.data;
+      return list.get('type', 'standard') == 'birthday'
+        && isListOpen(list)
+        && getAfter(listPath).data.get('guestCount', 0) > list.get('guestCount', 0)
+        && data.keys().hasOnly(['name', 'createdAt'])
+        && data.name is string
+        && data.name.size() >= 2
+        && data.name.size() <= 80
+        && data.createdAt == request.time;
+    }
+
     // Lista de aniversário criada pelo próprio cliente na página do clube.
     function isValidPublicBirthdayList(clubId, eventId) {
       let eventPath = /databases/$(database)/documents/nightclubProfiles/$(clubId)/agenda/$(eventId);
@@ -166,6 +182,14 @@ service cloud.firestore {
               || (isStaff(clubId)
                   && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['checkedIn', 'checkedInAt']));
             allow delete: if isClubAdmin(clubId);
+          }
+
+          // Nomes dos convidados do aniversariante, visíveis para todos.
+          // Documento separado (ID = hash do convidado) para não expor o ID usado no QR code.
+          match /guestNames/{nameId} {
+            allow read: if get(/databases/$(database)/documents/nightclubProfiles/$(clubId)/agenda/$(eventId)/guestLists/$(listId)).data.get('type', 'standard') == 'birthday';
+            allow create: if isClubAdmin(clubId) || isValidPublicName(clubId, eventId, listId);
+            allow update, delete: if isClubAdmin(clubId);
           }
         }
       }

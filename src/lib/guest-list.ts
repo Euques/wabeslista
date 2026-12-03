@@ -94,16 +94,31 @@ export async function setGuestCheckIn(
 export async function removeGuest(firestore: Firestore, clubId: string, eventId: string, listId: string, guestId: string) {
     const batch = writeBatch(firestore);
     batch.delete(guestDocRef(firestore, clubId, eventId, listId, guestId));
+    // Some também da lista pública de nomes (listas de aniversário); apagar algo inexistente não dá erro
+    batch.delete(doc(firestore, ...listPath(clubId, eventId, listId), 'guestNames', await publicNameId(guestId)));
     batch.update(doc(firestore, ...listPath(clubId, eventId, listId)), { guestCount: increment(-1) });
     await batch.commit();
+}
+
+/**
+ * ID do nome na lista pública (guestNames) das listas de aniversário.
+ * É um hash do ID do convidado: dá para achar/remover a cópia, mas não dá para
+ * voltar ao ID original, que é o que o QR code da portaria usa.
+ */
+export async function publicNameId(guestId: string): Promise<string> {
+    const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`guest-name:${guestId}`));
+    return Array.from(new Uint8Array(bytes)).map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 32);
 }
 
 /** Remove a lista e todos os nomes dela (o Firestore não apaga subcoleções sozinho). */
 export async function deleteGuestList(firestore: Firestore, clubId: string, eventId: string, listId: string) {
     const listRef = doc(firestore, ...listPath(clubId, eventId, listId));
-    const guestsSnap = await getDocs(collection(listRef, 'guests'));
+    const [guestsSnap, namesSnap] = await Promise.all([
+        getDocs(collection(listRef, 'guests')),
+        getDocs(collection(listRef, 'guestNames')),
+    ]);
     // Lotes de até 500 operações (limite do Firestore); a lista sai no último lote.
-    const refs = guestsSnap.docs.map(d => d.ref);
+    const refs = [...guestsSnap.docs, ...namesSnap.docs].map(d => d.ref);
     for (let i = 0; i < refs.length; i += 499) {
         const batch = writeBatch(firestore);
         refs.slice(i, i + 499).forEach(ref => batch.delete(ref));
