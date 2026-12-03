@@ -3,15 +3,13 @@
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import { useFirestore, useDoc, useMemoFirebase } from '@/firebase';
-import { doc, collection, increment, onSnapshot, orderBy, query, serverTimestamp, writeBatch } from 'firebase/firestore';
-import { QRCodeSVG } from 'qrcode.react';
+import { doc, collection, increment, onSnapshot, serverTimestamp, writeBatch } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Loader2, CheckCircle2, AlertCircle, Plus, X, Lock, Share2, Timer, Cake, Check, Gift, Send, ShieldCheck, Users } from 'lucide-react';
+import { Loader2, CheckCircle2, AlertCircle, Plus, X, Lock, Share2, Timer, Cake, Check, Gift, Send, ShieldCheck, UserRound } from 'lucide-react';
 import type { Event, GuestList } from '@/types';
-import { buildGuestQrValue } from '@/types';
 import { useClubBySlug } from '@/hooks/use-club-by-slug';
-import { formatCountdown, getBirthdayPath, getGuestQrPath, getListClosesAt, isListOpen, publicNameId, useNow } from '@/lib/guest-list';
+import { formatCountdown, getBirthdayPath, getGuestQrPath, getListClosesAt, isListOpen, useNow } from '@/lib/guest-list';
 import { ExpandableFlyer } from '@/components/club/expandable-flyer';
 import { getSafeDate, formatInBRT, getClubUrl } from '@/lib/utils';
 import { Header } from '@/components/header';
@@ -21,8 +19,7 @@ import { useToast } from '@/hooks/use-toast';
 import { WabesSignature } from '@/components/club/club-footer';
 
 // Um lote do Firestore aceita até 500 gravações; separamos envios grandes em vários lotes.
-// Cada nome pode gerar 2 gravações (nome + cópia pública no aniversário): lote abaixo do limite de 500
-const NAMES_PER_BATCH = 200;
+const NAMES_PER_BATCH = 400;
 
 interface SubmittedGuest {
     id: string;
@@ -84,18 +81,6 @@ export default function PublicGuestListPage() {
     }, [club?.id, firestore, eventId, listId]);
 
     const { data: list, isLoading: isListLoading } = useDoc<GuestList>(listRef);
-
-    // Lista de aniversário: nomes dos convidados visíveis para todos (cópia pública, sem o ID do QR)
-    const isBirthdayList = list?.type === 'birthday';
-    const [publicNames, setPublicNames] = useState<{ id: string; name: string }[] | null>(null);
-    useEffect(() => {
-        if (!listRef || !isBirthdayList) return;
-        return onSnapshot(
-            query(collection(listRef, 'guestNames'), orderBy('createdAt', 'asc')),
-            snap => setPublicNames(snap.docs.map(d => ({ id: d.id, name: String(d.data().name ?? '') }))),
-            () => setPublicNames([]),
-        );
-    }, [listRef, isBirthdayList]);
 
     // Acompanha a entrada (check-in) de cada nome enviado deste aparelho
     const [checkedInIds, setCheckedInIds] = useState<Set<string>>(new Set());
@@ -210,12 +195,6 @@ export default function PublicGuestListPage() {
                         checkedIn: false,
                         submissionId,
                     });
-                    if (list?.type === 'birthday') {
-                        batch.set(doc(listRef, 'guestNames', await publicNameId(guestRef.id)), {
-                            name,
-                            createdAt: serverTimestamp(),
-                        });
-                    }
                     chunkCreated.push({ id: guestRef.id, name });
                 }
                 batch.update(listRef, { guestCount: increment(chunk.length) });
@@ -439,21 +418,16 @@ export default function PublicGuestListPage() {
                                     const qrPath = getGuestQrPath(club.slug, eventId as string, listId as string, g.id, hostname);
                                     const checked = checkedInIds.has(g.id);
                                     return (
-                                        <div key={g.id} className="flex items-center gap-3 rounded-2xl bg-card p-2.5 pr-3">
-                                            <a href={qrPath} target="_blank" rel="noopener noreferrer" className="relative shrink-0 rounded-xl bg-white p-1.5" aria-label={`Abrir QR code de ${g.name}`}>
-                                                <QRCodeSVG
-                                                    value={buildGuestQrValue(eventId as string, listId as string, g.id)}
-                                                    size={52}
-                                                    level="M"
-                                                    className={checked ? 'opacity-20' : ''}
-                                                />
-                                                {checked && (
-                                                    <span className="absolute inset-0 flex items-center justify-center">
-                                                        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-green-500 shadow-lg">
-                                                            <Check className="h-6 w-6 text-white" strokeWidth={4} />
-                                                        </span>
-                                                    </span>
-                                                )}
+                                        <div key={g.id} className="flex items-center gap-3 rounded-full bg-card py-1.5 pl-1.5 pr-2">
+                                            {/* Ícone da pessoa: fica verde quando a portaria faz o check-in */}
+                                            <a
+                                                href={qrPath}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition ${checked ? 'bg-green-500 text-white' : 'bg-zinc-800 text-zinc-300'}`}
+                                                aria-label={`Abrir QR code de ${g.name}`}
+                                            >
+                                                {checked ? <Check className="h-5 w-5" strokeWidth={3} /> : <UserRound className="h-5 w-5" strokeWidth={1.75} />}
                                             </a>
                                             <a href={qrPath} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1">
                                                 <p className="truncate text-sm uppercase tracking-[0.08em]">{g.name}</p>
@@ -473,27 +447,6 @@ export default function PublicGuestListPage() {
                                     );
                                 })}
                             </div>
-                        </section>
-                    )}
-
-                    {/* Convidados do aniversariante: visível para todos */}
-                    {birthday && publicNames && publicNames.length > 0 && (
-                        <section className="space-y-3 rounded-2xl bg-card p-5">
-                            <div className="flex items-center justify-center gap-2 text-center">
-                                <Users className="h-4 w-4 text-zinc-400" strokeWidth={1.75} />
-                                <SectionTitle>Quem vai com {birthday.name.split(' ')[0]}</SectionTitle>
-                            </div>
-                            <p className="text-center text-[11px] uppercase tracking-[0.06em] text-zinc-500">
-                                {publicNames.length} {publicNames.length === 1 ? 'convidado' : 'convidados'}
-                            </p>
-                            <ol className="divide-y divide-white/5">
-                                {publicNames.map((g, i) => (
-                                    <li key={g.id} className="flex items-center gap-3 py-2.5">
-                                        <span className="w-6 shrink-0 text-right text-[11px] tabular-nums text-zinc-500">{i + 1}</span>
-                                        <span className="min-w-0 truncate text-sm uppercase tracking-[0.06em]">{g.name}</span>
-                                    </li>
-                                ))}
-                            </ol>
                         </section>
                     )}
 
