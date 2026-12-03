@@ -12,7 +12,8 @@ import { BackToClubCard } from '@/components/club/back-to-club-card';
 import { DashedDivider, MenuButton, SectionTitle } from '@/components/club/menu-button';
 import { formatInBRT, getClubUrl, getSafeDate } from '@/lib/utils';
 import { getBirthdayPath, getGuestListPath } from '@/lib/guest-list';
-import { WabesSignature } from '@/components/club/club-footer';
+import { ClubFooter } from '@/components/club/club-footer';
+import { SharePageButton } from '@/components/club/share-page-button';
 
 type DateGroup = { event: Event; lists: GuestList[] };
 
@@ -111,10 +112,10 @@ export default function BirthdaysPage() {
                                 <section key={event.id} className="space-y-4">
                                     <DashedDivider />
                                     <div className="space-y-1 pt-2 text-center">
-                                        <SectionTitle>
+                                        <p className="text-xl font-bold uppercase leading-tight">
                                             {date ? formatInBRT(date, { weekday: 'long', day: '2-digit', month: 'long' }) : ''}
-                                        </SectionTitle>
-                                        <p className="text-base uppercase tracking-[0.1em]">{event.title}</p>
+                                        </p>
+                                        <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-zinc-400">{event.title}</p>
                                     </div>
 
                                     {/* Um card por aniversariante, em lista */}
@@ -172,10 +173,10 @@ export default function BirthdaysPage() {
                         </section>
                     )}
 
-                    <DashedDivider />
-                    <WabesSignature />
+                    <SharePageButton label="Compartilhar aniversariantes" title={`Aniversariantes · ${club.name}`} text="Veja quem vai comemorar e coloque seu nome na lista." />
                 </div>
             </main>
+            <ClubFooter club={club} />
         </div>
     );
 }

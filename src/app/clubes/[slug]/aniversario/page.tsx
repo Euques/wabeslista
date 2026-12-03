@@ -16,7 +16,15 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { cn, formatInBRT, getClubUrl } from '@/lib/utils';
 import { compressPhotoToDataUrl, getGuestListPath } from '@/lib/guest-list';
-import { WabesSignature } from '@/components/club/club-footer';
+import { ClubFooter } from '@/components/club/club-footer';
+import { SharePageButton } from '@/components/club/share-page-button';
+
+/** "Qui, 03 dez · 23h": a data em destaque nos cards de festa. */
+function eventDateLabel(date: Event['date']) {
+    const day = formatInBRT(date, { weekday: 'short', day: '2-digit', month: 'short' }).replace(/\./g, '');
+    const time = formatInBRT(date, { hour: '2-digit', minute: '2-digit', hour12: false }).replace(':00', 'h').replace(':', 'h');
+    return `${day} · ${time}`;
+}
 
 function normalizeName(name: string) {
     return name.replace(/\s+/g, ' ').trim().toUpperCase();
@@ -197,10 +205,8 @@ export default function BirthdayPage() {
                                                 : <Calendar className="m-5 h-6 w-6 text-zinc-600" />}
                                         </div>
                                         <div className="min-w-0 flex-1">
-                                            <p className="truncate text-sm font-semibold uppercase tracking-[0.1em]">{ev.title}</p>
-                                            <p className="text-[11px] uppercase tracking-[0.14em] text-zinc-400">
-                                                {formatInBRT(ev.date, { weekday: 'short', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
-                                            </p>
+                                            <p className="text-[15px] font-bold uppercase leading-tight">{eventDateLabel(ev.date)}</p>
+                                            <p className="mt-1 truncate text-[11px] font-medium uppercase tracking-[0.1em] text-zinc-400">{ev.title}</p>
                                         </div>
                                         <ChevronRight className="h-5 w-5 shrink-0 text-zinc-400 transition-transform group-hover:translate-x-0.5" strokeWidth={1.75} />
                                     </button>
@@ -217,10 +223,8 @@ export default function BirthdayPage() {
                                         {selected.flyerUrl && <ManagedImage src={selected.flyerUrl} alt={selected.title} fill className="object-cover" />}
                                     </div>
                                     <div className="min-w-0 flex-1">
-                                        <p className="truncate text-sm font-semibold uppercase tracking-[0.1em]">{selected.title}</p>
-                                        <p className="text-[11px] uppercase tracking-[0.14em] text-zinc-400">
-                                            {formatInBRT(selected.date, { weekday: 'short', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
-                                        </p>
+                                        <p className="text-[15px] font-bold uppercase leading-tight">{eventDateLabel(selected.date)}</p>
+                                        <p className="mt-1 truncate text-[11px] font-medium uppercase tracking-[0.1em] text-zinc-400">{selected.title}</p>
                                     </div>
                                     <button
                                         type="button"
@@ -333,9 +337,10 @@ export default function BirthdayPage() {
                     )}
 
                     <DashedDivider />
-                    <WabesSignature />
+                    <SharePageButton title={`Comemore seu aniversário no ${club.name}`} text="Crie sua lista de aniversário e chame os amigos." />
                 </div>
             </main>
+            <ClubFooter club={club} />
         </div>
     );
 }
