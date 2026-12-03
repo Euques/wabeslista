@@ -31,14 +31,6 @@ export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostna
 
     return (
         <div className="relative flex flex-col min-h-screen bg-black text-white overflow-hidden">
-            {/* Fundo: o próprio flyer, desfocado e escurecido */}
-            {flyer && (
-                <div className="fixed inset-0 -z-0 pointer-events-none" aria-hidden>
-                    <ManagedImage src={flyer} alt="" fill className="object-cover scale-125 blur-3xl opacity-50" />
-                    <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/70 to-black" />
-                </div>
-            )}
-
             <div className="relative z-10">
                 <Header
                     title={club.name.toUpperCase()}
