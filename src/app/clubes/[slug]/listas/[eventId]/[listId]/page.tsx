@@ -3,13 +3,13 @@
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import { useFirestore, useDoc, useMemoFirebase } from '@/firebase';
-import { doc, collection, increment, onSnapshot, serverTimestamp, writeBatch } from 'firebase/firestore';
+import { doc, collection, increment, onSnapshot, orderBy, query, serverTimestamp, writeBatch } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Loader2, CheckCircle2, AlertCircle, Plus, X, Lock, Share2, Timer, Cake, Check, Gift, Send, ShieldCheck, UserRound } from 'lucide-react';
 import type { Event, GuestList } from '@/types';
 import { useClubBySlug } from '@/hooks/use-club-by-slug';
-import { formatCountdown, getBirthdayPath, getGuestQrPath, getListClosesAt, isListOpen, useNow } from '@/lib/guest-list';
+import { formatCountdown, getBirthdayPath, getGuestQrPath, getListClosesAt, isListOpen, publicNameId, useNow } from '@/lib/guest-list';
 import { ExpandableFlyer } from '@/components/club/expandable-flyer';
 import { getSafeDate, formatInBRT, getClubUrl } from '@/lib/utils';
 import { Header } from '@/components/header';
@@ -19,7 +19,8 @@ import { useToast } from '@/hooks/use-toast';
 import { WabesSignature } from '@/components/club/club-footer';
 
 // Um lote do Firestore aceita até 500 gravações; separamos envios grandes em vários lotes.
-const NAMES_PER_BATCH = 400;
+// Cada nome pode gerar 2 gravações (nome + cópia para a aniversariante): lote abaixo do limite de 500
+const NAMES_PER_BATCH = 200;
 
 interface SubmittedGuest {
     id: string;
@@ -81,6 +82,32 @@ export default function PublicGuestListPage() {
     }, [club?.id, firestore, eventId, listId]);
 
     const { data: list, isLoading: isListLoading } = useDoc<GuestList>(listRef);
+
+    // Aniversariante (no aparelho que criou a lista): todos os convidados com o check-in em tempo real.
+    // Vem da cópia pública (só nome e check-in), sem o ID que vai no QR code.
+    const [allGuests, setAllGuests] = useState<{ id: string; name: string; checkedIn: boolean }[] | null>(null);
+    const showAllGuests = isBirthdayOwner && list?.type === 'birthday';
+    useEffect(() => {
+        if (!listRef || !showAllGuests) return;
+        return onSnapshot(
+            query(collection(listRef, 'guestNames'), orderBy('createdAt', 'asc')),
+            snap => setAllGuests(snap.docs.map(d => ({
+                id: d.id,
+                name: String(d.data().name ?? ''),
+                checkedIn: d.data().checkedIn === true,
+            }))),
+            () => setAllGuests([]),
+        );
+    }, [listRef, showAllGuests]);
+
+    // IDs públicos dos nomes deste aparelho, para não repetir na lista completa
+    const [ownPublicIds, setOwnPublicIds] = useState<Set<string>>(new Set());
+    useEffect(() => {
+        if (!showAllGuests || submitted.length === 0) { setOwnPublicIds(new Set()); return; }
+        let cancelled = false;
+        Promise.all(submitted.map(g => publicNameId(g.id))).then(ids => { if (!cancelled) setOwnPublicIds(new Set(ids)); });
+        return () => { cancelled = true; };
+    }, [showAllGuests, submitted]);
 
     // Acompanha a entrada (check-in) de cada nome enviado deste aparelho
     const [checkedInIds, setCheckedInIds] = useState<Set<string>>(new Set());
@@ -195,6 +222,13 @@ export default function PublicGuestListPage() {
                         checkedIn: false,
                         submissionId,
                     });
+                    // Lista de aniversário: cópia só com o nome, que a aniversariante acompanha
+                    if (list?.type === 'birthday') {
+                        batch.set(doc(listRef, 'guestNames', await publicNameId(guestRef.id)), {
+                            name,
+                            createdAt: serverTimestamp(),
+                        });
+                    }
                     chunkCreated.push({ id: guestRef.id, name });
                 }
                 batch.update(listRef, { guestCount: increment(chunk.length) });
@@ -449,6 +483,37 @@ export default function PublicGuestListPage() {
                             </div>
                         </section>
                     )}
+
+                    {/* Aniversariante: todos os convidados e quem já entrou */}
+                    {showAllGuests && allGuests && allGuests.length > 0 && (() => {
+                        const others = allGuests.filter(g => !ownPublicIds.has(g.id));
+                        const inCount = allGuests.filter(g => g.checkedIn).length;
+                        return (
+                            <section className="space-y-3">
+                                <div className="flex flex-col items-center gap-1 text-center">
+                                    <p className="text-sm uppercase tracking-[0.06em]">Seus convidados</p>
+                                    <p className="text-xs text-zinc-400">
+                                        {inCount} de {allGuests.length} já {inCount === 1 ? 'entrou' : 'entraram'} · atualiza em tempo real
+                                    </p>
+                                </div>
+                                {others.length > 0 && <div className="space-y-2">
+                                    {others.map(g => (
+                                        <div key={g.id} className="flex items-center gap-3 rounded-full bg-card py-1.5 pl-1.5 pr-4">
+                                            <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${g.checkedIn ? 'bg-green-500 text-white' : 'bg-zinc-800 text-zinc-300'}`}>
+                                                {g.checkedIn ? <Check className="h-5 w-5" strokeWidth={3} /> : <UserRound className="h-5 w-5" strokeWidth={1.75} />}
+                                            </span>
+                                            <div className="min-w-0 flex-1">
+                                                <p className="truncate text-sm uppercase tracking-[0.08em]">{g.name}</p>
+                                                <p className={`text-[11px] uppercase tracking-[0.06em] ${g.checkedIn ? 'text-green-400' : 'text-zinc-500'}`}>
+                                                    {g.checkedIn ? 'Check-in feito' : 'Aguardando'}
+                                                </p>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>}
+                            </section>
+                        );
+                    })()}
 
                     {/* Aniversariante dono da lista: chamar os amigos */}
                     {birthday && isBirthdayOwner && (

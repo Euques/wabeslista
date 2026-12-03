@@ -15,7 +15,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { cn, formatInBRT, getClubUrl } from '@/lib/utils';
-import { compressPhotoToDataUrl, getGuestListPath } from '@/lib/guest-list';
+import { compressPhotoToDataUrl, getGuestListPath, publicNameId } from '@/lib/guest-list';
 import { ClubFooter } from '@/components/club/club-footer';
 import { SharePageButton } from '@/components/club/share-page-button';
 
@@ -130,6 +130,11 @@ export default function BirthdayPage() {
             if (birthDate) guestData.birthDate = birthDate;
             const batch = writeBatch(firestore);
             batch.set(guestRef, guestData);
+            // Cópia só com o nome, para a aniversariante acompanhar o check-in de todos
+            batch.set(doc(listRef, 'guestNames', await publicNameId(guestRef.id)), {
+                name: cleanName,
+                createdAt: serverTimestamp(),
+            });
             batch.update(listRef, { guestCount: increment(1) });
             await batch.commit();
 

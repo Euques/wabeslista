@@ -1,9 +1,9 @@
 'use client';
 
 import { useMemoFirebase, useCollection, useUser, useFirestore, useDoc } from '@/firebase';
-import { doc, collection, query, orderBy } from 'firebase/firestore';
+import { doc, collection, getDocs, query, orderBy, writeBatch } from 'firebase/firestore';
 import { useRouter, useParams } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Loader2, ArrowLeft, Search, Trash2, CheckCircle2, Circle, Users, ScanLine } from 'lucide-react';
 import { Header } from '@/components/header';
 import type { Event, Guest, GuestList } from '@/types';
@@ -12,7 +12,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { getSafeDate, formatInBRT } from '@/lib/utils';
-import { normalizeForSearch, removeGuest, setGuestCheckIn } from '@/lib/guest-list';
+import { normalizeForSearch, publicNameId, removeGuest, setGuestCheckIn } from '@/lib/guest-list';
 
 export default function GuestListNamesPage() {
     const { user, isUserLoading } = useUser();
@@ -45,6 +45,37 @@ export default function GuestListNamesPage() {
         return query(collection(listRef, 'guests'), orderBy('createdAt', 'asc'));
     }, [listRef]);
     const { data: guests, isLoading: areGuestsLoading } = useCollection<Guest>(guestsQuery);
+
+    // Lista de aniversário: garante a cópia (nome + check-in) que a aniversariante acompanha,
+    // inclusive dos nomes que entraram antes dessa função existir.
+    const syncedRef = useRef(false);
+    useEffect(() => {
+        if (syncedRef.current || !firestore || !listRef || list?.type !== 'birthday' || !guests) return;
+        syncedRef.current = true;
+        (async () => {
+            try {
+                const existing = new Map((await getDocs(collection(listRef, 'guestNames'))).docs.map(d => [d.id, d.data()]));
+                const writes: { id: string; data: Record<string, unknown> }[] = [];
+                for (const g of guests) {
+                    const id = await publicNameId(g.id);
+                    const cur = existing.get(id);
+                    const checkedIn = g.checkedIn === true;
+                    if (!cur) {
+                        writes.push({ id, data: { name: g.name, createdAt: g.createdAt, checkedIn, checkedInAt: g.checkedInAt ?? null } });
+                    } else if ((cur.checkedIn === true) !== checkedIn) {
+                        writes.push({ id, data: { ...cur, checkedIn, checkedInAt: g.checkedInAt ?? null } });
+                    }
+                }
+                for (let i = 0; i < writes.length; i += 450) {
+                    const batch = writeBatch(firestore);
+                    writes.slice(i, i + 450).forEach(w => batch.set(doc(listRef, 'guestNames', w.id), w.data));
+                    await batch.commit();
+                }
+            } catch (e) {
+                console.error('Erro ao sincronizar convidados do aniversário:', e);
+            }
+        })();
+    }, [firestore, listRef, list?.type, guests]);
 
     const filtered = useMemo(() => {
         const all = guests || [];

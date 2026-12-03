@@ -184,12 +184,16 @@ service cloud.firestore {
             allow delete: if isClubAdmin(clubId);
           }
 
-          // Nomes dos convidados do aniversariante, visíveis para todos.
+          // Convidados do aniversariante (só nome e check-in), que ele acompanha em tempo real.
           // Documento separado (ID = hash do convidado) para não expor o ID usado no QR code.
           match /guestNames/{nameId} {
             allow read: if get(/databases/$(database)/documents/nightclubProfiles/$(clubId)/agenda/$(eventId)/guestLists/$(listId)).data.get('type', 'standard') == 'birthday';
             allow create: if isClubAdmin(clubId) || isValidPublicName(clubId, eventId, listId);
-            allow update, delete: if isClubAdmin(clubId);
+            // Check-in: dono, ou hostess (só os campos de entrada), igual ao nome de verdade.
+            allow update: if isClubAdmin(clubId)
+              || (isStaff(clubId)
+                  && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['checkedIn', 'checkedInAt']));
+            allow delete: if isClubAdmin(clubId);
           }
         }
       }

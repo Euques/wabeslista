@@ -88,6 +88,14 @@ export async function setGuestCheckIn(
         checkedIn,
         checkedInAt: checkedIn ? serverTimestamp() : null,
     });
+    // Lista de aniversário: reflete o check-in na cópia pública que a aniversariante acompanha.
+    // À parte e sem travar: listas comuns (ou nomes antigos) não têm a cópia e o updateDoc só falha.
+    publicNameId(guestId)
+        .then(id => updateDoc(doc(firestore, ...listPath(clubId, eventId, listId), 'guestNames', id), {
+            checkedIn,
+            checkedInAt: checkedIn ? serverTimestamp() : null,
+        }))
+        .catch(() => {});
 }
 
 /** Remove um convidado e libera a vaga no contador da lista. */
