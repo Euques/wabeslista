@@ -11,8 +11,8 @@ export function SectionHeading({ icon: Icon, title, hint }: { icon: LucideIcon; 
                 <Icon className="h-6 w-6 text-white" strokeWidth={1.75} />
             </span>
             <span className="min-w-0 text-left">
-                <span className="block text-base font-bold leading-tight tracking-tight text-white">{title}</span>
-                {hint && <span className="mt-0.5 block truncate text-[13px] font-medium normal-case text-zinc-400">{hint}</span>}
+                <span className="block text-[14px] font-semibold uppercase leading-tight text-white">{title}</span>
+                {hint && <span className="mt-0.5 block truncate text-xs font-normal normal-case text-muted-foreground">{hint}</span>}
             </span>
         </div>
     );
