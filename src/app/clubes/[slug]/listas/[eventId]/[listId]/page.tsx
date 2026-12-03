@@ -7,12 +7,12 @@ import { doc, collection, increment, onSnapshot, serverTimestamp, writeBatch } f
 import { QRCodeSVG } from 'qrcode.react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Loader2, CheckCircle2, AlertCircle, Plus, X, Lock, QrCode, Share2, Timer, Cake, Check, Gift, Send, ShieldCheck } from 'lucide-react';
+import { Loader2, CheckCircle2, AlertCircle, Plus, X, Lock, Share2, Timer, Cake, Check, Gift, Send, ShieldCheck } from 'lucide-react';
 import type { Event, GuestList } from '@/types';
 import { buildGuestQrValue } from '@/types';
 import { useClubBySlug } from '@/hooks/use-club-by-slug';
 import { formatCountdown, getBirthdayPath, getGuestQrPath, getListClosesAt, isListOpen, useNow } from '@/lib/guest-list';
-import { ManagedImage } from '@/components/managed-image';
+import { ExpandableFlyer } from '@/components/club/expandable-flyer';
 import { getSafeDate, formatInBRT, getClubUrl } from '@/lib/utils';
 import { Header } from '@/components/header';
 import { BackToClubCard } from '@/components/club/back-to-club-card';
@@ -44,7 +44,6 @@ export default function PublicGuestListPage() {
     const [names, setNames] = useState<string[]>(['']);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [submitted, setSubmitted] = useState<SubmittedGuest[]>([]);
-    const [showForm, setShowForm] = useState(true);
 
     // Clube pelo slug (ou domínio personalizado) para obter o UID real
     const { club, isLoading: isLoadingProfile } = useClubBySlug(slug);
@@ -66,7 +65,6 @@ export default function PublicGuestListPage() {
                 const parsed = JSON.parse(saved) as SubmittedGuest[];
                 if (Array.isArray(parsed) && parsed.length > 0) {
                     setSubmitted(parsed);
-                    setShowForm(false);
                 }
             }
         } catch {}
@@ -212,7 +210,6 @@ export default function PublicGuestListPage() {
                 localStorage.setItem(storageKey(eventId as string, listId as string), JSON.stringify(all));
             } catch {}
             setNames(['']);
-            setShowForm(false);
             toast({ title: uniqueNames.length > 1 ? 'Nomes enviados!' : 'Nome enviado!', description: 'Apresente o QR code na portaria.' });
         } catch (err) {
             console.error('Erro ao enviar nomes:', err);
@@ -278,9 +275,7 @@ export default function PublicGuestListPage() {
                     </div>
 
                     {(event.flyerUrl || club.coverPhotoUrl) && (
-                        <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-card">
-                            <ManagedImage src={event.flyerUrl || club.coverPhotoUrl || ''} alt={event.title} fill className="object-cover" />
-                        </div>
+                        <ExpandableFlyer src={event.flyerUrl || club.coverPhotoUrl || ''} alt={event.title} />
                     )}
 
                     {/* Caixa da lista */}
@@ -345,7 +340,7 @@ export default function PublicGuestListPage() {
                         )}
 
                         {/* Formulário */}
-                        {canSubmit && showForm && (
+                        {canSubmit && (
                             <form onSubmit={handleSubmit} className="space-y-3">
                                 {names.map((value, index) => (
                                     <div key={index} className="relative">
@@ -389,75 +384,11 @@ export default function PublicGuestListPage() {
                                     className={isSubmitting ? '[&_svg]:animate-spin' : undefined}
                                 />
 
-                                {submitted.length > 0 && (
-                                    <button
-                                        type="button"
-                                        onClick={() => setShowForm(false)}
-                                        className="flex w-full items-center justify-center gap-2 py-2 text-[11px] uppercase tracking-[0.06em] text-zinc-400 hover:text-white"
-                                    >
-                                        <QrCode className="h-4 w-4" /> Ver meus QR codes ({submitted.length})
-                                    </button>
-                                )}
                             </form>
                         )}
 
-                        {/* Nomes enviados deste aparelho */}
-                        {submitted.length > 0 && !showForm && (
-                            <div className="space-y-4">
-                                <div className="flex flex-col items-center gap-1 text-center">
-                                    <CheckCircle2 className="h-8 w-8 text-green-500" strokeWidth={1.75} />
-                                    <p className="text-sm uppercase tracking-[0.06em]">
-                                        {submitted.length > 1 ? 'Nomes confirmados' : 'Nome confirmado'}
-                                    </p>
-                                    <p className="text-xs text-zinc-400">Cada nome tem o seu QR code para apresentar na portaria.</p>
-                                </div>
-                                <div className="space-y-2">
-                                    {submitted.map(g => {
-                                        const qrPath = getGuestQrPath(club.slug, eventId as string, listId as string, g.id, hostname);
-                                        const checked = checkedInIds.has(g.id);
-                                        return (
-                                            <div key={g.id} className="flex items-center gap-3 rounded-2xl bg-card p-2.5 pr-3">
-                                                <a href={qrPath} target="_blank" rel="noopener noreferrer" className="relative shrink-0 rounded-xl bg-white p-1.5" aria-label={`Abrir QR code de ${g.name}`}>
-                                                    <QRCodeSVG
-                                                        value={buildGuestQrValue(eventId as string, listId as string, g.id)}
-                                                        size={52}
-                                                        level="M"
-                                                        className={checked ? 'opacity-20' : ''}
-                                                    />
-                                                    {checked && (
-                                                        <span className="absolute inset-0 flex items-center justify-center">
-                                                            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-green-500 shadow-lg">
-                                                                <Check className="h-6 w-6 text-white" strokeWidth={4} />
-                                                            </span>
-                                                        </span>
-                                                    )}
-                                                </a>
-                                                <a href={qrPath} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1">
-                                                    <p className="truncate text-sm uppercase tracking-[0.08em]">{g.name}</p>
-                                                    <p className={`text-[11px] uppercase tracking-[0.06em] ${checked ? 'text-green-400' : 'text-zinc-500'}`}>
-                                                        {checked ? 'Check-in feito' : 'Abrir QR code'}
-                                                    </p>
-                                                </a>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => shareQrLink(g, qrPath)}
-                                                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-zinc-300 transition hover:bg-white/10 active:scale-95"
-                                                    aria-label={`Enviar link do QR de ${g.name}`}
-                                                >
-                                                    <Share2 className="h-4 w-4" strokeWidth={1.75} />
-                                                </button>
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                                {canSubmit && (
-                                    <MenuButton label="Adicionar mais nomes" icon={Plus} onClick={() => setShowForm(true)} variant="outline" size="sm" />
-                                )}
-                            </div>
-                        )}
-
                         {/* Encerrada / lotada */}
-                        {!canSubmit && (submitted.length === 0 || showForm) && (
+                        {!canSubmit && (
                             <div className="flex flex-col items-center gap-2 py-4 text-center">
                                 <Lock className="h-8 w-8 text-zinc-500" strokeWidth={1.75} />
                                 <p className="text-sm uppercase tracking-[0.06em]">{isClosed ? 'Lista encerrada' : 'Lista lotada'}</p>
@@ -473,6 +404,58 @@ export default function PublicGuestListPage() {
                             <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.75} /> Lista oficial do clube
                         </p>
                     </section>
+
+                    {/* Nomes enviados deste aparelho (abaixo do card de inserir nomes) */}
+                    {submitted.length > 0 && (
+                        <section className="space-y-4">
+                            <div className="flex flex-col items-center gap-1 text-center">
+                                <CheckCircle2 className="h-8 w-8 text-green-500" strokeWidth={1.75} />
+                                <p className="text-sm uppercase tracking-[0.06em]">
+                                    {submitted.length > 1 ? 'Nomes confirmados' : 'Nome confirmado'}
+                                </p>
+                                <p className="text-xs text-zinc-400">Cada nome tem o seu QR code para apresentar na portaria.</p>
+                            </div>
+                            <div className="space-y-2">
+                                {submitted.map(g => {
+                                    const qrPath = getGuestQrPath(club.slug, eventId as string, listId as string, g.id, hostname);
+                                    const checked = checkedInIds.has(g.id);
+                                    return (
+                                        <div key={g.id} className="flex items-center gap-3 rounded-2xl bg-card p-2.5 pr-3">
+                                            <a href={qrPath} target="_blank" rel="noopener noreferrer" className="relative shrink-0 rounded-xl bg-white p-1.5" aria-label={`Abrir QR code de ${g.name}`}>
+                                                <QRCodeSVG
+                                                    value={buildGuestQrValue(eventId as string, listId as string, g.id)}
+                                                    size={52}
+                                                    level="M"
+                                                    className={checked ? 'opacity-20' : ''}
+                                                />
+                                                {checked && (
+                                                    <span className="absolute inset-0 flex items-center justify-center">
+                                                        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-green-500 shadow-lg">
+                                                            <Check className="h-6 w-6 text-white" strokeWidth={4} />
+                                                        </span>
+                                                    </span>
+                                                )}
+                                            </a>
+                                            <a href={qrPath} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1">
+                                                <p className="truncate text-sm uppercase tracking-[0.08em]">{g.name}</p>
+                                                <p className={`text-[11px] uppercase tracking-[0.06em] ${checked ? 'text-green-400' : 'text-zinc-500'}`}>
+                                                    {checked ? 'Check-in feito' : 'Abrir QR code'}
+                                                </p>
+                                            </a>
+                                            <button
+                                                type="button"
+                                                onClick={() => shareQrLink(g, qrPath)}
+                                                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-zinc-300 transition hover:bg-white/10 active:scale-95"
+                                                aria-label={`Enviar link do QR de ${g.name}`}
+                                            >
+                                                <Share2 className="h-4 w-4" strokeWidth={1.75} />
+                                            </button>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </section>
+                    )}
 
                     {/* Aniversariante dono da lista: chamar os amigos */}
                     {birthday && isBirthdayOwner && (
