@@ -6,6 +6,7 @@ import { PlusCircle, ExternalLink } from 'lucide-react';
 import type { NightclubProfile } from '@/types';
 import { Button } from '../ui/button';
 import { cn } from '@/lib/utils';
+import { SectionHeading } from '@/components/club/section-heading';
 
 export function LinkSection({ clubProfile }: { clubProfile: NightclubProfile }) {
     if (!clubProfile.links || clubProfile.links.length === 0) {
@@ -24,16 +25,8 @@ export function LinkSection({ clubProfile }: { clubProfile: NightclubProfile }) 
                     "data-[state=open]:bg-black data-[state=open]:rounded-none data-[state=open]:-mx-4 sm:data-[state=open]:mx-0"
                 )}
             >
-                <AccordionTrigger className="p-5 hover:no-underline [&[data-state=open]>div>svg]:rotate-180">
-                    <div className="flex items-center gap-3">
-                        <div className="p-2 bg-card rounded-lg">
-                            <PlusCircle className="w-5 h-5 text-white" />
-                        </div>
-                        <div className="text-left">
-                            <h2 className="text-sm font-black text-white tracking-tighter uppercase leading-none">Veja Mais</h2>
-                            <p className="text-[10px] text-zinc-500 font-bold uppercase mt-1">Acesse os links importantes do clube.</p>
-                        </div>
-                    </div>
+                <AccordionTrigger className="p-4 hover:no-underline">
+                    <SectionHeading icon={PlusCircle} title="Veja mais" hint="Links importantes do clube." />
                 </AccordionTrigger>
                 <AccordionContent className="px-4 pb-6 space-y-2">
                     {clubProfile.links.map((link, index) => (

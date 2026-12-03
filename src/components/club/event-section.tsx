@@ -19,6 +19,7 @@ import {
     AccordionItem,
     AccordionTrigger,
 } from "@/components/ui/accordion";
+import { SectionHeading } from '@/components/club/section-heading';
 
 function DateBlock({ date }: { date: any }) {
     const [mounted, setMounted] = useState(false);
@@ -221,16 +222,8 @@ export function EventSection({ events, hostname, clubSlug, clubCustomDomain, clu
                     "data-[state=open]:bg-black data-[state=open]:rounded-none data-[state=open]:-mx-4 sm:data-[state=open]:mx-0"
                 )}
             >
-                <AccordionTrigger className="p-5 hover:no-underline [&[data-state=open]>div>svg]:rotate-180">
-                    <div className="flex items-center gap-3">
-                        <div className="p-2 bg-card rounded-lg">
-                            <Calendar className="w-5 h-5 text-white" />
-                        </div>
-                        <div className="text-left">
-                            <h2 className="font-semibold text-md text-white uppercase">Agenda de eventos</h2>
-                            <p className="text-xs text-muted-foreground font-normal">Próximas festas e atrações.</p>
-                        </div>
-                    </div>
+                <AccordionTrigger className="p-4 hover:no-underline">
+                    <SectionHeading icon={Calendar} title="Agenda de eventos" hint="Próximas festas e atrações." />
                 </AccordionTrigger>
                 
                 <AccordionContent className="px-4 pb-6 space-y-8">

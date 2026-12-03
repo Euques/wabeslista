@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/dialog"
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
+import { SectionHeading } from '@/components/club/section-heading';
 
 
 const BIO_CHAR_LIMIT = 150;
@@ -71,16 +72,10 @@ export function AboutSection({ clubProfile }: { clubProfile: NightclubProfile })
 
 
     return (
-        <Accordion type="single" collapsible className="w-full bg-card rounded-lg">
+        <Accordion type="single" collapsible className="w-full bg-card rounded-2xl">
             <AccordionItem value="item-1" className="border-b-0">
             <AccordionTrigger className="p-4 hover:no-underline">
-                <div className="flex items-center gap-3">
-                    <UserIcon className="w-5 h-5"/>
-                    <div className="text-left">
-                        <span className="font-semibold text-md">SOBRE {clubProfile.name?.toUpperCase() || ''}</span>
-                        <p className="text-xs text-muted-foreground font-normal">Descrição, tags e mais.</p>
-                    </div>
-                </div>
+                <SectionHeading icon={UserIcon} title={`Sobre ${clubProfile.name || ''}`} hint="Descrição, tags e mais." />
             </AccordionTrigger>
             <AccordionContent className="px-4 pb-4 space-y-6">
                 <div className="flex flex-col items-center text-center">
