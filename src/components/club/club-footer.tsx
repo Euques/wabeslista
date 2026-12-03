@@ -12,7 +12,7 @@ export function WabesSignature({ className = '' }: { className?: string }) {
             href="https://wabes.com.br/"
             target="_blank"
             rel="noopener noreferrer"
-            className={`block text-center text-[10px] uppercase leading-relaxed tracking-[0.2em] text-zinc-600 transition hover:text-zinc-400 ${className}`}
+            className={`block text-center text-[10px] font-medium uppercase leading-relaxed tracking-[0.08em] text-zinc-500 transition hover:text-zinc-400 ${className}`}
         >
             © {new Date().getFullYear()} - CLUB BY WABES - TODOS OS DIREITOS RESERVADOS
         </a>
@@ -30,15 +30,15 @@ export function ClubFooterInfo({ club }: { club: Pick<NightclubProfile, 'name' |
                 <AvatarImage src={club.profilePictureUrl} className="object-cover" />
                 <AvatarFallback className="bg-zinc-800 font-black">{club.name.substring(0, 2).toUpperCase()}</AvatarFallback>
             </Avatar>
-            <p className="text-lg font-semibold uppercase tracking-[0.12em] text-white">{club.name}</p>
+            <p className="text-xl font-bold tracking-tight text-white">{club.name}</p>
             {place && (
-                <p className="max-w-xs text-xs uppercase leading-relaxed tracking-[0.14em] text-zinc-500">{place}</p>
+                <p className="max-w-xs text-sm leading-relaxed text-zinc-400">{place}</p>
             )}
             <a
                 href={mapsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-1 inline-flex h-11 items-center gap-2 rounded-full bg-card px-6 text-xs font-semibold uppercase tracking-[0.14em] text-white transition hover:bg-zinc-800 active:scale-95"
+                className="mt-1 inline-flex h-11 items-center gap-2 rounded-full bg-card px-6 text-xs font-semibold uppercase tracking-[0.08em] text-white transition hover:bg-zinc-800 active:scale-95"
             >
                 <MapPin className="h-4 w-4" strokeWidth={1.75} /> Como chegar
             </a>
