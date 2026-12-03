@@ -150,7 +150,7 @@ export async function clubProfileMetadata(slug: string): Promise<Metadata> {
     return buildMetadata({
         title: club.name,
         description: clip([sentence(clip(club.bio, 110)), agenda || `Agenda, listas e aniversários${club.location ? ` · ${club.location}` : ''}.`].filter(Boolean).join(' ')),
-        image: usableImage(club.coverPhotoUrl, club.profilePictureUrl),
+        image: usableImage(club.profilePictureUrl, club.coverPhotoUrl),
         siteName: club.name,
     });
 }
@@ -164,7 +164,7 @@ export async function clubAgendaMetadata(slug: string): Promise<Metadata> {
         description: next.length
             ? clip(`Próximas festas: ${next.map(e => `${e.title} (${ogShortDate(e.date)})`).join(' · ')}`)
             : `Todas as próximas festas do ${club.name} em um só lugar.`,
-        image: usableImage(next[0]?.flyerUrl, club.coverPhotoUrl, club.profilePictureUrl),
+        image: usableImage(next[0]?.flyerUrl, club.profilePictureUrl, club.coverPhotoUrl),
         siteName: club.name,
     });
 }
@@ -228,7 +228,7 @@ export async function birthdayCreateMetadata(slug: string): Promise<Metadata> {
     return buildMetadata({
         title: `Comemore seu aniversário no ${club.name} 🎂`,
         description: 'Escolha a festa, crie sua lista com foto e chame os amigos. É rápido e grátis.',
-        image: usableImage(club.coverPhotoUrl, club.profilePictureUrl),
+        image: usableImage(club.profilePictureUrl, club.coverPhotoUrl),
         siteName: club.name,
     });
 }
@@ -239,7 +239,7 @@ export async function birthdaysListMetadata(slug: string): Promise<Metadata> {
     return buildMetadata({
         title: `Aniversariantes · ${club.name}`,
         description: `Veja quem vai comemorar o aniversário nas próximas festas do ${club.name} e coloque seu nome na lista.`,
-        image: usableImage(club.coverPhotoUrl, club.profilePictureUrl),
+        image: usableImage(club.profilePictureUrl, club.coverPhotoUrl),
         siteName: club.name,
     });
 }
