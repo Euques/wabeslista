@@ -8,6 +8,7 @@ import { ManagedImage } from '@/components/managed-image';
 import { formatInBRT, getClubUrl, getSafeDate } from '@/lib/utils';
 import { Header } from '@/components/header';
 import { BackToClubCard } from '@/components/club/back-to-club-card';
+import { ClubFooter } from '@/components/club/club-footer';
 
 interface GuestTicketProps {
     club: NightclubProfile;
@@ -134,6 +135,11 @@ export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostna
                     </Button>
                 </div>
             </main>
+
+            {/* Rodapé padrão: endereço e "Como chegar" */}
+            <div className="relative z-10">
+                <ClubFooter club={club} />
+            </div>
         </div>
     );
 }
