@@ -159,9 +159,12 @@ export default async function ClubProfilePage({ params }: { params: Promise<{ sl
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-card to-transparent" />
                 <div className="absolute inset-x-0 -bottom-16 flex justify-center">
-                    <Avatar className="h-32 w-32 border-4 border-zinc-800 shadow-xl">
+                    <Avatar className="h-32 w-32 border-2 border-white shadow-xl">
                         <AvatarImage src={clubProfile.profilePictureUrl} className="object-cover" />
-                        <AvatarFallback className="bg-zinc-800 text-2xl font-black">{clubProfile.name.substring(0, 2).toUpperCase()}</AvatarFallback>
+                        {/* Enquanto a foto carrega: só o círculo (sem letras piscando); iniciais apenas se não houver foto */}
+                        <AvatarFallback className={`bg-zinc-800 text-2xl font-black ${clubProfile.profilePictureUrl ? 'animate-pulse' : ''}`}>
+                            {clubProfile.profilePictureUrl ? null : clubProfile.name.substring(0, 2).toUpperCase()}
+                        </AvatarFallback>
                     </Avatar>
                 </div>
             </div>

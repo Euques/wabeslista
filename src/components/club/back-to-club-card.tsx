@@ -35,8 +35,8 @@ export function BackToClubCard({ club, hostname }: BackToClubCardProps) {
           <div className="flex items-center gap-3 sm:gap-4 min-w-0">
             <Avatar className="h-14 w-14 sm:h-16 sm:w-16 border-2 border-white/20 shadow-2xl shrink-0 aspect-square">
               <AvatarImage src={club.profilePictureUrl} className="object-cover aspect-square" />
-              <AvatarFallback className="bg-zinc-800 text-xl font-black">
-                {club.name?.substring(0, 2).toUpperCase()}
+              <AvatarFallback className={`bg-zinc-800 text-xl font-black ${club.profilePictureUrl ? 'animate-pulse' : ''}`}>
+                {club.profilePictureUrl ? null : club.name?.substring(0, 2).toUpperCase()}
               </AvatarFallback>
             </Avatar>
             
