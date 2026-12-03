@@ -51,13 +51,13 @@ export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostna
                 <div className="w-full max-w-sm space-y-5">
                     <BackToClubCard club={club} hostname={hostname} />
                     {/* Ingresso: flyer em cima, QR embaixo */}
-                    <div className="rounded-[2rem] overflow-hidden bg-white text-black shadow-2xl shadow-black/60">
+                    <div className="rounded-[2rem] overflow-hidden bg-card text-white shadow-2xl shadow-black/60">
                         {flyer && (
                             <div className="relative aspect-square w-full bg-card">
                                 <ManagedImage src={flyer} alt={event.title} fill className="object-cover" />
-                                <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/90 to-transparent" />
+                                <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-card via-card/70 to-transparent" />
                                 <div className="absolute inset-x-0 bottom-0 p-5 text-left text-white">
-                                    <span className="inline-block rounded-full bg-primary px-3 py-1 text-[9px] font-black uppercase tracking-[0.06em] text-primary-foreground">
+                                    <span className="inline-block rounded-full bg-white px-3 py-1 text-[9px] font-black uppercase tracking-[0.06em] text-black">
                                         {list.title}
                                     </span>
                                     <h1 className="mt-2 text-2xl font-black uppercase tracking-tighter leading-none">{event.title}</h1>
@@ -66,10 +66,10 @@ export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostna
                         )}
 
                         {/* Linha picotada */}
-                        <div className="relative h-6 bg-white">
+                        <div className="relative h-6 bg-card">
                             <div className="absolute -left-3 top-1/2 -translate-y-1/2 h-6 w-6 rounded-full bg-black" />
                             <div className="absolute -right-3 top-1/2 -translate-y-1/2 h-6 w-6 rounded-full bg-black" />
-                            <div className="absolute left-5 right-5 top-1/2 border-t-2 border-dashed border-zinc-300" />
+                            <div className="absolute left-5 right-5 top-1/2 border-t-2 border-dashed border-zinc-700" />
                         </div>
 
                         <div className="px-6 pb-6 pt-1 flex flex-col items-center gap-4 text-center">
@@ -80,10 +80,11 @@ export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostna
                                 </div>
                             )}
                             <div className="relative">
-                                <div className={guest.checkedIn ? 'opacity-15' : ''}>
+                                {/* QR sempre em fundo branco: é o que a câmera da portaria lê melhor */}
+                                <div className={`rounded-2xl bg-white p-3 ${guest.checkedIn ? 'opacity-15' : ''}`}>
                                     <QRCodeSVG
                                         value={qrValue}
-                                        size={220}
+                                        size={200}
                                         level="M"
                                     />
                                 </div>
@@ -100,7 +101,7 @@ export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostna
                                 )}
                             </div>
                             <p className="text-xl font-black uppercase tracking-tight leading-tight">{guest.name}</p>
-                            <div className="w-full grid grid-cols-2 gap-3 border-t border-zinc-200 pt-4 text-left">
+                            <div className="w-full grid grid-cols-2 gap-3 border-t border-white/10 pt-4 text-left">
                                 <div>
                                     <p className="text-[9px] font-black uppercase tracking-[0.06em] text-zinc-400 flex items-center gap-1">
                                         <Calendar className="w-3 h-3" /> Data
@@ -128,7 +129,7 @@ export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostna
                         <p className="text-center text-zinc-300 text-sm">Apresente este QR code na portaria.</p>
                     )}
 
-                    <Button onClick={onShare} className="w-full h-12 rounded-full bg-white/10 backdrop-blur border border-white/15 text-white hover:bg-white/20 text-xs font-black uppercase tracking-[0.06em]">
+                    <Button onClick={onShare} className="w-full h-12 rounded-full bg-card text-white hover:bg-zinc-800 text-xs font-black uppercase tracking-[0.06em]">
                         <Share2 className="mr-2 h-4 w-4" /> Compartilhar este QR
                     </Button>
                 </div>
