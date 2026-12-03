@@ -147,7 +147,7 @@ function EventsPageContent() {
                         <h1 className="text-2xl md:text-4xl font-black tracking-tighter text-white uppercase">
                             Próximos Eventos
                         </h1>
-                        <p className="mt-4 max-w-2xl mx-auto text-[9px] font-bold uppercase tracking-widest text-zinc-500">
+                        <p className="mt-4 max-w-2xl mx-auto text-[9px] font-bold uppercase tracking-[0.06em] text-zinc-500">
                             Fique por dentro do que está rolando na cena.
                         </p>
                     </div>
@@ -190,7 +190,7 @@ function EventsPageContent() {
                                     variant={selectedDay === day.value ? 'destructive' : 'secondary'}
                                     size="sm"
                                    className={cn(
-                                        "rounded-full text-[10px] font-black h-10 w-10 sm:w-auto sm:px-4 uppercase tracking-widest", 
+                                        "rounded-full text-[10px] font-black h-10 w-10 sm:w-auto sm:px-4 uppercase tracking-[0.06em]", 
                                         selectedDay !== day.value && "bg-card hover:bg-zinc-800"
                                     )}
                                 >
@@ -199,7 +199,7 @@ function EventsPageContent() {
                                 </Button>
                             ))}
                         </div>
-                         <div className="flex items-center justify-center gap-2 text-[9px] font-black text-zinc-500 pt-2 uppercase tracking-[0.2em]">
+                         <div className="flex items-center justify-center gap-2 text-[9px] font-black text-zinc-500 pt-2 uppercase tracking-[0.06em]">
                             <Calendar className="w-3 h-3" />
                             <span>{eventCountText}</span>
                         </div>
@@ -220,7 +220,7 @@ function EventsPageContent() {
                         <h3 className="text-lg font-black text-white uppercase tracking-tighter">
                             {searchTerm ? `Nenhum resultado para "${searchTerm}"` : 'Nenhum evento futuro encontrado.'}
                         </h3>
-                        <p className="text-zinc-500 mt-2 text-[10px] font-bold uppercase tracking-widest">
+                        <p className="text-zinc-500 mt-2 text-[10px] font-bold uppercase tracking-[0.06em]">
                             Tente uma busca diferente ou mude o dia.
                         </p>
                     </div>
@@ -238,7 +238,7 @@ function EventsPageContent() {
                     <div className="space-y-6 pt-12">
                         <div className="flex items-center gap-4">
                             <Separator className="flex-1 bg-zinc-800" />
-                            <h3 className="text-center font-black text-zinc-500 tracking-[0.3em] text-[10px] uppercase">
+                            <h3 className="text-center font-black text-zinc-500 tracking-[0.06em] text-[10px] uppercase">
                                 {featuredEvents.length > 0 ? 'OUTROS EVENTOS' : 'EVENTOS'}
                             </h3>
                             <Separator className="flex-1 bg-zinc-800" />
@@ -252,7 +252,7 @@ function EventsPageContent() {
                         
                         {visibleCount < otherEvents.length && (
                             <div className="text-center pt-10">
-                                <Button onClick={handleLoadMore} variant="outline" className="rounded-full px-8 uppercase text-[10px] font-black tracking-widest">
+                                <Button onClick={handleLoadMore} variant="outline" className="rounded-full px-8 uppercase text-[10px] font-black tracking-[0.06em]">
                                     Carregar Mais
                                 </Button>
                             </div>

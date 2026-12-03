@@ -144,7 +144,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                             <div className="flex items-center gap-5 p-6 bg-card rounded-[2rem]">
                                 <div className="p-4 bg-zinc-800 rounded-2xl"><Calendar className="w-6 h-6 text-white" /></div>
                                 <div>
-                                    <p className="text-[10px] font-black uppercase text-zinc-400 tracking-[0.2em] mb-1">Data</p>
+                                    <p className="text-[10px] font-black uppercase text-zinc-400 tracking-[0.06em] mb-1">Data</p>
                                     <p className="text-sm sm:text-base font-black uppercase">{formatFullDateBRT(event.date)}</p>
                                 </div>
                             </div>
@@ -152,7 +152,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                             <div className="flex items-center gap-5 p-6 bg-card rounded-[2rem]">
                                 <div className="p-4 bg-zinc-800 rounded-2xl"><Clock className="w-6 h-6 text-white" /></div>
                                 <div>
-                                    <p className="text-[10px] font-black uppercase text-zinc-400 tracking-[0.2em] mb-1">Início</p>
+                                    <p className="text-[10px] font-black uppercase text-zinc-400 tracking-[0.06em] mb-1">Início</p>
                                     <p className="text-sm sm:text-base font-black uppercase">{formatTimeBRT(event.date)}h</p>
                                 </div>
                             </div>
@@ -162,7 +162,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                                     <MapPin className="w-6 h-6 text-white" />
                                 </div>
                                 <div>
-                                    <p className="text-[10px] font-black uppercase text-zinc-400 tracking-[0.2em] mb-1">Local</p>
+                                    <p className="text-[10px] font-black uppercase text-zinc-400 tracking-[0.06em] mb-1">Local</p>
                                     <p className="text-sm sm:text-base font-black uppercase mb-0.5">{event.venue}</p>
                                     {event.address && <p className="text-[10px] sm:text-xs font-bold text-zinc-400 uppercase tracking-tight leading-tight">{event.address}</p>}
                                 </div>
@@ -171,7 +171,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
 
                         {event.description && (
                             <div className="space-y-4">
-                                <h4 className="text-[10px] font-black uppercase text-zinc-400 tracking-[0.3em]">Sobre o evento</h4>
+                                <h4 className="text-[10px] font-black uppercase text-zinc-400 tracking-[0.06em]">Sobre o evento</h4>
                                 <div className="p-0">
                                     <p className="text-zinc-300 text-sm sm:text-md leading-relaxed font-medium whitespace-pre-wrap">
                                         {event.description}
@@ -195,7 +195,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                             </div>
                             <div className="flex justify-center pt-8">
                                 <Link href={allEventsUrl}>
-                                    <Button variant="outline" className="rounded-full px-8 h-12 text-[10px] font-black uppercase tracking-[0.2em]">
+                                    <Button variant="outline" className="rounded-full px-8 h-12 text-[10px] font-black uppercase tracking-[0.06em]">
                                         Ver todos os eventos <ArrowRight className="ml-2 h-4 w-4" />
                                     </Button>
                                 </Link>
@@ -203,10 +203,10 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                         </>
                     ) : (
                         <div className="text-center py-12 rounded-[2rem] bg-card">
-                             <p className="text-zinc-400 text-[10px] font-black uppercase tracking-widest">Nenhum outro evento agendado no momento</p>
+                             <p className="text-zinc-400 text-[10px] font-black uppercase tracking-[0.06em]">Nenhum outro evento agendado no momento</p>
                              <div className="mt-6">
                                 <Link href={allEventsUrl}>
-                                    <Button variant="outline" className="rounded-full px-8 h-12 text-[10px] font-black uppercase tracking-[0.2em]">
+                                    <Button variant="outline" className="rounded-full px-8 h-12 text-[10px] font-black uppercase tracking-[0.06em]">
                                         Ver agenda completa <ArrowRight className="ml-2 h-4 w-4" />
                                     </Button>
                                 </Link>

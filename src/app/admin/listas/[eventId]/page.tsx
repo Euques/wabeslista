@@ -40,7 +40,7 @@ function parseClosesAt(value: string): Timestamp | null | undefined {
 function ClosesAtField({ id, value, onChange, eventDate }: { id: string; value: string; onChange: (v: string) => void; eventDate: Date | null }) {
     return (
         <div className="space-y-2">
-            <Label htmlFor={id} className="text-xs uppercase tracking-widest text-muted-foreground">
+            <Label htmlFor={id} className="text-xs uppercase tracking-[0.06em] text-muted-foreground">
                 Encerrar automaticamente em (horário de Brasília, opcional)
             </Label>
             <Input
@@ -52,12 +52,12 @@ function ClosesAtField({ id, value, onChange, eventDate }: { id: string; value: 
             />
             <div className="flex flex-wrap gap-2">
                 {eventDate && (
-                    <Button type="button" variant="outline" size="sm" className="rounded-full text-[10px] uppercase tracking-widest" onClick={() => onChange(dateToBrtInput(eventDate))}>
+                    <Button type="button" variant="outline" size="sm" className="rounded-full text-[10px] uppercase tracking-[0.06em]" onClick={() => onChange(dateToBrtInput(eventDate))}>
                         No horário do evento
                     </Button>
                 )}
                 {value && (
-                    <Button type="button" variant="ghost" size="sm" className="rounded-full text-[10px] uppercase tracking-widest text-zinc-400" onClick={() => onChange('')}>
+                    <Button type="button" variant="ghost" size="sm" className="rounded-full text-[10px] uppercase tracking-[0.06em] text-zinc-400" onClick={() => onChange('')}>
                         Sem timer
                     </Button>
                 )}
@@ -295,29 +295,29 @@ export default function EventListsPage() {
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
                         <div>
                             <h1 className="text-3xl font-black uppercase tracking-tighter">{event.title}</h1>
-                            <p className="text-muted-foreground text-sm uppercase tracking-widest mt-1">Gerenciamento de Listas de Convidados</p>
+                            <p className="text-muted-foreground text-sm uppercase tracking-[0.06em] mt-1">Gerenciamento de Listas de Convidados</p>
                         </div>
                         <div className="flex flex-wrap gap-2">
                             <Button
                                 variant="outline"
                                 onClick={() => router.push(`/admin/listas/${eventId}/portaria`)}
-                                className="h-12 rounded-full px-6 font-black uppercase text-xs tracking-widest"
+                                className="h-12 rounded-full px-6 font-black uppercase text-xs tracking-[0.06em]"
                             >
                                 <ScanLine className="mr-2 h-5 w-5" /> Portaria / Check-in
                             </Button>
                             <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
                                 <DialogTrigger asChild>
-                                    <Button className="h-12 rounded-full px-6 font-black uppercase text-xs tracking-widest">
+                                    <Button className="h-12 rounded-full px-6 font-black uppercase text-xs tracking-[0.06em]">
                                         <ListPlus className="mr-2 h-5 w-5" /> Nova Lista
                                     </Button>
                                 </DialogTrigger>
                                 <DialogContent className="bg-card">
                                     <DialogHeader>
-                                        <DialogTitle className="uppercase tracking-widest font-black">Criar Nova Lista</DialogTitle>
+                                        <DialogTitle className="uppercase tracking-[0.06em] font-black">Criar Nova Lista</DialogTitle>
                                     </DialogHeader>
                                     <div className="space-y-4 py-4">
                                         <div className="space-y-2">
-                                            <Label htmlFor="list-title" className="text-xs uppercase tracking-widest text-muted-foreground">Nome da lista</Label>
+                                            <Label htmlFor="list-title" className="text-xs uppercase tracking-[0.06em] text-muted-foreground">Nome da lista</Label>
                                             <Input
                                                 id="list-title"
                                                 placeholder="Ex: Lista VIP, Promoter João, etc."
@@ -332,7 +332,7 @@ export default function EventListsPage() {
                                             />
                                         </div>
                                         <div className="space-y-2">
-                                            <Label htmlFor="list-limit" className="text-xs uppercase tracking-widest text-muted-foreground">Limite de nomes (opcional)</Label>
+                                            <Label htmlFor="list-limit" className="text-xs uppercase tracking-[0.06em] text-muted-foreground">Limite de nomes (opcional)</Label>
                                             <Input
                                                 id="list-limit"
                                                 type="number"
@@ -392,16 +392,16 @@ export default function EventListsPage() {
                                             )}
                                             <div>
                                                 {list.type === 'birthday' && (
-                                                    <p className="flex items-center gap-1 text-[9px] font-black uppercase tracking-[0.25em] text-pink-400">
+                                                    <p className="flex items-center gap-1 text-[9px] font-black uppercase tracking-[0.06em] text-pink-400">
                                                         <Cake className="w-3 h-3" /> Aniversário · criada pelo cliente
                                                     </p>
                                                 )}
                                                 <h3 className="font-bold text-lg uppercase tracking-tight">{list.title}</h3>
-                                                <p className="text-xs text-muted-foreground font-black uppercase tracking-widest mt-0.5">
+                                                <p className="text-xs text-muted-foreground font-black uppercase tracking-[0.06em] mt-0.5">
                                                     {list.guestCount || 0}{list.maxGuests ? ` / ${list.maxGuests}` : ' (ilimitado)'} convidados na lista
                                                 </p>
                                                 {closesAt && (
-                                                    <p className={`mt-1 flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest ${timerExpired ? 'text-zinc-500' : 'text-primary'}`}>
+                                                    <p className={`mt-1 flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.06em] ${timerExpired ? 'text-zinc-500' : 'text-primary'}`}>
                                                         <Timer className="w-3 h-3" />
                                                         {timerExpired
                                                             ? `Timer encerrou em ${formatInBRT(closesAt, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`
@@ -412,13 +412,13 @@ export default function EventListsPage() {
                                         </div>
 
                                         <div className="flex flex-wrap items-center gap-2">
-                                            <Button size="sm" onClick={() => router.push(`/admin/listas/${eventId}/${list.id}`)} className="rounded-full text-[10px] uppercase font-black tracking-widest h-10 px-4">
+                                            <Button size="sm" onClick={() => router.push(`/admin/listas/${eventId}/${list.id}`)} className="rounded-full text-[10px] uppercase font-black tracking-[0.06em] h-10 px-4">
                                                 <ListChecks className="mr-2 h-3.5 w-3.5" /> Ver nomes
                                             </Button>
-                                            <Button variant="outline" size="sm" onClick={() => copyListUrl(list.id)} className="rounded-full text-[10px] uppercase font-black tracking-widest h-10 px-4">
+                                            <Button variant="outline" size="sm" onClick={() => copyListUrl(list.id)} className="rounded-full text-[10px] uppercase font-black tracking-[0.06em] h-10 px-4">
                                                 <Copy className="mr-2 h-3.5 w-3.5" /> Copiar Link
                                             </Button>
-                                            <Button variant="secondary" size="sm" onClick={() => exportGuests(list)} disabled={isExporting} className="rounded-full text-[10px] uppercase font-black tracking-widest h-10 px-4">
+                                            <Button variant="secondary" size="sm" onClick={() => exportGuests(list)} disabled={isExporting} className="rounded-full text-[10px] uppercase font-black tracking-[0.06em] h-10 px-4">
                                                 <Download className="mr-2 h-3.5 w-3.5" /> Exportar TXT
                                             </Button>
                                             <Button variant="ghost" size="icon" onClick={() => handleDeleteList(list.id)} className="text-destructive hover:bg-destructive/10 rounded-full h-10 w-10" aria-label="Remover lista">
@@ -430,20 +430,20 @@ export default function EventListsPage() {
                                         <div className="flex flex-wrap items-center gap-5">
                                             <label className="flex items-center gap-2 cursor-pointer">
                                                 <Switch checked={acceptingNames} onCheckedChange={(v) => handleToggleActive(list, v)} />
-                                                <span className="text-[9px] font-bold text-zinc-400 uppercase tracking-[0.2em]">
+                                                <span className="text-[9px] font-bold text-zinc-400 uppercase tracking-[0.06em]">
                                                     {acceptingNames ? 'Aberta para nomes' : timerExpired && list.isActive ? 'Encerrada pelo timer' : 'Encerrada'}
                                                 </span>
                                             </label>
                                             <label className="flex items-center gap-2 cursor-pointer">
                                                 <Switch checked={!!list.isPublic} onCheckedChange={(v) => handleTogglePublic(list, v)} />
-                                                <span className="text-[9px] font-bold text-zinc-400 uppercase tracking-[0.2em]">
+                                                <span className="text-[9px] font-bold text-zinc-400 uppercase tracking-[0.06em]">
                                                     {list.isPublic ? 'Pública (na página do evento)' : 'Privada (só com link)'}
                                                 </span>
                                             </label>
                                             <button
                                                 type="button"
                                                 onClick={() => openEdit(list)}
-                                                className="flex items-center gap-1.5 text-[9px] font-bold text-zinc-400 uppercase tracking-[0.2em] hover:text-white underline-offset-4 hover:underline"
+                                                className="flex items-center gap-1.5 text-[9px] font-bold text-zinc-400 uppercase tracking-[0.06em] hover:text-white underline-offset-4 hover:underline"
                                             >
                                                 <Settings2 className="w-3 h-3" />
                                                 Limite: {list.maxGuests ? list.maxGuests : 'ilimitado'} · Timer: {closesAt ? formatInBRT(closesAt, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : 'sem timer'} · alterar
@@ -453,7 +453,7 @@ export default function EventListsPage() {
                                             href={clubProfile ? getGuestListPath(clubProfile.slug, eventId as string, list.id) : '#'}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="text-[9px] font-bold text-primary flex items-center gap-1 hover:underline uppercase tracking-widest"
+                                            className="text-[9px] font-bold text-primary flex items-center gap-1 hover:underline uppercase tracking-[0.06em]"
                                         >
                                             Visualizar página <ExternalLink className="w-2.5 h-2.5" />
                                         </a>
@@ -465,7 +465,7 @@ export default function EventListsPage() {
                     ) : (
                         <div className="text-center py-20 rounded-3xl bg-card">
                             <Users className="w-12 h-12 text-zinc-500 mx-auto mb-4" />
-                            <h3 className="text-sm font-black uppercase text-zinc-500 tracking-[0.3em]">Nenhuma lista ativa</h3>
+                            <h3 className="text-sm font-black uppercase text-zinc-500 tracking-[0.06em]">Nenhuma lista ativa</h3>
                             <p className="text-xs text-muted-foreground mt-2">Clique em "Nova Lista" para começar a receber nomes.</p>
                         </div>
                     )}
@@ -476,11 +476,11 @@ export default function EventListsPage() {
             <Dialog open={!!editingList} onOpenChange={(open) => { if (!open) setEditingList(null); }}>
                 <DialogContent className="bg-card">
                     <DialogHeader>
-                        <DialogTitle className="uppercase tracking-widest font-black">{editingList?.title}</DialogTitle>
+                        <DialogTitle className="uppercase tracking-[0.06em] font-black">{editingList?.title}</DialogTitle>
                     </DialogHeader>
                     <div className="space-y-4 py-4">
                         <div className="space-y-2">
-                            <Label htmlFor="edit-limit" className="text-xs uppercase tracking-widest text-muted-foreground">Limite de nomes</Label>
+                            <Label htmlFor="edit-limit" className="text-xs uppercase tracking-[0.06em] text-muted-foreground">Limite de nomes</Label>
                             <Input
                                 id="edit-limit"
                                 type="number"

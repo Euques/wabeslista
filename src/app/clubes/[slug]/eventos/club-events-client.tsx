@@ -83,7 +83,7 @@ export function ClubEventsClient({ club, hostname }: { club: NightclubProfile, h
                     <h1 className="text-2xl md:text-4xl font-black tracking-tighter text-white uppercase">
                         {club.name}
                     </h1>
-                    <p className="mt-4 text-zinc-500 text-[9px] font-bold uppercase tracking-[0.3em]">
+                    <p className="mt-4 text-zinc-500 text-[9px] font-bold uppercase tracking-[0.06em]">
                         Todos os próximos eventos em um só lugar.
                     </p>
                 </div>
@@ -127,7 +127,7 @@ export function ClubEventsClient({ club, hostname }: { club: NightclubProfile, h
                                 variant={selectedDay === day.value ? 'destructive' : 'secondary'}
                                 size="sm"
                                 className={cn(
-                                    "rounded-full text-[10px] font-black h-9 w-9 shrink-0 p-0 sm:h-10 sm:w-auto sm:px-4 uppercase sm:tracking-widest", 
+                                    "rounded-full text-[10px] font-black h-9 w-9 shrink-0 p-0 sm:h-10 sm:w-auto sm:px-4 uppercase sm:tracking-[0.06em]", 
                                     selectedDay !== day.value && "bg-card text-white hover:bg-zinc-800"
                                 )}
                             >
@@ -150,7 +150,7 @@ export function ClubEventsClient({ club, hostname }: { club: NightclubProfile, h
                 <div className="text-center py-20 rounded-[2rem] bg-card">
                     <Calendar className="w-12 h-12 text-zinc-500 mx-auto mb-4" />
                     <h3 className="text-lg font-black text-white uppercase tracking-tighter">Nenhum evento encontrado</h3>
-                    <p className="text-zinc-500 mt-2 text-[10px] font-bold uppercase tracking-widest">Tente mudar o filtro ou a busca.</p>
+                    <p className="text-zinc-500 mt-2 text-[10px] font-bold uppercase tracking-[0.06em]">Tente mudar o filtro ou a busca.</p>
                 </div>
             ) : (
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

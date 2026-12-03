@@ -282,7 +282,7 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
               {!isEditing && (
                 <Button 
                     type="submit" 
-                    className="w-full mt-2 h-12 text-xs font-black uppercase tracking-widest" 
+                    className="w-full mt-2 h-12 text-xs font-black uppercase tracking-[0.06em]" 
                     disabled={isSubmitting}
                 >
                     {isSubmitting ? (
@@ -434,7 +434,7 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
                             <AccordionTrigger className="px-4 hover:no-underline py-4">
                             <div className="flex items-center gap-2">
                                 <Share2 className="w-4 h-4 text-zinc-500" />
-                                <span className="text-xs font-bold uppercase tracking-widest">Redes Sociais</span>
+                                <span className="text-xs font-bold uppercase tracking-[0.06em]">Redes Sociais</span>
                             </div>
                             </AccordionTrigger>
                             <AccordionContent className="px-4 pb-6 space-y-4 pt-2 border-t">
@@ -458,7 +458,7 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
 
                     <Button 
                         type="submit" 
-                        className="w-full h-12 text-xs font-black uppercase tracking-widest shadow-xl" 
+                        className="w-full h-12 text-xs font-black uppercase tracking-[0.06em] shadow-xl" 
                         disabled={isSubmitting}
                     >
                         {isSubmitting ? (

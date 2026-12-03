@@ -35,10 +35,10 @@ type ScanResult =
 function ListBadge({ guest, className }: { guest: DoorGuest; className?: string }) {
     const isBirthday = guest.list.type === 'birthday';
     if (!isBirthday) {
-        return <span className={cn('text-[10px] text-zinc-500 uppercase tracking-widest', className)}>{guest.list.title}</span>;
+        return <span className={cn('text-[10px] text-zinc-500 uppercase tracking-[0.06em]', className)}>{guest.list.title}</span>;
     }
     return (
-        <span className={cn('inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-widest text-pink-400', className)}>
+        <span className={cn('inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-[0.06em] text-pink-400', className)}>
             <Cake className="w-3 h-3" />
             {guest.isBirthdayPerson ? 'Aniversariante' : `Aniv. de ${guest.list.birthday?.name ?? ''}`}
         </span>
@@ -207,18 +207,18 @@ export function DoorCheckIn({ clubId, events }: DoorCheckInProps) {
                     <p className={cn('font-bold uppercase tracking-tight truncate', guest.checkedIn && 'text-green-400')}>{guest.name}</p>
                     <ListBadge guest={guest} />
                     {checkedAt && (
-                        <p className="text-[10px] text-green-500/80 uppercase tracking-widest">
+                        <p className="text-[10px] text-green-500/80 uppercase tracking-[0.06em]">
                             Entrou às {formatInBRT(checkedAt, { hour: '2-digit', minute: '2-digit' })}
                         </p>
                     )}
-                    {events.length > 1 && <p className="text-[10px] text-zinc-600 uppercase tracking-widest truncate">{guest.eventTitle}</p>}
+                    {events.length > 1 && <p className="text-[10px] text-zinc-600 uppercase tracking-[0.06em] truncate">{guest.eventTitle}</p>}
                 </div>
                 <Button
                     size="sm"
                     variant={guest.checkedIn ? 'secondary' : 'default'}
                     disabled={busyId === guest.id}
                     onClick={() => doCheckIn(guest, !guest.checkedIn)}
-                    className="rounded-full text-[10px] uppercase font-black tracking-widest shrink-0"
+                    className="rounded-full text-[10px] uppercase font-black tracking-[0.06em] shrink-0"
                 >
                     {guest.checkedIn
                         ? <><CheckCircle2 className="mr-1.5 h-3.5 w-3.5 text-green-400" /> Entrou</>
@@ -235,7 +235,7 @@ export function DoorCheckIn({ clubId, events }: DoorCheckInProps) {
     return (
         <div className="space-y-5">
             <div className="flex items-end justify-between gap-4">
-                <p className="text-xs text-muted-foreground font-black uppercase tracking-widest">
+                <p className="text-xs text-muted-foreground font-black uppercase tracking-[0.06em]">
                     {checkedInCount} de {visibleGuests.length} nomes já entraram · {allLists.length} lista(s)
                 </p>
             </div>
@@ -248,7 +248,7 @@ export function DoorCheckIn({ clubId, events }: DoorCheckInProps) {
                             type="button"
                             onClick={() => setEventFilter(e.id)}
                             className={cn(
-                                'shrink-0 rounded-full border px-4 h-9 text-[10px] font-black uppercase tracking-widest',
+                                'shrink-0 rounded-full border px-4 h-9 text-[10px] font-black uppercase tracking-[0.06em]',
                                 eventFilter === e.id ? 'bg-white text-black border-white' : 'border-zinc-800 text-zinc-400',
                             )}
                         >
@@ -329,7 +329,7 @@ export function DoorCheckIn({ clubId, events }: DoorCheckInProps) {
                                         <>
                                             <p className="text-2xl font-black uppercase tracking-tight">{result.guest.name}</p>
                                             <ListBadge guest={result.guest} className="text-white text-sm" />
-                                            {events.length > 1 && <p className="text-xs uppercase tracking-widest opacity-80">{result.guest.eventTitle}</p>}
+                                            {events.length > 1 && <p className="text-xs uppercase tracking-[0.06em] opacity-80">{result.guest.eventTitle}</p>}
                                             <p className="text-lg font-black uppercase">
                                                 {result.kind === 'ok'
                                                     ? 'Entrada liberada'
@@ -337,12 +337,12 @@ export function DoorCheckIn({ clubId, events }: DoorCheckInProps) {
                                             </p>
                                         </>
                                     )}
-                                    <span className="text-[10px] uppercase tracking-widest opacity-80">Toque para ler o próximo</span>
+                                    <span className="text-[10px] uppercase tracking-[0.06em] opacity-80">Toque para ler o próximo</span>
                                 </button>
                             )}
                         </div>
                         <div className="p-3 flex justify-center">
-                            <Button variant="ghost" size="sm" onClick={() => setMode('search')} className="text-xs uppercase tracking-widest text-zinc-400">
+                            <Button variant="ghost" size="sm" onClick={() => setMode('search')} className="text-xs uppercase tracking-[0.06em] text-zinc-400">
                                 <CameraOff className="mr-2 h-4 w-4" /> Sem QR? Digitar o nome
                             </Button>
                         </div>
@@ -362,7 +362,7 @@ export function DoorCheckIn({ clubId, events }: DoorCheckInProps) {
                     </div>
 
                     {search.trim().length < 2 ? (
-                        <p className="text-center text-xs text-muted-foreground py-4 uppercase tracking-widest">
+                        <p className="text-center text-xs text-muted-foreground py-4 uppercase tracking-[0.06em]">
                             Digite pelo menos 2 letras · busca em todas as listas
                         </p>
                     ) : filtered.length === 0 ? (
@@ -374,7 +374,7 @@ export function DoorCheckIn({ clubId, events }: DoorCheckInProps) {
                     )}
 
                     <div className="flex justify-center">
-                        <Button variant="ghost" size="sm" onClick={() => setMode('scan')} className="text-xs uppercase tracking-widest text-zinc-400">
+                        <Button variant="ghost" size="sm" onClick={() => setMode('scan')} className="text-xs uppercase tracking-[0.06em] text-zinc-400">
                             <Camera className="mr-2 h-4 w-4" /> Voltar a ler QR code
                         </Button>
                     </div>

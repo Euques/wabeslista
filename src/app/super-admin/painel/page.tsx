@@ -176,7 +176,7 @@ function ClubAdminCard({ club, currentUser, onClubDeleted }: { club: NightclubPr
                               onCheckedChange={(value) => handleStatusChange('isActive', value)}
                               disabled={isPending}
                           />
-                          <Label htmlFor={`active-${club.id}`} className="text-xs font-bold uppercase tracking-widest">Perfil Ativo</Label>
+                          <Label htmlFor={`active-${club.id}`} className="text-xs font-bold uppercase tracking-[0.06em]">Perfil Ativo</Label>
                       </div>
                       <div className="flex items-center space-x-2">
                           <Switch 
@@ -185,7 +185,7 @@ function ClubAdminCard({ club, currentUser, onClubDeleted }: { club: NightclubPr
                               onCheckedChange={(value) => handleStatusChange('verified', value)}
                               disabled={isPending}
                           />
-                          <Label htmlFor={`verified-${club.id}`} className="text-xs font-bold uppercase tracking-widest">Verificado</Label>
+                          <Label htmlFor={`verified-${club.id}`} className="text-xs font-bold uppercase tracking-[0.06em]">Verificado</Label>
                       </div>
                       <div className="flex items-center space-x-2">
                           <Switch 
@@ -194,7 +194,7 @@ function ClubAdminCard({ club, currentUser, onClubDeleted }: { club: NightclubPr
                               onCheckedChange={(value) => handleStatusChange('isSuperAdmin', value)}
                               disabled={isPending || club.email === SUPER_ADMIN_EMAIL}
                           />
-                          <Label htmlFor={`superadmin-${club.id}`} className="text-xs font-bold uppercase tracking-widest">Super Admin</Label>
+                          <Label htmlFor={`superadmin-${club.id}`} className="text-xs font-bold uppercase tracking-[0.06em]">Super Admin</Label>
                       </div>
                     </div>
 

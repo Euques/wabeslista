@@ -184,7 +184,7 @@ export default function DoorPage() {
                 <Screen profile={profile}>
                     <div className="space-y-5 text-center">
                         <ScanLine className="mx-auto h-10 w-10 text-zinc-500" strokeWidth={1.5} />
-                        <h1 className="text-xl font-semibold uppercase tracking-[0.12em]">Portaria</h1>
+                        <h1 className="text-xl font-semibold uppercase tracking-[0.06em]">Portaria</h1>
                         <p className="text-sm text-zinc-400">
                             Abra a página do clube, toque no menu <span className="text-white">☰</span> e escolha <span className="text-white">Adm hostess</span>.
                         </p>
@@ -201,7 +201,7 @@ export default function DoorPage() {
                             <AvatarImage src={loginClub.profilePictureUrl} className="object-cover" />
                             <AvatarFallback className="bg-zinc-800 font-black">{loginClub.name.substring(0, 2).toUpperCase()}</AvatarFallback>
                         </Avatar>
-                        <p className="text-lg uppercase tracking-[0.12em]">{loginClub.name}</p>
+                        <p className="text-lg uppercase tracking-[0.06em]">{loginClub.name}</p>
                     </div>
                     <DashedDivider />
                     <SectionTitle>Área da hostess</SectionTitle>
@@ -255,7 +255,7 @@ export default function DoorPage() {
             <Screen profile={profile}>
                 <div className="space-y-5 text-center">
                     <ShieldAlert className="mx-auto h-10 w-10 text-amber-400" strokeWidth={1.5} />
-                    <h1 className="text-xl font-semibold uppercase tracking-[0.12em]">Acesso não liberado</h1>
+                    <h1 className="text-xl font-semibold uppercase tracking-[0.06em]">Acesso não liberado</h1>
                     <p className="text-sm text-zinc-400">Esta conta não tem acesso à portaria. Peça um login ao administrador do clube.</p>
                     <MenuButton label="Sair" icon={LogOut} onClick={handleLogout} variant="outline" />
                 </div>
@@ -281,7 +281,7 @@ export default function DoorPage() {
                             </button>
                         )}
                         <div className="min-w-0">
-                            <p className="text-[10px] uppercase tracking-[0.22em] text-zinc-500">Portaria · {club.role === 'owner' ? 'Dono do clube' : 'Hostess'}</p>
+                            <p className="text-[10px] uppercase tracking-[0.06em] text-zinc-500">Portaria · {club.role === 'owner' ? 'Dono do clube' : 'Hostess'}</p>
                             <p className="truncate text-base font-semibold uppercase tracking-[0.08em]">
                                 {selectedEvent ? selectedEvent.title : 'Escolha a festa'}
                             </p>
@@ -290,7 +290,7 @@ export default function DoorPage() {
                     <button
                         type="button"
                         onClick={handleLogout}
-                        className="flex h-10 shrink-0 items-center gap-2 rounded-full px-3 text-[11px] uppercase tracking-[0.14em] text-zinc-300 hover:bg-white/10 active:scale-95"
+                        className="flex h-10 shrink-0 items-center gap-2 rounded-full px-3 text-[11px] uppercase tracking-[0.06em] text-zinc-300 hover:bg-white/10 active:scale-95"
                     >
                         <LogOut className="h-4 w-4" /> Sair
                     </button>
@@ -305,7 +305,7 @@ export default function DoorPage() {
                                 key={c.id}
                                 type="button"
                                 onClick={() => setClubId(c.id)}
-                                className={`h-9 shrink-0 rounded-full border px-4 text-[11px] uppercase tracking-[0.12em] ${c.id === club.id ? 'border-white bg-white text-black' : 'border-white/20 text-zinc-300'}`}
+                                className={`h-9 shrink-0 rounded-full border px-4 text-[11px] uppercase tracking-[0.06em] ${c.id === club.id ? 'border-white bg-white text-black' : 'border-white/20 text-zinc-300'}`}
                             >
                                 {c.name}
                             </button>
@@ -320,7 +320,7 @@ export default function DoorPage() {
                 ) : events.length === 0 ? (
                     <div className="space-y-2 py-16 text-center">
                         <CalendarDays className="mx-auto h-10 w-10 text-zinc-600" strokeWidth={1.5} />
-                        <p className="text-sm uppercase tracking-[0.14em] text-zinc-400">Nenhuma festa agendada</p>
+                        <p className="text-sm uppercase tracking-[0.06em] text-zinc-400">Nenhuma festa agendada</p>
                     </div>
                 ) : (
                     <section className="space-y-3">

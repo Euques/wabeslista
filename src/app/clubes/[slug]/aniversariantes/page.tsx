@@ -71,7 +71,7 @@ export default function BirthdaysPage() {
         return (
             <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-black p-6 text-center text-white">
                 <AlertCircle className="h-12 w-12 text-zinc-500" />
-                <p className="uppercase tracking-[0.16em]">Clube não encontrado</p>
+                <p className="uppercase tracking-[0.06em]">Clube não encontrado</p>
             </div>
         );
     }
@@ -92,7 +92,7 @@ export default function BirthdaysPage() {
                     <BackToClubCard club={club} hostname={hostname} />
 
                     <div className="space-y-2 pt-2 text-center">
-                        <p className="text-xs uppercase tracking-[0.22em] text-zinc-500">Quem vai comemorar</p>
+                        <p className="text-xs uppercase tracking-[0.06em] text-zinc-500">Quem vai comemorar</p>
                         <h1 className="text-2xl font-semibold uppercase tracking-[0.06em]">Aniversariantes</h1>
                     </div>
 
@@ -102,7 +102,7 @@ export default function BirthdaysPage() {
                         <section className="space-y-4 py-6 text-center">
                             <DashedDivider />
                             <Cake className="mx-auto h-10 w-10 text-zinc-600" strokeWidth={1.5} />
-                            <p className="text-sm uppercase tracking-[0.14em] text-zinc-400">Ninguém comemorando ainda</p>
+                            <p className="text-sm uppercase tracking-[0.06em] text-zinc-400">Ninguém comemorando ainda</p>
                             <p className="text-xs text-zinc-500">Seja o primeiro a criar a sua lista de aniversário.</p>
                         </section>
                     ) : (
@@ -115,7 +115,7 @@ export default function BirthdaysPage() {
                                         <p className="text-xl font-bold uppercase leading-tight">
                                             {date ? formatInBRT(date, { weekday: 'long', day: '2-digit', month: 'long' }) : ''}
                                         </p>
-                                        <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-zinc-400">{event.title}</p>
+                                        <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-zinc-400">{event.title}</p>
                                     </div>
 
                                     {/* Um card por aniversariante, em lista */}

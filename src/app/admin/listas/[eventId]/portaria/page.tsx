@@ -45,7 +45,7 @@ export default function DoorCheckInPage() {
                 </Button>
 
                 <div>
-                    <p className="text-muted-foreground text-xs uppercase tracking-widest">Portaria</p>
+                    <p className="text-muted-foreground text-xs uppercase tracking-[0.06em]">Portaria</p>
                     <h1 className="text-3xl font-black uppercase tracking-tighter">{event?.title}</h1>
                 </div>
 

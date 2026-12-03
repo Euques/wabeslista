@@ -57,7 +57,7 @@ export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostna
                                 <ManagedImage src={flyer} alt={event.title} fill className="object-cover" />
                                 <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/90 to-transparent" />
                                 <div className="absolute inset-x-0 bottom-0 p-5 text-left text-white">
-                                    <span className="inline-block rounded-full bg-primary px-3 py-1 text-[9px] font-black uppercase tracking-[0.25em] text-primary-foreground">
+                                    <span className="inline-block rounded-full bg-primary px-3 py-1 text-[9px] font-black uppercase tracking-[0.06em] text-primary-foreground">
                                         {list.title}
                                     </span>
                                     <h1 className="mt-2 text-2xl font-black uppercase tracking-tighter leading-none">{event.title}</h1>
@@ -75,7 +75,7 @@ export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostna
                         <div className="px-6 pb-6 pt-1 flex flex-col items-center gap-4 text-center">
                             {!flyer && (
                                 <div>
-                                    <p className="text-[9px] font-black uppercase tracking-[0.3em] text-zinc-500">{list.title}</p>
+                                    <p className="text-[9px] font-black uppercase tracking-[0.06em] text-zinc-500">{list.title}</p>
                                     <h1 className="text-xl font-black uppercase tracking-tighter">{event.title}</h1>
                                 </div>
                             )}
@@ -93,7 +93,7 @@ export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostna
                                         <div className="h-24 w-24 rounded-full bg-green-500 flex items-center justify-center shadow-xl shadow-green-500/40 ring-8 ring-green-500/20">
                                             <Check className="h-14 w-14 text-white" strokeWidth={4} />
                                         </div>
-                                        <span className="rounded-full bg-green-600 px-4 py-1 text-[11px] font-black uppercase tracking-[0.25em] text-white">
+                                        <span className="rounded-full bg-green-600 px-4 py-1 text-[11px] font-black uppercase tracking-[0.06em] text-white">
                                             Check-in feito
                                         </span>
                                     </div>
@@ -102,7 +102,7 @@ export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostna
                             <p className="text-xl font-black uppercase tracking-tight leading-tight">{guest.name}</p>
                             <div className="w-full grid grid-cols-2 gap-3 border-t border-zinc-200 pt-4 text-left">
                                 <div>
-                                    <p className="text-[9px] font-black uppercase tracking-widest text-zinc-400 flex items-center gap-1">
+                                    <p className="text-[9px] font-black uppercase tracking-[0.06em] text-zinc-400 flex items-center gap-1">
                                         <Calendar className="w-3 h-3" /> Data
                                     </p>
                                     <p className="text-xs font-black uppercase">
@@ -110,7 +110,7 @@ export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostna
                                     </p>
                                 </div>
                                 <div>
-                                    <p className="text-[9px] font-black uppercase tracking-widest text-zinc-400 flex items-center gap-1">
+                                    <p className="text-[9px] font-black uppercase tracking-[0.06em] text-zinc-400 flex items-center gap-1">
                                         <MapPin className="w-3 h-3" /> Local
                                     </p>
                                     <p className="text-xs font-black uppercase truncate">{event.venue || club.name}</p>
@@ -120,7 +120,7 @@ export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostna
                     </div>
 
                     {guest.checkedIn ? (
-                        <p className="flex items-center justify-center gap-2 text-green-400 text-sm font-bold uppercase tracking-widest">
+                        <p className="flex items-center justify-center gap-2 text-green-400 text-sm font-bold uppercase tracking-[0.06em]">
                             <CheckCircle2 className="w-4 h-4" />
                             Entrada registrada{checkedAt ? ` às ${formatInBRT(checkedAt, { hour: '2-digit', minute: '2-digit' })}` : ''}
                         </p>
@@ -128,7 +128,7 @@ export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostna
                         <p className="text-center text-zinc-300 text-sm">Apresente este QR code na portaria.</p>
                     )}
 
-                    <Button onClick={onShare} className="w-full h-12 rounded-full bg-white/10 backdrop-blur border border-white/15 text-white hover:bg-white/20 text-xs font-black uppercase tracking-widest">
+                    <Button onClick={onShare} className="w-full h-12 rounded-full bg-white/10 backdrop-blur border border-white/15 text-white hover:bg-white/20 text-xs font-black uppercase tracking-[0.06em]">
                         <Share2 className="mr-2 h-4 w-4" /> Compartilhar este QR
                     </Button>
                 </div>

@@ -30,9 +30,9 @@ export function ClubFooterInfo({ club }: { club: Pick<NightclubProfile, 'name' |
                 <AvatarImage src={club.profilePictureUrl} className="object-cover" />
                 <AvatarFallback className="bg-zinc-800 font-black">{club.name.substring(0, 2).toUpperCase()}</AvatarFallback>
             </Avatar>
-            <p className="text-xl font-bold tracking-tight text-white">{club.name}</p>
+            <p className="text-lg font-bold uppercase tracking-[0.06em] text-white">{club.name}</p>
             {place && (
-                <p className="max-w-xs text-sm leading-relaxed text-zinc-400">{place}</p>
+                <p className="max-w-xs text-xs uppercase leading-relaxed tracking-[0.06em] text-zinc-400">{place}</p>
             )}
             <a
                 href={mapsUrl}

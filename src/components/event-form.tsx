@@ -472,7 +472,7 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
         <Button
           type="submit"
           disabled={form.formState.isSubmitting}
-          className="h-12 w-full rounded-full bg-white text-black font-black uppercase tracking-[0.14em] text-xs hover:bg-zinc-200"
+          className="h-12 w-full rounded-full bg-white text-black font-black uppercase tracking-[0.06em] text-xs hover:bg-zinc-200"
         >
             {(form.formState.isSubmitting) && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {isEditing ? "Salvar Alterações" : "Adicionar Evento"}

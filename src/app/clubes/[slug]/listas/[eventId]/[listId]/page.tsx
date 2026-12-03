@@ -268,10 +268,10 @@ export default function PublicGuestListPage() {
 
                     {/* Evento */}
                     <div className="space-y-1 pt-2 text-center">
-                        <p className="text-xs uppercase tracking-[0.22em] text-zinc-500">{birthday ? 'Aniversário' : list.title}</p>
+                        <p className="text-xs uppercase tracking-[0.06em] text-zinc-500">{birthday ? 'Aniversário' : list.title}</p>
                         <h1 className="text-2xl font-semibold uppercase tracking-[0.06em]">{event.title}</h1>
                         {eventDate && (
-                            <p className="text-sm uppercase tracking-[0.14em] text-zinc-300">
+                            <p className="text-sm uppercase tracking-[0.06em] text-zinc-300">
                                 {formatInBRT(eventDate, { weekday: 'short', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
                             </p>
                         )}
@@ -292,15 +292,15 @@ export default function PublicGuestListPage() {
                                     // eslint-disable-next-line @next/next/no-img-element
                                     <img src={birthday.photo} alt={birthday.name} className="h-32 w-32 rounded-full object-cover ring-4 ring-zinc-700" />
                                 )}
-                                <p className="text-lg uppercase tracking-[0.12em]">{birthday.name}</p>
-                                <p className="text-[11px] uppercase tracking-[0.16em] text-zinc-500">
+                                <p className="text-lg uppercase tracking-[0.06em]">{birthday.name}</p>
+                                <p className="text-[11px] uppercase tracking-[0.06em] text-zinc-500">
                                     {guestCount} {guestCount === 1 ? 'nome' : 'nomes'} na lista
                                 </p>
                             </div>
                         ) : (
                             <div className="space-y-1 text-center">
                                 <SectionTitle>Lista</SectionTitle>
-                                <p className="text-lg uppercase tracking-[0.12em]">{list.title}</p>
+                                <p className="text-lg uppercase tracking-[0.06em]">{list.title}</p>
                             </div>
                         )}
 
@@ -329,17 +329,17 @@ export default function PublicGuestListPage() {
                             <div className="flex flex-col items-center gap-1 text-center">
                                 {closesAt && (
                                     <>
-                                        <span className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.18em] text-zinc-500">
+                                        <span className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.06em] text-zinc-500">
                                             <Timer className="h-3.5 w-3.5" strokeWidth={1.75} /> A lista encerra em
                                         </span>
                                         <span className="text-3xl font-semibold tabular-nums tracking-tight">{formatCountdown(closesAt.getTime() - now)}</span>
-                                        <span className="text-[11px] uppercase tracking-[0.14em] text-zinc-500">
+                                        <span className="text-[11px] uppercase tracking-[0.06em] text-zinc-500">
                                             {formatInBRT(closesAt, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
                                         </span>
                                     </>
                                 )}
                                 {spotsLeft !== null && (
-                                    <span className="text-[11px] uppercase tracking-[0.18em] text-zinc-400">{spotsLeft} vaga(s) restante(s)</span>
+                                    <span className="text-[11px] uppercase tracking-[0.06em] text-zinc-400">{spotsLeft} vaga(s) restante(s)</span>
                                 )}
                             </div>
                         )}
@@ -374,7 +374,7 @@ export default function PublicGuestListPage() {
                                     <button
                                         type="button"
                                         onClick={addField}
-                                        className="flex w-full items-center justify-center gap-2 rounded-full py-2 text-[11px] uppercase tracking-[0.16em] text-zinc-400 transition hover:text-white"
+                                        className="flex w-full items-center justify-center gap-2 rounded-full py-2 text-[11px] uppercase tracking-[0.06em] text-zinc-400 transition hover:text-white"
                                     >
                                         <Plus className="h-4 w-4" /> Adicionar outro nome
                                     </button>
@@ -393,7 +393,7 @@ export default function PublicGuestListPage() {
                                     <button
                                         type="button"
                                         onClick={() => setShowForm(false)}
-                                        className="flex w-full items-center justify-center gap-2 py-2 text-[11px] uppercase tracking-[0.16em] text-zinc-400 hover:text-white"
+                                        className="flex w-full items-center justify-center gap-2 py-2 text-[11px] uppercase tracking-[0.06em] text-zinc-400 hover:text-white"
                                     >
                                         <QrCode className="h-4 w-4" /> Ver meus QR codes ({submitted.length})
                                     </button>
@@ -406,7 +406,7 @@ export default function PublicGuestListPage() {
                             <div className="space-y-4">
                                 <div className="flex flex-col items-center gap-1 text-center">
                                     <CheckCircle2 className="h-8 w-8 text-green-500" strokeWidth={1.75} />
-                                    <p className="text-sm uppercase tracking-[0.14em]">
+                                    <p className="text-sm uppercase tracking-[0.06em]">
                                         {submitted.length > 1 ? 'Nomes confirmados' : 'Nome confirmado'}
                                     </p>
                                     <p className="text-xs text-zinc-400">Cada nome tem o seu QR code para apresentar na portaria.</p>
@@ -434,7 +434,7 @@ export default function PublicGuestListPage() {
                                                 </a>
                                                 <a href={qrPath} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1">
                                                     <p className="truncate text-sm uppercase tracking-[0.08em]">{g.name}</p>
-                                                    <p className={`text-[11px] uppercase tracking-[0.14em] ${checked ? 'text-green-400' : 'text-zinc-500'}`}>
+                                                    <p className={`text-[11px] uppercase tracking-[0.06em] ${checked ? 'text-green-400' : 'text-zinc-500'}`}>
                                                         {checked ? 'Check-in feito' : 'Abrir QR code'}
                                                     </p>
                                                 </a>
@@ -460,7 +460,7 @@ export default function PublicGuestListPage() {
                         {!canSubmit && (submitted.length === 0 || showForm) && (
                             <div className="flex flex-col items-center gap-2 py-4 text-center">
                                 <Lock className="h-8 w-8 text-zinc-500" strokeWidth={1.75} />
-                                <p className="text-sm uppercase tracking-[0.16em]">{isClosed ? 'Lista encerrada' : 'Lista lotada'}</p>
+                                <p className="text-sm uppercase tracking-[0.06em]">{isClosed ? 'Lista encerrada' : 'Lista lotada'}</p>
                                 <p className="text-xs text-zinc-500">
                                     {isClosed && list.isActive && closesAt
                                         ? `O prazo para colocar nomes terminou às ${formatInBRT(closesAt, { hour: '2-digit', minute: '2-digit' })} de ${formatInBRT(closesAt, { day: '2-digit', month: '2-digit' })}.`
@@ -469,7 +469,7 @@ export default function PublicGuestListPage() {
                             </div>
                         )}
 
-                        <p className="flex items-center justify-center gap-1.5 text-[10px] uppercase tracking-[0.18em] text-zinc-600">
+                        <p className="flex items-center justify-center gap-1.5 text-[10px] uppercase tracking-[0.06em] text-zinc-600">
                             <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.75} /> Lista oficial do clube
                         </p>
                     </section>

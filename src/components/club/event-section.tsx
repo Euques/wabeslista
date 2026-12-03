@@ -173,10 +173,10 @@ function EventRowHeader({ event }: { event: Event }) {
                     {event.title}
                 </h3>
                 <div className="mt-1 flex flex-col gap-0.5">
-                    <span className="text-[13px] font-semibold text-zinc-200 truncate">
+                    <span className="text-[11px] font-semibold text-zinc-200 truncate uppercase tracking-[0.06em]">
                         {event.venue}
                     </span>
-                    <span className="text-xs text-zinc-500 truncate">
+                    <span className="text-[11px] text-zinc-500 truncate uppercase tracking-[0.06em]">
                         {event.city}
                     </span>
                 </div>
@@ -263,7 +263,7 @@ export function EventSection({ events, hostname, clubSlug, clubCustomDomain, clu
 
                     {filteredEvents.length === 0 ? (
                         <div className="text-center py-20 rounded-2xl bg-card">
-                            <p className="text-zinc-500 text-[10px] font-black uppercase tracking-widest">Nenhum evento agendado</p>
+                            <p className="text-zinc-500 text-[10px] font-black uppercase tracking-[0.06em]">Nenhum evento agendado</p>
                         </div>
                     ) : (
                         <div className={cn(

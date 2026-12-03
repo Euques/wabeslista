@@ -64,7 +64,7 @@ export function MenuButton({
     const content = (
         <>
             <span className="min-w-0">
-                <span className={cn('block truncate font-semibold uppercase', size === 'md' ? 'text-[13px] tracking-[0.14em]' : 'text-[10.5px] tracking-[0.03em]')}>
+                <span className={cn('block truncate font-semibold uppercase', size === 'md' ? 'text-[13px] tracking-[0.06em]' : 'text-[10.5px] tracking-[0.03em]')}>
                     {label}
                 </span>
                 {hint && (
@@ -111,7 +111,7 @@ export function DashedDivider({ className }: { className?: string }) {
 /** Título centralizado de seção ("ÁREA DO CLIENTE"). */
 export function SectionTitle({ children, className }: { children: React.ReactNode; className?: string }) {
     return (
-        <p className={cn('text-center text-xs font-medium uppercase tracking-[0.22em] text-zinc-500', className)}>
+        <p className={cn('text-center text-xs font-medium uppercase tracking-[0.06em] text-zinc-500', className)}>
             {children}
         </p>
     );

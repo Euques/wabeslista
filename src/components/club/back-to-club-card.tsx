@@ -48,7 +48,7 @@ export function BackToClubCard({ club, hostname }: BackToClubCardProps) {
                 {club.name}
               </h2>
               <div className="flex items-center gap-1.5 mt-2 text-white/80">
-                <span className="text-[10px] sm:text-xs font-bold uppercase tracking-[0.2em] drop-shadow-sm">
+                <span className="text-[10px] sm:text-xs font-bold uppercase tracking-[0.06em] drop-shadow-sm">
                   {club.location}
                 </span>
               </div>

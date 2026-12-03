@@ -224,7 +224,7 @@ export default function AdminAgendaPage() {
                      <div className="space-y-4 pt-8">
                          <div className="flex items-center gap-4">
                             <Separator className="flex-1 bg-zinc-700" />
-                            <h3 className="text-center font-semibold text-muted-foreground tracking-widest text-sm">EVENTOS PASSADOS</h3>
+                            <h3 className="text-center font-semibold text-muted-foreground tracking-[0.06em] text-sm">EVENTOS PASSADOS</h3>
                             <Separator className="flex-1 bg-zinc-700" />
                         </div>
                         <div className="space-y-3">

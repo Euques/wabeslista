@@ -132,14 +132,14 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                             <div className="flex items-center gap-4 p-5 bg-card rounded-[1.5rem]">
                                 <div className="p-3 bg-zinc-800 rounded-2xl"><Calendar className="w-6 h-6 text-white" /></div>
                                 <div>
-                                    <p className="text-[9px] font-black uppercase text-zinc-400 tracking-widest mb-0.5">Data</p>
+                                    <p className="text-[9px] font-black uppercase text-zinc-400 tracking-[0.06em] mb-0.5">Data</p>
                                     <p className="text-sm font-black uppercase">{eventDate ? format(eventDate, "dd 'de' MMMM 'de' yyyy", { locale: ptBR }) : 'A definir'}</p>
                                 </div>
                             </div>
                             <div className="flex items-center gap-4 p-5 bg-card rounded-[1.5rem]">
                                 <div className="p-3 bg-zinc-800 rounded-2xl"><Clock className="w-6 h-6 text-white" /></div>
                                 <div>
-                                    <p className="text-[9px] font-black uppercase text-zinc-400 tracking-widest mb-0.5">Início</p>
+                                    <p className="text-[9px] font-black uppercase text-zinc-400 tracking-[0.06em] mb-0.5">Início</p>
                                     <p className="text-sm font-black uppercase">{eventDate ? format(eventDate, "HH:mm'h'", { locale: ptBR }) : '--:--'}</p>
                                 </div>
                             </div>

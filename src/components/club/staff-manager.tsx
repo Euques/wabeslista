@@ -93,7 +93,7 @@ export function StaffManager({ clubId, clubName, clubSlug }: { clubId: string; c
 
                 <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
                     <div className="space-y-1.5">
-                        <Label htmlFor="staff-login" className="text-xs uppercase tracking-widest text-muted-foreground">Login</Label>
+                        <Label htmlFor="staff-login" className="text-xs uppercase tracking-[0.06em] text-muted-foreground">Login</Label>
                         <Input
                             id="staff-login"
                             autoComplete="off"
@@ -105,7 +105,7 @@ export function StaffManager({ clubId, clubName, clubSlug }: { clubId: string; c
                         />
                     </div>
                     <div className="space-y-1.5">
-                        <Label htmlFor="staff-password" className="text-xs uppercase tracking-widest text-muted-foreground">Senha</Label>
+                        <Label htmlFor="staff-password" className="text-xs uppercase tracking-[0.06em] text-muted-foreground">Senha</Label>
                         <div className="relative">
                             <Input
                                 id="staff-password"
@@ -127,7 +127,7 @@ export function StaffManager({ clubId, clubName, clubSlug }: { clubId: string; c
                             </button>
                         </div>
                     </div>
-                    <Button onClick={handleAdd} disabled={isSaving || !login || !password} className="h-12 rounded-full px-5 font-black uppercase text-[10px] tracking-widest">
+                    <Button onClick={handleAdd} disabled={isSaving || !login || !password} className="h-12 rounded-full px-5 font-black uppercase text-[10px] tracking-[0.06em]">
                         {isSaving ? <Loader2 className="animate-spin" /> : <><UserPlus className="mr-2 h-4 w-4" /> Criar hostess</>}
                     </Button>
                 </div>
@@ -140,7 +140,7 @@ export function StaffManager({ clubId, clubName, clubSlug }: { clubId: string; c
                             <div key={s.id} className="flex items-center justify-between gap-3 px-4 py-3">
                                 <div className="min-w-0">
                                     <p className="text-sm font-bold truncate">{s.login || s.email}</p>
-                                    <p className="text-[10px] uppercase tracking-widest text-zinc-500">{s.login ? 'Login e senha' : 'Conta Google (antigo)'}</p>
+                                    <p className="text-[10px] uppercase tracking-[0.06em] text-zinc-500">{s.login ? 'Login e senha' : 'Conta Google (antigo)'}</p>
                                 </div>
                                 <Button variant="ghost" size="icon" onClick={() => handleRemove(s)} className="text-destructive hover:bg-destructive/10 rounded-full h-9 w-9 shrink-0" aria-label={`Remover ${s.login || s.email}`}>
                                     <Trash2 className="h-4 w-4" />

@@ -114,16 +114,16 @@ export default function GuestListNamesPage() {
 
                 <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
                     <div>
-                        <p className="text-muted-foreground text-xs uppercase tracking-widest">{event?.title}</p>
+                        <p className="text-muted-foreground text-xs uppercase tracking-[0.06em]">{event?.title}</p>
                         <h1 className="text-3xl font-black uppercase tracking-tighter">{list.title}</h1>
-                        <p className="text-xs text-muted-foreground font-black uppercase tracking-widest mt-1">
+                        <p className="text-xs text-muted-foreground font-black uppercase tracking-[0.06em] mt-1">
                             {guests?.length ?? 0}{list.maxGuests ? ` / ${list.maxGuests}` : ''} nomes · {checkedInCount} entraram · {list.isActive ? 'aberta' : 'encerrada'}
                         </p>
                     </div>
                     <Button
                         variant="outline"
                         onClick={() => router.push(`/admin/listas/${eventId}/portaria`)}
-                        className="rounded-full font-black uppercase text-xs tracking-widest"
+                        className="rounded-full font-black uppercase text-xs tracking-[0.06em]"
                     >
                         <ScanLine className="mr-2 h-4 w-4" /> Abrir portaria
                     </Button>
@@ -160,7 +160,7 @@ export default function GuestListNamesPage() {
                                         <div className="flex-1 min-w-0">
                                             <p className={`font-bold uppercase tracking-tight truncate ${guest.checkedIn ? 'text-green-400' : ''}`}>{guest.name}</p>
                                             {guest.isBirthdayPerson && (
-                                                <p className="text-[10px] font-black uppercase tracking-widest text-pink-400">
+                                                <p className="text-[10px] font-black uppercase tracking-[0.06em] text-pink-400">
                                                     🎂 Aniversariante
                                                     {guest.birthDate ? ` · nasc. ${guest.birthDate.split('-').reverse().join('/')}` : ''}
                                                     {guest.phone ? (
@@ -168,7 +168,7 @@ export default function GuestListNamesPage() {
                                                     ) : null}
                                                 </p>
                                             )}
-                                            <p className="text-[10px] text-zinc-500 uppercase tracking-widest">
+                                            <p className="text-[10px] text-zinc-500 uppercase tracking-[0.06em]">
                                                 {guest.checkedIn && checkedAt
                                                     ? `Entrou às ${formatInBRT(checkedAt, { hour: '2-digit', minute: '2-digit' })}`
                                                     : created
@@ -181,7 +181,7 @@ export default function GuestListNamesPage() {
                                             variant={guest.checkedIn ? 'secondary' : 'outline'}
                                             disabled={busyId === guest.id}
                                             onClick={() => toggleCheckIn(guest)}
-                                            className="rounded-full text-[10px] uppercase font-black tracking-widest"
+                                            className="rounded-full text-[10px] uppercase font-black tracking-[0.06em]"
                                         >
                                             {guest.checkedIn
                                                 ? <><CheckCircle2 className="mr-1.5 h-3.5 w-3.5 text-green-400" /> Entrou</>

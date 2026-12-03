@@ -174,7 +174,7 @@ export default function BirthdayPage() {
                     <BackToClubCard club={club} hostname={hostname} />
 
                     <div className="space-y-2 pt-2 text-center">
-                        <p className="text-xs uppercase tracking-[0.22em] text-zinc-500">É aniversariante?</p>
+                        <p className="text-xs uppercase tracking-[0.06em] text-zinc-500">É aniversariante?</p>
                         <h1 className="text-2xl font-semibold uppercase tracking-[0.06em]">Comemore seu aniversário</h1>
                         <p className="text-sm text-zinc-400">
                             Escolha a festa, mande sua foto e ganhe um link para os amigos colocarem o nome na sua lista.
@@ -206,7 +206,7 @@ export default function BirthdayPage() {
                                         </div>
                                         <div className="min-w-0 flex-1">
                                             <p className="text-[15px] font-bold uppercase leading-tight">{eventDateLabel(ev.date)}</p>
-                                            <p className="mt-1 truncate text-[11px] font-medium uppercase tracking-[0.1em] text-zinc-400">{ev.title}</p>
+                                            <p className="mt-1 truncate text-[11px] font-medium uppercase tracking-[0.06em] text-zinc-400">{ev.title}</p>
                                         </div>
                                         <ChevronRight className="h-5 w-5 shrink-0 text-zinc-400 transition-transform group-hover:translate-x-0.5" strokeWidth={1.75} />
                                     </button>
@@ -224,12 +224,12 @@ export default function BirthdayPage() {
                                     </div>
                                     <div className="min-w-0 flex-1">
                                         <p className="text-[15px] font-bold uppercase leading-tight">{eventDateLabel(selected.date)}</p>
-                                        <p className="mt-1 truncate text-[11px] font-medium uppercase tracking-[0.1em] text-zinc-400">{selected.title}</p>
+                                        <p className="mt-1 truncate text-[11px] font-medium uppercase tracking-[0.06em] text-zinc-400">{selected.title}</p>
                                     </div>
                                     <button
                                         type="button"
                                         onClick={() => setSelected(null)}
-                                        className="shrink-0 rounded-full px-3 py-2 text-[11px] uppercase tracking-[0.14em] text-zinc-300 transition hover:bg-white/10"
+                                        className="shrink-0 rounded-full px-3 py-2 text-[11px] uppercase tracking-[0.06em] text-zinc-300 transition hover:bg-white/10"
                                     >
                                         Trocar
                                     </button>
@@ -266,7 +266,7 @@ export default function BirthdayPage() {
                                         ) : (
                                             <span className="flex flex-col items-center gap-2 text-zinc-400">
                                                 <Camera className="h-7 w-7" strokeWidth={1.5} />
-                                                <span className="text-[10px] uppercase tracking-[0.16em]">Sua foto</span>
+                                                <span className="text-[10px] uppercase tracking-[0.06em]">Sua foto</span>
                                             </span>
                                         )}
                                     </button>
@@ -277,13 +277,13 @@ export default function BirthdayPage() {
                                         className="hidden"
                                         onChange={(e) => handlePhoto(e.target.files?.[0])}
                                     />
-                                    <p className="text-center text-[11px] uppercase tracking-[0.14em] text-zinc-500">
+                                    <p className="text-center text-[11px] uppercase tracking-[0.06em] text-zinc-500">
                                         {photo ? 'Toque na foto para trocar' : 'Obrigatória · a portaria usa para te reconhecer'}
                                     </p>
                                 </div>
 
                                 <div className="space-y-2">
-                                    <Label htmlFor="bd-name" className="block px-6 text-[11px] uppercase tracking-[0.16em] text-zinc-400">Nome do aniversariante</Label>
+                                    <Label htmlFor="bd-name" className="block px-6 text-[11px] uppercase tracking-[0.06em] text-zinc-400">Nome do aniversariante</Label>
                                     <Input
                                         id="bd-name"
                                         value={name}
@@ -296,7 +296,7 @@ export default function BirthdayPage() {
 
                                 <div className="grid grid-cols-2 gap-3">
                                     <div className="space-y-2">
-                                        <Label htmlFor="bd-date" className="block px-5 text-[11px] uppercase tracking-[0.16em] text-zinc-400">Nascimento</Label>
+                                        <Label htmlFor="bd-date" className="block px-5 text-[11px] uppercase tracking-[0.06em] text-zinc-400">Nascimento</Label>
                                         <Input
                                             id="bd-date"
                                             type="date"
@@ -306,7 +306,7 @@ export default function BirthdayPage() {
                                         />
                                     </div>
                                     <div className="space-y-2">
-                                        <Label htmlFor="bd-phone" className="block px-5 text-[11px] uppercase tracking-[0.16em] text-zinc-400">WhatsApp</Label>
+                                        <Label htmlFor="bd-phone" className="block px-5 text-[11px] uppercase tracking-[0.06em] text-zinc-400">WhatsApp</Label>
                                         <Input
                                             id="bd-phone"
                                             type="tel"
