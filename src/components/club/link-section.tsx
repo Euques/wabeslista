@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { PlusCircle, ExternalLink } from 'lucide-react';
+import { PlusCircle, ChevronRight } from 'lucide-react';
 import type { NightclubProfile } from '@/types';
 import { Button } from '../ui/button';
 import { cn } from '@/lib/utils';
@@ -33,10 +33,10 @@ export function LinkSection({ clubProfile }: { clubProfile: NightclubProfile }) 
                         <a href={link.url} target="_blank" rel="noopener noreferrer" key={index} className="block">
                              <Button 
                                 variant="secondary" 
-                                className="w-full justify-between h-14 bg-card hover:bg-zinc-800 border-none rounded-xl px-4"
+                                className="w-full justify-between h-14 bg-card hover:bg-zinc-800 border-none rounded-full pl-6 pr-4"
                             >
-                                <span className="font-black text-[11px] uppercase tracking-[0.06em]">{link.title}</span>
-                                <ExternalLink className="w-4 h-4 text-zinc-500" />
+                                <span className="font-black text-[11px] uppercase tracking-[0.06em] text-white">{link.title}</span>
+                                <ChevronRight className="w-5 h-5 text-white" />
                             </Button>
                         </a>
                     ))}
