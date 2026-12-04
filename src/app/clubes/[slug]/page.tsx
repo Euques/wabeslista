@@ -161,9 +161,9 @@ export default async function ClubProfilePage({ params }: { params: Promise<{ sl
                 <div className="absolute inset-x-0 -bottom-16 flex justify-center">
                     <Avatar className="h-32 w-32">
                         {/* O filete faz parte da imagem: só aparece junto com a foto carregada */}
-                        <AvatarImage src={clubProfile.profilePictureUrl} className="object-cover rounded-full border-2 border-white/40 shadow-xl animate-in fade-in duration-300" />
+                        <AvatarImage src={clubProfile.profilePictureUrl} className="object-cover rounded-full border-4 border-white/20 shadow-xl animate-in fade-in duration-300" />
                         {/* Enquanto a foto carrega: nada (sem aro vazio nem letras); iniciais apenas se não houver foto */}
-                        <AvatarFallback className={clubProfile.profilePictureUrl ? 'bg-transparent' : 'bg-zinc-800 text-2xl font-black border-2 border-white/40'}>
+                        <AvatarFallback className={clubProfile.profilePictureUrl ? 'bg-transparent' : 'bg-zinc-800 text-2xl font-black border-4 border-white/20'}>
                             {clubProfile.profilePictureUrl ? null : clubProfile.name.substring(0, 2).toUpperCase()}
                         </AvatarFallback>
                     </Avatar>

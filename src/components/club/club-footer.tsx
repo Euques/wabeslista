@@ -27,8 +27,8 @@ export function ClubFooterInfo({ club }: { club: Pick<NightclubProfile, 'name' |
     return (
         <div className="flex flex-col items-center gap-3 text-center">
             <Avatar className="h-24 w-24">
-                <AvatarImage src={club.profilePictureUrl} className="object-cover rounded-full border-2 border-white/40 animate-in fade-in duration-300" />
-                <AvatarFallback className={club.profilePictureUrl ? 'bg-transparent' : 'bg-zinc-800 text-xl font-black border-2 border-white/40'}>
+                <AvatarImage src={club.profilePictureUrl} className="object-cover rounded-full animate-in fade-in duration-300" />
+                <AvatarFallback className={club.profilePictureUrl ? 'bg-transparent' : 'bg-zinc-800 text-xl font-black'}>
                     {club.profilePictureUrl ? null : club.name.substring(0, 2).toUpperCase()}
                 </AvatarFallback>
             </Avatar>
