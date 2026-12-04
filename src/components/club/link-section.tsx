@@ -35,7 +35,7 @@ export function LinkSection({ clubProfile }: { clubProfile: NightclubProfile }) 
                                 variant="secondary" 
                                 className="w-full justify-between h-14 bg-card hover:bg-zinc-800 border-none rounded-full pl-6 pr-4"
                             >
-                                <span className="font-black text-[11px] uppercase tracking-[0.06em] text-white">{link.title}</span>
+                                <span className="text-sm font-medium normal-case tracking-normal text-white">{link.title}</span>
                                 <ChevronRight className="w-5 h-5 text-white" />
                             </Button>
                         </a>
