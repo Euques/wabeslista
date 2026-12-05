@@ -109,6 +109,8 @@ function EventDetailsContent({ event, hostname, clubSlug, clubCustomDomain, club
             )}
 
             <div className="space-y-4">
+                {/* Título da festa em destaque, logo abaixo do flyer */}
+                <h3 className="text-2xl font-black uppercase tracking-tighter leading-none text-white">{event.title}</h3>
                 <div className="flex items-center gap-4">
                     <div className="p-2 bg-card rounded-xl">
                         <Calendar className="w-6 h-6 text-white" strokeWidth={1.75} />
