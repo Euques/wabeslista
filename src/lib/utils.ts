@@ -84,6 +84,13 @@ export const formatTimeBRT = (date: any) => {
     return formatInBRT(date, { hour: '2-digit', minute: '2-digit', hour12: false });
 };
 
+/** Hora no padrão do site: "17H", ou "23H30" quando há minutos. */
+export const formatHourBRT = (date: any) => {
+    const [h, m] = formatTimeBRT(date).split(':');
+    if (!h) return '';
+    return m && m !== '00' ? `${h}H${m}` : `${h}H`;
+};
+
 export const formatDayBRT = (date: any) => {
     return formatInBRT(date, { day: '2-digit' });
 };

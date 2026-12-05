@@ -11,7 +11,8 @@ import type { Event, GuestList } from '@/types';
 import { useClubBySlug } from '@/hooks/use-club-by-slug';
 import { formatCountdown, getBirthdayPath, getGuestQrPath, getListClosesAt, isListOpen, publicNameId, useNow } from '@/lib/guest-list';
 import { ExpandableFlyer } from '@/components/club/expandable-flyer';
-import { cn, getSafeDate, formatInBRT, getClubUrl, bdayLabel, listDisplayTitle } from '@/lib/utils';
+import { cn, getSafeDate, formatInBRT, getClubUrl, bdayLabel } from '@/lib/utils';
+import { EventDateLine } from '@/components/club/event-date-line';
 import { Header } from '@/components/header';
 import { BackToClubCard } from '@/components/club/back-to-club-card';
 import { DashedDivider, MenuButton, SectionTitle } from '@/components/club/menu-button';
@@ -297,13 +298,8 @@ export default function PublicGuestListPage() {
 
                     {/* Evento */}
                     <div className="space-y-1 pt-2 text-center">
-                        <p className="text-xs uppercase tracking-[0.06em] text-zinc-500">{listDisplayTitle(list)}</p>
                         <h1 className="text-2xl font-semibold uppercase tracking-[0.06em]">{event.title}</h1>
-                        {eventDate && (
-                            <p className="text-sm uppercase tracking-[0.06em] text-zinc-300">
-                                {formatInBRT(eventDate, { weekday: 'short', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
-                            </p>
-                        )}
+                        {eventDate && <EventDateLine date={eventDate} />}
                     </div>
 
                     {(event.flyerUrl || club.coverPhotoUrl) && (
