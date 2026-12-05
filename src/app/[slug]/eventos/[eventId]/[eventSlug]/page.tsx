@@ -14,6 +14,7 @@ import type { Metadata } from 'next';
 import { eventMetadata } from '@/lib/og';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { EventActions } from '@/components/club/event-actions';
+import { ExpandableFlyer } from '@/components/club/expandable-flyer';
 import { headers } from 'next/headers';
 
 const getFirestoreInstance = () => {
@@ -121,9 +122,13 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
             <main className="flex-1 container mx-auto p-4 lg:p-8 space-y-8 lg:space-y-12">
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16">
                     <div className="lg:col-span-5">
-                        <div className="relative aspect-[3/4] w-full rounded-[2rem] overflow-hidden bg-card">
-                            {event.flyerUrl ? <ManagedImage src={event.flyerUrl} alt={event.title} fill className="object-cover" priority /> : <div className="flex items-center justify-center h-full"><Calendar className="w-16 h-16 text-zinc-600" /></div>}
-                        </div>
+                        {event.flyerUrl ? (
+                            <ExpandableFlyer src={event.flyerUrl} alt={event.title} fade="black" className="rounded-[2rem]" priority />
+                        ) : (
+                            <div className="relative aspect-[3/4] w-full rounded-[2rem] overflow-hidden bg-card">
+                                <div className="flex items-center justify-center h-full"><Calendar className="w-16 h-16 text-zinc-600" /></div>
+                            </div>
+                        )}
                     </div>
 
                     <div className="lg:col-span-7 space-y-8 pt-4">

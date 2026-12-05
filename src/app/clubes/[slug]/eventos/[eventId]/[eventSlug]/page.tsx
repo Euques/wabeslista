@@ -8,7 +8,7 @@ import { ClubFooter } from '@/components/club/club-footer';
 import { Button } from '@/components/ui/button';
 import { Calendar, AlertCircle, ArrowRight, MapPin } from 'lucide-react';
 import Link from 'next/link';
-import { ManagedImage } from '@/components/managed-image';
+import { ExpandableFlyer } from '@/components/club/expandable-flyer';
 import { getSafeDate, getEventUrl, getClubUrl, formatFullDateBRT, formatTimeBRT, isPlatformDomain } from '@/lib/utils';
 import type { Metadata } from 'next';
 import { eventMetadata } from '@/lib/og';
@@ -135,9 +135,13 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
 
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16">
                     <div className="lg:col-span-5">
-                        <div className="relative aspect-[3/4] w-full rounded-[2.5rem] overflow-hidden bg-card shadow-2xl">
-                            {event.flyerUrl ? <ManagedImage src={event.flyerUrl} alt={event.title} fill className="object-cover" priority /> : <div className="flex items-center justify-center h-full"><Calendar className="w-16 h-16 text-zinc-600" /></div>}
-                        </div>
+                        {event.flyerUrl ? (
+                            <ExpandableFlyer src={event.flyerUrl} alt={event.title} fade="black" className="rounded-[2.5rem]" priority />
+                        ) : (
+                            <div className="relative aspect-[3/4] w-full rounded-[2.5rem] overflow-hidden bg-card shadow-2xl">
+                                <div className="flex items-center justify-center h-full"><Calendar className="w-16 h-16 text-zinc-600" /></div>
+                            </div>
+                        )}
                     </div>
 
                     <div className="lg:col-span-7 space-y-10 pt-4">

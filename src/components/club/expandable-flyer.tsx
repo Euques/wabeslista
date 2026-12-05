@@ -9,8 +9,15 @@ import { cn } from '@/lib/utils';
  * Flyer do evento: fechado mostra um recorte quadrado com degradê da cor do card na base;
  * o botão (ou um toque na imagem) expande para o flyer inteiro.
  * Flyers que já cabem no quadrado aparecem inteiros, sem botão.
+ * `fade="black"`: degradê preto, para quando o flyer fica direto no fundo da página (página do evento).
  */
-export function ExpandableFlyer({ src, alt }: { src: string; alt: string }) {
+export function ExpandableFlyer({ src, alt, fade = 'card', className, priority = false }: {
+    src: string;
+    alt: string;
+    fade?: 'card' | 'black';
+    className?: string;
+    priority?: boolean;
+}) {
     const [expanded, setExpanded] = useState(false);
     const [isTall, setIsTall] = useState(false);
 
@@ -20,9 +27,11 @@ export function ExpandableFlyer({ src, alt }: { src: string; alt: string }) {
     return (
         <div
             className={cn(
-                'relative w-full overflow-hidden rounded-2xl bg-zinc-800',
+                'relative w-full overflow-hidden rounded-2xl',
+                fade === 'black' ? 'bg-black' : 'bg-zinc-800',
                 collapsed && 'aspect-square',
                 isTall && 'cursor-pointer',
+                className,
             )}
             onClick={toggle}
         >
@@ -33,6 +42,7 @@ export function ExpandableFlyer({ src, alt }: { src: string; alt: string }) {
                 height={1350}
                 sizes="(max-width: 768px) 100vw, 600px"
                 className="h-auto w-full"
+                priority={priority}
                 onLoad={(e) => {
                     const img = e.currentTarget;
                     setIsTall(img.naturalHeight > img.naturalWidth * 1.05);
@@ -40,7 +50,10 @@ export function ExpandableFlyer({ src, alt }: { src: string; alt: string }) {
             />
 
             {collapsed && (
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-card via-card/60 to-transparent" />
+                <div className={cn(
+                    'pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t to-transparent',
+                    fade === 'black' ? 'from-black via-black/60' : 'from-card via-card/60',
+                )} />
             )}
 
             {isTall && (
