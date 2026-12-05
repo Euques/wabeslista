@@ -6,7 +6,7 @@ import { MenuButton } from '@/components/club/menu-button';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { SimpleEventCard } from '@/components/simple-event-card';
+import { FeaturedEventCard } from '@/components/featured-event-card';
 import { useClubEvents } from '@/hooks/use-club-events';
 import { getSafeDate, cn } from '@/lib/utils';
 import { getDay } from 'date-fns';
@@ -140,7 +140,7 @@ export function ClubEventsClient({ club, hostname }: { club: NightclubProfile, h
             </section>
 
             {isLoading ? (
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     <EventCardSkeleton />
                     <EventCardSkeleton />
                     <EventCardSkeleton />
@@ -153,9 +153,10 @@ export function ClubEventsClient({ club, hostname }: { club: NightclubProfile, h
                     <p className="text-zinc-500 mt-2 text-[10px] font-bold uppercase tracking-[0.06em]">Tente mudar o filtro ou a busca.</p>
                 </div>
             ) : (
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {/* Cards grandes, no mesmo estilo do slide de eventos da página inicial */}
                     {filteredEvents.map((event) => (
-                        <SimpleEventCard key={event.id} event={event} hostname={hostname} clubAddress={club.address || ''} />
+                        <FeaturedEventCard key={event.id} event={event} hostname={hostname} clubAddress={club.address || ''} />
                     ))}
                 </div>
             )}

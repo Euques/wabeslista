@@ -10,8 +10,8 @@ import { ptBR } from 'date-fns/locale';
 import { Calendar, ShieldCheck } from "lucide-react";
 import { useMemo, useState, useEffect } from 'react';
 
-export function FeaturedEventCard({ event, hostname }: { event: Event, hostname?: string }) {
-    const hideVenue = cardHidesVenue(event);
+export function FeaturedEventCard({ event, hostname, clubAddress }: { event: Event, hostname?: string, clubAddress?: string }) {
+    const hideVenue = cardHidesVenue(event, clubAddress);
     const [mounted, setMounted] = useState(false);
     const [currentHostname, setCurrentHostname] = useState(hostname || '');
 
