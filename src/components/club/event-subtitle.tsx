@@ -2,8 +2,8 @@ import { Crown, Ticket } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 /**
- * Linha abaixo do título do evento nos cards: o subtítulo do produtor ou,
- * se vazio, "♛ Lista VIP · Ingressos" conforme o que a festa oferece.
+ * Linhas abaixo do título do evento nos cards: o subtítulo do produtor (se houver)
+ * e, embaixo, "♛ Lista VIP · 🎟 Ingressos" conforme o que a festa oferece.
  * Use eventSubtitle() para saber se há algo a mostrar.
  */
 export function EventSubtitle({ event, hasOpenList, className }: {
@@ -12,22 +12,27 @@ export function EventSubtitle({ event, hasOpenList, className }: {
     className?: string;
 }) {
     const custom = (event.subtitle || '').trim();
-    if (custom) return <span className={cn('block truncate', className)}>{custom}</span>;
-    if (!hasOpenList && !event.url) return null;
+    const hasTickets = !!event.url;
+    if (!custom && !hasOpenList && !hasTickets) return null;
     return (
-        <span className={cn('flex min-w-0 items-center gap-1', className)}>
-            {hasOpenList && (
-                <>
-                    <Crown className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
-                    <span className="truncate">Lista VIP</span>
-                </>
-            )}
-            {hasOpenList && event.url && <span className="shrink-0 px-0.5">·</span>}
-            {event.url && (
-                <>
-                    <Ticket className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
-                    <span className="truncate">Ingressos</span>
-                </>
+        <span className={cn('flex min-w-0 flex-col gap-0.5', className)}>
+            {custom && <span className="block truncate">{custom}</span>}
+            {(hasOpenList || hasTickets) && (
+                <span className="flex min-w-0 items-center gap-1">
+                    {hasOpenList && (
+                        <>
+                            <Crown className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+                            <span className="truncate">Lista VIP</span>
+                        </>
+                    )}
+                    {hasOpenList && hasTickets && <span className="shrink-0 px-0.5">·</span>}
+                    {hasTickets && (
+                        <>
+                            <Ticket className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+                            <span className="truncate">Ingressos</span>
+                        </>
+                    )}
+                </span>
             )}
         </span>
     );

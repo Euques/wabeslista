@@ -286,7 +286,7 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
                 <Input placeholder="Ex: Pagode e funk · Chegue cedo" maxLength={60} {...field} />
               </FormControl>
               <FormDescription>
-                Aparece abaixo do título nos cards: gênero, cidade, uma chamada… Se ficar vazio, mostramos se a festa tem Lista VIP e Ingressos.
+                Aparece abaixo do título nos cards: gênero, cidade, uma chamada… Logo abaixo, os cards mostram se a festa tem Lista VIP e Ingressos.
               </FormDescription>
               <FormMessage />
             </FormItem>
