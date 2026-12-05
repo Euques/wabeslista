@@ -155,7 +155,7 @@ export function ClubEventsClient({ club, hostname }: { club: NightclubProfile, h
             ) : (
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                     {filteredEvents.map((event) => (
-                        <SimpleEventCard key={event.id} event={event} hostname={hostname} />
+                        <SimpleEventCard key={event.id} event={event} hostname={hostname} clubAddress={club.address || ''} />
                     ))}
                 </div>
             )}

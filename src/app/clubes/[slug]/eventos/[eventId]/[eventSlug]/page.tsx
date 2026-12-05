@@ -113,6 +113,8 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
     if (!event) return <div className="p-8 text-center text-white">Evento não encontrado</div>;
 
     const otherEvents = await getOtherEvents(club.id, event.id);
+    // Página do evento: sempre mostra um endereço (o do evento ou, se não tiver, o do perfil)
+    const eventAddress = (event.address || '').trim() || (club.address || '').trim();
     const clubUrl = getClubUrl({ slug: club.slug, customDomain: club.customDomain }, hostname);
     
     const isPlatform = isPlatformDomain(hostname);
@@ -163,8 +165,8 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                                 </div>
                                 <div>
                                     <p className="text-[10px] font-black uppercase text-zinc-400 tracking-[0.06em] mb-1">Local</p>
-                                    <p className="text-sm sm:text-base font-black uppercase mb-0.5">{event.venue}</p>
-                                    {event.address && <p className="text-[10px] sm:text-xs font-bold text-zinc-400 uppercase tracking-tight leading-tight">{event.address}</p>}
+                                    <p className="text-sm sm:text-base font-black uppercase mb-0.5">{event.venue || eventAddress}</p>
+                                    {event.venue && eventAddress && <p className="text-[10px] sm:text-xs font-bold text-zinc-400 uppercase tracking-tight leading-tight">{eventAddress}</p>}
                                 </div>
                             </div>
                         </div>
@@ -180,7 +182,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                             </div>
                         )}
 
-                        <EventActions eventTitle={event.title} venue={event.venue} address={event.address} eventUrl={event.url} clubId={club.id} clubSlug={club.slug} eventId={event.id} eventDate={getSafeDate(event.date)?.toISOString()} birthdaysEnabled={event.birthdaysEnabled !== false} birthdayRules={event.birthdayRules} />
+                        <EventActions eventTitle={event.title} venue={event.venue} address={eventAddress}eventUrl={event.url} clubId={club.id} clubSlug={club.slug} eventId={event.id} eventDate={getSafeDate(event.date)?.toISOString()} birthdaysEnabled={event.birthdaysEnabled !== false} birthdayRules={event.birthdayRules} />
                     </div>
                 </div>
 
@@ -190,7 +192,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                         <>
                             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                                 {otherEvents.map((e) => (
-                                    <SimpleEventCard key={e.id} event={e} hostname={hostname} />
+                                    <SimpleEventCard key={e.id} event={e} hostname={hostname} clubAddress={club.address || ''} showChevron />
                                 ))}
                             </div>
                             <div className="flex justify-center pt-8">

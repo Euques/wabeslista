@@ -8,6 +8,14 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
+/**
+ * Cards da lista de eventos: se o perfil do clube tem endereço, não mostram local nem cidade.
+ * `clubAddress` (perfil carregado na página) tem prioridade sobre a cópia salva no evento.
+ */
+export function cardHidesVenue(event: { clubAddress?: string }, clubAddress?: string): boolean {
+  return !!(clubAddress ?? event.clubAddress ?? '').trim();
+}
+
 export function formatTime(seconds: number): string {
   if (isNaN(seconds) || seconds < 0) {
     return "00:00";

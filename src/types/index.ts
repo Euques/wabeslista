@@ -49,6 +49,8 @@ export interface Event {
     clubProfilePictureUrl?: string;
     clubIsVerified?: boolean;
     clubEventCount?: number;
+    /** Cópia do endereço do perfil (salva junto com o evento). Preenchido = os cards não mostram local nem cidade. */
+    clubAddress?: string;
     title: string;
     date: Timestamp | string;
     venue: string;

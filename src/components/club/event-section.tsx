@@ -5,7 +5,7 @@ import { isToday } from 'date-fns';
 import { Calendar, ChevronRight, Clock, Share2, ExternalLink, MapPin, Ticket } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { Event } from '@/types';
-import { getSafeDate, cn, getEventUrl, formatDayOfWeekBRT, formatDayBRT, formatMonthBRT, formatInBRT } from '@/lib/utils';
+import { getSafeDate, cn, getEventUrl, formatDayOfWeekBRT, formatDayBRT, formatMonthBRT, formatInBRT, cardHidesVenue } from '@/lib/utils';
 import { ManagedImage } from '../managed-image';
 import { GuestListButtons } from './guest-list-buttons';
 import { ExpandableFlyer } from './expandable-flyer';
@@ -60,7 +60,8 @@ function DateBlock({ date }: { date: any }) {
     );
 }
 
-function EventDetailsContent({ event, hostname, clubSlug, clubCustomDomain, clubId }: { event: Event, hostname?: string, clubSlug: string, clubCustomDomain?: string, clubId?: string }) {
+function EventDetailsContent({ event, hostname, clubSlug, clubCustomDomain, clubId, clubAddress }: { event: Event, hostname?: string, clubSlug: string, clubCustomDomain?: string, clubId?: string, clubAddress?: string }) {
+    const hideVenue = cardHidesVenue(event, clubAddress);
     const [mounted, setMounted] = useState(false);
     const { toast } = useToast();
 
@@ -118,15 +119,17 @@ function EventDetailsContent({ event, hostname, clubSlug, clubCustomDomain, club
                     </div>
                 </div>
 
-                <div className="flex items-start gap-4">
-                    <div className="p-2.5 bg-card rounded-xl">
-                        <MapPin className="w-4 h-4 text-white" />
+                {!hideVenue && (
+                    <div className="flex items-start gap-4">
+                        <div className="p-2.5 bg-card rounded-xl">
+                            <MapPin className="w-4 h-4 text-white" />
+                        </div>
+                        <div>
+                            <p className="text-[10px] font-bold uppercase text-zinc-400 tracking-wider">Localização</p>
+                            <p className="text-sm font-bold text-white uppercase">{event.venue}</p>
+                        </div>
                     </div>
-                    <div>
-                        <p className="text-[10px] font-bold uppercase text-zinc-400 tracking-wider">Localização</p>
-                        <p className="text-sm font-bold text-white uppercase">{event.venue}</p>
-                    </div>
-                </div>
+                )}
             </div>
 
             <div className="space-y-3">
@@ -140,7 +143,7 @@ function EventDetailsContent({ event, hostname, clubSlug, clubCustomDomain, club
                     <MenuButton
                         label="Como chegar"
                         icon={MapPin}
-                        href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.address || event.venue)}`}
+                        href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.address || clubAddress || event.clubAddress || event.venue)}`}
                         external
                         variant="outline"
                         size="sm"
@@ -153,7 +156,8 @@ function EventDetailsContent({ event, hostname, clubSlug, clubCustomDomain, club
     );
 }
 
-function EventRowHeader({ event }: { event: Event }) {
+function EventRowHeader({ event, clubAddress }: { event: Event, clubAddress?: string }) {
+    const hideVenue = cardHidesVenue(event, clubAddress);
     return (
         <div className="flex items-center gap-3 sm:gap-4 text-left w-full">
             <div className="relative h-16 w-16 sm:h-20 sm:w-20 shrink-0 rounded-xl overflow-hidden bg-zinc-800 transition-all duration-500 ease-in-out group-data-[state=open]:w-0 group-data-[state=open]:h-0 group-data-[state=open]:opacity-0 group-data-[state=open]:mr-[-12px]">
@@ -172,14 +176,16 @@ function EventRowHeader({ event }: { event: Event }) {
                 <h3 className="font-bold text-[15px] sm:text-base text-white truncate uppercase leading-tight">
                     {event.title}
                 </h3>
-                <div className="mt-1 flex flex-col gap-0.5">
-                    <span className="text-[11px] font-semibold text-zinc-200 truncate uppercase tracking-[0.06em]">
-                        {event.venue}
-                    </span>
-                    <span className="text-[11px] text-zinc-500 truncate uppercase tracking-[0.06em]">
-                        {event.city}
-                    </span>
-                </div>
+                {!hideVenue && (
+                    <div className="mt-1 flex flex-col gap-0.5">
+                        <span className="text-[11px] font-semibold text-zinc-200 truncate uppercase tracking-[0.06em]">
+                            {event.venue}
+                        </span>
+                        <span className="text-[11px] text-zinc-500 truncate uppercase tracking-[0.06em]">
+                            {event.city}
+                        </span>
+                    </div>
+                )}
             </div>
         </div>
     );
@@ -195,7 +201,7 @@ const weekDays = [
     { label: 'SAB', value: 6 },
 ];
 
-export function EventSection({ events, hostname, clubSlug, clubCustomDomain, clubId }: { events: Event[], hostname?: string, clubSlug: string, clubCustomDomain?: string, clubId?: string }) {
+export function EventSection({ events, hostname, clubSlug, clubCustomDomain, clubId, clubAddress }: { events: Event[], hostname?: string, clubSlug: string, clubCustomDomain?: string, clubId?: string, clubAddress?: string }) {
     const isMobile = useIsMobile();
     const [selectedDay, setSelectedDay] = useState<number | null>(null);
     const [mounted, setMounted] = useState(false);
@@ -279,7 +285,7 @@ export function EventSection({ events, hostname, clubSlug, clubCustomDomain, clu
                                             className="border-none bg-card rounded-2xl overflow-hidden"
                                         >
                                             <AccordionTrigger className="p-3 hover:no-underline group">
-                                                <EventRowHeader event={event} />
+                                                <EventRowHeader event={event} clubAddress={clubAddress} />
                                             </AccordionTrigger>
                                             <AccordionContent className="px-4 pb-4 pt-0">
                                                 <EventDetailsContent 
@@ -288,6 +294,7 @@ export function EventSection({ events, hostname, clubSlug, clubCustomDomain, clu
                                                     clubSlug={clubSlug}
                                                     clubCustomDomain={clubCustomDomain}
                                                     clubId={clubId}
+                                                    clubAddress={clubAddress}
                                                 />
                                             </AccordionContent>
                                         </AccordionItem>
@@ -304,7 +311,7 @@ export function EventSection({ events, hostname, clubSlug, clubCustomDomain, clu
                                             className="group block"
                                         >
                                             <div className="flex items-center gap-4 p-3 rounded-2xl bg-card transition-all duration-300 hover:bg-zinc-800 h-full">
-                                                <EventRowHeader event={event} />
+                                                <EventRowHeader event={event} clubAddress={clubAddress} />
                                                 <div className="h-8 w-8 rounded-full bg-white flex items-center justify-center shrink-0 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
                                                     <ChevronRight className="w-4 h-4 text-black" />
                                                 </div>

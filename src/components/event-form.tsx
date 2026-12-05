@@ -21,19 +21,19 @@ import { setDocument, updateDocument, useStorage } from '@/firebase';
 import { collection, doc, Timestamp, getDoc, setDoc, updateDoc, Firestore, serverTimestamp } from 'firebase/firestore';
 import type { User } from 'firebase/auth';
 import type { NightclubProfile, Event } from '@/types';
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useMemo } from 'react';
 import { ImageUploader } from './image-uploader';
 import { Loader2, Cake, ListPlus } from 'lucide-react';
 import { formatForInput, generateSlug } from '@/lib/utils';
 import { ref as storageRef, uploadString, getDownloadURL } from 'firebase/storage';
 import Image from 'next/image';
 
-const eventFormSchema = z.object({
+const baseEventFormSchema = z.object({
   title: z.string().min(3, 'O título é muito curto').max(50, 'O título é muito longo'),
   date: z.string().refine((val) => !isNaN(Date.parse(val)), {
     message: 'Data inválida',
   }),
-  venue: z.string().min(3, 'O nome do local é muito curto'),
+  venue: z.string(),
   city: z.string().min(3, 'O nome da cidade é muito curto'),
   address: z.string().optional().or(z.literal('')),
   description: z.string().max(500, 'A descrição é muito longa').optional().or(z.literal('')),
@@ -44,7 +44,16 @@ const eventFormSchema = z.object({
   vipListRules: z.string().max(500, 'A regra é muito longa').optional().or(z.literal('')),
 });
 
-type EventFormValues = z.infer<typeof eventFormSchema>;
+type EventFormValues = z.infer<typeof baseEventFormSchema>;
+
+/** Perfil sem endereço: o nome do local é obrigatório (é o que aparece nos cards). */
+function buildEventFormSchema(venueRequired: boolean) {
+  return baseEventFormSchema.superRefine((data, ctx) => {
+    if (venueRequired && data.venue.trim().length < 3) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['venue'], message: 'Informe o nome do local' });
+    }
+  });
+}
 
 interface EventFormProps {
   user: User;
@@ -60,7 +69,9 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
   const isEditing = !!eventToEdit;
 
   const [flyerUrl, setFlyerUrl] = useState(eventToEdit?.flyerUrl || '');
-  
+  const venueRequired = !clubProfile?.address?.trim();
+  const eventFormSchema = useMemo(() => buildEventFormSchema(venueRequired), [venueRequired]);
+
   const form = useForm<EventFormValues>({
     resolver: zodResolver(eventFormSchema),
     defaultValues: {
@@ -179,6 +190,7 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
           clubCustomDomain: freshClubProfile.customDomain || '',
           clubProfilePictureUrl: freshClubProfile.profilePictureUrl || '',
           clubIsVerified: freshClubProfile.verified || false,
+          clubAddress: (freshClubProfile.address || '').trim(),
           lastUpdatedAt: serverTimestamp(),
       };
 
@@ -282,7 +294,7 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
           name="venue"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Nome do Local</FormLabel>
+              <FormLabel>{venueRequired ? 'Nome do Local' : 'Nome do Local (Opcional)'}</FormLabel>
               <FormControl>
                 <Input placeholder="Ex: Club A" {...field} />
               </FormControl>

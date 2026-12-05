@@ -4,13 +4,14 @@ import { Card, CardContent } from "@/components/ui/card";
 import Link from "next/link";
 import { ManagedImage } from "./managed-image";
 import { Avatar, AvatarImage, AvatarFallback } from "./ui/avatar";
-import { getSafeDate, formatDayOfWeekBRT as formatDayOfWeek, getEventUrl } from "@/lib/utils";
+import { getSafeDate, formatDayOfWeekBRT as formatDayOfWeek, getEventUrl, cardHidesVenue } from "@/lib/utils";
 import { format, isToday } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Calendar, ShieldCheck } from "lucide-react";
 import { useMemo, useState, useEffect } from 'react';
 
 export function FeaturedEventCard({ event, hostname }: { event: Event, hostname?: string }) {
+    const hideVenue = cardHidesVenue(event);
     const [mounted, setMounted] = useState(false);
     const [currentHostname, setCurrentHostname] = useState(hostname || '');
 
@@ -69,9 +70,11 @@ export function FeaturedEventCard({ event, hostname }: { event: Event, hostname?
                      <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-card to-transparent" />
                      <div className="absolute bottom-4 left-4 text-white space-y-1">
                         <h3 className="text-xl font-bold drop-shadow-lg">{event.title}</h3>
-                        <div className="flex items-center gap-1.5 text-sm drop-shadow-lg text-white font-medium">
-                            <span className="truncate uppercase">{event.venue}</span>
-                        </div>
+                        {!hideVenue && (
+                            <div className="flex items-center gap-1.5 text-sm drop-shadow-lg text-white font-medium">
+                                <span className="truncate uppercase">{event.venue}</span>
+                            </div>
+                        )}
                      </div>
                 </div>
 
@@ -100,9 +103,11 @@ export function FeaturedEventCard({ event, hostname }: { event: Event, hostname?
                                         <span className="font-semibold text-white truncate">{event.clubName}</span>
                                         {event.clubIsVerified && <ShieldCheck className="w-4 h-4 text-blue-500 shrink-0" />}
                                     </div>
-                                    <div className="text-xs text-white flex items-center gap-1.5 mt-1 font-medium">
-                                        <span className="opacity-90">{event.city}</span>
-                                    </div>
+                                    {!hideVenue && (
+                                        <div className="text-xs text-white flex items-center gap-1.5 mt-1 font-medium">
+                                            <span className="opacity-90">{event.city}</span>
+                                        </div>
+                                    )}
                                 </div>
                         </div>
                     </div>

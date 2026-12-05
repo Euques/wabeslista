@@ -232,6 +232,7 @@ export default async function ClubProfilePage({ params }: { params: Promise<{ sl
                         clubSlug={clubProfile.slug} 
                         clubId={clubProfile.id}
                         clubCustomDomain={clubProfile.customDomain}
+                        clubAddress={clubProfile.address || ''}
                     />
                 </section>
             )}
