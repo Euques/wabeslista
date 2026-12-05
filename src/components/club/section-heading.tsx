@@ -20,7 +20,7 @@ export function SectionHeading({ icon: Icon, title, hint }: { icon: LucideIcon; 
     return (
         <div className="flex min-w-0 items-center gap-3">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center">
-                <Icon className="h-6 w-6 text-white" strokeWidth={1.75} />
+                <Icon className="h-7 w-7 text-white" strokeWidth={1.75} />
             </span>
             <span className="min-w-0 text-left">
                 <span className="block text-[14px] font-semibold uppercase leading-tight text-white">{title}</span>
