@@ -4,7 +4,7 @@ import { useMemoFirebase, useCollection, useUser, useFirestore, useDoc, addDocum
 import { doc, collection, query, orderBy, getDocs, serverTimestamp, Timestamp } from 'firebase/firestore';
 import { useRouter, useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Loader2, ListPlus, Trash2, ExternalLink, Users, ArrowLeft, Copy, Download, ScanLine, ListChecks, Timer, Settings2, Cake } from 'lucide-react';
+import { Loader2, ListPlus, Trash2, ExternalLink, Users, ArrowLeft, Copy, Download, ScanLine, ListChecks, Timer, Settings2, Cake, Camera, Crown } from 'lucide-react';
 import { Header } from '@/components/header';
 import type { NightclubProfile, Event, GuestList } from '@/types';
 import { Button } from '@/components/ui/button';
@@ -13,7 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/hooks/use-toast';
-import { brtInputToDate, dateToBrtInput, deleteGuestList, formatCountdown, getGuestListPath, getListClosesAt, useNow } from '@/lib/guest-list';
+import { brtInputToDate, compressPhotoToDataUrl, dateToBrtInput, deleteGuestList, formatCountdown, getGuestListPath, getListClosesAt, useNow } from '@/lib/guest-list';
 import { formatInBRT, getSafeDate, listDisplayTitle } from '@/lib/utils';
 import {
   Dialog,
@@ -88,6 +88,9 @@ export default function EventListsPage() {
     const [editingList, setEditingList] = useState<GuestList | null>(null);
     const [editLimit, setEditLimit] = useState('');
     const [editClosesAt, setEditClosesAt] = useState('');
+    const [editTitle, setEditTitle] = useState('');
+    const [editPhoto, setEditPhoto] = useState<string | null>(null);
+    const [isProcessingPhoto, setIsProcessingPhoto] = useState(false);
     const [isSavingEdit, setIsSavingEdit] = useState(false);
     const now = useNow(1000);
 
@@ -198,6 +201,20 @@ export default function EventListsPage() {
         setEditingList(list);
         setEditLimit(list.maxGuests != null ? String(list.maxGuests) : '');
         setEditClosesAt(dateToBrtInput(getListClosesAt(list)));
+        setEditTitle(list.title);
+        setEditPhoto(list.photo || null);
+    };
+
+    const handlePickPhoto = async (file: File | undefined) => {
+        if (!file) return;
+        setIsProcessingPhoto(true);
+        try {
+            setEditPhoto(await compressPhotoToDataUrl(file));
+        } catch (e: any) {
+            toast({ variant: 'destructive', title: 'Foto inválida', description: e?.message || 'Tente outra imagem.' });
+        } finally {
+            setIsProcessingPhoto(false);
+        }
     };
 
     const handleSaveEdit = async () => {
@@ -214,9 +231,16 @@ export default function EventListsPage() {
             toast({ variant: 'destructive', title: 'Horário inválido', description: 'Confira a data e a hora do timer.' });
             return;
         }
+        const isBirthday = editingList.type === 'birthday';
+        const title = editTitle.trim();
+        if (!isBirthday && !title) {
+            toast({ variant: 'destructive', title: 'Nome da lista', description: 'Dê um nome para a lista.' });
+            return;
+        }
         setIsSavingEdit(true);
         try {
-            await updateDocument(ref, { maxGuests, closesAt });
+            // Lista de aniversário: nome e foto são do próprio aniversariante
+            await updateDocument(ref, isBirthday ? { maxGuests, closesAt } : { maxGuests, closesAt, title, photo: editPhoto });
             setEditingList(null);
             const parts = [
                 maxGuests ? `Máximo de ${maxGuests} nomes` : 'Nomes ilimitados',
@@ -385,6 +409,9 @@ export default function EventListsPage() {
                                             {list.type === 'birthday' && list.birthday?.photo ? (
                                                 // eslint-disable-next-line @next/next/no-img-element
                                                 <img src={list.birthday.photo} alt="" className="w-12 h-12 rounded-full object-cover border-2 border-pink-400 shrink-0" />
+                                            ) : list.photo ? (
+                                                // eslint-disable-next-line @next/next/no-img-element
+                                                <img src={list.photo} alt="" className="w-12 h-12 rounded-full object-cover shrink-0" />
                                             ) : (
                                                 <div className="w-12 h-12 rounded-full bg-card flex items-center justify-center shrink-0">
                                                     <Users className="w-6 h-6 text-zinc-500" />
@@ -479,6 +506,48 @@ export default function EventListsPage() {
                         <DialogTitle className="uppercase tracking-[0.06em] font-black">{editingList?.title}</DialogTitle>
                     </DialogHeader>
                     <div className="space-y-4 py-4">
+                        {editingList?.type !== 'birthday' && (
+                            <>
+                                {/* Foto e nome: aparecem na página da lista e no ingresso com QR */}
+                                <div className="flex items-center gap-4">
+                                    <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-black ring-4 ring-zinc-700">
+                                        {editPhoto ? (
+                                            // eslint-disable-next-line @next/next/no-img-element
+                                            <img src={editPhoto} alt="" className="h-full w-full object-cover" />
+                                        ) : clubProfile?.profilePictureUrl ? (
+                                            // eslint-disable-next-line @next/next/no-img-element
+                                            <img src={clubProfile.profilePictureUrl} alt="" className="h-full w-full object-cover opacity-60" />
+                                        ) : (
+                                            <Crown className="h-8 w-8 text-zinc-400" />
+                                        )}
+                                    </div>
+                                    <div className="space-y-2">
+                                        <label className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-white px-4 py-2 text-[10px] font-black uppercase tracking-[0.06em] text-black hover:bg-zinc-200">
+                                            {isProcessingPhoto ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Camera className="h-3.5 w-3.5" />}
+                                            {editPhoto ? 'Trocar foto' : 'Escolher foto'}
+                                            <input type="file" accept="image/*" className="hidden" onChange={(e) => { handlePickPhoto(e.target.files?.[0]); e.target.value = ''; }} />
+                                        </label>
+                                        {editPhoto && (
+                                            <button type="button" onClick={() => setEditPhoto(null)} className="block text-[10px] uppercase tracking-[0.06em] text-zinc-400 hover:text-white">
+                                                Remover foto
+                                            </button>
+                                        )}
+                                        <p className="text-xs text-muted-foreground">{editPhoto ? 'Foto da lista.' : 'Sem foto: usa a foto do clube.'}</p>
+                                    </div>
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="edit-title" className="text-xs uppercase tracking-[0.06em] text-muted-foreground">Nome da lista</Label>
+                                    <Input
+                                        id="edit-title"
+                                        placeholder="Ex: VIP até meia-noite"
+                                        value={editTitle}
+                                        onChange={(e) => setEditTitle(e.target.value)}
+                                        maxLength={60}
+                                        className="h-12"
+                                    />
+                                </div>
+                            </>
+                        )}
                         <div className="space-y-2">
                             <Label htmlFor="edit-limit" className="text-xs uppercase tracking-[0.06em] text-muted-foreground">Limite de nomes</Label>
                             <Input

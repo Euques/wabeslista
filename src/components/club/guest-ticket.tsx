@@ -36,7 +36,7 @@ export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostna
 
     // Ao lado do título: foto do aniversariante (lista de aniversário) ou coroa (demais listas),
     // na altura do bloco título + nome da lista
-    const birthdayPhoto = list.type === 'birthday' ? list.birthday?.photo : undefined;
+    const birthdayPhoto = list.type === 'birthday' ? list.birthday?.photo : (list.photo || undefined);
     const listMark = (
         <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white text-black ring-2 ring-white">
             {birthdayPhoto ? (

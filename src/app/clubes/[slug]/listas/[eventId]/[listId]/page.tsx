@@ -6,7 +6,7 @@ import { useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { doc, collection, increment, onSnapshot, orderBy, query, serverTimestamp, writeBatch } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Loader2, CheckCircle2, AlertCircle, Plus, X, Lock, Share2, Timer, Cake, Check, Gift, Send, ShieldCheck, UserRound } from 'lucide-react';
+import { Loader2, CheckCircle2, AlertCircle, Plus, X, Lock, Share2, Timer, Cake, Check, Crown, Gift, Send, ShieldCheck, UserRound } from 'lucide-react';
 import type { Event, GuestList } from '@/types';
 import { useClubBySlug } from '@/hooks/use-club-by-slug';
 import { formatCountdown, getBirthdayPath, getGuestQrPath, getListClosesAt, isListOpen, publicNameId, useNow } from '@/lib/guest-list';
@@ -308,24 +308,28 @@ export default function PublicGuestListPage() {
 
                     {/* Aniversariante / lista, regra e prazo: direto no fundo preto */}
                     <div className="space-y-6 px-5">
-                        {birthday ? (
-                            <div className="flex flex-col items-center gap-3 text-center">
-                                <SectionTitle>Bday</SectionTitle>
-                                {birthday.photo && (
-                                    // eslint-disable-next-line @next/next/no-img-element
-                                    <img src={birthday.photo} alt={birthday.name} className="h-32 w-32 rounded-full object-cover ring-4 ring-zinc-700" />
-                                )}
-                                <p className="text-lg uppercase tracking-[0.06em]">{birthday.name}</p>
-                                <p className="text-[11px] uppercase tracking-[0.06em] text-zinc-500">
-                                    {guestCount} {guestCount === 1 ? 'nome' : 'nomes'} na lista
-                                </p>
-                            </div>
-                        ) : (
-                            <div className="space-y-1 text-center">
-                                <SectionTitle>Lista</SectionTitle>
-                                <p className="text-lg uppercase tracking-[0.06em]">{list.title}</p>
-                            </div>
-                        )}
+                        {/* Mesmo estilo para aniversário e demais listas: título, foto, nome e total de nomes */}
+                        {(() => {
+                            const photo = birthday ? birthday.photo : (list.photo || club.profilePictureUrl);
+                            const name = birthday ? birthday.name : list.title;
+                            return (
+                                <div className="flex flex-col items-center gap-3 text-center">
+                                    <p className="text-base font-semibold uppercase tracking-[0.12em] text-zinc-400">{birthday ? 'Bday' : 'Lista'}</p>
+                                    {photo ? (
+                                        // eslint-disable-next-line @next/next/no-img-element
+                                        <img src={photo} alt={name} className="h-32 w-32 rounded-full object-cover ring-4 ring-zinc-700" />
+                                    ) : !birthday && (
+                                        <div className="flex h-32 w-32 items-center justify-center rounded-full bg-card ring-4 ring-zinc-700">
+                                            <Crown className="h-12 w-12 text-zinc-300" strokeWidth={1.5} />
+                                        </div>
+                                    )}
+                                    <p className="text-lg uppercase tracking-[0.06em]">{name}</p>
+                                    <p className="text-[11px] uppercase tracking-[0.06em] text-zinc-500">
+                                        {guestCount} {guestCount === 1 ? 'nome' : 'nomes'} na lista
+                                    </p>
+                                </div>
+                            );
+                        })()}
 
                         {!birthday && list.rules && (
                             <>

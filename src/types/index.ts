@@ -93,6 +93,8 @@ export interface GuestList {
     rules?: string;
     /** Criada automaticamente pelo toggle "Lista VIP" do evento. */
     autoVip?: boolean;
+    /** Foto da lista (data URL quadrada), escolhida pelo admin. Ausente = foto do clube. */
+    photo?: string | null;
 }
 
 /**
