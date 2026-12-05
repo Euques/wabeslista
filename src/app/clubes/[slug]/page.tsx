@@ -237,10 +237,10 @@ export default async function ClubProfilePage({ params }: { params: Promise<{ sl
                     />
                 </section>
             )}
+            <section><MenuSection clubProfile={clubProfile} /></section>
             {events.some(e => e.birthdaysEnabled !== false) && (
                 <section><BirthdayCta clubSlug={clubProfile.slug} /></section>
             )}
-            <section><MenuSection clubProfile={clubProfile} /></section>
             <section><LinkSection clubProfile={clubProfile} /></section>
             <section><AboutSection clubProfile={clubProfile} /></section>
         </div>
