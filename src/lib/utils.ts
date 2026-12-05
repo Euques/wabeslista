@@ -10,10 +10,10 @@ export function cn(...inputs: ClassValue[]) {
 
 /**
  * Texto abaixo do título do evento nos cards: o subtítulo do produtor e o que a
- * festa oferece ("Lista VIP · Ingressos"). Vazio = o card não mostra a linha.
+ * festa oferece ("VIP · Ingresso"). Vazio = o card não mostra a linha.
  */
 export function eventSubtitle(event: { subtitle?: string; url?: string }, hasOpenList: boolean): string {
-  return [(event.subtitle || '').trim(), hasOpenList ? 'Lista VIP' : '', event.url ? 'Ingressos' : '']
+  return [(event.subtitle || '').trim(), hasOpenList ? 'VIP' : '', event.url ? 'Ingresso' : '']
     .filter(Boolean)
     .join(' · ');
 }

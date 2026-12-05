@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils';
 
 /**
  * Linhas abaixo do título do evento nos cards: o subtítulo do produtor (se houver)
- * e, embaixo, "♛ Lista VIP · 🎟 Ingressos" conforme o que a festa oferece.
+ * e, embaixo, "♛ VIP · 🎟 Ingresso" conforme o que a festa oferece.
  * Use eventSubtitle() para saber se há algo a mostrar.
  */
 export function EventSubtitle({ event, hasOpenList, className }: {
@@ -21,15 +21,16 @@ export function EventSubtitle({ event, hasOpenList, className }: {
                 <span className="flex min-w-0 items-center gap-1">
                     {hasOpenList && (
                         <>
-                            <Crown className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
-                            <span className="truncate">Lista VIP</span>
+                            {/* Coroa chapada (preenchida, sem contorno) */}
+                            <Crown className="h-3.5 w-3.5 shrink-0" fill="currentColor" strokeWidth={0} />
+                            <span className="truncate">VIP</span>
                         </>
                     )}
                     {hasOpenList && hasTickets && <span className="shrink-0 px-0.5">·</span>}
                     {hasTickets && (
                         <>
                             <Ticket className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
-                            <span className="truncate">Ingressos</span>
+                            <span className="truncate">Ingresso</span>
                         </>
                     )}
                 </span>
