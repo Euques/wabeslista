@@ -117,6 +117,17 @@ export function PriceText({ price, className }: { price?: number | null; classNa
     );
 }
 
+/** Linha simples de cardápio tradicional: nome, pontilhado até o preço e o preço no final. */
+function MenuPriceLine({ item }: { item: MenuItem }) {
+    return (
+        <li className="flex items-baseline gap-2 px-1 leading-none">
+            <span className="min-w-0 truncate text-[13px] font-bold uppercase text-white">{item.name}</span>
+            <span className="min-w-4 flex-1 border-b-2 border-dotted border-zinc-700" />
+            <PriceText price={item.price} className="shrink-0 text-[15px]" />
+        </li>
+    );
+}
+
 /** Linha do item: miniatura, nome e preço (abre para foto grande e descrição). */
 function MenuItemRow({ item }: { item: MenuItem }) {
     const price = formatPrice(item.price);
@@ -179,7 +190,8 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
 
     const filtered = useMemo(() => filterMenu(items, search, category), [items, search, category]);
     // Na busca ou com uma categoria escolhida mostra tudo; senão, os primeiros de cada categoria (o resto fica na página do cardápio)
-    const shown = search.trim() || category ? filtered : firstItemsPerCategory(filtered);
+    const showAllAsCards = !!(search.trim() || category);
+    const shown = showAllAsCards ? filtered : firstItemsPerCategory(filtered);
     const hasFullPage = firstItemsPerCategory(items).length < items.length;
 
     // Um accordion aberto por vez na página do clube
@@ -227,11 +239,18 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
                             {/* Itens separados por categoria, na ordem do cardápio */}
                             {menuCategories(shown).map(c => {
                                 const groupItems = shown.filter(i => i.category.toLowerCase() === c.toLowerCase());
-                                const total = filtered.filter(i => i.category.toLowerCase() === c.toLowerCase()).length;
+                                const all = filtered.filter(i => i.category.toLowerCase() === c.toLowerCase());
+                                // Em "Todos" (sem busca), o resto da categoria vem em lista simples: nome ..... preço
+                                const rest = showAllAsCards ? [] : all.slice(groupItems.length);
                                 return (
                                     <section key={c} className="space-y-3">
-                                        <MenuCategoryTitle name={c} count={total} />
+                                        <MenuCategoryTitle name={c} count={all.length} />
                                         {groupItems.map(item => <MenuItemRow key={item.id} item={item} />)}
+                                        {rest.length > 0 && (
+                                            <ul className="space-y-4 pt-2">
+                                                {rest.map(item => <MenuPriceLine key={item.id} item={item} />)}
+                                            </ul>
+                                        )}
                                     </section>
                                 );
                             })}
