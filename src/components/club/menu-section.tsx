@@ -107,7 +107,8 @@ function MenuItemRow({ item }: { item: MenuItem }) {
                     </div>
                     <div className="min-w-0 flex-1">
                         <h3 className="truncate text-[15px] font-bold uppercase leading-tight text-white">{item.name}</h3>
-                        {price && <p className="mt-1 text-[11px] font-semibold tracking-[0.06em] text-zinc-300">{price}</p>}
+                        {/* Preço em destaque */}
+                        {price && <p className="mt-1.5 text-lg font-black leading-none text-white">{price}</p>}
                     </div>
                 </div>
             </AccordionTrigger>
