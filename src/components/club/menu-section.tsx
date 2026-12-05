@@ -119,13 +119,13 @@ export function PriceText({ price, className }: { price?: number | null; classNa
 
 /**
  * Linha simples de cardápio tradicional: nome, pontilhado até o preço e o preço no final.
- * Nome mais leve que o título da categoria; preço numa coluna fixa, com os "R$" alinhados entre si.
+ * Preço numa coluna fixa, com os "R$" alinhados entre si.
  */
 function MenuPriceLine({ item }: { item: MenuItem }) {
     const parts = priceParts(item.price);
     return (
-        <li className="flex items-baseline gap-2 px-1 leading-none">
-            <span className="min-w-0 truncate text-sm font-normal text-zinc-300">{item.name}</span>
+        <li className="flex items-baseline gap-2 leading-none">
+            <span className="min-w-0 truncate text-[13px] font-bold uppercase text-white">{item.name}</span>
             <span className="min-w-4 flex-1 border-b border-dotted border-zinc-700" />
             {parts && (
                 <span className="flex w-[5.25rem] shrink-0 items-baseline justify-between text-[15px] tabular-nums text-white" aria-label={formatPrice(item.price)}>
@@ -282,13 +282,22 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
                                 const groupItems = filtered.filter(i => i.category.toLowerCase() === c.toLowerCase());
                                 return (
                                     <section key={c} className="space-y-3">
-                                        <MenuCategoryTitle name={c} count={groupItems.length} />
                                         {view === 'fotos' ? (
-                                            groupItems.map(item => <MenuItemRow key={item.id} item={item} />)
+                                            <>
+                                                <MenuCategoryTitle name={c} count={groupItems.length} />
+                                                {groupItems.map(item => <MenuItemRow key={item.id} item={item} />)}
+                                            </>
                                         ) : (
-                                            <ul className="space-y-4 pt-2">
-                                                {groupItems.map(item => <MenuPriceLine key={item.id} item={item} />)}
-                                            </ul>
+                                            <>
+                                                {/* Tradicional: título maior, sem pontilhado, e os produtos dentro de um card */}
+                                                <div className="flex items-baseline justify-between gap-3 px-1">
+                                                    <h3 className="truncate text-lg font-black uppercase leading-none tracking-[0.04em] text-white">{c}</h3>
+                                                    <span className="shrink-0 text-lg font-black leading-none text-white">{groupItems.length}</span>
+                                                </div>
+                                                <ul className="space-y-4 rounded-2xl bg-card p-4">
+                                                    {groupItems.map(item => <MenuPriceLine key={item.id} item={item} />)}
+                                                </ul>
+                                            </>
                                         )}
                                     </section>
                                 );
