@@ -1,4 +1,4 @@
-import { Crown } from 'lucide-react';
+import { Crown, Ticket } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 /**
@@ -22,8 +22,13 @@ export function EventSubtitle({ event, hasOpenList, className }: {
                     <span className="truncate">Lista VIP</span>
                 </>
             )}
-            {hasOpenList && event.url && <span className="shrink-0">·</span>}
-            {event.url && <span className="truncate">Ingressos</span>}
+            {hasOpenList && event.url && <span className="shrink-0 px-0.5">·</span>}
+            {event.url && (
+                <>
+                    <Ticket className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+                    <span className="truncate">Ingressos</span>
+                </>
+            )}
         </span>
     );
 }
