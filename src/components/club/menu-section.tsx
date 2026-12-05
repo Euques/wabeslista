@@ -3,14 +3,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { doc } from 'firebase/firestore';
-import { BookOpen, Search, Tag, Wine, X } from 'lucide-react';
+import { BookOpen, Image as ImageIcon, List, Search, Tag, Wine, X } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { SectionCountBadge, SectionHeading } from '@/components/club/section-heading';
 import { ManagedImage } from '@/components/managed-image';
 import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
 import { cn } from '@/lib/utils';
 import { getClubPagePath } from '@/lib/guest-list';
-import { filterMenu, firstItemsPerCategory, formatPrice, menuCategories, priceParts, visibleMenuItems } from '@/lib/menu';
+import { filterMenu, formatPrice, menuCategories, priceParts, visibleMenuItems } from '@/lib/menu';
 import type { MenuItem, NightclubProfile } from '@/types';
 import { useClubSection, useSingleOpenItems } from './club-sections';
 
@@ -175,9 +175,38 @@ function MenuItemRow({ item }: { item: MenuItem }) {
     );
 }
 
+type MenuView = 'fotos' | 'tradicional';
+
+/** Botões para alternar entre os cards com foto e a lista tradicional (nome ..... preço). */
+function MenuViewToggle({ view, onChange }: { view: MenuView; onChange: (v: MenuView) => void }) {
+    const options: { value: MenuView; label: string; icon: typeof ImageIcon }[] = [
+        { value: 'fotos', label: 'Fotos', icon: ImageIcon },
+        { value: 'tradicional', label: 'Tradicional', icon: List },
+    ];
+    return (
+        <div className="grid grid-cols-2 gap-1 rounded-full bg-card p-1">
+            {options.map(({ value, label, icon: Icon }) => (
+                <button
+                    key={value}
+                    type="button"
+                    onClick={() => onChange(value)}
+                    aria-pressed={view === value}
+                    className={cn(
+                        'flex h-10 items-center justify-center gap-2 rounded-full text-[11px] font-bold uppercase tracking-[0.08em] transition-colors',
+                        view === value ? 'bg-white text-black' : 'text-white hover:bg-zinc-800',
+                    )}
+                >
+                    <Icon className="h-4 w-4" strokeWidth={1.75} />
+                    {label}
+                </button>
+            ))}
+        </div>
+    );
+}
+
 /**
- * Accordion "Cardápio" da página do clube: busca, categorias e os primeiros itens.
- * Mostra até MENU_ITEMS_PER_CATEGORY itens de cada categoria; se sobrar algum, o botão "Ver cardápio completo" leva à página do cardápio.
+ * Accordion "Cardápio" da página do clube: busca, categorias, botões Fotos/Tradicional e todos os itens.
+ * O botão "Ver cardápio completo" leva à página do cardápio.
  */
 export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) {
     const items = useLiveMenu(clubProfile);
@@ -189,10 +218,8 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
     useEffect(() => setHostname(window.location.hostname), []);
 
     const filtered = useMemo(() => filterMenu(items, search, category), [items, search, category]);
-    // Na busca ou com uma categoria escolhida mostra tudo; senão, os primeiros de cada categoria (o resto fica na página do cardápio)
-    const showAllAsCards = !!(search.trim() || category);
-    const shown = showAllAsCards ? filtered : firstItemsPerCategory(filtered);
-    const hasFullPage = firstItemsPerCategory(items).length < items.length;
+    // Fotos: cards com miniatura | Tradicional: nome ..... preço
+    const [view, setView] = useState<MenuView>('fotos');
 
     // Um accordion aberto por vez na página do clube
     const section = useClubSection('cardapio');
@@ -230,6 +257,8 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
                         count={filtered.length}
                     />
 
+                    <MenuViewToggle view={view} onChange={setView} />
+
                     {filtered.length === 0 ? (
                         <div className="rounded-2xl bg-card py-16 text-center">
                             <p className="text-[10px] font-black uppercase tracking-[0.06em] text-zinc-500">Nenhum item encontrado</p>
@@ -237,18 +266,16 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
                     ) : (
                         <Accordion {...itemsAccordion} className="space-y-6">
                             {/* Itens separados por categoria, na ordem do cardápio */}
-                            {menuCategories(shown).map(c => {
-                                const groupItems = shown.filter(i => i.category.toLowerCase() === c.toLowerCase());
-                                const all = filtered.filter(i => i.category.toLowerCase() === c.toLowerCase());
-                                // Em "Todos" (sem busca), o resto da categoria vem em lista simples: nome ..... preço
-                                const rest = showAllAsCards ? [] : all.slice(groupItems.length);
+                            {menuCategories(filtered).map(c => {
+                                const groupItems = filtered.filter(i => i.category.toLowerCase() === c.toLowerCase());
                                 return (
                                     <section key={c} className="space-y-3">
-                                        <MenuCategoryTitle name={c} count={all.length} />
-                                        {groupItems.map(item => <MenuItemRow key={item.id} item={item} />)}
-                                        {rest.length > 0 && (
+                                        <MenuCategoryTitle name={c} count={groupItems.length} />
+                                        {view === 'fotos' ? (
+                                            groupItems.map(item => <MenuItemRow key={item.id} item={item} />)
+                                        ) : (
                                             <ul className="space-y-4 pt-2">
-                                                {rest.map(item => <MenuPriceLine key={item.id} item={item} />)}
+                                                {groupItems.map(item => <MenuPriceLine key={item.id} item={item} />)}
                                             </ul>
                                         )}
                                     </section>
@@ -257,15 +284,13 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
                         </Accordion>
                     )}
 
-                    {hasFullPage && (
-                        <Link
-                            href={getClubPagePath(clubProfile.slug, '/cardapio', hostname)}
-                            className="flex h-14 w-full items-center justify-center gap-3 rounded-full border border-zinc-700 text-[12px] font-bold uppercase tracking-[0.08em] text-white transition-colors hover:bg-zinc-900"
-                        >
-                            <BookOpen className="h-4 w-4" strokeWidth={1.75} />
-                            Ver cardápio completo ({items.length})
-                        </Link>
-                    )}
+                    <Link
+                        href={getClubPagePath(clubProfile.slug, '/cardapio', hostname)}
+                        className="flex h-14 w-full items-center justify-center gap-3 rounded-full border border-zinc-700 text-[12px] font-bold uppercase tracking-[0.08em] text-white transition-colors hover:bg-zinc-900"
+                    >
+                        <BookOpen className="h-4 w-4" strokeWidth={1.75} />
+                        Ver cardápio completo ({items.length})
+                    </Link>
                 </AccordionContent>
             </AccordionItem>
         </Accordion>
