@@ -20,6 +20,7 @@ import {
     AccordionTrigger,
 } from "@/components/ui/accordion";
 import { SectionHeading } from '@/components/club/section-heading';
+import { EventDateLine } from '@/components/club/event-date-line';
 
 function DateBlock({ date }: { date: any }) {
     const [mounted, setMounted] = useState(false);
@@ -69,7 +70,6 @@ function EventDetailsContent({ event, hostname, clubSlug, clubCustomDomain, club
         setMounted(true);
     }, []);
 
-    const formattedFullDate = formatInBRT(event.date, { day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
 
     const handleShare = async (e: React.MouseEvent) => {
         e.stopPropagation();
@@ -115,7 +115,7 @@ function EventDetailsContent({ event, hostname, clubSlug, clubCustomDomain, club
                     </div>
                     <div>
                         <p className="text-[10px] font-bold uppercase text-zinc-400 tracking-wider">Data e Hora</p>
-                        <p className="text-sm font-bold text-white uppercase">{mounted ? formattedFullDate : '...'}</p>
+                        {mounted ? <EventDateLine date={event.date} className="text-sm" /> : <p className="text-sm font-bold text-white uppercase">...</p>}
                     </div>
                 </div>
 

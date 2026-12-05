@@ -9,7 +9,8 @@ import { Button } from '@/components/ui/button';
 import { MapPin, Calendar, ShieldCheck, AlertCircle } from 'lucide-react';
 import Link from 'next/link';
 import { ManagedImage } from '@/components/managed-image';
-import { getSafeDate, getEventUrl, formatFullDateBRT, formatTimeBRT } from '@/lib/utils';
+import { getSafeDate, getEventUrl } from '@/lib/utils';
+import { EventDateLine } from '@/components/club/event-date-line';
 import type { Metadata } from 'next';
 import { eventMetadata } from '@/lib/og';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
@@ -137,15 +138,9 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                         <div className="divide-y divide-zinc-800 border-y border-zinc-800">
                             <div className="flex items-center gap-3 py-3">
                                 <Calendar className="w-4 h-4 shrink-0 text-zinc-400" />
-                                <p className="text-sm font-bold uppercase">
-                                    {eventDate ? (
-                                        <>
-                                            {formatFullDateBRT(event.date)}
-                                            <span className="text-zinc-500"> · </span>
-                                            {formatTimeBRT(event.date)}h
-                                        </>
-                                    ) : 'Data a definir'}
-                                </p>
+                                {eventDate
+                                    ? <EventDateLine date={event.date} className="text-base" />
+                                    : <p className="text-sm font-bold uppercase">Data a definir</p>}
                             </div>
 
                             {(event.venue || eventAddress) && (

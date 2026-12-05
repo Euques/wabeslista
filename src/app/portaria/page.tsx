@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input';
 import { DoorCheckIn } from '@/components/club/door-check-in';
 import { DashedDivider, MenuButton, SectionTitle } from '@/components/club/menu-button';
 import { useClubBySlug } from '@/hooks/use-club-by-slug';
-import { formatInBRT, getSafeDate } from '@/lib/utils';
+import { formatEventDateBRT, formatInBRT, getSafeDate } from '@/lib/utils';
 import { hostessEmail, normalizeHostessLogin } from '@/lib/staff';
 import { Header } from '@/components/header';
 import { ClubFooter, WabesSignature } from '@/components/club/club-footer';
@@ -332,7 +332,7 @@ export default function DoorPage() {
                                 <MenuButton
                                     key={ev.id}
                                     label={ev.title}
-                                    hint={`${isTonight ? 'Hoje · ' : ''}${date ? formatInBRT(date, { weekday: 'short', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''}`}
+                                    hint={`${isTonight ? 'Hoje · ' : ''}${date ? formatEventDateBRT(date) : ''}`}
                                     icon={ScanLine}
                                     onClick={() => setSelectedEvent(ev)}
                                     variant={isTonight ? 'solid' : 'default'}

@@ -9,6 +9,7 @@ import { formatInBRT, getClubUrl, getSafeDate, listDisplayTitle } from '@/lib/ut
 import { Header } from '@/components/header';
 import { BackToClubCard } from '@/components/club/back-to-club-card';
 import { ClubFooter } from '@/components/club/club-footer';
+import { EventDateLine } from '@/components/club/event-date-line';
 
 interface GuestTicketProps {
     club: NightclubProfile;
@@ -130,9 +131,9 @@ export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostna
                                     <p className="text-[9px] font-black uppercase tracking-[0.06em] text-zinc-400 flex items-center gap-1">
                                         <Calendar className="w-3 h-3" /> Data
                                     </p>
-                                    <p className="text-xs font-black uppercase">
-                                        {eventDate ? formatInBRT(eventDate, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '-'}
-                                    </p>
+                                    {eventDate
+                                        ? <EventDateLine date={eventDate} className="text-xs tracking-normal" />
+                                        : <p className="text-xs font-black uppercase">-</p>}
                                 </div>
                                 <div>
                                     <p className="text-[9px] font-black uppercase tracking-[0.06em] text-zinc-400 flex items-center gap-1">

@@ -91,6 +91,14 @@ export const formatHourBRT = (date: any) => {
     return m && m !== '00' ? `${h}H${m}` : `${h}H`;
 };
 
+/** Data no padrão do site, em texto simples: "TER 02 JAN 17H" (para dicas, títulos e textos). */
+export const formatEventDateBRT = (date: any, withTime = true) => {
+    const dayOfWeek = formatDayOfWeekBRT(date);
+    if (!dayOfWeek) return '';
+    const base = `${dayOfWeek} ${formatDayBRT(date)} ${formatMonthBRT(date)}`;
+    return withTime ? `${base} ${formatHourBRT(date)}` : base;
+};
+
 export const formatDayBRT = (date: any) => {
     return formatInBRT(date, { day: '2-digit' });
 };

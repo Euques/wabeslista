@@ -18,13 +18,7 @@ import { bdayLabel, cn, formatInBRT, getClubUrl } from '@/lib/utils';
 import { compressPhotoToDataUrl, getGuestListPath, publicNameId } from '@/lib/guest-list';
 import { ClubFooter } from '@/components/club/club-footer';
 import { SharePageButton } from '@/components/club/share-page-button';
-
-/** "Qui, 03 dez · 23h": a data em destaque nos cards de festa. */
-function eventDateLabel(date: Event['date']) {
-    const day = formatInBRT(date, { weekday: 'short', day: '2-digit', month: 'short' }).replace(/\./g, '');
-    const time = formatInBRT(date, { hour: '2-digit', minute: '2-digit', hour12: false }).replace(':00', 'h').replace(':', 'h');
-    return `${day} · ${time}`;
-}
+import { EventDateLine } from '@/components/club/event-date-line';
 
 function normalizeName(name: string) {
     return name.replace(/\s+/g, ' ').trim().toUpperCase();
@@ -210,7 +204,7 @@ export default function BirthdayPage() {
                                                 : <Calendar className="m-5 h-6 w-6 text-zinc-600" />}
                                         </div>
                                         <div className="min-w-0 flex-1">
-                                            <p className="text-[15px] font-bold uppercase leading-tight">{eventDateLabel(ev.date)}</p>
+                                            <EventDateLine date={ev.date} className="text-[15px] leading-tight" />
                                             <p className="mt-1 truncate text-[11px] font-medium uppercase tracking-[0.06em] text-zinc-400">{ev.title}</p>
                                         </div>
                                         <ChevronRight className="h-5 w-5 shrink-0 text-zinc-400 transition-transform group-hover:translate-x-0.5" strokeWidth={1.75} />
@@ -228,7 +222,7 @@ export default function BirthdayPage() {
                                         {selected.flyerUrl && <ManagedImage src={selected.flyerUrl} alt={selected.title} fill className="object-cover object-top" />}
                                     </div>
                                     <div className="min-w-0 flex-1">
-                                        <p className="text-[15px] font-bold uppercase leading-tight">{eventDateLabel(selected.date)}</p>
+                                        <EventDateLine date={selected.date} className="text-[15px] leading-tight" />
                                         <p className="mt-1 truncate text-[11px] font-medium uppercase tracking-[0.06em] text-zinc-400">{selected.title}</p>
                                     </div>
                                     <button

@@ -14,6 +14,7 @@ import { formatInBRT, getClubUrl, getSafeDate } from '@/lib/utils';
 import { getBirthdayPath, getGuestListPath } from '@/lib/guest-list';
 import { ClubFooter } from '@/components/club/club-footer';
 import { SharePageButton } from '@/components/club/share-page-button';
+import { EventDateLine } from '@/components/club/event-date-line';
 
 type DateGroup = { event: Event; lists: GuestList[] };
 
@@ -112,9 +113,7 @@ export default function BirthdaysPage() {
                                 <section key={event.id} className="space-y-4">
                                     <DashedDivider />
                                     <div className="space-y-1 pt-2 text-center">
-                                        <p className="text-xl font-bold uppercase leading-tight">
-                                            {date ? formatInBRT(date, { weekday: 'long', day: '2-digit', month: 'long' }) : ''}
-                                        </p>
+                                        {date && <EventDateLine date={date} className="text-xl leading-tight" />}
                                         <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-zinc-400">{event.title}</p>
                                     </div>
 

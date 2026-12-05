@@ -9,7 +9,8 @@ import { Button } from '@/components/ui/button';
 import { Calendar, AlertCircle, ArrowRight, MapPin } from 'lucide-react';
 import Link from 'next/link';
 import { ExpandableFlyer } from '@/components/club/expandable-flyer';
-import { getSafeDate, getEventUrl, getClubUrl, formatFullDateBRT, formatTimeBRT, isPlatformDomain } from '@/lib/utils';
+import { getSafeDate, getEventUrl, getClubUrl, isPlatformDomain } from '@/lib/utils';
+import { EventDateLine } from '@/components/club/event-date-line';
 import type { Metadata } from 'next';
 import { eventMetadata } from '@/lib/og';
 import { EventActions } from '@/components/club/event-actions';
@@ -151,11 +152,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                         <div className="divide-y divide-zinc-800 border-y border-zinc-800">
                             <div className="flex items-center gap-3 py-3">
                                 <Calendar className="w-4 h-4 shrink-0 text-zinc-400" />
-                                <p className="text-sm font-bold uppercase">
-                                    {formatFullDateBRT(event.date)}
-                                    <span className="text-zinc-500"> · </span>
-                                    {formatTimeBRT(event.date)}h
-                                </p>
+                                <EventDateLine date={event.date} className="text-base" />
                             </div>
 
                             <div className="flex items-start gap-3 py-3">
