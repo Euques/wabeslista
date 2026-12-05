@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { collection, getDocs, query, where } from 'firebase/firestore';
+import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { ChevronRight, Crown } from 'lucide-react';
 import { useFirestore } from '@/firebase';
 import { cn } from '@/lib/utils';
@@ -15,21 +15,22 @@ export function usePublicGuestLists(clubId?: string, eventId?: string) {
 
     useEffect(() => {
         if (!firestore || !clubId || !eventId) return;
-        let cancelled = false;
         const q = query(
             collection(firestore, 'nightclubProfiles', clubId, 'agenda', eventId, 'guestLists'),
             where('isPublic', '==', true),
             where('isActive', '==', true),
         );
-        getDocs(q)
-            .then(snap => {
-                if (cancelled) return;
+        // Tempo real: lista aberta/fechada ou renomeada no admin aparece sem recarregar
+        const unsubscribe = onSnapshot(
+            q,
+            snap => {
                 const items = snap.docs.map(d => ({ ...(d.data() as GuestList), id: d.id }));
                 items.sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'));
                 setLists(items);
-            })
-            .catch(err => console.error('Erro ao carregar listas públicas:', err));
-        return () => { cancelled = true; };
+            },
+            err => console.error('Erro ao carregar listas públicas:', err),
+        );
+        return () => unsubscribe();
     }, [firestore, clubId, eventId]);
 
     return lists;

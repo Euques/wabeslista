@@ -13,6 +13,7 @@ import { EventSubtitle } from './event-subtitle';
 import { MenuButton } from './menu-button';
 import Link from 'next/link';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { useClubEvents } from '@/hooks/use-club-events';
 import { useToast } from '@/hooks/use-toast';
 import {
     Accordion,
@@ -209,7 +210,11 @@ const weekDays = [
     { label: 'SAB', value: 6 },
 ];
 
-export function EventSection({ events, hostname, clubSlug, clubCustomDomain, clubId, clubAddress }: { events: Event[], hostname?: string, clubSlug: string, clubCustomDomain?: string, clubId?: string, clubAddress?: string }) {
+export function EventSection({ events: initialEvents, hostname, clubSlug, clubCustomDomain, clubId, clubAddress }: { events: Event[], hostname?: string, clubSlug: string, clubCustomDomain?: string, clubId?: string, clubAddress?: string }) {
+    // Tempo real: começa com os eventos do servidor e passa a escutar a agenda no Firestore
+    // (evento criado, editado ou apagado no admin aparece sem recarregar a página)
+    const live = useClubEvents(clubId);
+    const events = live.isLoading || live.error ? initialEvents : live.events;
     const isMobile = useIsMobile();
     const [selectedDay, setSelectedDay] = useState<number | null>(null);
     const [mounted, setMounted] = useState(false);
