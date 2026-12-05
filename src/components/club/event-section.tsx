@@ -246,7 +246,7 @@ export function EventSection({ events: initialEvents, hostname, clubSlug, clubCu
                     "data-[state=open]:bg-black data-[state=open]:rounded-none data-[state=open]:-mx-4 sm:data-[state=open]:mx-0"
                 )}
             >
-                <AccordionTrigger className="group p-4 hover:no-underline">
+                <AccordionTrigger className="group min-h-[94px] p-4 hover:no-underline">
                     <div className="flex min-w-0 flex-1 items-center justify-between gap-3 pr-2">
                         <SectionHeading icon={Calendar} title="Agenda de eventos" hint="Próximas festas e atrações." />
                         {/* Quantidade de eventos: só com o accordion fechado */}

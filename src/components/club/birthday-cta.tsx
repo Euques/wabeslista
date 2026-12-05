@@ -13,7 +13,7 @@ export function BirthdayCta({ clubSlug }: { clubSlug: string }) {
     return (
         <a
             href={getBirthdayPath(clubSlug, hostname)}
-            className="group flex w-full items-center justify-between gap-3 rounded-full bg-zinc-800 p-4 text-white transition-colors hover:bg-zinc-700 active:scale-[0.99]"
+            className="group flex w-full items-center justify-between gap-3 min-h-[94px] rounded-full bg-zinc-800 p-4 text-white transition-colors hover:bg-zinc-700 active:scale-[0.99]"
         >
             <SectionHeading icon={Cake} title="Comemore seu aniversário" hint="Crie sua lista e chame os amigos." />
             <ChevronRight className="h-4 w-4 shrink-0 text-zinc-300 transition-transform group-hover:translate-x-0.5" />

@@ -27,7 +27,7 @@ export function LinkSection({ clubProfile }: { clubProfile: NightclubProfile }) 
                     "data-[state=open]:bg-black data-[state=open]:rounded-none data-[state=open]:-mx-4 sm:data-[state=open]:mx-0"
                 )}
             >
-                <AccordionTrigger className="p-4 hover:no-underline">
+                <AccordionTrigger className="min-h-[94px] p-4 hover:no-underline">
                     <SectionHeading icon={PlusCircle} title="Veja mais" hint="Links importantes do clube." />
                 </AccordionTrigger>
                 <AccordionContent className="px-4 pb-6 space-y-2">
