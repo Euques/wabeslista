@@ -9,6 +9,7 @@ import { getSafeDate, cn, getEventUrl, formatDayOfWeekBRT, formatDayBRT, formatM
 import { ManagedImage } from '../managed-image';
 import { GuestListButtons, useEventHasOpenList } from './guest-list-buttons';
 import { ExpandableFlyer } from './expandable-flyer';
+import { EventSubtitle } from './event-subtitle';
 import { MenuButton } from './menu-button';
 import Link from 'next/link';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -160,7 +161,8 @@ function EventDetailsContent({ event, hostname, clubSlug, clubCustomDomain, club
 
 function EventRowHeader({ event, clubAddress, clubId }: { event: Event, clubAddress?: string, clubId?: string }) {
     const hideVenue = cardHidesVenue(event, clubAddress);
-    const subtitle = eventSubtitle(event, useEventHasOpenList(event.clubProfileId || clubId, event.id));
+    const hasOpenList = useEventHasOpenList(event.clubProfileId || clubId, event.id);
+    const subtitle = eventSubtitle(event, hasOpenList);
     return (
         <div className="flex items-center gap-3 sm:gap-4 text-left w-full">
             <div className="relative h-16 w-16 sm:h-20 sm:w-20 shrink-0 rounded-xl overflow-hidden bg-zinc-800 transition-all duration-500 ease-in-out group-data-[state=open]:w-0 group-data-[state=open]:h-0 group-data-[state=open]:opacity-0 group-data-[state=open]:mr-[-12px]">
@@ -188,9 +190,7 @@ function EventRowHeader({ event, clubAddress, clubId }: { event: Event, clubAddr
                         )}
                         {/* Subtítulo do produtor ou, se vazio, "Lista VIP · Ingressos" */}
                         {subtitle && (
-                            <span className="text-[11px] text-zinc-400 truncate uppercase tracking-[0.06em]">
-                                {subtitle}
-                            </span>
+                            <EventSubtitle event={event} hasOpenList={hasOpenList} className="text-[11px] text-zinc-400 uppercase tracking-[0.06em]" />
                         )}
                     </div>
                 )}

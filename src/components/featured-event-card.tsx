@@ -4,6 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import Link from "next/link";
 import { ManagedImage } from "./managed-image";
 import { useEventHasOpenList } from "./club/guest-list-buttons";
+import { EventSubtitle } from "./club/event-subtitle";
 import { Avatar, AvatarImage, AvatarFallback } from "./ui/avatar";
 import { getSafeDate, formatDayOfWeekBRT as formatDayOfWeek, getEventUrl, cardHidesVenue, eventSubtitle } from "@/lib/utils";
 import { format, isToday } from 'date-fns';
@@ -13,7 +14,8 @@ import { useMemo, useState, useEffect } from 'react';
 
 export function FeaturedEventCard({ event, hostname, clubAddress }: { event: Event, hostname?: string, clubAddress?: string }) {
     const hideVenue = cardHidesVenue(event, clubAddress);
-    const subtitle = eventSubtitle(event, useEventHasOpenList(event.clubProfileId, event.id));
+    const hasOpenList = useEventHasOpenList(event.clubProfileId, event.id);
+    const subtitle = eventSubtitle(event, hasOpenList);
     const [mounted, setMounted] = useState(false);
     const [currentHostname, setCurrentHostname] = useState(hostname || '');
 
@@ -107,9 +109,7 @@ export function FeaturedEventCard({ event, hostname, clubAddress }: { event: Eve
                                     </div>
                                     {/* Subtítulo do produtor ou, se vazio, "Lista VIP · Ingressos" */}
                                     {subtitle && (
-                                        <div className="text-xs text-zinc-300 flex items-center gap-1.5 mt-1 font-medium uppercase tracking-[0.06em] min-w-0">
-                                            <span className="truncate">{subtitle}</span>
-                                        </div>
+                                        <EventSubtitle event={event} hasOpenList={hasOpenList} className="mt-1 text-xs text-zinc-300 font-medium uppercase tracking-[0.06em]" />
                                     )}
                                 </div>
                         </div>

@@ -8,10 +8,12 @@ import { ShieldCheck, Calendar, ChevronRight } from "lucide-react";
 import { useMemo, useState, useEffect } from 'react';
 import { ManagedImage } from "./managed-image";
 import { useEventHasOpenList } from "./club/guest-list-buttons";
+import { EventSubtitle } from "./club/event-subtitle";
 
 export function SimpleEventCard({ event, hostname, clubAddress, showChevron = false }: { event: Event, hostname?: string, clubAddress?: string, showChevron?: boolean }) {
     const hideVenue = cardHidesVenue(event, clubAddress);
-    const subtitle = eventSubtitle(event, useEventHasOpenList(event.clubProfileId, event.id));
+    const hasOpenList = useEventHasOpenList(event.clubProfileId, event.id);
+    const subtitle = eventSubtitle(event, hasOpenList);
     const [mounted, setMounted] = useState(false);
     const [currentHostname, setCurrentHostname] = useState(hostname || '');
 
@@ -102,9 +104,7 @@ export function SimpleEventCard({ event, hostname, clubAddress, showChevron = fa
                                 )}
                                 {/* Subtítulo do produtor ou, se vazio, "Lista VIP · Ingressos" */}
                                 {subtitle && (
-                                    <span className="text-[11px] text-zinc-400 truncate uppercase tracking-[0.06em]">
-                                        {subtitle}
-                                    </span>
+                                    <EventSubtitle event={event} hasOpenList={hasOpenList} className="text-[11px] text-zinc-400 uppercase tracking-[0.06em]" />
                                 )}
                             </div>
                         )}
