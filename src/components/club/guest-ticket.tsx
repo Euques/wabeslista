@@ -1,7 +1,7 @@
 'use client';
 
 import { QRCodeSVG } from 'qrcode.react';
-import { Calendar, Check, CheckCircle2, Share2, MapPin } from 'lucide-react';
+import { Cake, Calendar, Check, CheckCircle2, Crown, Share2, MapPin } from 'lucide-react';
 import type { Event, Guest, GuestList, NightclubProfile } from '@/types';
 import { Button } from '@/components/ui/button';
 import { ManagedImage } from '@/components/managed-image';
@@ -29,6 +29,22 @@ export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostna
 
     const flyer = event.flyerUrl || club.coverPhotoUrl || '';
 
+    // Ao lado do título: foto do aniversariante (lista de aniversário) ou coroa (demais listas),
+    // na altura do bloco título + nome da lista
+    const birthdayPhoto = list.type === 'birthday' ? list.birthday?.photo : undefined;
+    const listMark = (
+        <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white text-black ring-2 ring-white">
+            {birthdayPhoto ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={birthdayPhoto} alt={list.birthday?.name || ''} className="h-full w-full object-cover" />
+            ) : list.type === 'birthday' ? (
+                <Cake className="h-6 w-6" strokeWidth={1.75} />
+            ) : (
+                <Crown className="h-6 w-6" strokeWidth={1.75} />
+            )}
+        </div>
+    );
+
     return (
         <div className="relative flex flex-col min-h-screen bg-black text-white overflow-hidden">
             <div className="relative z-10">
@@ -49,11 +65,12 @@ export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostna
                             <div className="relative aspect-square w-full bg-card">
                                 <ManagedImage src={flyer} alt={event.title} fill className="object-cover object-top" />
                                 <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-card via-card/70 to-transparent" />
-                                <div className="absolute inset-x-0 bottom-0 p-5 text-left text-white">
-                                    <span className="inline-block rounded-full bg-white px-3 py-1 text-[9px] font-black uppercase tracking-[0.06em] text-black">
-                                        {list.title}
-                                    </span>
-                                    <h1 className="mt-2 text-2xl font-black uppercase tracking-tighter leading-none">{event.title}</h1>
+                                <div className="absolute inset-x-0 bottom-0 flex items-center gap-3 p-5 text-left text-white">
+                                    {listMark}
+                                    <div className="min-w-0">
+                                        <h1 className="truncate text-2xl font-black uppercase tracking-tighter leading-none">{event.title}</h1>
+                                        <p className="mt-1.5 truncate text-[11px] font-bold uppercase tracking-[0.06em] text-zinc-300">{list.title}</p>
+                                    </div>
                                 </div>
                             </div>
                         )}
@@ -67,9 +84,12 @@ export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostna
 
                         <div className="px-6 pb-6 pt-1 flex flex-col items-center gap-4 text-center">
                             {!flyer && (
-                                <div>
-                                    <p className="text-[9px] font-black uppercase tracking-[0.06em] text-zinc-500">{list.title}</p>
-                                    <h1 className="text-xl font-black uppercase tracking-tighter">{event.title}</h1>
+                                <div className="flex w-full items-center gap-3 text-left">
+                                    {listMark}
+                                    <div className="min-w-0">
+                                        <h1 className="truncate text-xl font-black uppercase tracking-tighter leading-none">{event.title}</h1>
+                                        <p className="mt-1.5 truncate text-[11px] font-bold uppercase tracking-[0.06em] text-zinc-400">{list.title}</p>
+                                    </div>
                                 </div>
                             )}
                             <div className="relative">
