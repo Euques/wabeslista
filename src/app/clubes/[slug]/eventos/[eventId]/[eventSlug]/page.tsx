@@ -6,7 +6,7 @@ import type { Event, NightclubProfile } from '@/types';
 import { Header } from '@/components/header';
 import { ClubFooter } from '@/components/club/club-footer';
 import { Button } from '@/components/ui/button';
-import { Calendar, Clock, AlertCircle, ArrowRight, MapPin } from 'lucide-react';
+import { Calendar, AlertCircle, ArrowRight, MapPin } from 'lucide-react';
 import Link from 'next/link';
 import { ManagedImage } from '@/components/managed-image';
 import { getSafeDate, getEventUrl, getClubUrl, formatFullDateBRT, formatTimeBRT, isPlatformDomain } from '@/lib/utils';
@@ -142,31 +142,22 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                     <div className="lg:col-span-7 space-y-10 pt-4">
                         <h1 className="text-3xl lg:text-5xl font-black tracking-tighter uppercase leading-[0.9] mb-8">{event.title}</h1>
                         
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div className="flex items-center gap-5 p-6 bg-card rounded-[2rem]">
-                                <div className="p-4 bg-zinc-800 rounded-2xl"><Calendar className="w-6 h-6 text-white" /></div>
-                                <div>
-                                    <p className="text-[10px] font-black uppercase text-zinc-400 tracking-[0.06em] mb-1">Data</p>
-                                    <p className="text-sm sm:text-base font-black uppercase">{formatFullDateBRT(event.date)}</p>
-                                </div>
-                            </div>
-                            
-                            <div className="flex items-center gap-5 p-6 bg-card rounded-[2rem]">
-                                <div className="p-4 bg-zinc-800 rounded-2xl"><Clock className="w-6 h-6 text-white" /></div>
-                                <div>
-                                    <p className="text-[10px] font-black uppercase text-zinc-400 tracking-[0.06em] mb-1">Início</p>
-                                    <p className="text-sm sm:text-base font-black uppercase">{formatTimeBRT(event.date)}h</p>
-                                </div>
+                        {/* Informações do evento: bloco único, só leitura (sem fundo de card, para não parecer botão) */}
+                        <div className="divide-y divide-zinc-800 border-y border-zinc-800">
+                            <div className="flex items-center gap-3 py-3">
+                                <Calendar className="w-4 h-4 shrink-0 text-zinc-400" />
+                                <p className="text-sm font-bold uppercase">
+                                    {formatFullDateBRT(event.date)}
+                                    <span className="text-zinc-500"> · </span>
+                                    {formatTimeBRT(event.date)}h
+                                </p>
                             </div>
 
-                            <div className="sm:col-span-2 flex items-center gap-5 p-6 bg-card rounded-[2rem]">
-                                <div className="p-4 bg-zinc-800 rounded-2xl">
-                                    <MapPin className="w-6 h-6 text-white" />
-                                </div>
-                                <div>
-                                    <p className="text-[10px] font-black uppercase text-zinc-400 tracking-[0.06em] mb-1">Local</p>
-                                    <p className="text-sm sm:text-base font-black uppercase mb-0.5">{event.venue || eventAddress}</p>
-                                    {event.venue && eventAddress && <p className="text-[10px] sm:text-xs font-bold text-zinc-400 uppercase tracking-tight leading-tight">{eventAddress}</p>}
+                            <div className="flex items-start gap-3 py-3">
+                                <MapPin className="w-4 h-4 shrink-0 text-zinc-400 mt-0.5" />
+                                <div className="min-w-0">
+                                    <p className="text-sm font-bold uppercase">{event.venue || eventAddress}</p>
+                                    {event.venue && eventAddress && <p className="mt-0.5 text-xs font-medium text-zinc-400 uppercase tracking-tight leading-tight">{eventAddress}</p>}
                                 </div>
                             </div>
                         </div>
