@@ -28,6 +28,9 @@ export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostna
     const checkedAt = getSafeDate(guest.checkedInAt as any);
 
     const flyer = event.flyerUrl || club.coverPhotoUrl || '';
+    // Nome da lista no ingresso: aniversário vira "Bday Nome"; as demais usam o título da lista
+    const birthdayName = list.type === 'birthday' ? (list.birthday?.name || '').trim() : '';
+    const listLabel = birthdayName ? `Bday ${birthdayName}` : list.title;
     // Condição: regra do aniversariante (lista de aniversário) ou regra da própria lista
     const condition = ((list.type === 'birthday' ? event.birthdayRules : list.rules) || '').trim();
 
@@ -70,7 +73,7 @@ export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostna
                                 <div className="absolute inset-x-0 bottom-0 flex items-center gap-3 p-5 text-left text-white">
                                     {listMark}
                                     <div className="min-w-0">
-                                        <p className="mb-1.5 truncate text-[11px] font-bold uppercase tracking-[0.06em] text-zinc-300">{list.title}</p>
+                                        <p className="mb-1.5 truncate text-[11px] font-bold uppercase tracking-[0.06em] text-zinc-300">{listLabel}</p>
                                         <h1 className="truncate text-2xl font-black uppercase tracking-tighter leading-none">{event.title}</h1>
                                     </div>
                                 </div>
@@ -89,7 +92,7 @@ export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostna
                                 <div className="flex w-full items-center gap-3 text-left">
                                     {listMark}
                                     <div className="min-w-0">
-                                        <p className="mb-1.5 truncate text-[11px] font-bold uppercase tracking-[0.06em] text-zinc-400">{list.title}</p>
+                                        <p className="mb-1.5 truncate text-[11px] font-bold uppercase tracking-[0.06em] text-zinc-400">{listLabel}</p>
                                         <h1 className="truncate text-xl font-black uppercase tracking-tighter leading-none">{event.title}</h1>
                                     </div>
                                 </div>
