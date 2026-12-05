@@ -60,7 +60,7 @@ export function AdminEventItem({ event, onEdit, onDelete }: AdminEventItemProps)
                     src={event.flyerUrl}
                     alt={`Flyer do evento ${event.title}`}
                     fill
-                    className="object-cover"
+                    className="object-cover object-top"
                     wrapperClassName="relative h-16 w-16 shrink-0 rounded-md overflow-hidden"
                 />
             ) : (

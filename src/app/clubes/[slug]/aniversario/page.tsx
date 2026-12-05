@@ -206,7 +206,7 @@ export default function BirthdayPage() {
                                     >
                                         <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-zinc-800">
                                             {ev.flyerUrl
-                                                ? <ManagedImage src={ev.flyerUrl} alt={ev.title} fill className="object-cover" />
+                                                ? <ManagedImage src={ev.flyerUrl} alt={ev.title} fill className="object-cover object-top" />
                                                 : <Calendar className="m-5 h-6 w-6 text-zinc-600" />}
                                         </div>
                                         <div className="min-w-0 flex-1">
@@ -225,7 +225,7 @@ export default function BirthdayPage() {
                                 <SectionTitle>Festa escolhida</SectionTitle>
                                 <div className="flex items-center gap-4 rounded-2xl bg-card p-2.5 pr-3">
                                     <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-zinc-800">
-                                        {selected.flyerUrl && <ManagedImage src={selected.flyerUrl} alt={selected.title} fill className="object-cover" />}
+                                        {selected.flyerUrl && <ManagedImage src={selected.flyerUrl} alt={selected.title} fill className="object-cover object-top" />}
                                     </div>
                                     <div className="min-w-0 flex-1">
                                         <p className="text-[15px] font-bold uppercase leading-tight">{eventDateLabel(selected.date)}</p>

@@ -59,7 +59,7 @@ export function SimpleEventCard({ event, hostname, clubAddress, showChevron = fa
                                 src={event.flyerUrl}
                                 alt={event.title}
                                 fill
-                                className="object-cover transition-transform duration-500 group-hover:scale-105"
+                                className="object-cover object-top transition-transform duration-500 group-hover:scale-105"
                             />
                         ) : (
                             <div className="flex items-center justify-center h-full w-full">

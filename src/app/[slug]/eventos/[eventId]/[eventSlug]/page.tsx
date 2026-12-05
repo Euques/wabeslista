@@ -173,7 +173,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                                     <Link key={e.id} href={eUrl}>
                                         <div className="group space-y-4">
                                             <div className="relative aspect-square rounded-[1.5rem] overflow-hidden bg-card">
-                                                <ManagedImage src={e.flyerUrl || club.profilePictureUrl || ''} alt={e.title} fill className="object-cover transition-transform duration-700 group-hover:scale-110" />
+                                                <ManagedImage src={e.flyerUrl || club.profilePictureUrl || ''} alt={e.title} fill className="object-cover object-top transition-transform duration-700 group-hover:scale-110" />
                                             </div>
                                             <h3 className="font-black uppercase tracking-tight text-sm truncate">{e.title}</h3>
                                         </div>

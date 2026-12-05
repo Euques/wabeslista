@@ -47,7 +47,7 @@ export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostna
                     <div className="rounded-[2rem] overflow-hidden bg-card text-white shadow-2xl shadow-black/60">
                         {flyer && (
                             <div className="relative aspect-square w-full bg-card">
-                                <ManagedImage src={flyer} alt={event.title} fill className="object-cover" />
+                                <ManagedImage src={flyer} alt={event.title} fill className="object-cover object-top" />
                                 <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-card via-card/70 to-transparent" />
                                 <div className="absolute inset-x-0 bottom-0 p-5 text-left text-white">
                                     <span className="inline-block rounded-full bg-white px-3 py-1 text-[9px] font-black uppercase tracking-[0.06em] text-black">
