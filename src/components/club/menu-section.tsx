@@ -93,10 +93,10 @@ export function MenuFilters({ search, onSearch, categories, category, onCategory
  * Título de categoria entre os itens, como nos cardápios tradicionais:
  * nome, linha pontilhada até o fim e a quantidade em destaque no final.
  */
-export function MenuCategoryTitle({ name, count }: { name: string; count: number }) {
+export function MenuCategoryTitle({ name, count, className }: { name: string; count: number; className?: string }) {
     return (
         // items-baseline: o pontilhado (sem texto) apoia a borda de baixo na base das letras
-        <div className="flex items-baseline gap-3 px-1 pt-1 text-[13px] font-black uppercase leading-none text-white">
+        <div className={cn('flex items-baseline gap-3 px-1 pt-1 text-[13px] font-black uppercase leading-none text-white', className)}>
             <h3 className="shrink-0 tracking-[0.08em]">{name}</h3>
             <div className="flex-1 border-b-[3px] border-dotted border-zinc-600" />
             <span className="shrink-0">{count}</span>
@@ -126,7 +126,7 @@ function MenuPriceLine({ item }: { item: MenuItem }) {
     return (
         <li className="flex items-baseline gap-2 leading-none">
             <span className="min-w-0 truncate text-[13px] font-bold uppercase text-white">{item.name}</span>
-            <span className="min-w-4 flex-1 border-b border-dotted border-zinc-700" />
+            <span className="min-w-4 flex-1 border-b-2 border-dotted border-zinc-500" />
             {parts && (
                 <span className="flex w-[5.25rem] shrink-0 items-baseline justify-between text-[15px] tabular-nums text-white" aria-label={formatPrice(item.price)}>
                     <span className="font-light">{parts.currency}</span>
@@ -284,7 +284,8 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
                                     <section key={c} className="space-y-3">
                                         {view === 'fotos' ? (
                                             <>
-                                                <MenuCategoryTitle name={c} count={groupItems.length} />
+                                                {/* Mesmo tamanho do título das categorias no Tradicional */}
+                                                <MenuCategoryTitle name={c} count={groupItems.length} className="text-lg" />
                                                 {groupItems.map(item => <MenuItemRow key={item.id} item={item} />)}
                                             </>
                                         ) : (
