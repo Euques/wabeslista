@@ -75,7 +75,7 @@ export function AboutSection({ clubProfile }: { clubProfile: NightclubProfile })
 
 
     return (
-        <Accordion ref={section.ref} {...section.accordionProps} className="w-full scroll-mt-4 bg-card rounded-2xl">
+        <Accordion ref={section.ref} {...section.accordionProps} className="w-full scroll-mt-4 bg-card rounded-3xl">
             <AccordionItem value="sobre" className="border-b-0">
             <AccordionTrigger className="min-h-[94px] p-4 hover:no-underline">
                 <SectionHeading icon={UserIcon} title={`Sobre ${clubProfile.name || ''}`} hint="Descrição, tags e mais." />

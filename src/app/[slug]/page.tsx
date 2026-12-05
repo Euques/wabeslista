@@ -161,7 +161,7 @@ export default async function ClubProfilePage({ params }: { params: Promise<{ sl
     <div className="flex flex-col min-h-screen bg-background text-white">
       <Header title={clubProfile.name.toUpperCase()} />
       <main className="flex-1 container mx-auto p-4 lg:p-6">
-        <Card className="bg-card overflow-hidden rounded-2xl border-none">
+        <Card className="bg-card overflow-hidden rounded-3xl border-none">
             <div className="relative h-40 sm:h-56 w-full">
                 <ManagedImage
                     src={clubProfile.coverPhotoUrl || 'https://picsum.photos/seed/placeholder/1200/400'}

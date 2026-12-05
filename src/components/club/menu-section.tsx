@@ -246,7 +246,7 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
                 value="cardapio"
                 className={cn(
                     'group/section border-none transition-all duration-500 ease-in-out overflow-hidden',
-                    'data-[state=closed]:bg-card data-[state=closed]:rounded-2xl data-[state=closed]:mx-0',
+                    'data-[state=closed]:bg-card data-[state=closed]:rounded-3xl data-[state=closed]:mx-0',
                     'data-[state=open]:bg-black data-[state=open]:rounded-none data-[state=open]:-mx-4 sm:data-[state=open]:mx-0',
                 )}
             >
