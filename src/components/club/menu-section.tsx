@@ -117,13 +117,25 @@ export function PriceText({ price, className }: { price?: number | null; classNa
     );
 }
 
-/** Linha simples de cardápio tradicional: nome, pontilhado até o preço e o preço no final. */
+/**
+ * Linha simples de cardápio tradicional: nome, pontilhado até o preço e o preço no final.
+ * Nome mais leve que o título da categoria; preço numa coluna fixa, com os "R$" alinhados entre si.
+ */
 function MenuPriceLine({ item }: { item: MenuItem }) {
+    const parts = priceParts(item.price);
     return (
         <li className="flex items-baseline gap-2 px-1 leading-none">
-            <span className="min-w-0 truncate text-[13px] font-bold uppercase text-white">{item.name}</span>
-            <span className="min-w-4 flex-1 border-b-2 border-dotted border-zinc-700" />
-            <PriceText price={item.price} className="shrink-0 text-[15px]" />
+            <span className="min-w-0 truncate text-sm font-normal text-zinc-300">{item.name}</span>
+            <span className="min-w-4 flex-1 border-b border-dotted border-zinc-700" />
+            {parts && (
+                <span className="flex w-[5.25rem] shrink-0 items-baseline justify-between text-[15px] tabular-nums text-white" aria-label={formatPrice(item.price)}>
+                    <span className="font-light">{parts.currency}</span>
+                    <span>
+                        <span className="font-black">{parts.integer}</span>
+                        <span className="font-light">{parts.decimal}</span>
+                    </span>
+                </span>
+            )}
         </li>
     );
 }
