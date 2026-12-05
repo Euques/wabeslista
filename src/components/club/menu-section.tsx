@@ -178,8 +178,8 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
     useEffect(() => setHostname(window.location.hostname), []);
 
     const filtered = useMemo(() => filterMenu(items, search, category), [items, search, category]);
-    // Na busca mostra todos os resultados; sem busca, os primeiros de cada categoria (o resto fica na página do cardápio)
-    const shown = search.trim() ? filtered : firstItemsPerCategory(filtered);
+    // Na busca ou com uma categoria escolhida mostra tudo; senão, os primeiros de cada categoria (o resto fica na página do cardápio)
+    const shown = search.trim() || category ? filtered : firstItemsPerCategory(filtered);
     const hasFullPage = firstItemsPerCategory(items).length < items.length;
 
     // Um accordion aberto por vez na página do clube
