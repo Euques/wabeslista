@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { doc } from 'firebase/firestore';
-import { BookOpen, Search, Tag, UtensilsCrossed, X } from 'lucide-react';
+import { BookOpen, Search, Tag, Wine, X } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { SectionCountBadge, SectionHeading } from '@/components/club/section-heading';
 import { ManagedImage } from '@/components/managed-image';
@@ -62,7 +62,7 @@ export function MenuFilters({ search, onSearch, categories, category, onCategory
                 <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                     {[null, ...categories].map(c => {
                         const active = c === null ? category === null : category?.toLowerCase() === c.toLowerCase();
-                        const Icon = c === null ? UtensilsCrossed : Tag;
+                        const Icon = c === null ? Wine : Tag;
                         return (
                             <button
                                 key={c ?? 'todos'}
@@ -82,7 +82,7 @@ export function MenuFilters({ search, onSearch, categories, category, onCategory
             )}
 
             <div className="flex items-center justify-center gap-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-zinc-400">
-                <UtensilsCrossed className="h-3 w-3" />
+                <Wine className="h-3 w-3" />
                 <span>{count} {count === 1 ? 'item' : 'itens'} no cardápio</span>
             </div>
         </div>
@@ -113,7 +113,7 @@ function MenuItemRow({ item }: { item: MenuItem }) {
                             <ManagedImage src={item.photoUrl} alt={item.name} fill className="object-cover" />
                         ) : (
                             <div className="flex h-full w-full items-center justify-center">
-                                <UtensilsCrossed className="h-6 w-6 text-zinc-500" />
+                                <Wine className="h-6 w-6 text-zinc-500" />
                             </div>
                         )}
                     </div>
@@ -189,7 +189,7 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
             >
                 <AccordionTrigger className="group p-4 hover:no-underline">
                     <div className="flex min-w-0 flex-1 items-center justify-between gap-3 pr-2">
-                        <SectionHeading icon={UtensilsCrossed} title="Cardápio" hint="Bebidas, porções e mais." />
+                        <SectionHeading icon={Wine} title="Cardápio" hint="Bebidas, porções e mais." />
                         {/* Quantidade de itens: só com o accordion fechado */}
                         <SectionCountBadge count={items.length} />
                     </div>

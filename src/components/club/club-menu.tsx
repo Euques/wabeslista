@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { doc } from 'firebase/firestore';
 import {
     Cake, Calendar, CalendarDays, Home, LayoutDashboard, Link as LinkIcon, Lock, LogOut, Menu, MessageCircle,
-    PartyPopper, ScanLine, ShieldCheck, User as UserIcon, Users, UtensilsCrossed, X,
+    PartyPopper, ScanLine, ShieldCheck, User as UserIcon, Users, Wine, X,
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger, SheetClose } from '@/components/ui/sheet';
@@ -136,7 +136,7 @@ export function ClubMenu({ clubSlug }: { clubSlug?: string }) {
                                     <MenuButton label="Próximas festas" icon={CalendarDays} href={getClubPagePath(clubSlug, '/eventos', hostname)} />
                                     {/* Cardápio: só se o clube tiver itens visíveis */}
                                     {club?.menu?.some(i => i.available !== false) && (
-                                        <MenuButton label="Cardápio" icon={UtensilsCrossed} href={getClubPagePath(clubSlug, '/cardapio', hostname)} />
+                                        <MenuButton label="Cardápio" icon={Wine} href={getClubPagePath(clubSlug, '/cardapio', hostname)} />
                                     )}
                                     <MenuButton label="Aniversariantes" icon={PartyPopper} href={getClubPagePath(clubSlug, '/aniversariantes', hostname)} />
                                     <MenuButton label="Comemorar aniversário" icon={Cake} href={getBirthdayPath(clubSlug, hostname)} />
@@ -169,7 +169,7 @@ export function ClubMenu({ clubSlug }: { clubSlug?: string }) {
                                 <MenuButton label="Minha agenda" icon={Calendar} href="/admin/agenda" />
                                 <MenuButton label="Lista de convidados" icon={Users} href="/admin/listas" />
                                 <MenuButton label="Gerenciar links" icon={LinkIcon} href="/admin/links" />
-                                <MenuButton label="Cardápio" icon={UtensilsCrossed} href="/admin/cardapio" />
+                                <MenuButton label="Cardápio" icon={Wine} href="/admin/cardapio" />
                                 <MenuButton label="Editar perfil" icon={UserIcon} href="/admin/profile" />
                                 <MenuButton label="Check-in da portaria" icon={ScanLine} href="/portaria" />
                                 {ownProfileUrl && <MenuButton label="Ver minha página" href={ownProfileUrl} variant="outline" />}

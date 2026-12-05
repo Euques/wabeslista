@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { doc } from 'firebase/firestore';
 import { ref as storageRef, uploadString, getDownloadURL } from 'firebase/storage';
-import { ArrowDown, ArrowUp, Camera, ExternalLink, Loader2, Pencil, Plus, Trash2, UtensilsCrossed } from 'lucide-react';
+import { ArrowDown, ArrowUp, Camera, ExternalLink, Loader2, Pencil, Plus, Trash2, Wine } from 'lucide-react';
 import { useDoc, useFirestore, useMemoFirebase, useStorage, useUser, updateDocument } from '@/firebase';
 import type { MenuItem, NightclubProfile } from '@/types';
 import { Header } from '@/components/header';
@@ -156,7 +156,7 @@ function MenuManager({ club }: { club: NightclubProfile }) {
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div>
                     <h1 className="flex items-center gap-2 text-2xl font-black uppercase tracking-tight">
-                        <UtensilsCrossed className="h-6 w-6" /> Cardápio
+                        <Wine className="h-6 w-6" /> Cardápio
                     </h1>
                     <p className="mt-1 text-sm text-muted-foreground">
                         Os itens aparecem na sua página, no accordion &quot;Cardápio&quot;, separados por categoria.
@@ -176,7 +176,7 @@ function MenuManager({ club }: { club: NightclubProfile }) {
 
             {items.length === 0 ? (
                 <div className="rounded-2xl bg-card py-16 text-center">
-                    <UtensilsCrossed className="mx-auto h-10 w-10 text-zinc-600" />
+                    <Wine className="mx-auto h-10 w-10 text-zinc-600" />
                     <p className="mt-3 text-sm text-muted-foreground">Seu cardápio está vazio. Adicione o primeiro item.</p>
                 </div>
             ) : (
@@ -191,7 +191,7 @@ function MenuManager({ club }: { club: NightclubProfile }) {
                                             // eslint-disable-next-line @next/next/no-img-element
                                             <img src={item.photoUrl} alt={item.name} className="h-full w-full object-cover" />
                                         ) : (
-                                            <div className="flex h-full w-full items-center justify-center"><UtensilsCrossed className="h-5 w-5 text-zinc-600" /></div>
+                                            <div className="flex h-full w-full items-center justify-center"><Wine className="h-5 w-5 text-zinc-600" /></div>
                                         )}
                                     </div>
                                     <div className="min-w-0 flex-1">
@@ -235,7 +235,7 @@ function MenuManager({ club }: { club: NightclubProfile }) {
                                         // eslint-disable-next-line @next/next/no-img-element
                                         <img src={draft.photo} alt="" className="h-full w-full object-cover" />
                                     ) : (
-                                        <UtensilsCrossed className="h-8 w-8 text-zinc-600" />
+                                        <Wine className="h-8 w-8 text-zinc-600" />
                                     )}
                                 </div>
                                 <div className="flex flex-col gap-2">

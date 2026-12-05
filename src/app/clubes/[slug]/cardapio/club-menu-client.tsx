@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { UtensilsCrossed } from 'lucide-react';
+import { Wine } from 'lucide-react';
 import { ManagedImage } from '@/components/managed-image';
 import { BackToClubCard } from '@/components/club/back-to-club-card';
 import { MenuFilters, useLiveMenu } from '@/components/club/menu-section';
@@ -19,7 +19,7 @@ function MenuTile({ item, onOpen }: { item: MenuItem; onOpen: () => void }) {
                     <ManagedImage src={item.photoUrl} alt={item.name} fill className="object-cover transition-transform duration-500 group-hover:scale-105" />
                 ) : (
                     <div className="flex h-full w-full items-center justify-center">
-                        <UtensilsCrossed className="h-8 w-8 text-zinc-600" />
+                        <Wine className="h-8 w-8 text-zinc-600" />
                     </div>
                 )}
             </div>
@@ -71,7 +71,7 @@ export function ClubMenuClient({ club, hostname }: { club: NightclubProfile; hos
 
             {items.length === 0 ? (
                 <div className="rounded-[2rem] bg-card py-20 text-center">
-                    <UtensilsCrossed className="mx-auto mb-4 h-12 w-12 text-zinc-500" />
+                    <Wine className="mx-auto mb-4 h-12 w-12 text-zinc-500" />
                     <p className="text-[10px] font-bold uppercase tracking-[0.06em] text-zinc-500">O cardápio ainda está vazio</p>
                 </div>
             ) : filtered.length === 0 ? (

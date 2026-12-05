@@ -4,7 +4,7 @@ import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
-import { Loader2, Edit, Calendar, Link as LinkIcon, Users, UtensilsCrossed } from 'lucide-react';
+import { Loader2, Edit, Calendar, Link as LinkIcon, Users, Wine } from 'lucide-react';
 import { Header } from '@/components/header';
 import type { NightclubProfile } from '@/types';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
@@ -125,7 +125,7 @@ export default function DashboardPage() {
                         <CardContent className="flex-grow flex items-end">
                              <Link href="/admin/cardapio" className="w-full">
                                 <Button variant="secondary" className="w-full">
-                                    <UtensilsCrossed className="mr-2 h-4 w-4"/>
+                                    <Wine className="mr-2 h-4 w-4"/>
                                     Gerenciar Cardápio
                                 </Button>
                             </Link>
