@@ -1,6 +1,18 @@
 import type { LucideIcon } from 'lucide-react';
 
 /**
+ * Bolinha vermelha com a quantidade de itens no cabeçalho de um accordion.
+ * Só aparece com o accordion fechado (o AccordionTrigger precisa da classe "group").
+ */
+export function SectionCountBadge({ count }: { count: number }) {
+    return (
+        <span className="flex h-7 min-w-[28px] shrink-0 items-center justify-center rounded-full bg-red-600 px-2 text-[11px] font-bold text-white group-data-[state=open]:hidden">
+            {count}
+        </span>
+    );
+}
+
+/**
  * Cabeçalho padrão dos accordions/botões do perfil do clube:
  * ícone numa caixa de tamanho fixo (todos alinhados na mesma coluna), título e dica.
  */

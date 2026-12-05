@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { doc } from 'firebase/firestore';
 import { Search, Tag, UtensilsCrossed, X } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { SectionHeading } from '@/components/club/section-heading';
+import { SectionCountBadge, SectionHeading } from '@/components/club/section-heading';
 import { ManagedImage } from '@/components/managed-image';
 import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
 import { cn } from '@/lib/utils';
@@ -93,9 +93,7 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
                     <div className="flex min-w-0 flex-1 items-center justify-between gap-3 pr-2">
                         <SectionHeading icon={UtensilsCrossed} title="Cardápio" hint="Bebidas, porções e mais." />
                         {/* Quantidade de itens: só com o accordion fechado */}
-                        <span className="flex h-7 min-w-[28px] shrink-0 items-center justify-center rounded-full bg-red-600 px-2 text-[11px] font-bold text-white group-data-[state=open]:hidden">
-                            {items.length}
-                        </span>
+                        <SectionCountBadge count={items.length} />
                     </div>
                 </AccordionTrigger>
 

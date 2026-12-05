@@ -21,7 +21,7 @@ import {
     AccordionItem,
     AccordionTrigger,
 } from "@/components/ui/accordion";
-import { SectionHeading } from '@/components/club/section-heading';
+import { SectionCountBadge, SectionHeading } from '@/components/club/section-heading';
 import { EventDateLine } from '@/components/club/event-date-line';
 
 function DateBlock({ date }: { date: any }) {
@@ -241,8 +241,12 @@ export function EventSection({ events: initialEvents, hostname, clubSlug, clubCu
                     "data-[state=open]:bg-black data-[state=open]:rounded-none data-[state=open]:-mx-4 sm:data-[state=open]:mx-0"
                 )}
             >
-                <AccordionTrigger className="p-4 hover:no-underline">
-                    <SectionHeading icon={Calendar} title="Agenda de eventos" hint="Próximas festas e atrações." />
+                <AccordionTrigger className="group p-4 hover:no-underline">
+                    <div className="flex min-w-0 flex-1 items-center justify-between gap-3 pr-2">
+                        <SectionHeading icon={Calendar} title="Agenda de eventos" hint="Próximas festas e atrações." />
+                        {/* Quantidade de eventos: só com o accordion fechado */}
+                        <SectionCountBadge count={events.length} />
+                    </div>
                 </AccordionTrigger>
                 
                 <AccordionContent className="px-4 pb-6 space-y-8">
