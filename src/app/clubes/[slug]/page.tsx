@@ -8,7 +8,7 @@ import { Header } from '@/components/header';
 import { ClubFooter } from '@/components/club/club-footer';
 import { BirthdayCta } from '@/components/club/birthday-cta';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
-import { MapPin, ShieldCheck, Instagram, Facebook, Youtube, Twitter } from 'lucide-react';
+import { MapPin, ShieldCheck, Instagram, Facebook, Youtube, Twitter, Loader2 } from 'lucide-react';
 import { AboutSection } from '@/components/club/about-section';
 import { EventSection } from '@/components/club/event-section';
 import { LinkSection } from '@/components/club/link-section';
@@ -164,9 +164,9 @@ export default async function ClubProfilePage({ params }: { params: Promise<{ sl
                     <Avatar className="h-32 w-32">
                         {/* O filete faz parte da imagem: só aparece junto com a foto carregada */}
                         <AvatarImage src={clubProfile.profilePictureUrl} className="object-cover rounded-full border-4 border-white/20 shadow-xl animate-in fade-in duration-300" />
-                        {/* Enquanto a foto carrega: nada (sem aro vazio nem letras); iniciais apenas se não houver foto */}
-                        <AvatarFallback className={clubProfile.profilePictureUrl ? 'bg-transparent' : 'bg-zinc-800 text-2xl font-black border-4 border-white/20'}>
-                            {clubProfile.profilePictureUrl ? null : clubProfile.name.substring(0, 2).toUpperCase()}
+                        {/* Enquanto a foto carrega: círculo preto com o aro e o ícone de carregando; iniciais apenas se não houver foto */}
+                        <AvatarFallback className={clubProfile.profilePictureUrl ? 'bg-black border-4 border-white/20' : 'bg-zinc-800 text-2xl font-black border-4 border-white/20'}>
+                            {clubProfile.profilePictureUrl ? <Loader2 className="h-8 w-8 animate-spin text-zinc-500" aria-label="Carregando logo" /> : clubProfile.name.substring(0, 2).toUpperCase()}
                         </AvatarFallback>
                     </Avatar>
                 </div>
