@@ -7,6 +7,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { FeaturedEventCard } from '@/components/featured-event-card';
+import { SimpleEventCard } from '@/components/simple-event-card';
 import { useClubEvents } from '@/hooks/use-club-events';
 import { getSafeDate, cn } from '@/lib/utils';
 import { getDay } from 'date-fns';
@@ -153,11 +154,21 @@ export function ClubEventsClient({ club, hostname }: { club: NightclubProfile, h
                     <p className="text-zinc-500 mt-2 text-[10px] font-bold uppercase tracking-[0.06em]">Tente mudar o filtro ou a busca.</p>
                 </div>
             ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {/* Cards grandes, no mesmo estilo do slide de eventos da página inicial */}
-                    {filteredEvents.map((event) => (
-                        <FeaturedEventCard key={event.id} event={event} hostname={hostname} clubAddress={club.address || ''} />
-                    ))}
+                <div className="space-y-4">
+                    {/* 3 primeiros: cards grandes, no mesmo estilo do slide de eventos da página inicial */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        {filteredEvents.slice(0, 3).map((event) => (
+                            <FeaturedEventCard key={event.id} event={event} hostname={hostname} clubAddress={club.address || ''} />
+                        ))}
+                    </div>
+                    {/* Demais: card menor */}
+                    {filteredEvents.length > 3 && (
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                            {filteredEvents.slice(3).map((event) => (
+                                <SimpleEventCard key={event.id} event={event} hostname={hostname} clubAddress={club.address || ''} />
+                            ))}
+                        </div>
+                    )}
                 </div>
             )}
 
