@@ -89,13 +89,16 @@ export function MenuFilters({ search, onSearch, categories, category, onCategory
     );
 }
 
-/** Título de categoria entre os itens: nome, quantidade e uma linha até a borda. */
+/**
+ * Título de categoria entre os itens, como nos cardápios tradicionais:
+ * nome, linha grossa até o fim e a quantidade em destaque no final.
+ */
 export function MenuCategoryTitle({ name, count }: { name: string; count: number }) {
     return (
         <div className="flex items-center gap-3 px-1 pt-1">
-            <h3 className="text-[13px] font-black uppercase tracking-[0.08em] text-white">{name}</h3>
-            <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-zinc-500">{count}</span>
-            <div className="h-px flex-1 bg-zinc-800" />
+            <h3 className="shrink-0 text-[13px] font-black uppercase tracking-[0.08em] text-white">{name}</h3>
+            <div className="h-[3px] flex-1 rounded-full bg-zinc-700" />
+            <span className="shrink-0 text-[15px] font-black leading-none text-white">{count}</span>
         </div>
     );
 }

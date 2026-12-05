@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { Wine } from 'lucide-react';
 import { ManagedImage } from '@/components/managed-image';
 import { BackToClubCard } from '@/components/club/back-to-club-card';
-import { MenuFilters, useLiveMenu } from '@/components/club/menu-section';
+import { MenuCategoryTitle, MenuFilters, useLiveMenu } from '@/components/club/menu-section';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { filterMenu, formatPrice, menuCategories } from '@/lib/menu';
 import type { MenuItem, NightclubProfile } from '@/types';
@@ -83,11 +83,7 @@ export function ClubMenuClient({ club, hostname }: { club: NightclubProfile; hos
                 <div className="space-y-10">
                     {groups.map(group => (
                         <section key={group.category} className="space-y-4">
-                            <div className="flex items-center gap-3">
-                                <h2 className="text-[14px] font-black uppercase tracking-[0.08em] text-white">{group.category}</h2>
-                                <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-zinc-500">{group.items.length}</span>
-                                <div className="h-px flex-1 bg-zinc-800" />
-                            </div>
+                            <MenuCategoryTitle name={group.category} count={group.items.length} />
                             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                                 {group.items.map(item => <MenuTile key={item.id} item={item} onOpen={() => setOpenItem(item)} />)}
                             </div>
