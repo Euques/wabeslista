@@ -107,8 +107,8 @@ function MenuItemRow({ item }: { item: MenuItem }) {
                     </div>
                     <div className="min-w-0 flex-1">
                         <h3 className="truncate text-[15px] font-bold uppercase leading-tight text-white">{item.name}</h3>
-                        {/* Descrição discreta, em uma linha */}
-                        {item.description && <p className="mt-0.5 truncate text-xs font-normal text-zinc-500">{item.description}</p>}
+                        {/* Descrição discreta, em uma linha (mesma cor do subtítulo dos accordions) */}
+                        {item.description && <p className="mt-0.5 truncate text-xs font-normal text-muted-foreground">{item.description}</p>}
                         {/* Preço em destaque */}
                         {price && <p className="mt-1.5 text-lg font-black leading-none text-white">{price}</p>}
                     </div>
