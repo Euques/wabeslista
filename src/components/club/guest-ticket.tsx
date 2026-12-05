@@ -5,7 +5,7 @@ import { Cake, Calendar, Check, CheckCircle2, Crown, Gift, Share2, MapPin } from
 import type { Event, Guest, GuestList, NightclubProfile } from '@/types';
 import { Button } from '@/components/ui/button';
 import { ManagedImage } from '@/components/managed-image';
-import { formatInBRT, getClubUrl, getSafeDate } from '@/lib/utils';
+import { formatInBRT, getClubUrl, getSafeDate, listDisplayTitle } from '@/lib/utils';
 import { Header } from '@/components/header';
 import { BackToClubCard } from '@/components/club/back-to-club-card';
 import { ClubFooter } from '@/components/club/club-footer';
@@ -29,8 +29,7 @@ export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostna
 
     const flyer = event.flyerUrl || club.coverPhotoUrl || '';
     // Nome da lista no ingresso: aniversário vira "Bday Nome"; as demais usam o título da lista
-    const birthdayName = list.type === 'birthday' ? (list.birthday?.name || '').trim() : '';
-    const listLabel = birthdayName ? `Bday ${birthdayName}` : list.title;
+    const listLabel = listDisplayTitle(list);
     // Condição: regra do aniversariante (lista de aniversário) ou regra da própria lista
     const condition = ((list.type === 'birthday' ? event.birthdayRules : list.rules) || '').trim();
 

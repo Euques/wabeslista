@@ -14,7 +14,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/hooks/use-toast';
 import { brtInputToDate, dateToBrtInput, deleteGuestList, formatCountdown, getGuestListPath, getListClosesAt, useNow } from '@/lib/guest-list';
-import { formatInBRT, getSafeDate } from '@/lib/utils';
+import { formatInBRT, getSafeDate, listDisplayTitle } from '@/lib/utils';
 import {
   Dialog,
   DialogContent,
@@ -396,7 +396,7 @@ export default function EventListsPage() {
                                                         <Cake className="w-3 h-3" /> Aniversário · criada pelo cliente
                                                     </p>
                                                 )}
-                                                <h3 className="font-bold text-lg uppercase tracking-tight">{list.title}</h3>
+                                                <h3 className="font-bold text-lg uppercase tracking-tight">{listDisplayTitle(list)}</h3>
                                                 <p className="text-xs text-muted-foreground font-black uppercase tracking-[0.06em] mt-0.5">
                                                     {list.guestCount || 0}{list.maxGuests ? ` / ${list.maxGuests}` : ' (ilimitado)'} convidados na lista
                                                 </p>

@@ -11,7 +11,7 @@ import type { Event, GuestList } from '@/types';
 import { useClubBySlug } from '@/hooks/use-club-by-slug';
 import { formatCountdown, getBirthdayPath, getGuestQrPath, getListClosesAt, isListOpen, publicNameId, useNow } from '@/lib/guest-list';
 import { ExpandableFlyer } from '@/components/club/expandable-flyer';
-import { cn, getSafeDate, formatInBRT, getClubUrl } from '@/lib/utils';
+import { cn, getSafeDate, formatInBRT, getClubUrl, bdayLabel, listDisplayTitle } from '@/lib/utils';
 import { Header } from '@/components/header';
 import { BackToClubCard } from '@/components/club/back-to-club-card';
 import { DashedDivider, MenuButton, SectionTitle } from '@/components/club/menu-button';
@@ -175,7 +175,7 @@ export default function PublicGuestListPage() {
         try {
             if (navigator.share) {
                 await navigator.share({
-                    title: `Aniversário de ${bdName}`,
+                    title: bdayLabel(bdName),
                     text: `Coloque seu nome na lista do meu aniversário em ${event?.title ?? 'o evento'}! 🎂`,
                     url,
                 });
@@ -297,7 +297,7 @@ export default function PublicGuestListPage() {
 
                     {/* Evento */}
                     <div className="space-y-1 pt-2 text-center">
-                        <p className="text-xs uppercase tracking-[0.06em] text-zinc-500">{birthday ? 'Aniversário' : list.title}</p>
+                        <p className="text-xs uppercase tracking-[0.06em] text-zinc-500">{listDisplayTitle(list)}</p>
                         <h1 className="text-2xl font-semibold uppercase tracking-[0.06em]">{event.title}</h1>
                         {eventDate && (
                             <p className="text-sm uppercase tracking-[0.06em] text-zinc-300">
@@ -314,7 +314,7 @@ export default function PublicGuestListPage() {
                     <div className="space-y-6 px-5">
                         {birthday ? (
                             <div className="flex flex-col items-center gap-3 text-center">
-                                <SectionTitle>Aniversariante</SectionTitle>
+                                <SectionTitle>Bday</SectionTitle>
                                 {birthday.photo && (
                                     // eslint-disable-next-line @next/next/no-img-element
                                     <img src={birthday.photo} alt={birthday.name} className="h-32 w-32 rounded-full object-cover ring-4 ring-zinc-700" />

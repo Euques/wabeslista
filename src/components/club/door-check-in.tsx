@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { cn, formatInBRT, getSafeDate } from '@/lib/utils';
+import { cn, formatInBRT, getSafeDate, listDisplayTitle } from '@/lib/utils';
 import { normalizeForSearch, setGuestCheckIn } from '@/lib/guest-list';
 
 // A câmera só existe no navegador
@@ -31,7 +31,7 @@ type ScanResult =
     | { kind: 'already'; guest: DoorGuest }
     | { kind: 'invalid'; message: string };
 
-/** Selo da lista: "🎂 Aniversariante", "🎂 Aniv. de Ana" ou o nome da lista. */
+/** Selo da lista: "🎂 Bday" (o próprio aniversariante), "🎂 Bday Ana" ou o nome da lista. */
 function ListBadge({ guest, className }: { guest: DoorGuest; className?: string }) {
     const isBirthday = guest.list.type === 'birthday';
     if (!isBirthday) {
@@ -40,7 +40,7 @@ function ListBadge({ guest, className }: { guest: DoorGuest; className?: string 
     return (
         <span className={cn('inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-[0.06em] text-pink-400', className)}>
             <Cake className="w-3 h-3" />
-            {guest.isBirthdayPerson ? 'Aniversariante' : `Aniv. de ${guest.list.birthday?.name ?? ''}`}
+            {guest.isBirthdayPerson ? 'Bday' : listDisplayTitle(guest.list)}
         </span>
     );
 }

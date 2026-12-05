@@ -204,10 +204,10 @@ export async function guestListMetadata(slug: string, eventId: string, listId: s
         // Prévia composta: foto do aniversariante + nome + festa (a foto fica guardada no próprio documento)
         const image = `${origin}/api/og/aniversario?c=${encodeURIComponent(club.id)}&e=${encodeURIComponent(eventId)}&l=${encodeURIComponent(listId)}`;
         return buildMetadata({
-            title: `Aniversário de ${name} 🎂 · ${event.title}`,
+            title: `Bday ${name} 🎂 · ${event.title}`,
             description: clip(`${name} vai comemorar no ${club.name} — ${when}. Coloque seu nome na lista de aniversário!${event.birthdayRules ? ` ${event.birthdayRules}` : ''}`),
             image,
-            imageAlt: `Aniversário de ${name}`,
+            imageAlt: `Bday ${name}`,
             siteName: club.name,
         });
     }

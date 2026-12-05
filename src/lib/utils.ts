@@ -8,6 +8,20 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
+/** Nome de quem faz aniversário, no padrão do site: "Bday Julia Andrade". */
+export function bdayLabel(name: string): string {
+  return `Bday ${name.trim()}`;
+}
+
+/**
+ * Nome da lista para mostrar na tela: lista de aniversário vira "Bday Nome"
+ * (inclusive as antigas, salvas como "Aniversário de Nome"); as demais usam o próprio título.
+ */
+export function listDisplayTitle(list: { title: string; type?: string; birthday?: { name?: string } | null }): string {
+  const name = list.type === 'birthday' ? (list.birthday?.name || '').trim() : '';
+  return name ? bdayLabel(name) : list.title;
+}
+
 /**
  * Cards da lista de eventos: se o perfil do clube tem endereço, não mostram local nem cidade.
  * `clubAddress` (perfil carregado na página) tem prioridade sobre a cópia salva no evento.

@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { getSafeDate, formatInBRT } from '@/lib/utils';
+import { getSafeDate, formatInBRT, listDisplayTitle } from '@/lib/utils';
 import { normalizeForSearch, publicNameId, removeGuest, setGuestCheckIn } from '@/lib/guest-list';
 
 export default function GuestListNamesPage() {
@@ -146,7 +146,7 @@ export default function GuestListNamesPage() {
                 <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
                     <div>
                         <p className="text-muted-foreground text-xs uppercase tracking-[0.06em]">{event?.title}</p>
-                        <h1 className="text-3xl font-black uppercase tracking-tighter">{list.title}</h1>
+                        <h1 className="text-3xl font-black uppercase tracking-tighter">{listDisplayTitle(list)}</h1>
                         <p className="text-xs text-muted-foreground font-black uppercase tracking-[0.06em] mt-1">
                             {guests?.length ?? 0}{list.maxGuests ? ` / ${list.maxGuests}` : ''} nomes · {checkedInCount} entraram · {list.isActive ? 'aberta' : 'encerrada'}
                         </p>
@@ -192,7 +192,7 @@ export default function GuestListNamesPage() {
                                             <p className={`font-bold uppercase tracking-tight truncate ${guest.checkedIn ? 'text-green-400' : ''}`}>{guest.name}</p>
                                             {guest.isBirthdayPerson && (
                                                 <p className="text-[10px] font-black uppercase tracking-[0.06em] text-pink-400">
-                                                    🎂 Aniversariante
+                                                    🎂 Bday
                                                     {guest.birthDate ? ` · nasc. ${guest.birthDate.split('-').reverse().join('/')}` : ''}
                                                     {guest.phone ? (
                                                         <> · <a href={`https://wa.me/${guest.phone.replace(/\D/g, '').replace(/^(?!55)/, '55')}`} target="_blank" rel="noopener noreferrer" className="underline">{guest.phone}</a></>

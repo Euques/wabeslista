@@ -61,7 +61,7 @@ export async function GET(request: Request) {
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
                     <div style={{ display: 'flex', fontSize: 26, letterSpacing: 6, color: '#a1a1aa', textTransform: 'uppercase' }}>
-                        Aniversário de
+                        Bday
                     </div>
                     <div style={{ display: 'flex', fontSize: name.length > 16 ? 64 : 84, fontWeight: 800, lineHeight: 1.05, marginTop: 12, textTransform: 'uppercase' }}>
                         {name}
