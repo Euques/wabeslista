@@ -307,11 +307,11 @@ export default function PublicGuestListPage() {
                     </div>
 
                     {(event.flyerUrl || club.coverPhotoUrl) && (
-                        <ExpandableFlyer src={event.flyerUrl || club.coverPhotoUrl || ''} alt={event.title} />
+                        <ExpandableFlyer src={event.flyerUrl || club.coverPhotoUrl || ''} alt={event.title} fade="black" />
                     )}
 
-                    {/* Caixa da lista */}
-                    <section className="space-y-6 rounded-2xl bg-card p-5">
+                    {/* Aniversariante / lista, regra e prazo: direto no fundo preto */}
+                    <div className="space-y-6 px-5">
                         {birthday ? (
                             <div className="flex flex-col items-center gap-3 text-center">
                                 <SectionTitle>Aniversariante</SectionTitle>
@@ -370,7 +370,10 @@ export default function PublicGuestListPage() {
                                 )}
                             </div>
                         )}
+                    </div>
 
+                    {/* Caixa da lista: o fundo cinza começa no campo de inserir nome */}
+                    <section className="space-y-6 rounded-2xl bg-card p-5">
                         {/* Formulário */}
                         {canSubmit && (
                             <form onSubmit={handleSubmit} className="space-y-3">
