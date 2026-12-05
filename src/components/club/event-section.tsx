@@ -191,7 +191,7 @@ function EventRowHeader({ event, clubAddress, clubId }: { event: Event, clubAddr
                         )}
                         {/* Subtítulo do produtor ou, se vazio, "Lista VIP · Ingressos" */}
                         {subtitle && (
-                            <EventSubtitle event={event} hasOpenList={hasOpenList} className="text-[11px] text-zinc-400 uppercase tracking-[0.06em]" />
+                            <EventSubtitle event={event} hasOpenList={hasOpenList} filledTicket className="text-[11px] text-zinc-400 uppercase tracking-[0.06em]" />
                         )}
                     </div>
                 )}

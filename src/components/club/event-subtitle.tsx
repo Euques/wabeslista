@@ -6,10 +6,12 @@ import { cn } from '@/lib/utils';
  * e, embaixo, "♛ VIP · 🎟 Ingresso" conforme o que a festa oferece.
  * Use eventSubtitle() para saber se há algo a mostrar.
  */
-export function EventSubtitle({ event, hasOpenList, className }: {
+export function EventSubtitle({ event, hasOpenList, className, filledTicket = false }: {
     event: { subtitle?: string; url?: string };
     hasOpenList: boolean;
     className?: string;
+    /** Ícone do ingresso preenchido (sem contorno), igual à coroa do VIP. */
+    filledTicket?: boolean;
 }) {
     const custom = (event.subtitle || '').trim();
     const hasTickets = !!event.url;
@@ -29,7 +31,9 @@ export function EventSubtitle({ event, hasOpenList, className }: {
                     {hasOpenList && hasTickets && <span className="shrink-0 px-0.5">·</span>}
                     {hasTickets && (
                         <>
-                            <Ticket className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+                            {filledTicket
+                                ? <Ticket className="h-3.5 w-3.5 shrink-0" fill="currentColor" strokeWidth={0} />
+                                : <Ticket className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />}
                             <span className="truncate">Ingresso</span>
                         </>
                     )}
