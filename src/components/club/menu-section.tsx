@@ -95,10 +95,11 @@ export function MenuFilters({ search, onSearch, categories, category, onCategory
  */
 export function MenuCategoryTitle({ name, count }: { name: string; count: number }) {
     return (
-        <div className="flex items-center gap-3 px-1 pt-1">
-            <h3 className="shrink-0 text-[13px] font-black uppercase tracking-[0.08em] text-white">{name}</h3>
-            <div className="flex-1 border-t-[3px] border-dotted border-zinc-600" />
-            <span className="shrink-0 text-[15px] font-black leading-none text-white">{count}</span>
+        // items-baseline: o pontilhado (sem texto) apoia a borda de baixo na base das letras
+        <div className="flex items-baseline gap-3 px-1 pt-1 text-[13px] font-black uppercase leading-none text-white">
+            <h3 className="shrink-0 tracking-[0.08em]">{name}</h3>
+            <div className="flex-1 border-b-[3px] border-dotted border-zinc-600" />
+            <span className="shrink-0">{count}</span>
         </div>
     );
 }
