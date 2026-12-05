@@ -10,6 +10,7 @@ import { Facebook, MapPin, ShieldCheck, AlertCircle, Instagram, Youtube, Twitter
 import { AboutSection } from '@/components/club/about-section';
 import { EventSection } from '@/components/club/event-section';
 import { LinkSection } from '@/components/club/link-section';
+import { MenuSection } from '@/components/club/menu-section';
 import { BirthdayCta } from '@/components/club/birthday-cta';
 import { Card, CardContent } from '@/components/ui/card';
 import { ManagedImage } from '@/components/managed-image';
@@ -250,6 +251,7 @@ export default async function ClubProfilePage({ params }: { params: Promise<{ sl
             {events.some(e => e.birthdaysEnabled !== false) && (
                 <section><BirthdayCta clubSlug={clubProfile.slug} /></section>
             )}
+            <section><MenuSection clubProfile={clubProfile} /></section>
             <section><LinkSection clubProfile={clubProfile} /></section>
             <section><AboutSection clubProfile={clubProfile} /></section>
         </div>

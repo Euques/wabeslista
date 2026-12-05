@@ -4,7 +4,7 @@ import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
-import { Loader2, Edit, Calendar, Link as LinkIcon, Users } from 'lucide-react';
+import { Loader2, Edit, Calendar, Link as LinkIcon, Users, UtensilsCrossed } from 'lucide-react';
 import { Header } from '@/components/header';
 import type { NightclubProfile } from '@/types';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
@@ -60,7 +60,7 @@ export default function DashboardPage() {
                     </CardHeader>
                 </Card>
 
-                <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
+                <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
                      <Card className="bg-card flex flex-col">
                         <CardHeader>
                             <CardTitle>Perfil</CardTitle>
@@ -113,6 +113,20 @@ export default function DashboardPage() {
                                 <Button variant="secondary" className="w-full">
                                     <LinkIcon className="mr-2 h-4 w-4"/>
                                     Gerenciar Links
+                                </Button>
+                            </Link>
+                        </CardContent>
+                    </Card>
+                    <Card className="bg-card flex flex-col">
+                        <CardHeader>
+                            <CardTitle>Cardápio</CardTitle>
+                            <CardDescription>Bebidas, porções e preços da casa.</CardDescription>
+                        </CardHeader>
+                        <CardContent className="flex-grow flex items-end">
+                             <Link href="/admin/cardapio" className="w-full">
+                                <Button variant="secondary" className="w-full">
+                                    <UtensilsCrossed className="mr-2 h-4 w-4"/>
+                                    Gerenciar Cardápio
                                 </Button>
                             </Link>
                         </CardContent>

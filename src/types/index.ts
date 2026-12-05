@@ -8,6 +8,20 @@ export interface LinkItem {
     url: string;
 }
 
+/** Item do cardápio da casa. */
+export interface MenuItem {
+    id: string;
+    name: string;
+    category: string;
+    /** Preço em reais (ex.: 24.9). null/ausente = sem preço. */
+    price?: number | null;
+    description?: string;
+    /** Foto no Storage (URL). */
+    photoUrl?: string;
+    /** false = escondido do cardápio (ex.: acabou). Ausente = disponível. */
+    available?: boolean;
+}
+
 export interface NightclubProfile {
     id: string;
     slug: string;
@@ -36,6 +50,8 @@ export interface NightclubProfile {
     eventCount?: number;
     links?: LinkItem[];
     linksAccordionOpen?: boolean;
+    /** Cardápio da casa (ordem = ordem de exibição; categorias na ordem em que aparecem). */
+    menu?: MenuItem[];
     lastEventUpdate?: Timestamp | string;
     createdAt?: Timestamp | string;
 }
