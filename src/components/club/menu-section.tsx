@@ -89,6 +89,17 @@ export function MenuFilters({ search, onSearch, categories, category, onCategory
     );
 }
 
+/** Título de categoria entre os itens: nome, quantidade e uma linha até a borda. */
+export function MenuCategoryTitle({ name, count }: { name: string; count: number }) {
+    return (
+        <div className="flex items-center gap-3 px-1 pt-1">
+            <h3 className="text-[13px] font-black uppercase tracking-[0.08em] text-white">{name}</h3>
+            <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-zinc-500">{count}</span>
+            <div className="h-px flex-1 bg-zinc-800" />
+        </div>
+    );
+}
+
 /** Linha do item: miniatura, nome e preço (abre para foto grande e descrição). */
 function MenuItemRow({ item }: { item: MenuItem }) {
     const price = formatPrice(item.price);
@@ -200,8 +211,18 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
                             <p className="text-[10px] font-black uppercase tracking-[0.06em] text-zinc-500">Nenhum item encontrado</p>
                         </div>
                     ) : (
-                        <Accordion type="multiple" className="space-y-3">
-                            {shown.map(item => <MenuItemRow key={item.id} item={item} />)}
+                        <Accordion type="multiple" className="space-y-6">
+                            {/* Itens separados por categoria, na ordem do cardápio */}
+                            {menuCategories(shown).map(c => {
+                                const groupItems = shown.filter(i => i.category.toLowerCase() === c.toLowerCase());
+                                const total = filtered.filter(i => i.category.toLowerCase() === c.toLowerCase()).length;
+                                return (
+                                    <section key={c} className="space-y-3">
+                                        <MenuCategoryTitle name={c} count={total} />
+                                        {groupItems.map(item => <MenuItemRow key={item.id} item={item} />)}
+                                    </section>
+                                );
+                            })}
                         </Accordion>
                     )}
 
