@@ -37,6 +37,18 @@ export function normalizeSearch(text: string): string {
     return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 }
 
+/** Itens do cardápio que batem com a busca (sem acento) e a categoria escolhida (null = todas). */
+export function filterMenu(items: MenuItem[], search: string, category: string | null): MenuItem[] {
+    const term = normalizeSearch(search);
+    return items.filter(item =>
+        (!category || item.category.toLowerCase() === category.toLowerCase())
+        && (!term || normalizeSearch(`${item.name} ${item.description || ''} ${item.category}`).includes(term)),
+    );
+}
+
+/** Quantos itens o accordion da página do clube mostra antes do botão "Ver cardápio completo". */
+export const MENU_ACCORDION_LIMIT = 6;
+
 /** Itens visíveis no cardápio público. */
 export function visibleMenuItems(items?: MenuItem[] | null): MenuItem[] {
     return (items || []).filter(i => i.available !== false && i.name?.trim());

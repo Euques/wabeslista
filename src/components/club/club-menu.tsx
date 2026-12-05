@@ -134,6 +134,10 @@ export function ClubMenu({ clubSlug }: { clubSlug?: string }) {
                                     <SectionTitle>Área do cliente</SectionTitle>
                                     <MenuButton label="Início" icon={Home} href={getClubPagePath(clubSlug, '', hostname)} />
                                     <MenuButton label="Próximas festas" icon={CalendarDays} href={getClubPagePath(clubSlug, '/eventos', hostname)} />
+                                    {/* Cardápio: só se o clube tiver itens visíveis */}
+                                    {club?.menu?.some(i => i.available !== false) && (
+                                        <MenuButton label="Cardápio" icon={UtensilsCrossed} href={getClubPagePath(clubSlug, '/cardapio', hostname)} />
+                                    )}
                                     <MenuButton label="Aniversariantes" icon={PartyPopper} href={getClubPagePath(clubSlug, '/aniversariantes', hostname)} />
                                     <MenuButton label="Comemorar aniversário" icon={Cake} href={getBirthdayPath(clubSlug, hostname)} />
                                     {whatsappUrl && <MenuButton label="Falar com o clube" icon={MessageCircle} href={whatsappUrl} external />}

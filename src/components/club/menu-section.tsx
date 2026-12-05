@@ -1,15 +1,92 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { doc } from 'firebase/firestore';
-import { Search, Tag, UtensilsCrossed, X } from 'lucide-react';
+import { BookOpen, Search, Tag, UtensilsCrossed, X } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { SectionCountBadge, SectionHeading } from '@/components/club/section-heading';
 import { ManagedImage } from '@/components/managed-image';
 import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
 import { cn } from '@/lib/utils';
-import { formatPrice, menuCategories, normalizeSearch, visibleMenuItems } from '@/lib/menu';
+import { getClubPagePath } from '@/lib/guest-list';
+import { filterMenu, formatPrice, MENU_ACCORDION_LIMIT, menuCategories, visibleMenuItems } from '@/lib/menu';
 import type { MenuItem, NightclubProfile } from '@/types';
+
+/** Itens visíveis do cardápio, em tempo real (começa com os dados do servidor). */
+export function useLiveMenu(clubProfile: NightclubProfile) {
+    const firestore = useFirestore();
+    const profileRef = useMemoFirebase(
+        () => (firestore && clubProfile.id ? doc(firestore, 'nightclubProfiles', clubProfile.id) : null),
+        [firestore, clubProfile.id],
+    );
+    const { data: liveProfile } = useDoc<NightclubProfile>(profileRef);
+    return useMemo(() => visibleMenuItems(liveProfile ? liveProfile.menu : clubProfile.menu), [liveProfile, clubProfile.menu]);
+}
+
+/** Busca + categorias (rolagem horizontal) + contagem. Usado no accordion e na página do cardápio. */
+export function MenuFilters({ search, onSearch, categories, category, onCategory, count, className }: {
+    search: string;
+    onSearch: (v: string) => void;
+    categories: string[];
+    category: string | null;
+    onCategory: (c: string | null) => void;
+    count: number;
+    className?: string;
+}) {
+    return (
+        <div className={cn('space-y-4', className)}>
+            <div className="relative">
+                <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+                <input
+                    type="search"
+                    value={search}
+                    onChange={(e) => onSearch(e.target.value)}
+                    placeholder="Buscar no cardápio"
+                    className="h-12 w-full rounded-full bg-card pl-11 pr-11 text-sm text-white placeholder:text-zinc-500 outline-none focus:ring-1 focus:ring-zinc-600 [&::-webkit-search-cancel-button]:hidden"
+                />
+                {search && (
+                    <button
+                        type="button"
+                        onClick={() => onSearch('')}
+                        className="absolute right-3 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-zinc-400 hover:text-white"
+                        aria-label="Limpar busca"
+                    >
+                        <X className="h-4 w-4" />
+                    </button>
+                )}
+            </div>
+
+            {categories.length > 1 && (
+                <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                    {[null, ...categories].map(c => {
+                        const active = c === null ? category === null : category?.toLowerCase() === c.toLowerCase();
+                        const Icon = c === null ? UtensilsCrossed : Tag;
+                        return (
+                            <button
+                                key={c ?? 'todos'}
+                                type="button"
+                                onClick={() => onCategory(c)}
+                                className={cn(
+                                    'flex h-10 shrink-0 items-center gap-2 rounded-full px-4 text-[11px] font-bold uppercase tracking-[0.08em] transition-colors',
+                                    active ? 'bg-white text-black' : 'bg-card text-white hover:bg-zinc-800',
+                                )}
+                            >
+                                <Icon className="h-4 w-4" strokeWidth={1.75} />
+                                {c ?? 'Todos'}
+                            </button>
+                        );
+                    })}
+                </div>
+            )}
+
+            <div className="flex items-center justify-center gap-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-zinc-400">
+                <UtensilsCrossed className="h-3 w-3" />
+                <span>{count} {count === 1 ? 'item' : 'itens'} no cardápio</span>
+            </div>
+        </div>
+    );
+}
 
 /** Linha do item: miniatura, nome e preço (abre para foto grande e descrição). */
 function MenuItemRow({ item }: { item: MenuItem }) {
@@ -55,27 +132,23 @@ function MenuItemRow({ item }: { item: MenuItem }) {
     );
 }
 
-/** Accordion "Cardápio" da página do clube: busca, categorias e itens. Atualiza em tempo real. */
+/**
+ * Accordion "Cardápio" da página do clube: busca, categorias e os primeiros itens.
+ * Com mais de MENU_ACCORDION_LIMIT itens, o botão "Ver cardápio completo" leva à página do cardápio.
+ */
 export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) {
-    const firestore = useFirestore();
-    const profileRef = useMemoFirebase(
-        () => (firestore && clubProfile.id ? doc(firestore, 'nightclubProfiles', clubProfile.id) : null),
-        [firestore, clubProfile.id],
-    );
-    const { data: liveProfile } = useDoc<NightclubProfile>(profileRef);
-    const items = useMemo(() => visibleMenuItems(liveProfile ? liveProfile.menu : clubProfile.menu), [liveProfile, clubProfile.menu]);
+    const items = useLiveMenu(clubProfile);
     const categories = useMemo(() => menuCategories(items), [items]);
 
     const [search, setSearch] = useState('');
     const [category, setCategory] = useState<string | null>(null);
+    const [hostname, setHostname] = useState('');
+    useEffect(() => setHostname(window.location.hostname), []);
 
-    const filtered = useMemo(() => {
-        const term = normalizeSearch(search);
-        return items.filter(item =>
-            (!category || item.category.toLowerCase() === category.toLowerCase())
-            && (!term || normalizeSearch(`${item.name} ${item.description || ''} ${item.category}`).includes(term)),
-        );
-    }, [items, search, category]);
+    const filtered = useMemo(() => filterMenu(items, search, category), [items, search, category]);
+    // Na busca mostra todos os resultados; sem busca, só os primeiros (o resto fica na página do cardápio)
+    const shown = search.trim() ? filtered : filtered.slice(0, MENU_ACCORDION_LIMIT);
+    const hasFullPage = items.length > MENU_ACCORDION_LIMIT;
 
     if (items.length === 0) return null;
 
@@ -98,58 +171,15 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
                 </AccordionTrigger>
 
                 <AccordionContent className="space-y-6 px-4 pb-6">
-                    <div className="space-y-4 pt-2">
-                        {/* Busca */}
-                        <div className="relative">
-                            <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
-                            <input
-                                type="search"
-                                value={search}
-                                onChange={(e) => setSearch(e.target.value)}
-                                placeholder="Buscar no cardápio"
-                                className="h-12 w-full rounded-full bg-card pl-11 pr-11 text-sm text-white placeholder:text-zinc-500 outline-none focus:ring-1 focus:ring-zinc-600 [&::-webkit-search-cancel-button]:hidden"
-                            />
-                            {search && (
-                                <button
-                                    type="button"
-                                    onClick={() => setSearch('')}
-                                    className="absolute right-3 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-zinc-400 hover:text-white"
-                                    aria-label="Limpar busca"
-                                >
-                                    <X className="h-4 w-4" />
-                                </button>
-                            )}
-                        </div>
-
-                        {/* Categorias (rolagem horizontal) */}
-                        {categories.length > 1 && (
-                            <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                                {[null, ...categories].map(c => {
-                                    const active = c === null ? category === null : category?.toLowerCase() === c.toLowerCase();
-                                    const Icon = c === null ? UtensilsCrossed : Tag;
-                                    return (
-                                        <button
-                                            key={c ?? 'todos'}
-                                            type="button"
-                                            onClick={() => setCategory(c)}
-                                            className={cn(
-                                                'flex h-10 shrink-0 items-center gap-2 rounded-full px-4 text-[11px] font-bold uppercase tracking-[0.08em] transition-colors',
-                                                active ? 'bg-white text-black' : 'bg-card text-white hover:bg-zinc-800',
-                                            )}
-                                        >
-                                            <Icon className="h-4 w-4" strokeWidth={1.75} />
-                                            {c ?? 'Todos'}
-                                        </button>
-                                    );
-                                })}
-                            </div>
-                        )}
-
-                        <div className="flex items-center justify-center gap-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-zinc-400">
-                            <UtensilsCrossed className="h-3 w-3" />
-                            <span>{filtered.length} {filtered.length === 1 ? 'item' : 'itens'} no cardápio</span>
-                        </div>
-                    </div>
+                    <MenuFilters
+                        className="pt-2"
+                        search={search}
+                        onSearch={setSearch}
+                        categories={categories}
+                        category={category}
+                        onCategory={setCategory}
+                        count={filtered.length}
+                    />
 
                     {filtered.length === 0 ? (
                         <div className="rounded-2xl bg-card py-16 text-center">
@@ -157,8 +187,18 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
                         </div>
                     ) : (
                         <Accordion type="multiple" className="space-y-3">
-                            {filtered.map(item => <MenuItemRow key={item.id} item={item} />)}
+                            {shown.map(item => <MenuItemRow key={item.id} item={item} />)}
                         </Accordion>
+                    )}
+
+                    {hasFullPage && (
+                        <Link
+                            href={getClubPagePath(clubProfile.slug, '/cardapio', hostname)}
+                            className="flex h-14 w-full items-center justify-center gap-3 rounded-full border border-zinc-700 text-[12px] font-bold uppercase tracking-[0.08em] text-white transition-colors hover:bg-zinc-900"
+                        >
+                            <BookOpen className="h-4 w-4" strokeWidth={1.75} />
+                            Ver cardápio completo ({items.length})
+                        </Link>
                     )}
                 </AccordionContent>
             </AccordionItem>
