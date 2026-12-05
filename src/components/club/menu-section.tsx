@@ -10,7 +10,7 @@ import { ManagedImage } from '@/components/managed-image';
 import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
 import { cn } from '@/lib/utils';
 import { getClubPagePath } from '@/lib/guest-list';
-import { filterMenu, formatPrice, MENU_ACCORDION_LIMIT, menuCategories, visibleMenuItems } from '@/lib/menu';
+import { filterMenu, formatPrice, MENU_ACCORDION_LIMIT, menuCategories, priceParts, visibleMenuItems } from '@/lib/menu';
 import type { MenuItem, NightclubProfile } from '@/types';
 import { useClubSection } from './club-sections';
 
@@ -92,6 +92,7 @@ export function MenuFilters({ search, onSearch, categories, category, onCategory
 /** Linha do item: miniatura, nome e preço (abre para foto grande e descrição). */
 function MenuItemRow({ item }: { item: MenuItem }) {
     const price = formatPrice(item.price);
+    const parts = priceParts(item.price);
     return (
         <AccordionItem value={item.id} className="border-none bg-card rounded-2xl overflow-hidden">
             <AccordionTrigger className="p-3 hover:no-underline group">
@@ -109,8 +110,14 @@ function MenuItemRow({ item }: { item: MenuItem }) {
                         <h3 className="truncate text-[15px] font-bold uppercase leading-tight text-white">{item.name}</h3>
                         {/* Descrição discreta, em uma linha (mesma cor do subtítulo dos accordions) */}
                         {item.description && <p className="mt-0.5 truncate text-xs font-normal text-muted-foreground">{item.description}</p>}
-                        {/* Preço em destaque */}
-                        {price && <p className="mt-1.5 text-lg font-black leading-none text-white">{price}</p>}
+                        {/* Preço em destaque: só os reais em negrito ("R$" e os centavos finos) */}
+                        {parts && (
+                            <p className="mt-1.5 text-lg leading-none text-white" aria-label={price}>
+                                <span className="mr-1 font-light">{parts.currency}</span>
+                                <span className="font-black">{parts.integer}</span>
+                                <span className="font-light">{parts.decimal}</span>
+                            </p>
+                        )}
                     </div>
                 </div>
             </AccordionTrigger>

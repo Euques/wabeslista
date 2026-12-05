@@ -6,6 +6,14 @@ export function formatPrice(price?: number | null): string {
     return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(price);
 }
 
+/** Preço em partes, para estilos diferentes: { currency: "R$", integer: "1.234", decimal: ",90" }. */
+export function priceParts(price?: number | null): { currency: string; integer: string; decimal: string } | null {
+    if (price == null || !Number.isFinite(price)) return null;
+    const parts = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).formatToParts(price);
+    const pick = (types: string[]) => parts.filter(p => types.includes(p.type)).map(p => p.value).join('');
+    return { currency: pick(['currency']), integer: pick(['integer', 'group']), decimal: pick(['decimal', 'fraction']) };
+}
+
 /** "24,90" / "24.90" / "R$ 24" -> 24.9. Vazio = null. Inválido = undefined. */
 export function parsePrice(value: string): number | null | undefined {
     const clean = value.replace(/[R$\s]/g, '').trim();
