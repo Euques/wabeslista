@@ -10,7 +10,7 @@ import { ManagedImage } from '@/components/managed-image';
 import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
 import { cn } from '@/lib/utils';
 import { getClubPagePath } from '@/lib/guest-list';
-import { filterMenu, formatPrice, MENU_ACCORDION_LIMIT, menuCategories, priceParts, visibleMenuItems } from '@/lib/menu';
+import { filterMenu, firstItemsPerCategory, formatPrice, menuCategories, priceParts, visibleMenuItems } from '@/lib/menu';
 import type { MenuItem, NightclubProfile } from '@/types';
 import { useClubSection, useSingleOpenItems } from './club-sections';
 
@@ -166,7 +166,7 @@ function MenuItemRow({ item }: { item: MenuItem }) {
 
 /**
  * Accordion "Cardápio" da página do clube: busca, categorias e os primeiros itens.
- * Com mais de MENU_ACCORDION_LIMIT itens, o botão "Ver cardápio completo" leva à página do cardápio.
+ * Mostra até MENU_ITEMS_PER_CATEGORY itens de cada categoria; se sobrar algum, o botão "Ver cardápio completo" leva à página do cardápio.
  */
 export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) {
     const items = useLiveMenu(clubProfile);
@@ -178,9 +178,9 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
     useEffect(() => setHostname(window.location.hostname), []);
 
     const filtered = useMemo(() => filterMenu(items, search, category), [items, search, category]);
-    // Na busca mostra todos os resultados; sem busca, só os primeiros (o resto fica na página do cardápio)
-    const shown = search.trim() ? filtered : filtered.slice(0, MENU_ACCORDION_LIMIT);
-    const hasFullPage = items.length > MENU_ACCORDION_LIMIT;
+    // Na busca mostra todos os resultados; sem busca, os primeiros de cada categoria (o resto fica na página do cardápio)
+    const shown = search.trim() ? filtered : firstItemsPerCategory(filtered);
+    const hasFullPage = firstItemsPerCategory(items).length < items.length;
 
     // Um accordion aberto por vez na página do clube
     const section = useClubSection('cardapio');

@@ -54,8 +54,19 @@ export function filterMenu(items: MenuItem[], search: string, category: string |
     );
 }
 
-/** Quantos itens o accordion da página do clube mostra antes do botão "Ver cardápio completo". */
-export const MENU_ACCORDION_LIMIT = 6;
+/** Quantos itens de cada categoria o accordion da página do clube mostra antes do botão "Ver cardápio completo". */
+export const MENU_ITEMS_PER_CATEGORY = 3;
+
+/** Os primeiros `limit` itens de cada categoria, mantendo a ordem do cardápio. */
+export function firstItemsPerCategory(items: MenuItem[], limit = MENU_ITEMS_PER_CATEGORY): MenuItem[] {
+    const counts = new Map<string, number>();
+    return items.filter(item => {
+        const key = item.category.trim().toLowerCase();
+        const n = counts.get(key) || 0;
+        counts.set(key, n + 1);
+        return n < limit;
+    });
+}
 
 /** Itens visíveis no cardápio público. */
 export function visibleMenuItems(items?: MenuItem[] | null): MenuItem[] {
