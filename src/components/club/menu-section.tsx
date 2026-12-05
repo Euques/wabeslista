@@ -50,10 +50,10 @@ export function MenuFilters({ search, onSearch, categories, category, onCategory
                     <button
                         type="button"
                         onClick={() => onSearch('')}
-                        className="absolute right-3 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-zinc-400 hover:text-white"
+                        className="absolute right-2.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-white text-black transition-colors hover:bg-zinc-200"
                         aria-label="Limpar busca"
                     >
-                        <X className="h-4 w-4" />
+                        <X className="h-4 w-4" strokeWidth={2.5} />
                     </button>
                 )}
             </div>
