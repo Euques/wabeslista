@@ -147,7 +147,7 @@ function MenuItemRow({ item }: { item: MenuItem }) {
         <AccordionItem value={item.id} id={`item-${item.id}`} className="scroll-mt-4 border-none bg-card rounded-2xl overflow-hidden">
             <AccordionTrigger className="p-3 hover:no-underline group">
                 <div className="flex min-w-0 flex-1 items-center gap-4 text-left">
-                    <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-zinc-800 group-data-[state=open]:hidden">
+                    <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-zinc-800 transition-all duration-300 ease-in-out group-data-[state=open]:mr-[-16px] group-data-[state=open]:h-0 group-data-[state=open]:w-0 group-data-[state=open]:opacity-0">
                         {item.photoUrl ? (
                             <ManagedImage src={item.photoUrl} alt={item.name} fill className="object-cover" />
                         ) : (
@@ -245,7 +245,7 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
             <AccordionItem
                 value="cardapio"
                 className={cn(
-                    'border-none transition-all duration-500 ease-in-out overflow-hidden',
+                    'group/section border-none transition-all duration-500 ease-in-out overflow-hidden',
                     'data-[state=closed]:bg-card data-[state=closed]:rounded-2xl data-[state=closed]:mx-0',
                     'data-[state=open]:bg-black data-[state=open]:rounded-none data-[state=open]:-mx-4 sm:data-[state=open]:mx-0',
                 )}
@@ -258,7 +258,7 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
                     </div>
                 </AccordionTrigger>
 
-                <AccordionContent className="space-y-6 px-4 pb-6">
+                <AccordionContent className={cn("space-y-6 px-4 pb-6", section.contentPadClass)}>
                     <MenuFilters
                         className="pt-2"
                         search={search}

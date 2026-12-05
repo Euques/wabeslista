@@ -167,7 +167,7 @@ function EventRowHeader({ event, clubAddress, clubId }: { event: Event, clubAddr
     const subtitle = eventSubtitle(event, hasOpenList);
     return (
         <div className="flex items-center gap-3 sm:gap-4 text-left w-full">
-            <div className="relative h-16 w-16 sm:h-20 sm:w-20 shrink-0 rounded-xl overflow-hidden bg-zinc-800 group-data-[state=open]:hidden">
+            <div className="relative h-16 w-16 sm:h-20 sm:w-20 shrink-0 rounded-xl overflow-hidden bg-zinc-800 transition-all duration-300 ease-in-out group-data-[state=open]:w-0 group-data-[state=open]:h-0 group-data-[state=open]:opacity-0 group-data-[state=open]:mr-[-12px]">
                 {event.flyerUrl ? (
                     <ManagedImage src={event.flyerUrl} alt={event.title} fill className="object-cover object-top" />
                 ) : (
@@ -241,7 +241,7 @@ export function EventSection({ events: initialEvents, hostname, clubSlug, clubCu
             <AccordionItem 
                 value="agenda" 
                 className={cn(
-                    "border-none transition-all duration-500 ease-in-out overflow-hidden",
+                    "group/section border-none transition-all duration-500 ease-in-out overflow-hidden",
                     "data-[state=closed]:bg-card data-[state=closed]:rounded-2xl data-[state=closed]:mx-0",
                     "data-[state=open]:bg-black data-[state=open]:rounded-none data-[state=open]:-mx-4 sm:data-[state=open]:mx-0"
                 )}
@@ -254,7 +254,7 @@ export function EventSection({ events: initialEvents, hostname, clubSlug, clubCu
                     </div>
                 </AccordionTrigger>
                 
-                <AccordionContent className="px-4 pb-6 space-y-8">
+                <AccordionContent className={cn("px-4 pb-6 space-y-8", section.contentPadClass)}>
                     <div className="flex flex-col items-center gap-4 pt-2">
                         <div className="flex items-center justify-center gap-1.5 flex-wrap">
                             <Button 

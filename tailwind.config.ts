@@ -88,8 +88,21 @@ export default {
             height: '0',
           },
         },
+        // Conteúdo das seções no celular: a margem do accordion abre 16px para cada lado e o
+        // recuo do conteúdo acompanha, então só o fundo/título se expandem, não os cards
+        'section-pad-in': {
+          from: { paddingLeft: '0', paddingRight: '0' },
+          to: { paddingLeft: '1rem', paddingRight: '1rem' },
+        },
+        'section-pad-out': {
+          from: { paddingLeft: '1rem', paddingRight: '1rem' },
+          to: { paddingLeft: '0', paddingRight: '0' },
+        },
       },
       animation: {
+        // Mesma transição da margem dos accordions de seção: duration-500 + ease-in-out do Tailwind
+        'section-pad-in': 'section-pad-in 0.5s cubic-bezier(0.4, 0, 0.2, 1)',
+        'section-pad-out': 'section-pad-out 0.5s cubic-bezier(0.4, 0, 0.2, 1) forwards',
         // 0.3s ease-in-out: mesma duração de ACCORDION_ANIMATION_MS (club-sections.tsx)
         'accordion-down': 'accordion-down 0.3s ease-in-out',
         'accordion-up': 'accordion-up 0.3s ease-in-out',

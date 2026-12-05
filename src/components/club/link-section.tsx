@@ -22,7 +22,7 @@ export function LinkSection({ clubProfile }: { clubProfile: NightclubProfile }) 
             <AccordionItem
                 value="links"
                 className={cn(
-                    "border-none transition-all duration-500 ease-in-out overflow-hidden",
+                    "group/section border-none transition-all duration-500 ease-in-out overflow-hidden",
                     "data-[state=closed]:bg-card data-[state=closed]:rounded-2xl data-[state=closed]:mx-0",
                     "data-[state=open]:bg-black data-[state=open]:rounded-none data-[state=open]:-mx-4 sm:data-[state=open]:mx-0"
                 )}
@@ -30,7 +30,7 @@ export function LinkSection({ clubProfile }: { clubProfile: NightclubProfile }) 
                 <AccordionTrigger className="min-h-[94px] p-4 hover:no-underline">
                     <SectionHeading icon={PlusCircle} title="Veja mais" hint="Links importantes do clube." />
                 </AccordionTrigger>
-                <AccordionContent className="px-4 pb-6 space-y-2">
+                <AccordionContent className={cn("px-4 pb-6 space-y-2", section.contentPadClass)}>
                     {clubProfile.links.map((link, index) => (
                         <a href={link.url} target="_blank" rel="noopener noreferrer" key={index} className="block">
                              <Button 

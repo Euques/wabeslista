@@ -79,6 +79,12 @@ export function useClubSection(id: string, defaultOpenAlone = false) {
     const [localOpen, setLocalOpen] = useState(defaultOpenAlone);
     const ref = useRef<HTMLDivElement>(null);
     const isOpen = ctx ? ctx.open === id : localOpen;
+    // Só anima o recuo do conteúdo depois que a pessoa mexe no accordion (não ao carregar a página já aberto)
+    // (também quando ele fecha porque outro abriu)
+    const firstOpenState = useRef(isOpen);
+    const changedOnce = useRef(false);
+    if (isOpen !== firstOpenState.current) changedOnce.current = true;
+    const touched = changedOnce.current;
 
     const onValueChange = useCallback((value: string) => {
         const opening = value === id;
@@ -91,6 +97,14 @@ export function useClubSection(id: string, defaultOpenAlone = false) {
 
     return {
         ref,
+        /**
+         * Para o AccordionContent (o AccordionItem precisa da classe "group/section").
+         * No celular o accordion aberto ganha 16px de cada lado (-mx-4); o recuo do conteúdo
+         * acompanha no mesmo ritmo, então só o fundo e o título se expandem, não os cards.
+         */
+        contentPadClass: touched
+            ? 'max-sm:group-data-[state=open]/section:animate-section-pad-in max-sm:group-data-[state=closed]/section:animate-section-pad-out'
+            : '',
         accordionProps: { type: 'single' as const, collapsible: true, value: isOpen ? id : '', onValueChange },
     };
 }
