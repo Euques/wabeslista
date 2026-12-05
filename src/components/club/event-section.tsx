@@ -54,7 +54,7 @@ function DateBlock({ date }: { date: any }) {
             <span className="text-[22px] font-bold text-white leading-none my-1 tabular-nums">
                 {day}
             </span>
-            <span className="text-[9px] font-semibold uppercase tracking-[0.08em] text-zinc-400">
+            <span className="text-[10px] font-bold uppercase tracking-[0.06em] text-white">
                 {month}
             </span>
         </div>
