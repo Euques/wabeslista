@@ -60,7 +60,8 @@ export function ClubEventsClient({ club, hostname }: { club: NightclubProfile, h
             results = results.filter(event => 
                 event.title?.toLowerCase().includes(lowercasedTerm) ||
                 event.venue?.toLowerCase().includes(lowercasedTerm) ||
-                event.city?.toLowerCase().includes(lowercasedTerm)
+                event.city?.toLowerCase().includes(lowercasedTerm) ||
+                event.subtitle?.toLowerCase().includes(lowercasedTerm)
             );
         }
 

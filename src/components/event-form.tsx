@@ -33,8 +33,8 @@ const baseEventFormSchema = z.object({
   date: z.string().refine((val) => !isNaN(Date.parse(val)), {
     message: 'Data inválida',
   }),
+  subtitle: z.string().max(60, 'O subtítulo é muito longo').optional().or(z.literal('')),
   venue: z.string(),
-  city: z.string().min(3, 'O nome da cidade é muito curto'),
   address: z.string().optional().or(z.literal('')),
   description: z.string().max(500, 'A descrição é muito longa').optional().or(z.literal('')),
   url: z.string().url("URL do evento inválida").optional().or(z.literal('')),
@@ -76,9 +76,9 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
     resolver: zodResolver(eventFormSchema),
     defaultValues: {
       title: '',
+      subtitle: '',
       date: '',
       venue: '',
-      city: '',
       address: '',
       description: '',
       url: '',
@@ -94,9 +94,9 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
     if (eventToEdit) {
       form.reset({
         title: eventToEdit.title || '',
+        subtitle: eventToEdit.subtitle || '',
         date: eventToEdit.date ? formatForInput(eventToEdit.date) : '',
         venue: eventToEdit.venue || '',
-        city: eventToEdit.city || '',
         address: eventToEdit.address || '',
         description: eventToEdit.description || '',
         url: eventToEdit.url || '',
@@ -111,9 +111,9 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
     } else {
         form.reset({
           title: '',
+          subtitle: '',
           date: '',
           venue: clubProfile?.name || '',
-          city: clubProfile?.location || '',
           address: clubProfile?.address || '',
           description: '',
           url: '',
@@ -172,8 +172,8 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
       const eventData: Omit<Event, 'id'> = {
           title: data.title || '',
           date: Timestamp.fromDate(new Date(data.date)),
+          subtitle: (data.subtitle || '').trim(),
           venue: data.venue || '',
-          city: data.city || '',
           address: data.address || '',
           description: data.description || '',
           flyerUrl: finalFlyerUrl || '',
@@ -278,6 +278,22 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
         />
         <FormField
           control={form.control}
+          name="subtitle"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Subtítulo (Opcional)</FormLabel>
+              <FormControl>
+                <Input placeholder="Ex: Pagode e funk · Chegue cedo" maxLength={60} {...field} />
+              </FormControl>
+              <FormDescription>
+                Aparece abaixo do título nos cards: gênero, cidade, uma chamada… Se ficar vazio, mostramos se a festa tem Lista VIP e Ingressos.
+              </FormDescription>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
           name="date"
           render={({ field }) => (
             <FormItem>
@@ -299,19 +315,6 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
                 <Input placeholder="Ex: Club A" {...field} />
               </FormControl>
               <FormDescription>Se o evento for no seu clube, repita o nome aqui.</FormDescription>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="city"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Cidade</FormLabel>
-              <FormControl>
-                <Input placeholder="Ex: São Paulo" {...field} />
-              </FormControl>
               <FormMessage />
             </FormItem>
           )}

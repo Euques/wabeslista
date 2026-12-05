@@ -5,9 +5,9 @@ import { isToday } from 'date-fns';
 import { Calendar, ChevronRight, Clock, Share2, ExternalLink, MapPin, Ticket } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { Event } from '@/types';
-import { getSafeDate, cn, getEventUrl, formatDayOfWeekBRT, formatDayBRT, formatMonthBRT, formatInBRT, cardHidesVenue } from '@/lib/utils';
+import { getSafeDate, cn, getEventUrl, formatDayOfWeekBRT, formatDayBRT, formatMonthBRT, formatInBRT, cardHidesVenue, eventSubtitle } from '@/lib/utils';
 import { ManagedImage } from '../managed-image';
-import { GuestListButtons } from './guest-list-buttons';
+import { GuestListButtons, useEventHasOpenList } from './guest-list-buttons';
 import { ExpandableFlyer } from './expandable-flyer';
 import { MenuButton } from './menu-button';
 import Link from 'next/link';
@@ -158,8 +158,9 @@ function EventDetailsContent({ event, hostname, clubSlug, clubCustomDomain, club
     );
 }
 
-function EventRowHeader({ event, clubAddress }: { event: Event, clubAddress?: string }) {
+function EventRowHeader({ event, clubAddress, clubId }: { event: Event, clubAddress?: string, clubId?: string }) {
     const hideVenue = cardHidesVenue(event, clubAddress);
+    const subtitle = eventSubtitle(event, useEventHasOpenList(event.clubProfileId || clubId, event.id));
     return (
         <div className="flex items-center gap-3 sm:gap-4 text-left w-full">
             <div className="relative h-16 w-16 sm:h-20 sm:w-20 shrink-0 rounded-xl overflow-hidden bg-zinc-800 transition-all duration-500 ease-in-out group-data-[state=open]:w-0 group-data-[state=open]:h-0 group-data-[state=open]:opacity-0 group-data-[state=open]:mr-[-12px]">
@@ -178,14 +179,19 @@ function EventRowHeader({ event, clubAddress }: { event: Event, clubAddress?: st
                 <h3 className="font-bold text-[15px] sm:text-base text-white truncate uppercase leading-tight">
                     {event.title}
                 </h3>
-                {!hideVenue && (
+                {(!hideVenue || subtitle) && (
                     <div className="mt-1 flex flex-col gap-0.5">
-                        <span className="text-[11px] font-semibold text-zinc-200 truncate uppercase tracking-[0.06em]">
-                            {event.venue}
-                        </span>
-                        <span className="text-[11px] text-zinc-500 truncate uppercase tracking-[0.06em]">
-                            {event.city}
-                        </span>
+                        {!hideVenue && (
+                            <span className="text-[11px] font-semibold text-zinc-200 truncate uppercase tracking-[0.06em]">
+                                {event.venue}
+                            </span>
+                        )}
+                        {/* Subtítulo do produtor ou, se vazio, "Lista VIP · Ingressos" */}
+                        {subtitle && (
+                            <span className="text-[11px] text-zinc-400 truncate uppercase tracking-[0.06em]">
+                                {subtitle}
+                            </span>
+                        )}
                     </div>
                 )}
             </div>
@@ -287,7 +293,7 @@ export function EventSection({ events, hostname, clubSlug, clubCustomDomain, clu
                                             className="border-none bg-card rounded-2xl overflow-hidden"
                                         >
                                             <AccordionTrigger className="p-3 hover:no-underline group">
-                                                <EventRowHeader event={event} clubAddress={clubAddress} />
+                                                <EventRowHeader event={event} clubAddress={clubAddress} clubId={clubId} />
                                             </AccordionTrigger>
                                             <AccordionContent className="px-4 pb-4 pt-0">
                                                 <EventDetailsContent 
@@ -313,7 +319,7 @@ export function EventSection({ events, hostname, clubSlug, clubCustomDomain, clu
                                             className="group block"
                                         >
                                             <div className="flex items-center gap-4 p-3 rounded-2xl bg-card transition-all duration-300 hover:bg-zinc-800 h-full">
-                                                <EventRowHeader event={event} clubAddress={clubAddress} />
+                                                <EventRowHeader event={event} clubAddress={clubAddress} clubId={clubId} />
                                                 <div className="h-8 w-8 rounded-full bg-white flex items-center justify-center shrink-0 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
                                                     <ChevronRight className="w-4 h-4 text-black" />
                                                 </div>

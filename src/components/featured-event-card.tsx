@@ -3,8 +3,9 @@ import type { Event } from "@/types";
 import { Card, CardContent } from "@/components/ui/card";
 import Link from "next/link";
 import { ManagedImage } from "./managed-image";
+import { useEventHasOpenList } from "./club/guest-list-buttons";
 import { Avatar, AvatarImage, AvatarFallback } from "./ui/avatar";
-import { getSafeDate, formatDayOfWeekBRT as formatDayOfWeek, getEventUrl, cardHidesVenue } from "@/lib/utils";
+import { getSafeDate, formatDayOfWeekBRT as formatDayOfWeek, getEventUrl, cardHidesVenue, eventSubtitle } from "@/lib/utils";
 import { format, isToday } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Calendar, ShieldCheck } from "lucide-react";
@@ -12,6 +13,7 @@ import { useMemo, useState, useEffect } from 'react';
 
 export function FeaturedEventCard({ event, hostname, clubAddress }: { event: Event, hostname?: string, clubAddress?: string }) {
     const hideVenue = cardHidesVenue(event, clubAddress);
+    const subtitle = eventSubtitle(event, useEventHasOpenList(event.clubProfileId, event.id));
     const [mounted, setMounted] = useState(false);
     const [currentHostname, setCurrentHostname] = useState(hostname || '');
 
@@ -103,9 +105,10 @@ export function FeaturedEventCard({ event, hostname, clubAddress }: { event: Eve
                                         <span className="font-semibold text-white truncate">{event.clubName}</span>
                                         {event.clubIsVerified && <ShieldCheck className="w-4 h-4 text-blue-500 shrink-0" />}
                                     </div>
-                                    {!hideVenue && (
-                                        <div className="text-xs text-white flex items-center gap-1.5 mt-1 font-medium">
-                                            <span className="opacity-90">{event.city}</span>
+                                    {/* Subtítulo do produtor ou, se vazio, "Lista VIP · Ingressos" */}
+                                    {subtitle && (
+                                        <div className="text-xs text-zinc-300 flex items-center gap-1.5 mt-1 font-medium uppercase tracking-[0.06em] min-w-0">
+                                            <span className="truncate">{subtitle}</span>
                                         </div>
                                     )}
                                 </div>

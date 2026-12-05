@@ -8,6 +8,18 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
+/**
+ * Linha abaixo do título do evento nos cards: o subtítulo do produtor ou,
+ * se vazio, o que a festa oferece ("Lista VIP · Ingressos").
+ */
+export function eventSubtitle(event: { subtitle?: string; url?: string }, hasOpenList: boolean): string {
+  const custom = (event.subtitle || '').trim();
+  if (custom) return custom;
+  return [hasOpenList ? 'Lista VIP' : '', event.url ? 'Ingressos' : '']
+    .filter(Boolean)
+    .join(' · ');
+}
+
 /** Nome de quem faz aniversário, no padrão do site: "Bday Julia Andrade". */
 export function bdayLabel(name: string): string {
   return `Bday ${name.trim()}`;

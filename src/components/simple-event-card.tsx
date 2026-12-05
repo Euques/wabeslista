@@ -2,14 +2,16 @@
 import type { Event } from "@/types";
 import { Card } from "@/components/ui/card";
 import Link from "next/link";
-import { getSafeDate, formatDayOfWeekBRT, formatDayBRT, formatMonthBRT, getEventUrl, cn, cardHidesVenue } from "@/lib/utils";
+import { getSafeDate, formatDayOfWeekBRT, formatDayBRT, formatMonthBRT, getEventUrl, cn, cardHidesVenue, eventSubtitle } from "@/lib/utils";
 import { isToday } from 'date-fns';
 import { ShieldCheck, Calendar, ChevronRight } from "lucide-react";
 import { useMemo, useState, useEffect } from 'react';
 import { ManagedImage } from "./managed-image";
+import { useEventHasOpenList } from "./club/guest-list-buttons";
 
 export function SimpleEventCard({ event, hostname, clubAddress, showChevron = false }: { event: Event, hostname?: string, clubAddress?: string, showChevron?: boolean }) {
     const hideVenue = cardHidesVenue(event, clubAddress);
+    const subtitle = eventSubtitle(event, useEventHasOpenList(event.clubProfileId, event.id));
     const [mounted, setMounted] = useState(false);
     const [currentHostname, setCurrentHostname] = useState(hostname || '');
 
@@ -90,15 +92,20 @@ export function SimpleEventCard({ event, hostname, clubAddress, showChevron = fa
                         <h3 className="font-bold text-[15px] sm:text-base text-white truncate uppercase leading-tight">
                             {event.title}
                         </h3>
-                        {!hideVenue && (
+                        {(!hideVenue || subtitle) && (
                             <div className="mt-1 flex flex-col gap-0.5">
-                                <span className="flex items-center gap-1 text-[11px] font-semibold text-zinc-200 uppercase tracking-[0.06em] min-w-0">
-                                    <span className="truncate">{event.venue}</span>
-                                    {event.clubIsVerified && <ShieldCheck className="w-3 h-3 text-blue-500 shrink-0" />}
-                                </span>
-                                <span className="text-[11px] text-zinc-500 truncate uppercase tracking-[0.06em]">
-                                    {event.city}
-                                </span>
+                                {!hideVenue && (
+                                    <span className="flex items-center gap-1 text-[11px] font-semibold text-zinc-200 uppercase tracking-[0.06em] min-w-0">
+                                        <span className="truncate">{event.venue}</span>
+                                        {event.clubIsVerified && <ShieldCheck className="w-3 h-3 text-blue-500 shrink-0" />}
+                                    </span>
+                                )}
+                                {/* Subtítulo do produtor ou, se vazio, "Lista VIP · Ingressos" */}
+                                {subtitle && (
+                                    <span className="text-[11px] text-zinc-400 truncate uppercase tracking-[0.06em]">
+                                        {subtitle}
+                                    </span>
+                                )}
                             </div>
                         )}
                     </div>

@@ -74,7 +74,7 @@ export function AdminEventItem({ event, onEdit, onDelete }: AdminEventItemProps)
                     <h3 className="font-bold text-md truncate text-white">{event.title || 'Evento sem título'}</h3>
                     <div className="flex items-center gap-1.5 text-xs text-white mt-1 font-medium">
                         <MapPin className="w-4 h-4 shrink-0" />
-                        <span className="truncate">{event.venue || 'Local não informado'}, {event.city || 'cidade não informada'}</span>
+                        <span className="truncate">{[event.venue || event.clubName, event.subtitle?.trim()].filter(Boolean).join(' · ')}</span>
                     </div>
                      <div className="flex items-center gap-1.5 text-xs text-white mt-1 font-medium">
                         <Calendar className="w-4 h-4 shrink-0" />

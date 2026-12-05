@@ -35,6 +35,12 @@ export function usePublicGuestLists(clubId?: string, eventId?: string) {
     return lists;
 }
 
+/** O evento tem alguma lista pública aberta agora (usado no "Lista VIP" dos cards). */
+export function useEventHasOpenList(clubId?: string, eventId?: string) {
+    const now = useNow(60000);
+    return usePublicGuestLists(clubId, eventId).some(l => isListOpen(l, now));
+}
+
 interface GuestListButtonsProps {
     clubId?: string;
     clubSlug?: string;

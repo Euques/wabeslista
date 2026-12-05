@@ -52,9 +52,12 @@ export interface Event {
     /** Cópia do endereço do perfil (salva junto com o evento). Preenchido = os cards não mostram local nem cidade. */
     clubAddress?: string;
     title: string;
+    /** Linha abaixo do título nos cards (gênero, cidade, chamada...). Vazio = mostra Lista VIP / Ingressos. */
+    subtitle?: string;
     date: Timestamp | string;
     venue: string;
-    city: string;
+    /** Campo antigo (não é mais editado no formulário; eventos antigos ainda têm). */
+    city?: string;
     address?: string;
     description?: string;
     flyerUrl?: string;

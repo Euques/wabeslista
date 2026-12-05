@@ -72,6 +72,7 @@ function EventsPageContent() {
                 event.title?.toLowerCase().includes(lowercasedTerm) ||
                 event.venue?.toLowerCase().includes(lowercasedTerm) ||
                 event.city?.toLowerCase().includes(lowercasedTerm) ||
+                event.subtitle?.toLowerCase().includes(lowercasedTerm) ||
                 event.clubName?.toLowerCase().includes(lowercasedTerm)
             );
         }
