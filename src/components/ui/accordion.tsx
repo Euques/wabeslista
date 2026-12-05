@@ -29,7 +29,8 @@ const AccordionTrigger = React.forwardRef<
       ref={ref}
       className={cn(
         // min-w-0: texto longo corta com "..." em vez de empurrar a seta para fora
-        "flex min-w-0 flex-1 items-center justify-between py-4 font-medium transition-all hover:underline [&[data-state=open]>svg]:rotate-180",
+        // gap-3: respiro entre as reticências e a seta
+        "flex min-w-0 flex-1 items-center justify-between gap-3 py-4 font-medium transition-all hover:underline [&[data-state=open]>svg]:rotate-180",
         className
       )}
       {...props}
