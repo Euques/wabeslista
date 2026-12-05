@@ -90,8 +90,9 @@ export default {
         },
       },
       animation: {
-        'accordion-down': 'accordion-down 0.2s ease-out',
-        'accordion-up': 'accordion-up 0.2s ease-out',
+        // 0.3s ease-in-out: mesma duração de ACCORDION_ANIMATION_MS (club-sections.tsx)
+        'accordion-down': 'accordion-down 0.3s ease-in-out',
+        'accordion-up': 'accordion-up 0.3s ease-in-out',
       },
     },
   },

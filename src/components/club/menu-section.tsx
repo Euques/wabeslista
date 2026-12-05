@@ -123,7 +123,7 @@ function MenuItemRow({ item }: { item: MenuItem }) {
         <AccordionItem value={item.id} id={`item-${item.id}`} className="scroll-mt-4 border-none bg-card rounded-2xl overflow-hidden">
             <AccordionTrigger className="p-3 hover:no-underline group">
                 <div className="flex min-w-0 flex-1 items-center gap-4 text-left">
-                    <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-zinc-800 transition-all duration-500 ease-in-out group-data-[state=open]:mr-[-16px] group-data-[state=open]:h-0 group-data-[state=open]:w-0 group-data-[state=open]:opacity-0">
+                    <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-zinc-800 transition-all duration-300 ease-in-out group-data-[state=open]:mr-[-16px] group-data-[state=open]:h-0 group-data-[state=open]:w-0 group-data-[state=open]:opacity-0">
                         {item.photoUrl ? (
                             <ManagedImage src={item.photoUrl} alt={item.name} fill className="object-cover" />
                         ) : (

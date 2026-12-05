@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useRef, useState, type ReactNod
 
 /**
  * Accordions da página do clube (Agenda, Cardápio, Veja mais, Sobre): um aberto por vez.
- * Abrir um fecha o outro e rola a tela até o cabeçalho do que foi aberto.
+ * Abrir um fecha o outro e leva a tela, de forma suave, até o cabeçalho do que foi aberto.
  */
 type SectionsContext = { open: string | null; setOpen: (id: string | null) => void };
 
@@ -15,12 +15,45 @@ export function ClubSectionsProvider({ defaultOpen = null, children }: { default
     return <Ctx.Provider value={{ open, setOpen }}>{children}</Ctx.Provider>;
 }
 
-/** Tempo da animação de fechar/abrir do accordion (accordion-up/down: 0.2s). */
-const ANIMATION_MS = 250;
+/** Duração da animação de abrir/fechar (igual a accordion-up/down no tailwind.config). */
+export const ACCORDION_ANIMATION_MS = 300;
+/** Distância do topo da tela onde o item aberto para. */
+const TOP_GAP = 16;
+
+const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+
+/**
+ * Leva o elemento até o topo da tela acompanhando a animação do accordion, quadro a quadro:
+ * enquanto o item de cima fecha (e a página "encolhe"), a rolagem compensa ao mesmo tempo,
+ * então o item aberto desliza suave até o topo, sem tranco.
+ */
+function glideToTop(getEl: () => HTMLElement | null) {
+    const el = getEl();
+    if (!el) return;
+    const startTop = el.getBoundingClientRect().top;
+    const start = performance.now();
+    const duration = ACCORDION_ANIMATION_MS + 60;
+    // A "ancoragem de rolagem" do navegador brigaria com a compensação: desliga durante a animação
+    const root = document.documentElement;
+    const previousAnchor = root.style.overflowAnchor;
+    root.style.overflowAnchor = 'none';
+
+    const step = (now: number) => {
+        const node = getEl();
+        if (!node) { root.style.overflowAnchor = previousAnchor; return; }
+        const t = Math.min(1, (now - start) / duration);
+        const desiredTop = startTop + (TOP_GAP - startTop) * easeInOut(t);
+        const currentTop = node.getBoundingClientRect().top;
+        window.scrollBy(0, currentTop - desiredTop);
+        if (t < 1) requestAnimationFrame(step);
+        else root.style.overflowAnchor = previousAnchor;
+    };
+    requestAnimationFrame(step);
+}
 
 /**
  * Itens dentro de um accordion (produtos, eventos): um aberto por vez.
- * Se outro estava aberto, depois de fechá-lo leva a tela até o item aberto quando ele saiu do topo.
+ * Se outro estava aberto, o item aberto desliza até o topo junto com a animação.
  * O AccordionItem precisa do id `${idPrefix}${value}`.
  */
 export function useSingleOpenItems(idPrefix: string) {
@@ -31,10 +64,7 @@ export function useSingleOpenItems(idPrefix: string) {
         current.current = next;
         setValue(next);
         if (next && prev && prev !== next) {
-            window.setTimeout(() => {
-                const el = document.getElementById(`${idPrefix}${next}`);
-                if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }, ANIMATION_MS);
+            glideToTop(() => document.getElementById(`${idPrefix}${next}`));
         }
     }, [idPrefix]);
     return { type: 'single' as const, collapsible: true, value, onValueChange };
@@ -55,10 +85,8 @@ export function useClubSection(id: string, defaultOpenAlone = false) {
         if (!ctx) { setLocalOpen(opening); return; }
         const otherWasOpen = !!ctx.open && ctx.open !== id;
         ctx.setOpen(opening ? id : ctx.open === id ? null : ctx.open);
-        // Outro accordion fechou: o conteúdo abaixo sobe, então leva a tela até o que abriu
-        if (opening && otherWasOpen) {
-            window.setTimeout(() => ref.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), ANIMATION_MS);
-        }
+        // Outro accordion fechou: o aberto desliza até o topo junto com a animação
+        if (opening && otherWasOpen) glideToTop(() => ref.current);
     }, [ctx, id]);
 
     return {
