@@ -109,9 +109,9 @@ function EventDetailsContent({ event, hostname, clubSlug, clubCustomDomain, club
             )}
 
             <div className="space-y-4">
-                <div className="flex items-start gap-4">
-                    <div className="p-2.5 bg-card rounded-xl">
-                        <Clock className="w-4 h-4 text-white" />
+                <div className="flex items-center gap-4">
+                    <div className="p-2 bg-card rounded-xl">
+                        <Clock className="w-6 h-6 text-white" strokeWidth={1.75} />
                     </div>
                     <div>
                         <p className="text-[10px] font-bold uppercase text-zinc-400 tracking-wider">Data e Hora</p>
@@ -120,9 +120,9 @@ function EventDetailsContent({ event, hostname, clubSlug, clubCustomDomain, club
                 </div>
 
                 {!hideVenue && (
-                    <div className="flex items-start gap-4">
-                        <div className="p-2.5 bg-card rounded-xl">
-                            <MapPin className="w-4 h-4 text-white" />
+                    <div className="flex items-center gap-4">
+                        <div className="p-2 bg-card rounded-xl">
+                            <MapPin className="w-6 h-6 text-white" strokeWidth={1.75} />
                         </div>
                         <div>
                             <p className="text-[10px] font-bold uppercase text-zinc-400 tracking-wider">Localização</p>
