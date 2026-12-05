@@ -1,7 +1,7 @@
 'use client';
 
 import { QRCodeSVG } from 'qrcode.react';
-import { Cake, Calendar, Check, CheckCircle2, Crown, Share2, MapPin } from 'lucide-react';
+import { Cake, Calendar, Check, CheckCircle2, Crown, Gift, Share2, MapPin } from 'lucide-react';
 import type { Event, Guest, GuestList, NightclubProfile } from '@/types';
 import { Button } from '@/components/ui/button';
 import { ManagedImage } from '@/components/managed-image';
@@ -28,6 +28,8 @@ export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostna
     const checkedAt = getSafeDate(guest.checkedInAt as any);
 
     const flyer = event.flyerUrl || club.coverPhotoUrl || '';
+    // Condição: regra do aniversariante (lista de aniversário) ou regra da própria lista
+    const condition = ((list.type === 'birthday' ? event.birthdayRules : list.rules) || '').trim();
 
     // Ao lado do título: foto do aniversariante (lista de aniversário) ou coroa (demais listas),
     // na altura do bloco título + nome da lista
@@ -68,8 +70,8 @@ export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostna
                                 <div className="absolute inset-x-0 bottom-0 flex items-center gap-3 p-5 text-left text-white">
                                     {listMark}
                                     <div className="min-w-0">
+                                        <p className="mb-1.5 truncate text-[11px] font-bold uppercase tracking-[0.06em] text-zinc-300">{list.title}</p>
                                         <h1 className="truncate text-2xl font-black uppercase tracking-tighter leading-none">{event.title}</h1>
-                                        <p className="mt-1.5 truncate text-[11px] font-bold uppercase tracking-[0.06em] text-zinc-300">{list.title}</p>
                                     </div>
                                 </div>
                             </div>
@@ -87,10 +89,17 @@ export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostna
                                 <div className="flex w-full items-center gap-3 text-left">
                                     {listMark}
                                     <div className="min-w-0">
+                                        <p className="mb-1.5 truncate text-[11px] font-bold uppercase tracking-[0.06em] text-zinc-400">{list.title}</p>
                                         <h1 className="truncate text-xl font-black uppercase tracking-tighter leading-none">{event.title}</h1>
-                                        <p className="mt-1.5 truncate text-[11px] font-bold uppercase tracking-[0.06em] text-zinc-400">{list.title}</p>
                                     </div>
                                 </div>
+                            )}
+                            {/* Condição da lista (regra do aniversariante ou da lista), logo abaixo do pontilhado */}
+                            {condition && (
+                                <p className="flex items-start justify-center gap-2 text-xs uppercase leading-relaxed tracking-[0.06em] text-zinc-300">
+                                    <Gift className="mt-0.5 h-3.5 w-3.5 shrink-0 text-zinc-400" strokeWidth={1.75} />
+                                    <span className="whitespace-pre-wrap">{condition}</span>
+                                </p>
                             )}
                             <div className="relative">
                                 {/* QR sempre em fundo branco: é o que a câmera da portaria lê melhor */}
