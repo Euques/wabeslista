@@ -11,7 +11,7 @@ import type { Event, GuestList } from '@/types';
 import { useClubBySlug } from '@/hooks/use-club-by-slug';
 import { formatCountdown, getBirthdayPath, getGuestQrPath, getListClosesAt, isListOpen, publicNameId, useNow } from '@/lib/guest-list';
 import { ExpandableFlyer } from '@/components/club/expandable-flyer';
-import { getSafeDate, formatInBRT, getClubUrl } from '@/lib/utils';
+import { cn, getSafeDate, formatInBRT, getClubUrl } from '@/lib/utils';
 import { Header } from '@/components/header';
 import { BackToClubCard } from '@/components/club/back-to-club-card';
 import { DashedDivider, MenuButton, SectionTitle } from '@/components/club/menu-button';
@@ -410,13 +410,18 @@ export default function PublicGuestListPage() {
                                     </button>
                                 )}
 
+                                {/* Sem nome: só a linha cinza (sem transparência). Com nome: botão branco. */}
                                 <MenuButton
                                     type="submit"
-                                    variant="solid"
+                                    variant={validNames.length === 0 ? 'outline' : 'solid'}
                                     icon={isSubmitting ? Loader2 : Send}
                                     disabled={isSubmitting || validNames.length === 0}
                                     label={validNames.length > 1 ? `Enviar ${validNames.length} nomes` : 'Enviar nome pra lista'}
-                                    className={isSubmitting ? '[&_svg]:animate-spin' : undefined}
+                                    className={cn(
+                                        'opacity-100',
+                                        validNames.length === 0 && 'border-zinc-600 text-zinc-500 [&_svg]:text-zinc-500',
+                                        isSubmitting && '[&_svg]:animate-spin',
+                                    )}
                                 />
 
                             </form>
@@ -434,11 +439,11 @@ export default function PublicGuestListPage() {
                                 </p>
                             </div>
                         )}
-
-                        <p className="flex items-center justify-center gap-1.5 text-[10px] uppercase tracking-[0.06em] text-zinc-600">
-                            <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.75} /> Lista oficial do clube
-                        </p>
                     </section>
+
+                    <p className="flex items-center justify-center gap-1.5 text-[10px] uppercase tracking-[0.06em] text-zinc-600">
+                        <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.75} /> Lista oficial do clube
+                    </p>
 
                     {/* Nomes enviados deste aparelho (abaixo do card de inserir nomes) */}
                     {submitted.length > 0 && (
