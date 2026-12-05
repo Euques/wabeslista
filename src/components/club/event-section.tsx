@@ -14,7 +14,7 @@ import { MenuButton } from './menu-button';
 import Link from 'next/link';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useClubEvents } from '@/hooks/use-club-events';
-import { useClubSection } from './club-sections';
+import { useClubSection, useSingleOpenItems } from './club-sections';
 import { useToast } from '@/hooks/use-toast';
 import {
     Accordion,
@@ -219,6 +219,8 @@ export function EventSection({ events: initialEvents, hostname, clubSlug, clubCu
     const isMobile = useIsMobile();
     // Um accordion aberto por vez na página do clube (a agenda começa aberta)
     const section = useClubSection('agenda', true);
+    // Um evento aberto por vez
+    const eventsAccordion = useSingleOpenItems('evento-');
     const [selectedDay, setSelectedDay] = useState<number | null>(null);
     const [mounted, setMounted] = useState(false);
 
@@ -297,12 +299,13 @@ export function EventSection({ events: initialEvents, hostname, clubSlug, clubCu
                             isMobile ? "grid-cols-1" : "grid-cols-2"
                         )}>
                             {isMobile ? (
-                                <Accordion type="multiple" className="space-y-3">
+                                <Accordion {...eventsAccordion} className="space-y-3">
                                     {filteredEvents.map((event) => (
-                                        <AccordionItem 
-                                            key={event.id} 
-                                            value={event.id} 
-                                            className="border-none bg-card rounded-2xl overflow-hidden"
+                                        <AccordionItem
+                                            key={event.id}
+                                            value={event.id}
+                                            id={`evento-${event.id}`}
+                                            className="scroll-mt-4 border-none bg-card rounded-2xl overflow-hidden"
                                         >
                                             <AccordionTrigger className="p-3 hover:no-underline group">
                                                 <EventRowHeader event={event} clubAddress={clubAddress} clubId={clubId} />

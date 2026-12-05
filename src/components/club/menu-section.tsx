@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils';
 import { getClubPagePath } from '@/lib/guest-list';
 import { filterMenu, formatPrice, MENU_ACCORDION_LIMIT, menuCategories, priceParts, visibleMenuItems } from '@/lib/menu';
 import type { MenuItem, NightclubProfile } from '@/types';
-import { useClubSection } from './club-sections';
+import { useClubSection, useSingleOpenItems } from './club-sections';
 
 /** Itens visíveis do cardápio, em tempo real (começa com os dados do servidor). */
 export function useLiveMenu(clubProfile: NightclubProfile) {
@@ -103,12 +103,24 @@ export function MenuCategoryTitle({ name, count }: { name: string; count: number
     );
 }
 
+/** Preço com só os reais em negrito: "R$" e os centavos finos. */
+export function PriceText({ price, className }: { price?: number | null; className?: string }) {
+    const parts = priceParts(price);
+    if (!parts) return null;
+    return (
+        <span className={cn('leading-none text-white', className)} aria-label={formatPrice(price)}>
+            <span className="mr-1 font-light">{parts.currency}</span>
+            <span className="font-black">{parts.integer}</span>
+            <span className="font-light">{parts.decimal}</span>
+        </span>
+    );
+}
+
 /** Linha do item: miniatura, nome e preço (abre para foto grande e descrição). */
 function MenuItemRow({ item }: { item: MenuItem }) {
     const price = formatPrice(item.price);
-    const parts = priceParts(item.price);
     return (
-        <AccordionItem value={item.id} className="border-none bg-card rounded-2xl overflow-hidden">
+        <AccordionItem value={item.id} id={`item-${item.id}`} className="scroll-mt-4 border-none bg-card rounded-2xl overflow-hidden">
             <AccordionTrigger className="p-3 hover:no-underline group">
                 <div className="flex min-w-0 flex-1 items-center gap-4 text-left">
                     <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-zinc-800 transition-all duration-500 ease-in-out group-data-[state=open]:mr-[-16px] group-data-[state=open]:h-0 group-data-[state=open]:w-0 group-data-[state=open]:opacity-0">
@@ -125,13 +137,7 @@ function MenuItemRow({ item }: { item: MenuItem }) {
                         {/* Descrição discreta, em uma linha (mesma cor do subtítulo dos accordions) */}
                         {item.description && <p className="mt-0.5 truncate text-xs font-normal text-muted-foreground">{item.description}</p>}
                         {/* Preço em destaque: só os reais em negrito ("R$" e os centavos finos) */}
-                        {parts && (
-                            <p className="mt-1.5 text-lg leading-none text-white" aria-label={price}>
-                                <span className="mr-1 font-light">{parts.currency}</span>
-                                <span className="font-black">{parts.integer}</span>
-                                <span className="font-light">{parts.decimal}</span>
-                            </p>
-                        )}
+                        {price && <p className="mt-1.5"><PriceText price={item.price} className="text-lg" /></p>}
                     </div>
                 </div>
             </AccordionTrigger>
@@ -148,7 +154,7 @@ function MenuItemRow({ item }: { item: MenuItem }) {
                     {price && (
                         <div className="flex items-center justify-between">
                             <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-400">Valor</span>
-                            <span className="text-2xl font-black text-white">{price}</span>
+                            <PriceText price={item.price} className="text-2xl" />
                         </div>
                     )}
                 </div>
@@ -177,6 +183,8 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
 
     // Um accordion aberto por vez na página do clube
     const section = useClubSection('cardapio');
+    // Um produto aberto por vez
+    const itemsAccordion = useSingleOpenItems('item-');
 
     if (items.length === 0) return null;
 
@@ -214,7 +222,7 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
                             <p className="text-[10px] font-black uppercase tracking-[0.06em] text-zinc-500">Nenhum item encontrado</p>
                         </div>
                     ) : (
-                        <Accordion type="multiple" className="space-y-6">
+                        <Accordion {...itemsAccordion} className="space-y-6">
                             {/* Itens separados por categoria, na ordem do cardápio */}
                             {menuCategories(shown).map(c => {
                                 const groupItems = shown.filter(i => i.category.toLowerCase() === c.toLowerCase());

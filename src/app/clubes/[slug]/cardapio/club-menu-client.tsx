@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { Wine } from 'lucide-react';
 import { ManagedImage } from '@/components/managed-image';
 import { BackToClubCard } from '@/components/club/back-to-club-card';
-import { MenuCategoryTitle, MenuFilters, useLiveMenu } from '@/components/club/menu-section';
+import { MenuCategoryTitle, MenuFilters, PriceText, useLiveMenu } from '@/components/club/menu-section';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { filterMenu, formatPrice, menuCategories } from '@/lib/menu';
 import type { MenuItem, NightclubProfile } from '@/types';
@@ -110,7 +110,7 @@ export function ClubMenuClient({ club, hostname }: { club: NightclubProfile; hos
                                 {openItem.description && (
                                     <p className="whitespace-pre-wrap text-sm leading-relaxed text-zinc-300">{openItem.description}</p>
                                 )}
-                                {openPrice && <p className="text-3xl font-black text-white">{openPrice}</p>}
+                                {openPrice && <p><PriceText price={openItem.price} className="text-3xl" /></p>}
                             </div>
                         </div>
                     )}

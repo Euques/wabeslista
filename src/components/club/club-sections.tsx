@@ -19,6 +19,28 @@ export function ClubSectionsProvider({ defaultOpen = null, children }: { default
 const ANIMATION_MS = 250;
 
 /**
+ * Itens dentro de um accordion (produtos, eventos): um aberto por vez.
+ * Se outro estava aberto, depois de fechá-lo leva a tela até o item aberto quando ele saiu do topo.
+ * O AccordionItem precisa do id `${idPrefix}${value}`.
+ */
+export function useSingleOpenItems(idPrefix: string) {
+    const [value, setValue] = useState('');
+    const current = useRef('');
+    const onValueChange = useCallback((next: string) => {
+        const prev = current.current;
+        current.current = next;
+        setValue(next);
+        if (next && prev && prev !== next) {
+            window.setTimeout(() => {
+                const el = document.getElementById(`${idPrefix}${next}`);
+                if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, ANIMATION_MS);
+        }
+    }, [idPrefix]);
+    return { type: 'single' as const, collapsible: true, value, onValueChange };
+}
+
+/**
  * Props para um <Accordion type="single"> da página do clube e a ref para a rolagem.
  * Fora do ClubSectionsProvider (ex.: página do evento) funciona sozinho, como antes.
  */
