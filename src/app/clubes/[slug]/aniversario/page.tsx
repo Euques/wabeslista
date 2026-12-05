@@ -204,8 +204,8 @@ export default function BirthdayPage() {
                                                 : <Calendar className="m-5 h-6 w-6 text-zinc-600" />}
                                         </div>
                                         <div className="min-w-0 flex-1">
-                                            <EventDateLine date={ev.date} className="text-[15px] leading-tight" />
-                                            <p className="mt-1 truncate text-[11px] font-medium uppercase tracking-[0.06em] text-zinc-400">{ev.title}</p>
+                                            <EventDateLine date={ev.date} className="text-lg leading-tight" />
+                                            <p className="mt-1 truncate text-[13px] font-medium uppercase tracking-[0.06em] text-zinc-400">{ev.title}</p>
                                         </div>
                                         <ChevronRight className="h-5 w-5 shrink-0 text-zinc-400 transition-transform group-hover:translate-x-0.5" strokeWidth={1.75} />
                                     </button>
@@ -222,8 +222,8 @@ export default function BirthdayPage() {
                                         {selected.flyerUrl && <ManagedImage src={selected.flyerUrl} alt={selected.title} fill className="object-cover object-top" />}
                                     </div>
                                     <div className="min-w-0 flex-1">
-                                        <EventDateLine date={selected.date} className="text-[15px] leading-tight" />
-                                        <p className="mt-1 truncate text-[11px] font-medium uppercase tracking-[0.06em] text-zinc-400">{selected.title}</p>
+                                        <EventDateLine date={selected.date} className="text-lg leading-tight" />
+                                        <p className="mt-1 truncate text-[13px] font-medium uppercase tracking-[0.06em] text-zinc-400">{selected.title}</p>
                                     </div>
                                     <button
                                         type="button"
