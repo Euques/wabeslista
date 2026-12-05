@@ -128,7 +128,8 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                 clubSlug={club.slug}
                 clubCustomDomain={club.customDomain}
             />
-            <main className="flex-1 container mx-auto p-4 lg:p-8 space-y-8 lg:space-y-12">
+            {/* Espaçamento padrão entre seções: 40px (48px no desktop) acima e abaixo de cada divisória */}
+            <main className="flex-1 container mx-auto p-4 lg:p-8 space-y-10 lg:space-y-12">
                 
                 <BackToClubCard club={club} hostname={hostname} />
 
@@ -173,20 +174,20 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                             </div>
                         )}
 
-                        <EventActions eventTitle={event.title} venue={event.venue} address={eventAddress}eventUrl={event.url} clubId={club.id} clubSlug={club.slug} eventId={event.id} eventDate={getSafeDate(event.date)?.toISOString()} birthdaysEnabled={event.birthdaysEnabled !== false} birthdayRules={event.birthdayRules} />
+                        <EventActions eventTitle={event.title} venue={event.venue} address={eventAddress} eventUrl={event.url} clubId={club.id} clubSlug={club.slug} eventId={event.id} eventDate={getSafeDate(event.date)?.toISOString()} birthdaysEnabled={event.birthdaysEnabled !== false} birthdayRules={event.birthdayRules} />
                     </div>
                 </div>
 
-                <div className="pt-16 pb-12 space-y-10 border-t">
+                <div className="pt-10 lg:pt-12 space-y-6 border-t">
                     <h2 className="text-xl lg:text-3xl font-black uppercase tracking-tighter">Outros eventos</h2>
                     {otherEvents.length > 0 ? (
                         <>
-                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
                                 {otherEvents.map((e) => (
                                     <SimpleEventCard key={e.id} event={e} hostname={hostname} clubAddress={club.address || ''} showChevron />
                                 ))}
                             </div>
-                            <div className="flex justify-center pt-8">
+                            <div className="flex justify-center">
                                 <Link href={allEventsUrl}>
                                     <Button variant="outline" className="rounded-full px-8 h-12 text-[10px] font-black uppercase tracking-[0.06em]">
                                         Ver todos os eventos <ArrowRight className="ml-2 h-4 w-4" />
@@ -208,11 +209,12 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                     )}
                 </div>
 
-                <div className="space-y-8 border-t pt-12 pb-8">
+                <div className="border-t pt-10 lg:pt-12">
                     <section><AboutSection clubProfile={club} /></section>
                 </div>
             </main>
-            <ClubFooter club={club} />
+            {/* 24px + 16px do padding do main = 40px até a divisória do rodapé (48px no desktop) */}
+            <ClubFooter club={club} className="mt-6 lg:mt-4" />
         </div>
     );
 }

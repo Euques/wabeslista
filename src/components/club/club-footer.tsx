@@ -49,9 +49,9 @@ export function ClubFooterInfo({ club }: { club: Pick<NightclubProfile, 'name' |
 }
 
 /** Rodapé das páginas do clube: mesmo padrão do rodapé do menu. */
-export function ClubFooter({ club }: { club: NightclubProfile }) {
+export function ClubFooter({ club, className = 'mt-12' }: { club: NightclubProfile; className?: string }) {
     return (
-        <footer className="mt-12 bg-black">
+        <footer className={`bg-black ${className}`}>
             <div className="mx-auto max-w-md px-6 pb-10">
                 <DashedDivider />
                 <div className="pt-8">
