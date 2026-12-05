@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils';
 import { getClubPagePath } from '@/lib/guest-list';
 import { filterMenu, formatPrice, MENU_ACCORDION_LIMIT, menuCategories, visibleMenuItems } from '@/lib/menu';
 import type { MenuItem, NightclubProfile } from '@/types';
+import { useClubSection } from './club-sections';
 
 /** Itens visíveis do cardápio, em tempo real (começa com os dados do servidor). */
 export function useLiveMenu(clubProfile: NightclubProfile) {
@@ -150,10 +151,13 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
     const shown = search.trim() ? filtered : filtered.slice(0, MENU_ACCORDION_LIMIT);
     const hasFullPage = items.length > MENU_ACCORDION_LIMIT;
 
+    // Um accordion aberto por vez na página do clube
+    const section = useClubSection('cardapio');
+
     if (items.length === 0) return null;
 
     return (
-        <Accordion type="single" collapsible className="w-full">
+        <Accordion ref={section.ref} {...section.accordionProps} className="w-full scroll-mt-4">
             <AccordionItem
                 value="cardapio"
                 className={cn(

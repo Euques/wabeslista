@@ -11,6 +11,7 @@ import { AboutSection } from '@/components/club/about-section';
 import { EventSection } from '@/components/club/event-section';
 import { LinkSection } from '@/components/club/link-section';
 import { MenuSection } from '@/components/club/menu-section';
+import { ClubSectionsProvider } from '@/components/club/club-sections';
 import { BirthdayCta } from '@/components/club/birthday-cta';
 import { Card, CardContent } from '@/components/ui/card';
 import { ManagedImage } from '@/components/managed-image';
@@ -235,6 +236,8 @@ export default async function ClubProfilePage({ params }: { params: Promise<{ sl
             </CardContent>
         </Card>
 
+        {/* Um accordion aberto por vez (Agenda, Cardápio, Veja mais, Sobre) */}
+        <ClubSectionsProvider defaultOpen={events.length > 0 ? 'agenda' : clubProfile.linksAccordionOpen ? 'links' : null}>
         <div className="space-y-8 mt-8">
             {events.length > 0 && (
                 <section>
@@ -255,6 +258,7 @@ export default async function ClubProfilePage({ params }: { params: Promise<{ sl
             <section><LinkSection clubProfile={clubProfile} /></section>
             <section><AboutSection clubProfile={clubProfile} /></section>
         </div>
+        </ClubSectionsProvider>
       </main>
     </div>
   );

@@ -7,18 +7,20 @@ import type { NightclubProfile } from '@/types';
 import { Button } from '../ui/button';
 import { cn } from '@/lib/utils';
 import { SectionHeading } from '@/components/club/section-heading';
+import { useClubSection } from './club-sections';
 
 export function LinkSection({ clubProfile }: { clubProfile: NightclubProfile }) {
+    // Um accordion aberto por vez na página do clube ("aberto por padrão" vale quando não há agenda)
+    const section = useClubSection('links', !!clubProfile.linksAccordionOpen);
+
     if (!clubProfile.links || clubProfile.links.length === 0) {
         return null;
     }
 
-    const defaultValue = clubProfile.linksAccordionOpen ? "item-1" : undefined;
-
     return (
-        <Accordion type="single" collapsible defaultValue={defaultValue} className="w-full">
-            <AccordionItem 
-                value="item-1" 
+        <Accordion ref={section.ref} {...section.accordionProps} className="w-full scroll-mt-4">
+            <AccordionItem
+                value="links"
                 className={cn(
                     "border-none transition-all duration-500 ease-in-out overflow-hidden",
                     "data-[state=closed]:bg-card data-[state=closed]:rounded-2xl data-[state=closed]:mx-0",

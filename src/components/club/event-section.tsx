@@ -14,6 +14,7 @@ import { MenuButton } from './menu-button';
 import Link from 'next/link';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useClubEvents } from '@/hooks/use-club-events';
+import { useClubSection } from './club-sections';
 import { useToast } from '@/hooks/use-toast';
 import {
     Accordion,
@@ -216,6 +217,8 @@ export function EventSection({ events: initialEvents, hostname, clubSlug, clubCu
     const live = useClubEvents(clubId);
     const events = live.isLoading || live.error ? initialEvents : live.events;
     const isMobile = useIsMobile();
+    // Um accordion aberto por vez na página do clube (a agenda começa aberta)
+    const section = useClubSection('agenda', true);
     const [selectedDay, setSelectedDay] = useState<number | null>(null);
     const [mounted, setMounted] = useState(false);
 
@@ -232,7 +235,7 @@ export function EventSection({ events: initialEvents, hostname, clubSlug, clubCu
     }, [events, selectedDay]);
 
     return (
-        <Accordion type="single" collapsible defaultValue="agenda" className="w-full">
+        <Accordion ref={section.ref} {...section.accordionProps} className="w-full scroll-mt-4">
             <AccordionItem 
                 value="agenda" 
                 className={cn(

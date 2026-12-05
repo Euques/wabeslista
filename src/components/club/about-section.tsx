@@ -20,6 +20,7 @@ import {
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { SectionHeading } from '@/components/club/section-heading';
+import { useClubSection } from './club-sections';
 
 
 const BIO_CHAR_LIMIT = 150;
@@ -28,6 +29,8 @@ export function AboutSection({ clubProfile }: { clubProfile: NightclubProfile })
     const [isBioExpanded, setIsBioExpanded] = useState(false);
     const [isClient, setIsClient] = useState(false);
     const { toast } = useToast();
+    // Um accordion aberto por vez na página do clube
+    const section = useClubSection('sobre');
 
     useEffect(() => {
         setIsClient(true);
@@ -72,8 +75,8 @@ export function AboutSection({ clubProfile }: { clubProfile: NightclubProfile })
 
 
     return (
-        <Accordion type="single" collapsible className="w-full bg-card rounded-2xl">
-            <AccordionItem value="item-1" className="border-b-0">
+        <Accordion ref={section.ref} {...section.accordionProps} className="w-full scroll-mt-4 bg-card rounded-2xl">
+            <AccordionItem value="sobre" className="border-b-0">
             <AccordionTrigger className="p-4 hover:no-underline">
                 <SectionHeading icon={UserIcon} title={`Sobre ${clubProfile.name || ''}`} hint="Descrição, tags e mais." />
             </AccordionTrigger>
