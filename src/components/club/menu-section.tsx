@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type Ref } from 'react';
 import Link from 'next/link';
 import { doc } from 'firebase/firestore';
 import { BookOpen, Image as ImageIcon, List, Search, Tag, Wine, X } from 'lucide-react';
@@ -26,18 +26,19 @@ export function useLiveMenu(clubProfile: NightclubProfile) {
 }
 
 /**
- * Ao tocar na busca, leva o campo para o topo da tela: sobra espaço para o teclado
+ * Leva o elemento para o topo da tela (16px de folga): sobra espaço para o teclado
  * do celular e para os produtos que vão aparecendo. Espera o teclado abrir antes de rolar.
  */
-function scrollFieldToTop(field: HTMLElement) {
+function scrollToTop(el: HTMLElement | null) {
     window.setTimeout(() => {
-        const top = field.getBoundingClientRect().top + window.scrollY - 16;
+        if (!el) return;
+        const top = el.getBoundingClientRect().top + window.scrollY - 16;
         window.scrollTo({ top, behavior: 'smooth' });
     }, 250);
 }
 
 /** Busca + categorias (rolagem horizontal) + contagem. Usado no accordion e na página do cardápio. */
-export function MenuFilters({ search, onSearch, categories, category, onCategory, count, className, showCount = true }: {
+export function MenuFilters({ search, onSearch, categories, category, onCategory, count, className, showCount = true, searchRef, onSearchFocus }: {
     search: string;
     onSearch: (v: string) => void;
     categories: string[];
@@ -47,6 +48,9 @@ export function MenuFilters({ search, onSearch, categories, category, onCategory
     className?: string;
     /** false: a contagem aparece em outro lugar (no accordion, junto dos botões Fotos/Tradicional) */
     showCount?: boolean;
+    searchRef?: Ref<HTMLInputElement>;
+    /** Ao tocar na busca. Sem isso, o próprio campo vai para o topo da tela. */
+    onSearchFocus?: (field: HTMLInputElement) => void;
 }) {
     return (
         <div className={cn('space-y-4', className)}>
@@ -56,7 +60,8 @@ export function MenuFilters({ search, onSearch, categories, category, onCategory
                     type="search"
                     value={search}
                     onChange={(e) => onSearch(e.target.value)}
-                    onFocus={(e) => scrollFieldToTop(e.currentTarget)}
+                    ref={searchRef}
+                    onFocus={(e) => (onSearchFocus ? onSearchFocus(e.currentTarget) : scrollToTop(e.currentTarget))}
                     placeholder="Buscar no cardápio"
                     className="h-12 w-full rounded-full border border-zinc-600 bg-card pl-11 pr-11 text-sm text-white placeholder:text-zinc-500 outline-none focus:border-white [&::-webkit-search-cancel-button]:hidden"
                 />
@@ -213,7 +218,7 @@ function MenuViewToggle({ view, onChange, count }: { view: MenuView; onChange: (
     ];
     return (
         // Quantidade de itens e os botões na mesma linha, num card cinza
-        <div className="flex items-center gap-1 rounded-2xl bg-card p-1.5">
+        <div className="flex items-center gap-1 rounded-full bg-card p-1.5">
             <span className="flex min-w-0 flex-1 items-center justify-center gap-1.5 text-xs font-semibold uppercase tracking-[0.08em] text-white">
                 <Wine className="h-4 w-4 shrink-0" />
                 <span className="truncate">{count} {count === 1 ? 'item' : 'itens'}</span>
@@ -225,7 +230,7 @@ function MenuViewToggle({ view, onChange, count }: { view: MenuView; onChange: (
                     onClick={() => onChange(value)}
                     aria-pressed={view === value}
                     className={cn(
-                        'flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl px-3.5 text-[11px] font-bold uppercase tracking-[0.08em] transition-colors',
+                        'flex h-10 shrink-0 items-center justify-center gap-2 rounded-full px-3.5 text-[11px] font-bold uppercase tracking-[0.08em] transition-colors',
                         view === value ? 'bg-white text-black' : 'text-white hover:bg-zinc-800',
                     )}
                 >
@@ -259,9 +264,51 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
     // Um produto aberto por vez
     const itemsAccordion = useSingleOpenItems('item-');
 
+    // Busca: ao tocar, o accordion (com o título) vai para o topo da tela
+    const searchRef = useRef<HTMLInputElement>(null);
+    const isOpen = section.accordionProps.value === 'cardapio';
+    const scrollSectionToTop = () => scrollToTop(section.ref.current);
+
+    // Botão flutuante de busca: aparece quando a busca já passou para cima e ainda estamos no meio do cardápio
+    const [showSearchFab, setShowSearchFab] = useState(false);
+    useEffect(() => {
+        if (!isOpen) { setShowSearchFab(false); return; }
+        let frame = 0;
+        const update = () => {
+            frame = 0;
+            const field = searchRef.current;
+            const sectionEl = section.ref.current;
+            if (!field || !sectionEl) return;
+            const fieldGone = field.getBoundingClientRect().bottom < 0;
+            const stillInMenu = sectionEl.getBoundingClientRect().bottom > window.innerHeight * 0.6;
+            setShowSearchFab(fieldGone && stillInMenu);
+        };
+        const onScroll = () => { if (!frame) frame = requestAnimationFrame(update); };
+        update();
+        window.addEventListener('scroll', onScroll, { passive: true });
+        window.addEventListener('resize', onScroll);
+        return () => {
+            window.removeEventListener('scroll', onScroll);
+            window.removeEventListener('resize', onScroll);
+            if (frame) cancelAnimationFrame(frame);
+        };
+    }, [isOpen, section.ref]);
+
     if (items.length === 0) return null;
 
     return (
+        <>
+        {showSearchFab && (
+            <button
+                type="button"
+                // Foca a busca (abre o teclado); o onFocus leva o accordion ao topo
+                onClick={() => searchRef.current?.focus({ preventScroll: true })}
+                className="fixed bottom-6 right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-white text-black shadow-lg shadow-black/50 transition-transform animate-in fade-in zoom-in-90 duration-200 active:scale-95"
+                aria-label="Buscar no cardápio"
+            >
+                <Search className="h-6 w-6" strokeWidth={2.25} />
+            </button>
+        )}
         <Accordion ref={section.ref} {...section.accordionProps} className="w-full scroll-mt-4">
             <AccordionItem
                 value="cardapio"
@@ -289,6 +336,8 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
                         onCategory={setCategory}
                         count={filtered.length}
                         showCount={false}
+                        searchRef={searchRef}
+                        onSearchFocus={scrollSectionToTop}
                     />
 
                     <MenuViewToggle view={view} onChange={setView} count={filtered.length} />
@@ -338,5 +387,6 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
                 </AccordionContent>
             </AccordionItem>
         </Accordion>
+        </>
     );
 }
