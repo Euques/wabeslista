@@ -31,16 +31,22 @@ function glideToTop(getEl: () => HTMLElement | null) {
     const el = getEl();
     if (!el) return;
     const startTop = el.getBoundingClientRect().top;
-    const start = performance.now();
+    // O relógio começa no primeiro quadro desenhado: se a página demorar para montar o conteúdo
+    // (ex.: dezenas de produtos), a rolagem não "pula" a animação
+    let start = 0;
     const duration = ACCORDION_ANIMATION_MS + 60;
     // A "ancoragem de rolagem" do navegador brigaria com a compensação: desliga durante a animação
     const root = document.documentElement;
     const previousAnchor = root.style.overflowAnchor;
     root.style.overflowAnchor = 'none';
 
-    const step = (now: number) => {
+    const step = () => {
+        // performance.now() e não o horário do quadro: depois de uma montagem demorada, o primeiro
+        // quadro chega com um horário antigo e a animação "pularia" quase até o fim
+        const now = performance.now();
         const node = getEl();
         if (!node) { root.style.overflowAnchor = previousAnchor; return; }
+        if (!start) start = now;
         const t = Math.min(1, (now - start) / duration);
         const desiredTop = startTop + (TOP_GAP - startTop) * easeInOut(t);
         const currentTop = node.getBoundingClientRect().top;
@@ -74,7 +80,7 @@ export function useSingleOpenItems(idPrefix: string) {
  * Props para um <Accordion type="single"> da página do clube e a ref para a rolagem.
  * Fora do ClubSectionsProvider (ex.: página do evento) funciona sozinho, como antes.
  */
-export function useClubSection(id: string, defaultOpenAlone = false) {
+export function useClubSection(id: string, defaultOpenAlone = false, alwaysAlignOnOpen = false) {
     const ctx = useContext(Ctx);
     const [localOpen, setLocalOpen] = useState(defaultOpenAlone);
     const ref = useRef<HTMLDivElement>(null);
@@ -91,9 +97,9 @@ export function useClubSection(id: string, defaultOpenAlone = false) {
         if (!ctx) { setLocalOpen(opening); return; }
         const otherWasOpen = !!ctx.open && ctx.open !== id;
         ctx.setOpen(opening ? id : ctx.open === id ? null : ctx.open);
-        // Outro accordion fechou: o aberto desliza até o topo junto com a animação
-        if (opening && otherWasOpen) glideToTop(() => ref.current);
-    }, [ctx, id]);
+        // Outro accordion fechou (ou alwaysAlignOnOpen): o aberto desliza até o topo junto com a animação
+        if (opening && (otherWasOpen || alwaysAlignOnOpen)) glideToTop(() => ref.current);
+    }, [ctx, id, alwaysAlignOnOpen]);
 
     return {
         ref,

@@ -260,7 +260,8 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
     const [view, setView] = useState<MenuView>('fotos');
 
     // Um accordion aberto por vez na página do clube
-    const section = useClubSection('cardapio');
+    // Cardápio é longo: ao abrir, sempre alinha o título no topo (mesmo sem outro accordion aberto)
+    const section = useClubSection('cardapio', false, true);
     // Um produto aberto por vez
     const itemsAccordion = useSingleOpenItems('item-');
 
