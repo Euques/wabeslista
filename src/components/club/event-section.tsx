@@ -12,7 +12,6 @@ import { ExpandableFlyer } from './expandable-flyer';
 import { EventSubtitle } from './event-subtitle';
 import { MenuButton } from './menu-button';
 import Link from 'next/link';
-import { useIsMobile } from '@/hooks/use-mobile';
 import { useClubEvents } from '@/hooks/use-club-events';
 import { useClubSection, useSingleOpenItems } from './club-sections';
 import { useToast } from '@/hooks/use-toast';
@@ -216,7 +215,6 @@ export function EventSection({ events: initialEvents, hostname, clubSlug, clubCu
     // (evento criado, editado ou apagado no admin aparece sem recarregar a página)
     const live = useClubEvents(clubId);
     const events = live.isLoading || live.error ? initialEvents : live.events;
-    const isMobile = useIsMobile();
     // Um accordion aberto por vez na página do clube (a agenda começa aberta)
     const section = useClubSection('agenda', true);
     // Um evento aberto por vez
@@ -294,12 +292,10 @@ export function EventSection({ events: initialEvents, hostname, clubSlug, clubCu
                             <p className="text-zinc-500 text-[10px] font-black uppercase tracking-[0.06em]">Nenhum evento agendado</p>
                         </div>
                     ) : (
-                        <div className={cn(
-                            "grid gap-3",
-                            isMobile ? "grid-cols-1" : "grid-cols-2"
-                        )}>
-                            {isMobile ? (
-                                <Accordion {...eventsAccordion} className="space-y-3">
+                        <>
+                            {/* Celular: lista em accordion (uma coluna). O layout é decidido só pelo CSS,
+                                então não "pisca" duas colunas enquanto a página carrega */}
+                                <Accordion {...eventsAccordion} className="space-y-3 md:hidden">
                                     {filteredEvents.map((event) => (
                                         <AccordionItem
                                             key={event.id}
@@ -323,8 +319,9 @@ export function EventSection({ events: initialEvents, hostname, clubSlug, clubCu
                                         </AccordionItem>
                                     ))}
                                 </Accordion>
-                            ) : (
-                                filteredEvents.map((event) => {
+                            {/* Tablet e computador: duas colunas */}
+                            <div className="hidden grid-cols-2 gap-3 md:grid">
+                                {filteredEvents.map((event) => {
                                     const currentHostname = hostname || (mounted ? window.location.hostname : '');
                                     const url = getEventUrl({ slug: clubSlug, customDomain: clubCustomDomain }, event.id, event.title, currentHostname);
                                     return (
@@ -341,9 +338,9 @@ export function EventSection({ events: initialEvents, hostname, clubSlug, clubCu
                                             </div>
                                         </Link>
                                     );
-                                })
-                            )}
-                        </div>
+                                })}
+                            </div>
+                        </>
                     )}
                 </AccordionContent>
             </AccordionItem>
