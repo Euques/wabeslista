@@ -25,6 +25,17 @@ export function useLiveMenu(clubProfile: NightclubProfile) {
     return useMemo(() => visibleMenuItems(liveProfile ? liveProfile.menu : clubProfile.menu), [liveProfile, clubProfile.menu]);
 }
 
+/**
+ * Ao tocar na busca, leva o campo para o topo da tela: sobra espaço para o teclado
+ * do celular e para os produtos que vão aparecendo. Espera o teclado abrir antes de rolar.
+ */
+function scrollFieldToTop(field: HTMLElement) {
+    window.setTimeout(() => {
+        const top = field.getBoundingClientRect().top + window.scrollY - 16;
+        window.scrollTo({ top, behavior: 'smooth' });
+    }, 250);
+}
+
 /** Busca + categorias (rolagem horizontal) + contagem. Usado no accordion e na página do cardápio. */
 export function MenuFilters({ search, onSearch, categories, category, onCategory, count, className }: {
     search: string;
@@ -38,13 +49,14 @@ export function MenuFilters({ search, onSearch, categories, category, onCategory
     return (
         <div className={cn('space-y-4', className)}>
             <div className="relative">
-                <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+                <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-white" />
                 <input
                     type="search"
                     value={search}
                     onChange={(e) => onSearch(e.target.value)}
+                    onFocus={(e) => scrollFieldToTop(e.currentTarget)}
                     placeholder="Buscar no cardápio"
-                    className="h-12 w-full rounded-full bg-card pl-11 pr-11 text-sm text-white placeholder:text-zinc-500 outline-none focus:ring-1 focus:ring-zinc-600 [&::-webkit-search-cancel-button]:hidden"
+                    className="h-12 w-full rounded-full border border-zinc-600 bg-card pl-11 pr-11 text-sm text-white placeholder:text-zinc-500 outline-none focus:border-white [&::-webkit-search-cancel-button]:hidden"
                 />
                 {search && (
                     <button
@@ -81,8 +93,8 @@ export function MenuFilters({ search, onSearch, categories, category, onCategory
                 </div>
             )}
 
-            <div className="flex items-center justify-center gap-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-zinc-400">
-                <Wine className="h-3 w-3" />
+            <div className="flex items-center justify-center gap-2 text-xs font-semibold uppercase tracking-[0.08em] text-white">
+                <Wine className="h-4 w-4" />
                 <span>{count} {count === 1 ? 'item' : 'itens'} no cardápio</span>
             </div>
         </div>
