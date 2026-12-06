@@ -37,7 +37,7 @@ function scrollFieldToTop(field: HTMLElement) {
 }
 
 /** Busca + categorias (rolagem horizontal) + contagem. Usado no accordion e na página do cardápio. */
-export function MenuFilters({ search, onSearch, categories, category, onCategory, count, className }: {
+export function MenuFilters({ search, onSearch, categories, category, onCategory, count, className, showCount = true }: {
     search: string;
     onSearch: (v: string) => void;
     categories: string[];
@@ -45,6 +45,8 @@ export function MenuFilters({ search, onSearch, categories, category, onCategory
     onCategory: (c: string | null) => void;
     count: number;
     className?: string;
+    /** false: a contagem aparece em outro lugar (no accordion, junto dos botões Fotos/Tradicional) */
+    showCount?: boolean;
 }) {
     return (
         <div className={cn('space-y-4', className)}>
@@ -93,10 +95,12 @@ export function MenuFilters({ search, onSearch, categories, category, onCategory
                 </div>
             )}
 
-            <div className="flex items-center justify-center gap-2 text-xs font-semibold uppercase tracking-[0.08em] text-white">
-                <Wine className="h-4 w-4" />
-                <span>{count} {count === 1 ? 'item' : 'itens'} no cardápio</span>
-            </div>
+            {showCount && (
+                <div className="flex items-center justify-center gap-2 text-xs font-semibold uppercase tracking-[0.08em] text-white">
+                    <Wine className="h-4 w-4" />
+                    <span>{count} {count === 1 ? 'item' : 'itens'} no cardápio</span>
+                </div>
+            )}
         </div>
     );
 }
@@ -202,13 +206,18 @@ function MenuItemRow({ item }: { item: MenuItem }) {
 type MenuView = 'fotos' | 'tradicional';
 
 /** Botões para alternar entre os cards com foto e a lista tradicional (nome ..... preço). */
-function MenuViewToggle({ view, onChange }: { view: MenuView; onChange: (v: MenuView) => void }) {
+function MenuViewToggle({ view, onChange, count }: { view: MenuView; onChange: (v: MenuView) => void; count: number }) {
     const options: { value: MenuView; label: string; icon: typeof ImageIcon }[] = [
         { value: 'fotos', label: 'Fotos', icon: ImageIcon },
         { value: 'tradicional', label: 'Tradicional', icon: List },
     ];
     return (
-        <div className="grid grid-cols-2 gap-1 rounded-full bg-card p-1">
+        // Quantidade de itens e os botões na mesma linha, num card cinza
+        <div className="flex items-center gap-1 rounded-2xl bg-card p-1.5">
+            <span className="flex min-w-0 flex-1 items-center justify-center gap-1.5 text-xs font-semibold uppercase tracking-[0.08em] text-white">
+                <Wine className="h-4 w-4 shrink-0" />
+                <span className="truncate">{count} {count === 1 ? 'item' : 'itens'}</span>
+            </span>
             {options.map(({ value, label, icon: Icon }) => (
                 <button
                     key={value}
@@ -216,7 +225,7 @@ function MenuViewToggle({ view, onChange }: { view: MenuView; onChange: (v: Menu
                     onClick={() => onChange(value)}
                     aria-pressed={view === value}
                     className={cn(
-                        'flex h-10 items-center justify-center gap-2 rounded-full text-[11px] font-bold uppercase tracking-[0.08em] transition-colors',
+                        'flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl px-3.5 text-[11px] font-bold uppercase tracking-[0.08em] transition-colors',
                         view === value ? 'bg-white text-black' : 'text-white hover:bg-zinc-800',
                     )}
                 >
@@ -279,9 +288,10 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
                         category={category}
                         onCategory={setCategory}
                         count={filtered.length}
+                        showCount={false}
                     />
 
-                    <MenuViewToggle view={view} onChange={setView} />
+                    <MenuViewToggle view={view} onChange={setView} count={filtered.length} />
 
                     {filtered.length === 0 ? (
                         <div className="rounded-2xl bg-card py-16 text-center">
