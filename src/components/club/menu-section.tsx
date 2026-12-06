@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef, useState, type Ref } from 'react';
 import Link from 'next/link';
 import { doc } from 'firebase/firestore';
-import { BookOpen, Image as ImageIcon, List, Search, Tag, Wine, X } from 'lucide-react';
+import { BookOpen, Check, ChevronDown, Image as ImageIcon, List, Search, Tag, Type, Wine, X } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { SectionCountBadge, SectionHeading } from '@/components/club/section-heading';
 import { ManagedImage } from '@/components/managed-image';
@@ -38,7 +39,7 @@ function scrollToTop(el: HTMLElement | null) {
 }
 
 /** Busca + categorias (rolagem horizontal) + contagem. Usado no accordion e na página do cardápio. */
-export function MenuFilters({ search, onSearch, categories, category, onCategory, count, className, showCount = true, searchRef, onSearchFocus }: {
+export function MenuFilters({ search, onSearch, categories, category, onCategory, count, className, showCount = true, searchRef, onSearchFocus, categoriesDesktopOnly = false }: {
     search: string;
     onSearch: (v: string) => void;
     categories: string[];
@@ -51,6 +52,8 @@ export function MenuFilters({ search, onSearch, categories, category, onCategory
     searchRef?: Ref<HTMLInputElement>;
     /** Ao tocar na busca. Sem isso, o próprio campo vai para o topo da tela. */
     onSearchFocus?: (field: HTMLInputElement) => void;
+    /** true: no celular as categorias ficam no menu suspenso (junto dos botões Fotos/Tradicional) */
+    categoriesDesktopOnly?: boolean;
 }) {
     return (
         <div className={cn('space-y-4', className)}>
@@ -78,7 +81,7 @@ export function MenuFilters({ search, onSearch, categories, category, onCategory
             </div>
 
             {categories.length > 1 && (
-                <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                <div className={cn('-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', categoriesDesktopOnly && 'hidden sm:flex')}>
                     {[null, ...categories].map(c => {
                         const active = c === null ? category === null : category?.toLowerCase() === c.toLowerCase();
                         const Icon = c === null ? Wine : Tag;
@@ -210,15 +213,85 @@ function MenuItemRow({ item }: { item: MenuItem }) {
 
 type MenuView = 'fotos' | 'tradicional';
 
-/** Botões para alternar entre os cards com foto e a lista tradicional (nome ..... preço). */
-function MenuViewToggle({ view, onChange, count }: { view: MenuView; onChange: (v: MenuView) => void; count: number }) {
-    const options: { value: MenuView; label: string; icon: typeof ImageIcon }[] = [
-        { value: 'fotos', label: 'Fotos', icon: ImageIcon },
-        { value: 'tradicional', label: 'Tradicional', icon: List },
+/**
+ * Botões para alternar entre os cards com foto e a lista tradicional (nome ..... preço).
+ * No celular, uma linha só: quantidade numa bolinha, Fotos (ícone), Tradicional ("T") e as categorias num menu suspenso.
+ */
+function MenuViewToggle({ view, onChange, count, categories, category, onCategory }: {
+    view: MenuView;
+    onChange: (v: MenuView) => void;
+    count: number;
+    categories: string[];
+    category: string | null;
+    onCategory: (c: string | null) => void;
+}) {
+    const options: { value: MenuView; label: string; icon: typeof ImageIcon; mobileIcon: typeof ImageIcon }[] = [
+        { value: 'fotos', label: 'Fotos', icon: ImageIcon, mobileIcon: ImageIcon },
+        { value: 'tradicional', label: 'Tradicional', icon: List, mobileIcon: Type },
     ];
     return (
-        // Quantidade de itens e os botões na mesma linha, num card cinza
-        <div className="flex items-center gap-1 rounded-full bg-card p-1.5">
+        <>
+        {/* Celular */}
+        <div className="flex items-center gap-1.5 rounded-full bg-card p-1.5 sm:hidden">
+            <span
+                className="flex h-10 min-w-10 shrink-0 items-center justify-center rounded-full bg-zinc-800 px-2 text-sm font-black text-white"
+                aria-label={`${count} ${count === 1 ? 'item' : 'itens'}`}
+            >
+                {count}
+            </span>
+            {options.map(({ value, label, mobileIcon: Icon }) => (
+                <button
+                    key={value}
+                    type="button"
+                    onClick={() => onChange(value)}
+                    aria-pressed={view === value}
+                    aria-label={label}
+                    className={cn(
+                        'flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors',
+                        view === value ? 'bg-white text-black' : 'text-white hover:bg-zinc-800',
+                    )}
+                >
+                    <Icon className="h-[18px] w-[18px]" strokeWidth={2} />
+                </button>
+            ))}
+            {categories.length > 1 && (
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <button
+                            type="button"
+                            className={cn(
+                                'flex h-10 min-w-0 flex-1 items-center justify-between gap-2 rounded-full px-4 text-[11px] font-bold uppercase tracking-[0.08em] transition-colors',
+                                category ? 'bg-white text-black' : 'bg-zinc-800 text-white',
+                            )}
+                        >
+                            <span className="flex min-w-0 items-center gap-2">
+                                <Tag className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                                <span className="truncate">{category ?? 'Categorias'}</span>
+                            </span>
+                            <ChevronDown className="h-4 w-4 shrink-0" />
+                        </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="min-w-[200px] rounded-2xl border-zinc-800 bg-card p-1.5 text-white">
+                        {[null, ...categories].map(c => {
+                            const active = c === null ? category === null : category?.toLowerCase() === c.toLowerCase();
+                            return (
+                                <DropdownMenuItem
+                                    key={c ?? 'todos'}
+                                    onSelect={() => onCategory(c)}
+                                    className="flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-[12px] font-bold uppercase tracking-[0.06em] focus:bg-zinc-800 focus:text-white"
+                                >
+                                    {c ?? 'Todas'}
+                                    {active && <Check className="h-4 w-4" />}
+                                </DropdownMenuItem>
+                            );
+                        })}
+                    </DropdownMenuContent>
+                </DropdownMenu>
+            )}
+        </div>
+
+        {/* Computador: quantidade e os botões na mesma linha, num card cinza (categorias em botões acima) */}
+        <div className="hidden items-center gap-1 rounded-full bg-card p-1.5 sm:flex">
             <span className="flex min-w-0 flex-1 items-center justify-center gap-1.5 text-xs font-semibold uppercase tracking-[0.08em] text-white">
                 <Wine className="h-4 w-4 shrink-0" />
                 <span className="truncate">{count} {count === 1 ? 'item' : 'itens'}</span>
@@ -239,6 +312,7 @@ function MenuViewToggle({ view, onChange, count }: { view: MenuView; onChange: (
                 </button>
             ))}
         </div>
+        </>
     );
 }
 
@@ -337,11 +411,19 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
                         onCategory={setCategory}
                         count={filtered.length}
                         showCount={false}
+                        categoriesDesktopOnly
                         searchRef={searchRef}
                         onSearchFocus={scrollSectionToTop}
                     />
 
-                    <MenuViewToggle view={view} onChange={setView} count={filtered.length} />
+                    <MenuViewToggle
+                        view={view}
+                        onChange={setView}
+                        count={filtered.length}
+                        categories={categories}
+                        category={category}
+                        onCategory={setCategory}
+                    />
 
                     {filtered.length === 0 ? (
                         <div className="rounded-2xl bg-card py-16 text-center">
