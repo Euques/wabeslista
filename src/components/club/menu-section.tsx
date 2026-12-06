@@ -66,7 +66,7 @@ export function MenuFilters({ search, onSearch, categories, category, onCategory
                     ref={searchRef}
                     onFocus={(e) => (onSearchFocus ? onSearchFocus(e.currentTarget) : scrollToTop(e.currentTarget))}
                     placeholder="Buscar no cardápio"
-                    className="h-12 w-full rounded-full border border-zinc-600 bg-card pl-11 pr-11 text-sm text-white placeholder:text-zinc-500 outline-none focus:border-white [&::-webkit-search-cancel-button]:hidden"
+                    className="h-12 w-full rounded-full border border-white bg-card pl-11 pr-11 text-sm text-white placeholder:text-zinc-500 outline-none [&::-webkit-search-cancel-button]:hidden"
                 />
                 {search && (
                     <button
@@ -234,7 +234,7 @@ function MenuViewToggle({ view, onChange, count, categories, category, onCategor
         {/* Celular */}
         <div className="flex items-center gap-1.5 rounded-full bg-card p-1.5 sm:hidden">
             <span
-                className="flex h-10 min-w-10 shrink-0 items-center justify-center rounded-full bg-zinc-800 px-2 text-sm font-black text-white"
+                className="flex h-10 min-w-10 shrink-0 items-center justify-center rounded-full bg-red-600 px-2 text-sm font-black text-white"
                 aria-label={`${count} ${count === 1 ? 'item' : 'itens'}`}
             >
                 {count}
@@ -247,8 +247,9 @@ function MenuViewToggle({ view, onChange, count, categories, category, onCategor
                     aria-pressed={view === value}
                     aria-label={label}
                     className={cn(
-                        'flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors',
-                        view === value ? 'bg-white text-black' : 'text-white hover:bg-zinc-800',
+                        'flex h-10 w-9 shrink-0 items-center justify-center transition-colors',
+                        // Sem bolinha: o ícone escolhido fica branco, o outro cinza
+                        view === value ? 'text-white' : 'text-zinc-500 hover:text-zinc-300',
                     )}
                 >
                     <Icon className="h-[18px] w-[18px]" strokeWidth={2} />
@@ -261,17 +262,17 @@ function MenuViewToggle({ view, onChange, count, categories, category, onCategor
                             type="button"
                             className={cn(
                                 'flex h-10 min-w-0 flex-1 items-center justify-between gap-2 rounded-full px-4 text-[11px] font-bold uppercase tracking-[0.08em] transition-colors',
-                                category ? 'bg-white text-black' : 'bg-zinc-800 text-white',
+                                'bg-white text-black',
                             )}
                         >
                             <span className="flex min-w-0 items-center gap-2">
-                                <Tag className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                                <BookOpen className="h-4 w-4 shrink-0" strokeWidth={1.75} />
                                 <span className="truncate">{category ?? 'Categorias'}</span>
                             </span>
                             <ChevronDown className="h-4 w-4 shrink-0" />
                         </button>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="min-w-[200px] rounded-2xl border-zinc-800 bg-card p-1.5 text-white">
+                    <DropdownMenuContent align="start" sideOffset={6} className="w-[var(--radix-dropdown-menu-trigger-width)] min-w-0 rounded-2xl border-zinc-800 bg-card p-1.5 text-white">
                         {[null, ...categories].map(c => {
                             const active = c === null ? category === null : category?.toLowerCase() === c.toLowerCase();
                             return (
