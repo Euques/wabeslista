@@ -38,6 +38,21 @@ export function isPromotionLive(promo: Promotion, now: Date = new Date()): boole
 }
 
 /**
+ * Selo acima da foto: "Hoje" (valendo agora ou ainda vai valer hoje), "Amanhã" (vale amanhã)
+ * ou null (outros dias: os dias aparecem no texto da promoção).
+ */
+export function promotionDayLabel(promo: Promotion, now: Date): 'Hoje' | 'Amanhã' | null {
+    if (isPromotionLive(promo, now)) return 'Hoje';
+    const { day, minutes } = brasiliaClock(now);
+    const start = toMinutes(promo.start);
+    const end = toMinutes(promo.end);
+    // Hoje é dia da promoção e o horário ainda não acabou (cruzando a meia-noite, termina só amanhã)
+    if (promo.days.includes(day) && (end > start ? minutes < end : true)) return 'Hoje';
+    if (promo.days.includes((day + 1) % 7)) return 'Amanhã';
+    return null;
+}
+
+/**
  * Promoções que valem na noite de um evento (pelo dia da semana da festa).
  * Festa que começa de madrugada (até 6h) conta como a noite do dia anterior.
  */

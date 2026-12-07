@@ -299,7 +299,7 @@ function MenuManager({ club }: { club: NightclubProfile }) {
                         <Plus className="mr-2 h-4 w-4" /> Adicionar item
                     </Button>
                     {items.length > 0 && (
-                        <Button onClick={() => setPromoDialog({ id: '' })} className="rounded-full bg-red-600 text-white hover:bg-red-500">
+                        <Button onClick={() => setPromoDialog({ id: '' })} className="rounded-full bg-zinc-800 text-white hover:bg-zinc-700">
                             <BadgePercent className="mr-2 h-4 w-4" /> Criar promoção
                         </Button>
                     )}

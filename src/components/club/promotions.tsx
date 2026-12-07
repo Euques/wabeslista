@@ -2,13 +2,13 @@
 
 import { useMemo } from 'react';
 import { doc } from 'firebase/firestore';
-import { BadgePercent, Wine } from 'lucide-react';
+import { Wine } from "lucide-react";
 import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
 import { ManagedImage } from '@/components/managed-image';
 import { cn, getSafeDate } from '@/lib/utils';
 import { formatPrice, visibleMenuItems } from '@/lib/menu';
 import {
-    formatPromotionSchedule, isPromotionLive, promotionsForNight, resolvePromotions, type ResolvedPromotion,
+    formatPromotionSchedule, promotionDayLabel, promotionsForNight, resolvePromotions, type ResolvedPromotion,
 } from '@/lib/promotions';
 import type { NightclubProfile, Promotion } from '@/types';
 import { PriceText } from './menu-section';
@@ -29,12 +29,12 @@ export function useClubPromotions(clubId?: string | null, initial?: NightclubPro
     return useMemo(() => resolvePromotions(profile?.promotions, visibleMenuItems(profile?.menu)), [profile]);
 }
 
-/** Selo vermelho "Agora" (promoção valendo neste momento). */
-export function LiveNowBadge({ className }: { className?: string }) {
+/** Selo "Hoje" / "Amanhã" em cima da foto da promoção (sem selo nos outros dias). */
+export function PromoDayBadge({ label, className }: { label?: string | null; className?: string }) {
+    if (!label) return null;
     return (
-        <span className={cn('inline-flex shrink-0 items-center gap-1 rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-black uppercase tracking-[0.06em] text-white', className)}>
-            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
-            Agora
+        <span className={cn('inline-flex shrink-0 items-center rounded-full bg-white px-1.5 py-1 text-[9px] font-black uppercase leading-none tracking-[0.06em] text-black shadow-sm shadow-black/40', className)}>
+            {label}
         </span>
     );
 }
@@ -52,58 +52,52 @@ export function PromoPrice({ promo, originalPrice, className }: { promo: Promoti
     );
 }
 
-/** Linha de dias e horários da promoção, com "Agora" quando está valendo. */
-export function PromoSchedule({ promo, live, className }: { promo: Promotion; live: boolean; className?: string }) {
+/** Linha discreta com os dias e horários da promoção ("Sex e Sáb · 22h às 2h"). */
+export function PromoSchedule({ promo, className }: { promo: Promotion; className?: string }) {
     return (
-        <span className={cn('flex min-w-0 items-center gap-2', className)}>
-            {live && <LiveNowBadge />}
-            <span className="text-[11px] font-bold uppercase leading-tight tracking-[0.06em] text-red-400">{formatPromotionSchedule(promo)}</span>
+        <span className={cn('block text-[11px] font-semibold uppercase leading-tight tracking-[0.06em] text-zinc-400', className)}>
+            {formatPromotionSchedule(promo)}
         </span>
     );
 }
 
-/** Linha para os cards de evento: "2 promoções na noite". Some se não houver. */
+/** Para os cards de evento: "1 promoção" / "2 promoções". Some se não houver. */
 export function EventPromotionsLine({ clubId, date, className }: { clubId?: string; date: unknown; className?: string }) {
     const promotions = useClubPromotions(clubId);
     const count = promotionsForNight(promotions, getSafeDate(date)).length;
     if (!count) return null;
     return (
-        <span className={cn('flex items-center gap-1 text-[11px] font-bold uppercase tracking-[0.06em] text-red-400', className)}>
-            <BadgePercent className="h-3.5 w-3.5 shrink-0" strokeWidth={2.25} />
-            <span className="truncate">{count} {count === 1 ? 'promoção' : 'promoções'} na noite</span>
+        <span className={cn('block truncate text-[11px] font-semibold uppercase tracking-[0.06em] text-zinc-400', className)}>
+            {count} {count === 1 ? 'promoção' : 'promoções'}
         </span>
     );
 }
 
-/** Bloco "Promoções da noite" (página do evento e evento aberto na agenda). Some se não houver. */
+/** Promoções da noite (página do evento e evento aberto na agenda), separadas por uma barra discreta. Some se não houver. */
 export function EventPromotions({ clubId, date, initial, className }: { clubId?: string; date: unknown; initial?: NightclubProfile | null; className?: string }) {
     const promotions = useClubPromotions(clubId, initial);
     const now = useNow();
     const list = promotionsForNight(promotions, getSafeDate(date));
     if (!list.length) return null;
     return (
-        <section className={cn('space-y-3', className)}>
-            <h4 className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.06em] text-zinc-400">
-                <BadgePercent className="h-4 w-4 text-red-400" strokeWidth={2.25} /> Promoções da noite
-            </h4>
-            <div className="space-y-2">
-                {list.map(({ promo, item }) => (
-                    <div key={promo.id} className="flex items-center gap-3 rounded-2xl bg-card p-3">
-                        <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-zinc-800">
-                            {item.photoUrl ? (
-                                <ManagedImage src={item.photoUrl} alt={item.name} fill className="object-cover" />
-                            ) : (
-                                <div className="flex h-full w-full items-center justify-center"><Wine className="h-5 w-5 text-zinc-500" /></div>
-                            )}
-                        </div>
-                        <div className="min-w-0 flex-1 space-y-1">
-                            <p className="truncate text-[15px] font-bold uppercase leading-tight text-white">{item.name}</p>
-                            <PromoPrice promo={promo} originalPrice={item.price} className="text-lg" />
-                            <PromoSchedule promo={promo} live={(!!now && isPromotionLive(promo, now))} />
-                        </div>
+        <section className={cn('space-y-3 border-t border-zinc-800 pt-4', className)} aria-label={list.length === 1 ? 'Promoção' : 'Promoções'}>
+            {list.map(({ promo, item }) => (
+                <div key={promo.id} className="flex items-center gap-3 rounded-2xl bg-card p-3">
+                    <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-zinc-800">
+                        {item.photoUrl ? (
+                            <ManagedImage src={item.photoUrl} alt={item.name} fill className="object-cover" />
+                        ) : (
+                            <div className="flex h-full w-full items-center justify-center"><Wine className="h-5 w-5 text-zinc-500" /></div>
+                        )}
+                        <PromoDayBadge label={now && promotionDayLabel(promo, now)} className="absolute left-1 top-1" />
                     </div>
-                ))}
-            </div>
+                    <div className="min-w-0 flex-1 space-y-1">
+                        <p className="truncate text-[15px] font-bold uppercase leading-tight text-white">{item.name}</p>
+                        <PromoPrice promo={promo} originalPrice={item.price} className="text-lg" />
+                        <PromoSchedule promo={promo} />
+                    </div>
+                </div>
+            ))}
         </section>
     );
 }

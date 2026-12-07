@@ -8,11 +8,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { PromoPrice, PromoSchedule, useNow } from '@/components/club/promotions';
+import { PromoDayBadge, PromoPrice, PromoSchedule, useNow } from '@/components/club/promotions';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { formatPrice, menuCategories, parsePrice, priceToInput } from '@/lib/menu';
-import { isPromotionLive, WEEKDAY_ORDER, WEEKDAY_SHORT } from '@/lib/promotions';
+import { promotionDayLabel, WEEKDAY_ORDER, WEEKDAY_SHORT } from '@/lib/promotions';
 import type { MenuItem, NightclubProfile, Promotion } from '@/types';
 
 /** null = fechado; { id: '' } = nova promoção; { id } = editar. */
@@ -105,7 +105,7 @@ export function PromotionsManager({ club, items, dialog, onDialog, showList }: {
             {showList && promotions.length > 0 && (
                 <section className="space-y-2">
                     <h2 className="flex items-center gap-1.5 px-1 text-[11px] font-bold uppercase tracking-[0.08em] text-white">
-                        <BadgePercent className="h-3.5 w-3.5 text-red-400" strokeWidth={2.25} /> Promoções
+                        <BadgePercent className="h-3.5 w-3.5" strokeWidth={2.25} /> Promoções
                     </h2>
                     {promotions.map(promo => {
                         const item = itemById.get(promo.itemId);
@@ -120,11 +120,12 @@ export function PromotionsManager({ club, items, dialog, onDialog, showList }: {
                                         ) : (
                                             <div className="flex h-full w-full items-center justify-center"><Wine className="h-5 w-5 text-zinc-600" /></div>
                                         )}
+                                        {!hidden && <PromoDayBadge label={now && promotionDayLabel(promo, now)} className="absolute left-1 top-1" />}
                                     </div>
                                     <div className="min-w-0 flex-1 space-y-1">
                                         <p className="truncate text-sm font-bold uppercase">{item?.name || 'Item removido do cardápio'}</p>
                                         <PromoPrice promo={promo} originalPrice={item?.price} className="text-base" />
-                                        <PromoSchedule promo={promo} live={!hidden && (!!now && isPromotionLive(promo, now))} />
+                                        <PromoSchedule promo={promo} />
                                         {hidden && item && <p className="text-[11px] text-zinc-400">Item sem estoque: a promoção não aparece.</p>}
                                     </div>
                                 </div>

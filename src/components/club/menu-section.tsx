@@ -13,8 +13,8 @@ import { cn } from '@/lib/utils';
 import { getClubPagePath } from '@/lib/guest-list';
 import { categoryLabel, FEATURED_CATEGORY, featuredItems, filterMenu, formatPrice, menuCategories, menuFilterCategories, priceParts, visibleMenuItems } from '@/lib/menu';
 import type { MenuItem, NightclubProfile, Promotion } from '@/types';
-import { isPromotionLive } from '@/lib/promotions';
-import { PromoPrice, PromoSchedule, useClubPromotions, useNow } from './promotions';
+import { promotionDayLabel } from '@/lib/promotions';
+import { PromoDayBadge, PromoPrice, PromoSchedule, useClubPromotions, useNow } from './promotions';
 import { useClubSection, useSingleOpenItems } from './club-sections';
 
 /** Itens visíveis do cardápio, em tempo real (começa com os dados do servidor). */
@@ -157,7 +157,7 @@ export function PriceText({ price, className }: { price?: number | null; classNa
  * Linha simples de cardápio tradicional: nome, pontilhado até o preço e o preço no final.
  * Preço numa coluna fixa, com os "R$" alinhados entre si.
  */
-function MenuPriceLine({ item, promo, live = false }: { item: MenuItem; promo?: Promotion; live?: boolean }) {
+function MenuPriceLine({ item, promo, dayLabel }: { item: MenuItem; promo?: Promotion; dayLabel?: string | null }) {
     const parts = priceParts(promo ? promo.price : item.price);
     return (
         <li className="space-y-1.5">
@@ -177,7 +177,7 @@ function MenuPriceLine({ item, promo, live = false }: { item: MenuItem; promo?: 
             {/* Promoção: dias e horários, e o preço normal riscado */}
             {promo && (
                 <div className="flex items-center justify-between gap-2">
-                    <PromoSchedule promo={promo} live={live} />
+                    <span className="flex min-w-0 items-center gap-2"><PromoDayBadge label={dayLabel} /><PromoSchedule promo={promo} /></span>
                     {item.price != null && item.price !== promo.price && <s className="shrink-0 text-xs font-semibold text-zinc-500">{formatPrice(item.price)}</s>}
                 </div>
             )}
@@ -186,7 +186,7 @@ function MenuPriceLine({ item, promo, live = false }: { item: MenuItem; promo?: 
 }
 
 /** Linha do item: miniatura, nome e preço (abre para foto grande e descrição). Com `promo`: preço da promoção e horários. */
-function MenuItemRow({ item, valuePrefix = '', promo, live = false }: { item: MenuItem; valuePrefix?: string; promo?: Promotion; live?: boolean }) {
+function MenuItemRow({ item, valuePrefix = '', promo, dayLabel }: { item: MenuItem; valuePrefix?: string; promo?: Promotion; dayLabel?: string | null }) {
     const price = formatPrice(item.price);
     return (
         <AccordionItem value={`${valuePrefix}${item.id}`} id={`item-${valuePrefix}${item.id}`} className="scroll-mt-4 border-none bg-card rounded-2xl overflow-hidden">
@@ -200,6 +200,8 @@ function MenuItemRow({ item, valuePrefix = '', promo, live = false }: { item: Me
                                 <Wine className="h-6 w-6 text-zinc-500" />
                             </div>
                         )}
+                        {/* Promoção: "Hoje" / "Amanhã" em cima da foto */}
+                        <PromoDayBadge label={dayLabel} className="absolute left-1 top-1" />
                     </div>
                     <div className="min-w-0 flex-1">
                         <h3 className="truncate text-[15px] font-bold uppercase leading-tight text-white">{item.name}</h3>
@@ -209,7 +211,7 @@ function MenuItemRow({ item, valuePrefix = '', promo, live = false }: { item: Me
                         {promo ? (
                             <>
                                 <p className="mt-1.5"><PromoPrice promo={promo} originalPrice={item.price} className="text-lg" /></p>
-                                <PromoSchedule promo={promo} live={live} className="mt-1" />
+                                <PromoSchedule promo={promo} className="mt-1" />
                             </>
                         ) : price && <p className="mt-1.5"><PriceText price={item.price} className="text-lg" /></p>}
                     </div>
@@ -497,20 +499,20 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
                                 <section className="space-y-3">
                                     {view === 'fotos' ? (
                                         <>
-                                            <MenuCategoryTitle name="Promoções" count={promotions.length} className="text-lg text-red-400" />
+                                            <MenuCategoryTitle name="Promoções" count={promotions.length} className="text-lg" />
                                             {promotions.map(({ promo, item }) => (
-                                                <MenuItemRow key={promo.id} item={item} valuePrefix={`promo-${promo.id}-`} promo={promo} live={(!!now && isPromotionLive(promo, now))} />
+                                                <MenuItemRow key={promo.id} item={item} valuePrefix={`promo-${promo.id}-`} promo={promo} dayLabel={now && promotionDayLabel(promo, now)} />
                                             ))}
                                         </>
                                     ) : (
                                         <>
                                             <div className="flex items-baseline justify-between gap-3 px-1">
-                                                <h3 className="truncate text-lg font-black uppercase leading-none tracking-[0.04em] text-red-400">Promoções</h3>
-                                                <span className="shrink-0 text-lg font-black leading-none text-red-400">{promotions.length}</span>
+                                                <h3 className="truncate text-lg font-black uppercase leading-none tracking-[0.04em] text-white">Promoções</h3>
+                                                <span className="shrink-0 text-lg font-black leading-none text-white">{promotions.length}</span>
                                             </div>
                                             <ul className="space-y-4 rounded-2xl bg-card p-4">
                                                 {promotions.map(({ promo, item }) => (
-                                                    <MenuPriceLine key={promo.id} item={item} promo={promo} live={(!!now && isPromotionLive(promo, now))} />
+                                                    <MenuPriceLine key={promo.id} item={item} promo={promo} dayLabel={now && promotionDayLabel(promo, now)} />
                                                 ))}
                                             </ul>
                                         </>

@@ -8,11 +8,11 @@ import { MenuCategoryTitle, MenuFilters, PriceText, useLiveMenu } from '@/compon
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { FEATURED_CATEGORY, featuredItems, filterMenu, formatPrice, menuCategories, menuFilterCategories } from '@/lib/menu';
 import type { MenuItem, NightclubProfile, Promotion } from '@/types';
-import { formatPromotionSchedule, isPromotionLive } from '@/lib/promotions';
-import { LiveNowBadge, PromoPrice, PromoSchedule, useClubPromotions, useNow } from '@/components/club/promotions';
+import { formatPromotionSchedule, promotionDayLabel } from '@/lib/promotions';
+import { PromoDayBadge, PromoPrice, PromoSchedule, useClubPromotions, useNow } from '@/components/club/promotions';
 
 /** Card do item na grade: foto quadrada, nome e preço (com `promo`: preço da promoção, riscado o normal, e horários). */
-function MenuTile({ item, onOpen, promo, live = false }: { item: MenuItem; onOpen: () => void; promo?: Promotion; live?: boolean }) {
+function MenuTile({ item, onOpen, promo, dayLabel }: { item: MenuItem; onOpen: () => void; promo?: Promotion; dayLabel?: string | null }) {
     const price = formatPrice(item.price);
     return (
         <button type="button" onClick={onOpen} className="group flex flex-col overflow-hidden rounded-2xl bg-card text-left transition-colors hover:bg-zinc-800">
@@ -24,14 +24,15 @@ function MenuTile({ item, onOpen, promo, live = false }: { item: MenuItem; onOpe
                         <Wine className="h-8 w-8 text-zinc-600" />
                     </div>
                 )}
-                {live && <LiveNowBadge className="absolute left-2 top-2" />}
+                {/* Promoção: "Hoje" / "Amanhã" em cima da foto */}
+                <PromoDayBadge label={dayLabel} className="absolute left-2 top-2 px-2 text-[10px]" />
             </div>
             <div className="flex flex-1 flex-col gap-1 p-3">
                 <h3 className="line-clamp-2 text-[13px] font-bold uppercase leading-tight text-white">{item.name}</h3>
                 {promo ? (
                     <div className="mt-auto space-y-1">
                         <PromoPrice promo={promo} originalPrice={item.price} className="text-base" />
-                        <p className="text-[10px] font-bold uppercase leading-tight tracking-[0.06em] text-red-400">{formatPromotionSchedule(promo)}</p>
+                        <p className="text-[10px] font-bold uppercase leading-tight tracking-[0.06em] text-zinc-400">{formatPromotionSchedule(promo)}</p>
                     </div>
                 ) : price && <p className="mt-auto text-[12px] font-semibold tracking-[0.04em] text-zinc-300">{price}</p>}
             </div>
@@ -104,10 +105,10 @@ export function ClubMenuClient({ club, hostname }: { club: NightclubProfile; hos
                     {/* Promoções no topo, acima dos destaques */}
                     {showPromotions && (
                         <section className="space-y-4">
-                            <MenuCategoryTitle name="Promoções" count={promotions.length} className="text-red-400" />
+                            <MenuCategoryTitle name="Promoções" count={promotions.length} />
                             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                                 {promotions.map(({ promo, item }) => (
-                                    <MenuTile key={promo.id} item={item} promo={promo} live={(!!now && isPromotionLive(promo, now))} onOpen={() => { setOpenItem(item); setOpenPromo(promo); }} />
+                                    <MenuTile key={promo.id} item={item} promo={promo} dayLabel={now && promotionDayLabel(promo, now)} onOpen={() => { setOpenItem(item); setOpenPromo(promo); }} />
                                 ))}
                             </div>
                         </section>
@@ -144,7 +145,7 @@ export function ClubMenuClient({ club, hostname }: { club: NightclubProfile; hos
                                 {openPromo ? (
                                     <div className="space-y-2">
                                         <p><PromoPrice promo={openPromo} originalPrice={openItem.price} className="text-3xl" /></p>
-                                        <PromoSchedule promo={openPromo} live={(!!now && isPromotionLive(openPromo, now))} />
+                                        <span className="flex items-center gap-2"><PromoDayBadge label={now && promotionDayLabel(openPromo, now)} /><PromoSchedule promo={openPromo} /></span>
                                     </div>
                                 ) : openPrice && <p><PriceText price={openItem.price} className="text-3xl" /></p>}
                             </div>
