@@ -17,7 +17,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { ManagedImage } from '@/components/managed-image';
 import type { Metadata } from 'next';
 import { clubProfileMetadata } from '@/lib/og';
-import { getSafeDate } from '@/lib/utils';
+import { EVENT_VISIBLE_MS, getSafeDate } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { headers } from 'next/headers';
@@ -95,7 +95,7 @@ async function getClubEvents(clubId: string): Promise<Event[]> {
         const futureEvents = allEvents.filter(event => {
             const eventDate = getSafeDate(event.date);
             if (!eventDate) return false;
-            const eventEndTime = new Date(eventDate.getTime() + 6 * 60 * 60 * 1000);
+            const eventEndTime = new Date(eventDate.getTime() + EVENT_VISIBLE_MS);
             return eventEndTime >= now;
         });
 

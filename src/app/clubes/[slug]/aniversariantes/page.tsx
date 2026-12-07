@@ -10,7 +10,7 @@ import type { Event, GuestList } from '@/types';
 import { Header } from '@/components/header';
 import { BackToClubCard } from '@/components/club/back-to-club-card';
 import { DashedDivider, MenuButton, SectionTitle } from '@/components/club/menu-button';
-import { formatInBRT, getClubUrl, getSafeDate } from '@/lib/utils';
+import { EVENT_VISIBLE_MS, formatInBRT, getClubUrl, getSafeDate } from '@/lib/utils';
 import { getBirthdayPath, getGuestListPath } from '@/lib/guest-list';
 import { ClubFooter } from '@/components/club/club-footer';
 import { SharePageButton } from '@/components/club/share-page-button';
@@ -33,7 +33,7 @@ export default function BirthdaysPage() {
         let cancelled = false;
         (async () => {
             try {
-                const since = Timestamp.fromMillis(Date.now() - 6 * 60 * 60 * 1000);
+                const since = Timestamp.fromMillis(Date.now() - EVENT_VISIBLE_MS);
                 const eventsSnap = await getDocs(query(
                     collection(firestore, 'nightclubProfiles', club.id, 'agenda'),
                     where('date', '>=', since),

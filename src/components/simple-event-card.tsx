@@ -2,7 +2,7 @@
 import type { Event } from "@/types";
 import { Card } from "@/components/ui/card";
 import Link from "next/link";
-import { getSafeDate, formatDayOfWeekBRT, formatDayBRT, formatMonthBRT, getEventUrl, cn, cardHidesVenue, eventSubtitle } from "@/lib/utils";
+import { EVENT_VISIBLE_MS, getSafeDate, formatDayOfWeekBRT, formatDayBRT, formatMonthBRT, getEventUrl, cn, cardHidesVenue, eventSubtitle } from "@/lib/utils";
 import { isToday } from 'date-fns';
 import { ShieldCheck, Calendar, ChevronRight } from "lucide-react";
 import { useMemo, useState, useEffect } from 'react';
@@ -34,7 +34,7 @@ export function SimpleEventCard({ event, hostname, clubAddress, showChevron = fa
         
         const now = new Date();
         const today = isToday(eventDate);
-        const eventEndTime = new Date(eventDate.getTime() + 6 * 60 * 60 * 1000);
+        const eventEndTime = new Date(eventDate.getTime() + EVENT_VISIBLE_MS);
         const happeningNow = now >= eventDate && now <= eventEndTime;
         
         return {

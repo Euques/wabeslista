@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/sheet"
 import { AdminEventItem } from '@/components/admin-event-item';
 import type { User } from 'firebase/auth';
-import { getSafeDate } from '@/lib/utils';
+import { EVENT_VISIBLE_MS, getSafeDate } from '@/lib/utils';
 import { Separator } from '@/components/ui/separator';
 import { Footer } from '@/components/footer';
 
@@ -95,7 +95,7 @@ export default function AdminAgendaPage() {
         allEvents.forEach(event => {
             const eventDate = getSafeDate(event.date);
             if (eventDate) {
-                const eventEndTime = new Date(eventDate.getTime() + 6 * 60 * 60 * 1000); // Duração aproximada do evento
+                const eventEndTime = new Date(eventDate.getTime() + EVENT_VISIBLE_MS); // Duração aproximada do evento
                 if (eventEndTime >= now) {
                     upcoming.push(event);
                 } else {

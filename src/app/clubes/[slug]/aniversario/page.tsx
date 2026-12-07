@@ -14,7 +14,7 @@ import { ManagedImage } from '@/components/managed-image';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { bdayLabel, cn, formatInBRT, getClubUrl } from '@/lib/utils';
+import { bdayLabel, cn, EVENT_VISIBLE_MS, formatInBRT, getClubUrl } from '@/lib/utils';
 import { compressPhotoToDataUrl, getGuestListPath, publicNameId } from '@/lib/guest-list';
 import { ClubFooter } from '@/components/club/club-footer';
 import { SharePageButton } from '@/components/club/share-page-button';
@@ -53,7 +53,7 @@ export default function BirthdayPage() {
     // Próximos eventos do clube
     useEffect(() => {
         if (!firestore || !club?.id) return;
-        const since = Timestamp.fromMillis(Date.now() - 6 * 60 * 60 * 1000);
+        const since = Timestamp.fromMillis(Date.now() - EVENT_VISIBLE_MS);
         getDocs(query(collection(firestore, 'nightclubProfiles', club.id, 'agenda'), where('date', '>=', since), orderBy('date', 'asc'), limit(30)))
             .then(snap => {
                 // Só as festas com aniversariantes habilitado (ausente = habilitado)

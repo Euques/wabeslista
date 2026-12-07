@@ -1,6 +1,6 @@
 'use client';
 import type { Event } from "@/types";
-import { getSafeDate, formatInBRT, formatTimeBRT } from "@/lib/utils";
+import { EVENT_VISIBLE_MS, getSafeDate, formatInBRT, formatTimeBRT } from "@/lib/utils";
 import { isToday } from 'date-fns';
 import { Calendar, MapPin, Edit, Trash2 } from "lucide-react";
 import { Button } from "./ui/button";
@@ -36,7 +36,7 @@ export function AdminEventItem({ event, onEdit, onDelete }: AdminEventItemProps)
     const now = new Date();
     const isEventToday = eventDate && mounted ? isToday(eventDate) : false;
 
-    const eventEndTime = eventDate ? new Date(eventDate.getTime() + 6 * 60 * 60 * 1000) : null;
+    const eventEndTime = eventDate ? new Date(eventDate.getTime() + EVENT_VISIBLE_MS) : null;
     const isHappeningNow = eventDate && mounted && now >= eventDate && now <= eventEndTime;
     
     const formattedDate = eventDate && mounted ? formatInBRT(eventDate, { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }) : '...';

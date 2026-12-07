@@ -7,7 +7,7 @@ import { useEventHasOpenList } from "./club/guest-list-buttons";
 import { EventSubtitle } from "./club/event-subtitle";
 import { EventPromotionsLine } from "./club/promotions";
 import { Avatar, AvatarImage, AvatarFallback } from "./ui/avatar";
-import { getSafeDate, formatDayOfWeekBRT as formatDayOfWeek, getEventUrl, cardHidesVenue, eventSubtitle } from "@/lib/utils";
+import { EVENT_VISIBLE_MS, getSafeDate, formatDayOfWeekBRT as formatDayOfWeek, getEventUrl, cardHidesVenue, eventSubtitle } from "@/lib/utils";
 import { format, isToday } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Calendar, ShieldCheck } from "lucide-react";
@@ -35,7 +35,7 @@ export function FeaturedEventCard({ event, hostname, clubAddress }: { event: Eve
         
         const now = new Date();
         const today = isToday(date);
-        const eventEndTime = new Date(date.getTime() + 6 * 60 * 60 * 1000);
+        const eventEndTime = new Date(date.getTime() + EVENT_VISIBLE_MS);
         const happeningNow = now >= date && now <= eventEndTime;
         
         const parts = {

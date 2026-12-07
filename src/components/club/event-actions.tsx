@@ -6,6 +6,7 @@ import { useToast } from '@/hooks/use-toast';
 import { GuestListButtons } from '@/components/club/guest-list-buttons';
 import { MenuButton } from '@/components/club/menu-button';
 import { getBirthdayPath } from '@/lib/guest-list';
+import { EVENT_VISIBLE_MS } from '@/lib/utils';
 
 interface EventActionsProps {
   eventTitle: string;
@@ -31,8 +32,8 @@ export function EventActions({ eventTitle, venue, address, eventUrl, clubId, clu
   React.useEffect(() => {
     if (!clubSlug || !eventId || !birthdaysEnabled) return;
     const startsAt = eventDate ? new Date(eventDate).getTime() : NaN;
-    // Mesmo critério da página de aniversário: eventos que começaram há até 6h ou futuros
-    if (!isNaN(startsAt) && startsAt < Date.now() - 6 * 60 * 60 * 1000) return;
+    // Mesmo critério da página de aniversário: eventos que começaram há até EVENT_VISIBLE_HOURS (5h) ou futuros
+    if (!isNaN(startsAt) && startsAt < Date.now() - EVENT_VISIBLE_MS) return;
     setBirthdayHref(`${getBirthdayPath(clubSlug, window.location.hostname)}?evento=${encodeURIComponent(eventId)}`);
   }, [clubSlug, eventId, eventDate, birthdaysEnabled]);
 

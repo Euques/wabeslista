@@ -9,6 +9,13 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 /**
+ * Por quanto tempo o evento continua aparecendo depois do horário de início
+ * (na agenda, como "Agora", nas listas de aniversário...). Padrão: 5 horas.
+ */
+export const EVENT_VISIBLE_HOURS = 5;
+export const EVENT_VISIBLE_MS = EVENT_VISIBLE_HOURS * 60 * 60 * 1000;
+
+/**
  * Texto abaixo do título do evento nos cards: o subtítulo do produtor e o que a
  * festa oferece ("VIP · Ingresso"). Vazio = o card não mostra a linha.
  */
