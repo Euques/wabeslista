@@ -55,6 +55,14 @@ export function MenuFilters({ search, onSearch, categories, category, onCategory
     /** true: no celular as categorias ficam no menu suspenso (junto dos botões Fotos/Tradicional) */
     categoriesDesktopOnly?: boolean;
 }) {
+    // Digitar uma nova busca ou limpar no X volta para "Todas": a busca é sempre no cardápio inteiro,
+    // para a pessoa não procurar só dentro de uma categoria sem perceber.
+    // (Escolher a categoria depois de buscar continua filtrando os resultados.)
+    const changeSearch = (value: string) => {
+        onSearch(value);
+        if (category) onCategory(null);
+    };
+
     return (
         <div className={cn('space-y-4', className)}>
             <div className="relative">
@@ -62,7 +70,7 @@ export function MenuFilters({ search, onSearch, categories, category, onCategory
                 <input
                     type="search"
                     value={search}
-                    onChange={(e) => onSearch(e.target.value)}
+                    onChange={(e) => changeSearch(e.target.value)}
                     ref={searchRef}
                     onFocus={(e) => (onSearchFocus ? onSearchFocus(e.currentTarget) : scrollToTop(e.currentTarget))}
                     placeholder="Buscar no cardápio"
@@ -71,7 +79,7 @@ export function MenuFilters({ search, onSearch, categories, category, onCategory
                 {search && (
                     <button
                         type="button"
-                        onClick={() => onSearch('')}
+                        onClick={() => changeSearch('')}
                         className="absolute right-2.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-white text-black transition-colors hover:bg-zinc-200"
                         aria-label="Limpar busca"
                     >
