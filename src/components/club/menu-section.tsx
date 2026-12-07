@@ -522,7 +522,14 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
                                                     ))}
                                                 </ul>
                                             )}
-                                            <PromoOtherDays promotions={promoSplit.others} now={now} />
+                                            <PromoOtherDays promotions={promoSplit.others} now={now}>
+                                                {/* Tradicional: só texto, separado por uma barra */}
+                                                <ul className="divide-y divide-white/10 border-t border-white/10 px-4 [&>li]:py-4">
+                                                    {promoSplit.others.map(({ promo, item }) => (
+                                                        <MenuPriceLine key={promo.id} item={item} promo={promo} dayLabel={now && promotionDayLabel(promo, now)} />
+                                                    ))}
+                                                </ul>
+                                            </PromoOtherDays>
                                         </>
                                     )}
                                 </section>

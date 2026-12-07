@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { doc } from 'firebase/firestore';
 import { ChevronDown, Wine } from "lucide-react";
 import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
@@ -40,15 +40,15 @@ export function PromoDayBadge({ label, className }: { label?: string | null; cla
 }
 
 /**
- * Fim da lista de promoções: um card fechado por padrão que, aberto, fica avermelhado e mostra
- * dentro dele as promoções dos outros dias, separadas por uma barra (sem abrir cada item, para
- * não confundir com as promoções de hoje, acima).
+ * Fim da lista de promoções: um card fechado por padrão que, aberto, mostra dentro dele as
+ * promoções dos outros dias, separadas por uma barra (sem abrir cada item, para não confundir
+ * com as promoções de hoje, acima). `children`: lista própria (ex.: versão em texto do Tradicional).
  */
-export function PromoOtherDays({ promotions, now }: { promotions: ResolvedPromotion[]; now: Date | null }) {
+export function PromoOtherDays({ promotions, now, children }: { promotions: ResolvedPromotion[]; now: Date | null; children?: ReactNode }) {
     const [open, setOpen] = useState(false);
     if (!promotions.length) return null;
     return (
-        <div className={cn('overflow-hidden rounded-2xl transition-colors', open ? 'bg-red-950/60' : 'bg-card')}>
+        <div className="overflow-hidden rounded-2xl bg-card">
             <button
                 type="button"
                 onClick={() => setOpen(o => !o)}
@@ -63,7 +63,8 @@ export function PromoOtherDays({ promotions, now }: { promotions: ResolvedPromot
                     <ChevronDown className={cn('h-4 w-4 transition-transform duration-200', open && 'rotate-180')} />
                 </span>
             </button>
-            {open && (
+            {open && children}
+            {open && !children && (
                 <ul className="divide-y divide-white/10 border-t border-white/10 px-3">
                     {promotions.map(({ promo, item }) => (
                         <li key={promo.id} className="flex items-center gap-4 py-3">
