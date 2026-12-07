@@ -18,7 +18,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { useToast } from '@/hooks/use-toast';
 import { compressPhotoToDataUrl } from '@/lib/guest-list';
 import { filterMenu, formatPrice, menuCategories, menuFilterCategories, parsePrice, priceToInput } from '@/lib/menu';
-import { MenuFilters } from '@/components/club/menu-section';
+import { MenuCategoryDropdown, MenuFilters } from '@/components/club/menu-section';
 import { cn, getClubUrl } from '@/lib/utils';
 
 type Draft = { id: string; name: string; category: string; price: string; description: string; photo: string; available: boolean; featured: boolean };
@@ -242,10 +242,27 @@ function MenuManager({ club }: { club: NightclubProfile }) {
                             onCategory={setCategory}
                             count={shownIds.size}
                             showCount={false}
+                            showCategoryButtons={false}
                         />
-                        <div className="flex items-center gap-3 px-1 text-[11px] font-bold uppercase tracking-[0.06em] text-zinc-400">
-                            <span>{filtering ? `${shownIds.size} de ${items.length} itens` : `${items.length} itens`}</span>
-                            <span className="flex items-center gap-1"><Star className="h-3.5 w-3.5 fill-current" /> {featuredCount} em destaque</span>
+                        {/* Mesma linha do cardápio público: contadores (ícone + número) e o menu suspenso de categorias */}
+                        <div className="flex items-center gap-2">
+                            <span
+                                className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-zinc-800 px-3 text-sm font-black text-white"
+                                aria-label={filtering ? `${shownIds.size} de ${items.length} itens` : `${items.length} itens`}
+                            >
+                                <Wine className="h-4 w-4" strokeWidth={2} />
+                                {shownIds.size}
+                            </span>
+                            <span
+                                className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-zinc-800 px-3 text-sm font-black text-white"
+                                aria-label={`${featuredCount} em destaque`}
+                            >
+                                <Star className="h-4 w-4" strokeWidth={2} />
+                                {featuredCount}
+                            </span>
+                            {filterCategories.length > 1 && (
+                                <MenuCategoryDropdown categories={filterCategories} category={category} onCategory={setCategory} />
+                            )}
                         </div>
                     </div>
 

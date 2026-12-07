@@ -39,7 +39,7 @@ function scrollToTop(el: HTMLElement | null) {
 }
 
 /** Busca + categorias (rolagem horizontal) + contagem. Usado no accordion e na página do cardápio. */
-export function MenuFilters({ search, onSearch, categories, category, onCategory, count, className, showCount = true, searchRef, onSearchFocus, categoriesDesktopOnly = false }: {
+export function MenuFilters({ search, onSearch, categories, category, onCategory, count, className, showCount = true, searchRef, onSearchFocus, categoriesDesktopOnly = false, showCategoryButtons = true }: {
     search: string;
     onSearch: (v: string) => void;
     categories: string[];
@@ -54,6 +54,8 @@ export function MenuFilters({ search, onSearch, categories, category, onCategory
     onSearchFocus?: (field: HTMLInputElement) => void;
     /** true: no celular as categorias ficam no menu suspenso (junto dos botões Fotos/Tradicional) */
     categoriesDesktopOnly?: boolean;
+    /** false: sem os botões de categoria (o admin usa o menu suspenso) */
+    showCategoryButtons?: boolean;
 }) {
     // Digitar uma nova busca ou limpar no X volta para "Todas": a busca é sempre no cardápio inteiro,
     // para a pessoa não procurar só dentro de uma categoria sem perceber.
@@ -88,7 +90,7 @@ export function MenuFilters({ search, onSearch, categories, category, onCategory
                 )}
             </div>
 
-            {categories.length > 1 && (
+            {showCategoryButtons && categories.length > 1 && (
                 <div className={cn('-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', categoriesDesktopOnly && 'hidden sm:flex')}>
                     {[null, ...categories].map(c => {
                         const active = c === null ? category === null : category?.toLowerCase() === c.toLowerCase();
@@ -219,6 +221,49 @@ function MenuItemRow({ item, valuePrefix = '' }: { item: MenuItem; valuePrefix?:
     );
 }
 
+/** Menu suspenso de categorias (botão cinza com o ícone de cardápio). Usado no accordion (celular) e no admin. */
+export function MenuCategoryDropdown({ categories, category, onCategory, className }: {
+    categories: string[];
+    category: string | null;
+    onCategory: (c: string | null) => void;
+    className?: string;
+}) {
+    return (
+        <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <button
+                    type="button"
+                    className={cn(
+                        'flex h-10 min-w-0 flex-1 items-center justify-between gap-2 rounded-full px-4 text-[11px] font-bold uppercase tracking-[0.08em] transition-colors',
+                        'bg-zinc-800 text-white', className,
+                    )}
+                >
+                    <span className="flex min-w-0 items-center gap-2">
+                        <BookOpen className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                        <span className="truncate">{category ? categoryLabel(category) : 'Categorias'}</span>
+                    </span>
+                    <ChevronDown className="h-4 w-4 shrink-0" />
+                </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" sideOffset={6} className="w-[var(--radix-dropdown-menu-trigger-width)] min-w-0 space-y-1 rounded-2xl border-zinc-700 bg-zinc-900 p-2 text-white shadow-xl shadow-black/60">
+                {[null, ...categories].map(c => {
+                    const active = c === null ? category === null : category?.toLowerCase() === c.toLowerCase();
+                    return (
+                        <DropdownMenuItem
+                            key={c ?? 'todos'}
+                            onSelect={() => onCategory(c)}
+                            className="flex items-center justify-between gap-3 min-h-12 rounded-xl px-4 py-3 text-[13px] font-bold uppercase tracking-[0.06em] focus:bg-zinc-800 focus:text-white"
+                        >
+                            <span className="flex min-w-0 items-center gap-2">{c === FEATURED_CATEGORY && <Star className="h-4 w-4 shrink-0" strokeWidth={1.75} />}<span className="truncate">{c === null ? 'Todas' : categoryLabel(c)}</span></span>
+                            {active && <Check className="h-4 w-4" />}
+                        </DropdownMenuItem>
+                    );
+                })}
+            </DropdownMenuContent>
+        </DropdownMenu>
+    );
+}
+
 type MenuView = 'fotos' | 'tradicional';
 
 /**
@@ -265,38 +310,7 @@ function MenuViewToggle({ view, onChange, count, categories, category, onCategor
                 </button>
             ))}
             {categories.length > 1 && (
-                <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                        <button
-                            type="button"
-                            className={cn(
-                                'flex h-10 min-w-0 flex-1 items-center justify-between gap-2 rounded-full px-4 text-[11px] font-bold uppercase tracking-[0.08em] transition-colors',
-                                'bg-zinc-800 text-white',
-                            )}
-                        >
-                            <span className="flex min-w-0 items-center gap-2">
-                                <BookOpen className="h-4 w-4 shrink-0" strokeWidth={1.75} />
-                                <span className="truncate">{category ? categoryLabel(category) : 'Categorias'}</span>
-                            </span>
-                            <ChevronDown className="h-4 w-4 shrink-0" />
-                        </button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="start" sideOffset={6} className="w-[var(--radix-dropdown-menu-trigger-width)] min-w-0 space-y-1 rounded-2xl border-zinc-700 bg-zinc-900 p-2 text-white shadow-xl shadow-black/60">
-                        {[null, ...categories].map(c => {
-                            const active = c === null ? category === null : category?.toLowerCase() === c.toLowerCase();
-                            return (
-                                <DropdownMenuItem
-                                    key={c ?? 'todos'}
-                                    onSelect={() => onCategory(c)}
-                                    className="flex items-center justify-between gap-3 min-h-12 rounded-xl px-4 py-3 text-[13px] font-bold uppercase tracking-[0.06em] focus:bg-zinc-800 focus:text-white"
-                                >
-                                    <span className="flex min-w-0 items-center gap-2">{c === FEATURED_CATEGORY && <Star className="h-4 w-4 shrink-0" strokeWidth={1.75} />}<span className="truncate">{c === null ? 'Todas' : categoryLabel(c)}</span></span>
-                                    {active && <Check className="h-4 w-4" />}
-                                </DropdownMenuItem>
-                            );
-                        })}
-                    </DropdownMenuContent>
-                </DropdownMenu>
+                <MenuCategoryDropdown categories={categories} category={category} onCategory={onCategory} />
             )}
         </div>
 
