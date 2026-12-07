@@ -33,7 +33,7 @@ export function useClubPromotions(clubId?: string | null, initial?: NightclubPro
 export function PromoDayBadge({ label, className }: { label?: string | null; className?: string }) {
     if (!label) return null;
     return (
-        <span className={cn('block shrink-0 text-[10px] font-bold uppercase leading-none tracking-[0.06em] text-red-500', className)}>
+        <span className={cn('block shrink-0 text-xs font-bold uppercase leading-none tracking-[0.06em] text-red-500', className)}>
             {label}
         </span>
     );

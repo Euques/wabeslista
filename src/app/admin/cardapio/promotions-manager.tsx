@@ -113,7 +113,7 @@ export function PromotionsManager({ club, items, dialog, onDialog, showList }: {
                         return (
                             <div key={promo.id} className="rounded-2xl bg-card p-3">
                                 <div className={cn('flex items-center gap-3', hidden && 'opacity-60')}>
-                                    <div className="flex shrink-0 flex-col items-start gap-1">
+                                    <div className="flex shrink-0 flex-col items-center gap-1.5">
                                     {!hidden && <PromoDayBadge label={now && promotionDayLabel(promo, now)} />}
                                     <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-zinc-800">
                                         {item?.photoUrl ? (

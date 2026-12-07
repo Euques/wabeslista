@@ -193,7 +193,7 @@ function MenuItemRow({ item, valuePrefix = '', promo, dayLabel }: { item: MenuIt
             <AccordionTrigger className="p-3 hover:no-underline group">
                 <div className="flex min-w-0 flex-1 items-center gap-4 text-left">
                     {/* Promoção: "Agora" / "Hoje" / "Amanhã" em vermelho acima da foto */}
-                    <div className="flex shrink-0 flex-col items-start gap-1 transition-all duration-300 ease-in-out group-data-[state=open]:mr-[-16px]">
+                    <div className="flex shrink-0 flex-col items-center gap-1.5 transition-all duration-300 ease-in-out group-data-[state=open]:mr-[-16px]">
                     <PromoDayBadge label={dayLabel} className="group-data-[state=open]:hidden" />
                     <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-zinc-800 transition-all duration-300 ease-in-out group-data-[state=open]:h-0 group-data-[state=open]:w-0 group-data-[state=open]:opacity-0">
                         {item.photoUrl ? (
