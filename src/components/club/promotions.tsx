@@ -2,7 +2,7 @@
 
 import { useMemo, type ReactNode } from 'react';
 import { doc } from 'firebase/firestore';
-import { Wine } from "lucide-react";
+import { BadgePercent, Wine } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
 import { ManagedImage } from '@/components/managed-image';
@@ -61,18 +61,24 @@ export function PromoOtherDays({ promotions, now, children }: { promotions: Reso
  * Card-accordion com uma lista de promoções: fechado mostra o título e a quantidade; aberto,
  * as promoções separadas por uma barra, sem abrir cada item. Precisa estar dentro de um <Accordion>.
  */
-function PromoAccordionCard({ value, title, promotions, now, showCount = true, className, children }: {
+function PromoAccordionCard({ value, title, promotions, now, showCount = true, icon, className, children }: {
     value: string; title: string; promotions: ResolvedPromotion[]; now: Date | null;
     /** Quantidade à direita (desligue quando o título já traz o número). */
-    showCount?: boolean; className?: string; children?: ReactNode;
+    showCount?: boolean;
+    /** Ícone antes do título. */
+    icon?: ReactNode;
+    className?: string; children?: ReactNode;
 }) {
     if (!promotions.length) return null;
     return (
         <AccordionItem value={value} id={`item-${value}`} className={cn('scroll-mt-4 select-none overflow-hidden rounded-2xl border-none bg-card', className)}>
             <AccordionTrigger className="px-4 py-3.5 text-zinc-400 hover:no-underline">
                 <span className="flex min-w-0 flex-1 items-center justify-between gap-3 text-left">
-                    <span className="truncate text-[11px] font-bold uppercase tracking-[0.06em] text-zinc-300">
-                        {title}
+                    <span className="flex min-w-0 items-center gap-2">
+                        {icon}
+                        <span className="truncate text-[11px] font-bold uppercase tracking-[0.06em] text-zinc-300">
+                            {title}
+                        </span>
                     </span>
                     {showCount && <span className="shrink-0 text-xs font-bold">{promotions.length}</span>}
                 </span>
@@ -159,7 +165,9 @@ export function EventPromotions({ clubId, date, initial, className }: { clubId?:
                 promotions={list}
                 now={null}
                 showCount={false}
-                className="border border-solid border-white/10"
+                icon={<BadgePercent className="h-4 w-4 shrink-0 text-white" strokeWidth={2} />}
+                // Mesmo contorno dos botões do evento
+                className="border border-solid border-white/20"
             />
         </Accordion>
     );
