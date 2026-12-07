@@ -1,8 +1,8 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { doc } from 'firebase/firestore';
-import { Wine } from "lucide-react";
+import { ChevronDown, Wine } from "lucide-react";
 import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
 import { ManagedImage } from '@/components/managed-image';
 import { cn, getSafeDate } from '@/lib/utils';
@@ -36,6 +36,34 @@ export function PromoDayBadge({ label, className }: { label?: string | null; cla
         <span className={cn('block shrink-0 text-xs font-bold uppercase leading-none tracking-[0.06em] text-red-500', className)}>
             {label}
         </span>
+    );
+}
+
+/**
+ * Fim da lista de promoções: fechado por padrão; abre as promoções dos outros dias
+ * (as de hoje continuam sempre à mostra, acima).
+ */
+export function PromoOtherDays({ count, children }: { count: number; children: ReactNode }) {
+    const [open, setOpen] = useState(false);
+    if (!count) return null;
+    return (
+        <div className="space-y-3">
+            <button
+                type="button"
+                onClick={() => setOpen(o => !o)}
+                aria-expanded={open}
+                className="flex w-full items-center justify-between gap-3 rounded-2xl bg-card px-4 py-3.5 text-left transition-colors hover:bg-zinc-800"
+            >
+                <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-zinc-300">
+                    Promoções dos outros dias
+                </span>
+                <span className="flex shrink-0 items-center gap-2 text-zinc-400">
+                    <span className="text-xs font-bold">{count}</span>
+                    <ChevronDown className={cn('h-4 w-4 transition-transform duration-200', open && 'rotate-180')} />
+                </span>
+            </button>
+            {open && children}
+        </div>
     );
 }
 

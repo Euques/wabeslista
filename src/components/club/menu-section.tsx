@@ -13,8 +13,8 @@ import { cn } from '@/lib/utils';
 import { getClubPagePath } from '@/lib/guest-list';
 import { categoryLabel, FEATURED_CATEGORY, featuredItems, filterMenu, formatPrice, menuCategories, menuFilterCategories, priceParts, visibleMenuItems } from '@/lib/menu';
 import type { MenuItem, NightclubProfile, Promotion } from '@/types';
-import { promotionDayLabel } from '@/lib/promotions';
-import { PromoDayBadge, PromoPrice, PromoSchedule, useClubPromotions, useNow } from './promotions';
+import { promotionDayLabel, splitPromotionsByToday } from '@/lib/promotions';
+import { PromoDayBadge, PromoOtherDays, PromoPrice, PromoSchedule, useClubPromotions, useNow } from './promotions';
 import { useClubSection, useSingleOpenItems } from './club-sections';
 
 /** Itens visíveis do cardápio, em tempo real (começa com os dados do servidor). */
@@ -395,6 +395,8 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
     const promotions = useClubPromotions(clubProfile.id, clubProfile);
     const now = useNow();
     const showPromotions = !search.trim() && !category && promotions.length > 0;
+    // As de hoje ficam à mostra; as dos outros dias, no "Confira as promoções dos outros dias"
+    const promoSplit = useMemo(() => splitPromotionsByToday(promotions, now), [promotions, now]);
     // Fotos: cards com miniatura | Tradicional: nome ..... preço
     const [view, setView] = useState<MenuView>('fotos');
 
@@ -502,9 +504,14 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
                                     {view === 'fotos' ? (
                                         <>
                                             <MenuCategoryTitle name="Promoções" count={promotions.length} className="text-lg" />
-                                            {promotions.map(({ promo, item }) => (
+                                            {promoSplit.today.map(({ promo, item }) => (
                                                 <MenuItemRow key={promo.id} item={item} valuePrefix={`promo-${promo.id}-`} promo={promo} dayLabel={now && promotionDayLabel(promo, now)} />
                                             ))}
+                                            <PromoOtherDays count={promoSplit.others.length}>
+                                                {promoSplit.others.map(({ promo, item }) => (
+                                                    <MenuItemRow key={promo.id} item={item} valuePrefix={`promo-${promo.id}-`} promo={promo} dayLabel={now && promotionDayLabel(promo, now)} />
+                                                ))}
+                                            </PromoOtherDays>
                                         </>
                                     ) : (
                                         <>
@@ -512,11 +519,20 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
                                                 <h3 className="truncate text-lg font-black uppercase leading-none tracking-[0.04em] text-white">Promoções</h3>
                                                 <span className="shrink-0 text-lg font-black leading-none text-white">{promotions.length}</span>
                                             </div>
-                                            <ul className="space-y-4 rounded-2xl bg-card p-4">
-                                                {promotions.map(({ promo, item }) => (
-                                                    <MenuPriceLine key={promo.id} item={item} promo={promo} dayLabel={now && promotionDayLabel(promo, now)} />
-                                                ))}
-                                            </ul>
+                                            {promoSplit.today.length > 0 && (
+                                                <ul className="space-y-4 rounded-2xl bg-card p-4">
+                                                    {promoSplit.today.map(({ promo, item }) => (
+                                                        <MenuPriceLine key={promo.id} item={item} promo={promo} dayLabel={now && promotionDayLabel(promo, now)} />
+                                                    ))}
+                                                </ul>
+                                            )}
+                                            <PromoOtherDays count={promoSplit.others.length}>
+                                                <ul className="space-y-4 rounded-2xl bg-card p-4">
+                                                    {promoSplit.others.map(({ promo, item }) => (
+                                                        <MenuPriceLine key={promo.id} item={item} promo={promo} dayLabel={now && promotionDayLabel(promo, now)} />
+                                                    ))}
+                                                </ul>
+                                            </PromoOtherDays>
                                         </>
                                     )}
                                 </section>

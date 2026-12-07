@@ -53,6 +53,20 @@ export function promotionDayLabel(promo: Promotion, now: Date): 'Agora' | 'Hoje'
 }
 
 /**
+ * Separa as promoções de hoje ("Agora" ou "Hoje": ficam à mostra) das dos outros dias
+ * (ficam no "Confira as promoções dos outros dias"). Antes de saber a hora, tudo vai para outros dias.
+ */
+export function splitPromotionsByToday<T extends { promo: Promotion }>(list: T[], now: Date | null): { today: T[]; others: T[] } {
+    const today: T[] = [];
+    const others: T[] = [];
+    for (const entry of list) {
+        const label = now && promotionDayLabel(entry.promo, now);
+        (label === 'Agora' || label === 'Hoje' ? today : others).push(entry);
+    }
+    return { today, others };
+}
+
+/**
  * Promoções que valem na noite de um evento (pelo dia da semana da festa).
  * Festa que começa de madrugada (até 6h) conta como a noite do dia anterior.
  */

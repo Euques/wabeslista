@@ -8,8 +8,8 @@ import { MenuCategoryTitle, MenuFilters, PriceText, useLiveMenu } from '@/compon
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { FEATURED_CATEGORY, featuredItems, filterMenu, formatPrice, menuCategories, menuFilterCategories } from '@/lib/menu';
 import type { MenuItem, NightclubProfile, Promotion } from '@/types';
-import { formatPromotionSchedule, promotionDayLabel } from '@/lib/promotions';
-import { PromoDayBadge, PromoPrice, PromoSchedule, useClubPromotions, useNow } from '@/components/club/promotions';
+import { formatPromotionSchedule, promotionDayLabel, splitPromotionsByToday } from '@/lib/promotions';
+import { PromoDayBadge, PromoOtherDays, PromoPrice, PromoSchedule, useClubPromotions, useNow } from '@/components/club/promotions';
 
 /** Card do item na grade: foto quadrada, nome e preço (com `promo`: preço da promoção, riscado o normal, e horários). */
 function MenuTile({ item, onOpen, promo, dayLabel }: { item: MenuItem; onOpen: () => void; promo?: Promotion; dayLabel?: string | null }) {
@@ -53,6 +53,8 @@ export function ClubMenuClient({ club, hostname }: { club: NightclubProfile; hos
     const promotions = useClubPromotions(club.id, club);
     const now = useNow();
     const showPromotions = !search.trim() && !category && promotions.length > 0;
+    // As de hoje ficam à mostra; as dos outros dias, no "Confira as promoções dos outros dias"
+    const promoSplit = useMemo(() => splitPromotionsByToday(promotions, now), [promotions, now]);
 
     const filtered = useMemo(() => filterMenu(items, search, category), [items, search, category]);
     // Agrupa por categoria, na ordem do cardápio; "Destaques" no topo (sem busca e sem categoria)
@@ -106,11 +108,20 @@ export function ClubMenuClient({ club, hostname }: { club: NightclubProfile; hos
                     {showPromotions && (
                         <section className="space-y-4">
                             <MenuCategoryTitle name="Promoções" count={promotions.length} />
-                            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-                                {promotions.map(({ promo, item }) => (
-                                    <MenuTile key={promo.id} item={item} promo={promo} dayLabel={now && promotionDayLabel(promo, now)} onOpen={() => { setOpenItem(item); setOpenPromo(promo); }} />
-                                ))}
-                            </div>
+                            {promoSplit.today.length > 0 && (
+                                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                                    {promoSplit.today.map(({ promo, item }) => (
+                                        <MenuTile key={promo.id} item={item} promo={promo} dayLabel={now && promotionDayLabel(promo, now)} onOpen={() => { setOpenItem(item); setOpenPromo(promo); }} />
+                                    ))}
+                                </div>
+                            )}
+                            <PromoOtherDays count={promoSplit.others.length}>
+                                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                                    {promoSplit.others.map(({ promo, item }) => (
+                                        <MenuTile key={promo.id} item={item} promo={promo} dayLabel={now && promotionDayLabel(promo, now)} onOpen={() => { setOpenItem(item); setOpenPromo(promo); }} />
+                                    ))}
+                                </div>
+                            </PromoOtherDays>
                         </section>
                     )}
                     {groups.map(group => (
