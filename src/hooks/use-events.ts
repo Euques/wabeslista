@@ -14,7 +14,7 @@ import {
   type Unsubscribe,
 } from 'firebase/firestore';
 import type { Event } from '@/types';
-import { getSafeDate } from '@/lib/utils';
+import { getSafeDate, isEventOver } from '@/lib/utils';
 
 
 export function useEvents() {
@@ -65,9 +65,8 @@ export function useEvents() {
                             return null;
                         }
 
-                        // Filtro de data
-                        const eventDate = getSafeDate(eventData.date);
-                        if (!eventDate || eventDate < now) {
+                        // Some no horário de término (eventos antigos sem término: início + 5h)
+                        if (isEventOver(eventData as Event, now)) {
                             return null;
                         }
                         

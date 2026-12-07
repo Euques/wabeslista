@@ -120,7 +120,7 @@ function EventDetailsContent({ event, hostname, clubSlug, clubCustomDomain, club
                     </div>
                     <div>
                         <p className="text-[10px] font-bold uppercase text-zinc-400 tracking-wider">Data e Hora</p>
-                        {mounted ? <EventDateLine date={event.date} className="text-sm" /> : <p className="text-sm font-bold text-white uppercase">...</p>}
+                        {mounted ? <EventDateLine date={event.date} endDate={event.endDate} className="text-sm" /> : <p className="text-sm font-bold text-white uppercase">...</p>}
                     </div>
                 </div>
 

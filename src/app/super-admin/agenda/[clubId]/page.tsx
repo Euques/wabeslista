@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/sheet"
 import { AdminEventItem } from '@/components/admin-event-item';
 import type { User } from 'firebase/auth';
-import { EVENT_VISIBLE_MS, getSafeDate } from '@/lib/utils';
+import { getSafeDate, isEventOver } from '@/lib/utils';
 import { Separator } from '@/components/ui/separator';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -98,8 +98,8 @@ export default function SuperAdminAgendaPage() {
         allEvents.forEach(event => {
             const eventDate = getSafeDate(event.date);
             if (eventDate) {
-                const eventEndTime = new Date(eventDate.getTime() + EVENT_VISIBLE_MS); // Evento continua aparecendo por EVENT_VISIBLE_HOURS depois do início
-                if (eventEndTime >= now) {
+                // Próximos até o horário de término (eventos antigos sem término: início + 5h)
+                if (!isEventOver(event, now)) {
                     upcoming.push(event);
                 } else {
                     past.push(event);

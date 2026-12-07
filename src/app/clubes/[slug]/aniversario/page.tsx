@@ -14,7 +14,7 @@ import { ManagedImage } from '@/components/managed-image';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { bdayLabel, cn, EVENT_VISIBLE_MS, formatInBRT, getClubUrl } from '@/lib/utils';
+import { bdayLabel, cn, EVENT_QUERY_LOOKBACK_MS, formatInBRT, getClubUrl, isEventOver } from '@/lib/utils';
 import { compressPhotoToDataUrl, getGuestListPath, publicNameId } from '@/lib/guest-list';
 import { ClubFooter } from '@/components/club/club-footer';
 import { SharePageButton } from '@/components/club/share-page-button';
@@ -53,11 +53,11 @@ export default function BirthdayPage() {
     // Próximos eventos do clube
     useEffect(() => {
         if (!firestore || !club?.id) return;
-        const since = Timestamp.fromMillis(Date.now() - EVENT_VISIBLE_MS);
+        const since = Timestamp.fromMillis(Date.now() - EVENT_QUERY_LOOKBACK_MS);
         getDocs(query(collection(firestore, 'nightclubProfiles', club.id, 'agenda'), where('date', '>=', since), orderBy('date', 'asc'), limit(30)))
             .then(snap => {
-                // Só as festas com aniversariantes habilitado (ausente = habilitado)
-                const list = snap.docs.map(d => ({ ...(d.data() as Event), id: d.id })).filter(ev => ev.birthdaysEnabled !== false);
+                // Só as festas que não terminaram e com aniversariantes habilitado (ausente = habilitado)
+                const list = snap.docs.map(d => ({ ...(d.data() as Event), id: d.id })).filter(ev => ev.birthdaysEnabled !== false && !isEventOver(ev));
                 setEvents(list);
                 // Veio do botão da página do evento (?evento=<id>): já deixa o evento escolhido
                 const wanted = new URLSearchParams(window.location.search).get('evento');

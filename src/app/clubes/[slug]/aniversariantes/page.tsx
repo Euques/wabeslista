@@ -10,7 +10,7 @@ import type { Event, GuestList } from '@/types';
 import { Header } from '@/components/header';
 import { BackToClubCard } from '@/components/club/back-to-club-card';
 import { DashedDivider, MenuButton, SectionTitle } from '@/components/club/menu-button';
-import { EVENT_VISIBLE_MS, formatInBRT, getClubUrl, getSafeDate } from '@/lib/utils';
+import { EVENT_QUERY_LOOKBACK_MS, formatInBRT, getClubUrl, getSafeDate, isEventOver } from '@/lib/utils';
 import { getBirthdayPath, getGuestListPath } from '@/lib/guest-list';
 import { ClubFooter } from '@/components/club/club-footer';
 import { SharePageButton } from '@/components/club/share-page-button';
@@ -33,7 +33,7 @@ export default function BirthdaysPage() {
         let cancelled = false;
         (async () => {
             try {
-                const since = Timestamp.fromMillis(Date.now() - EVENT_VISIBLE_MS);
+                const since = Timestamp.fromMillis(Date.now() - EVENT_QUERY_LOOKBACK_MS);
                 const eventsSnap = await getDocs(query(
                     collection(firestore, 'nightclubProfiles', club.id, 'agenda'),
                     where('date', '>=', since),
@@ -42,7 +42,8 @@ export default function BirthdaysPage() {
                 ));
                 const events = eventsSnap.docs
                     .map(d => ({ ...(d.data() as Event), id: d.id }))
-                    .filter(ev => ev.birthdaysEnabled !== false);
+                    // Só festas que ainda não terminaram, com aniversariantes habilitado
+                    .filter(ev => ev.birthdaysEnabled !== false && !isEventOver(ev));
 
                 const result = await Promise.all(events.map(async event => {
                     const listsSnap = await getDocs(query(

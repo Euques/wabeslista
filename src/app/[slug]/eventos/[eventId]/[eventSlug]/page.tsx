@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { MapPin, Calendar, ShieldCheck, AlertCircle } from 'lucide-react';
 import Link from 'next/link';
 import { ManagedImage } from '@/components/managed-image';
-import { getSafeDate, getEventUrl } from '@/lib/utils';
+import { getSafeDate, getEventUrl, EVENT_QUERY_LOOKBACK_MS, getEventEnd, isEventOver } from '@/lib/utils';
 import { EventDateLine } from '@/components/club/event-date-line';
 import type { Metadata } from 'next';
 import { eventMetadata } from '@/lib/og';
@@ -68,18 +68,19 @@ async function getClubProfile(identifier: string): Promise<NightclubProfile | nu
 
 async function getOtherEvents(clubId: string, currentEventId: string): Promise<Event[]> {
     const firestore = getFirestoreInstance();
-    const now = Timestamp.now();
+    // Festas que já começaram e ainda não terminaram também entram
+    const since = Timestamp.fromMillis(Date.now() - EVENT_QUERY_LOOKBACK_MS);
     const q = query(
         collection(firestore, `nightclubProfiles/${clubId}/agenda`),
-        where('date', '>=', now),
+        where('date', '>=', since),
         orderBy('date', 'asc'),
-        limit(10)
+        limit(16)
     );
     const snap = await getDocs(q);
     return serializeFirestoreTimestamps(
         snap.docs
             .map(doc => ({ id: doc.id, ...doc.data() } as Event))
-            .filter(event => event.id !== currentEventId)
+            .filter(event => event.id !== currentEventId && !isEventOver(event))
             .slice(0, 4)
     ) as Event[];
 }
@@ -140,7 +141,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                             <div className="flex items-center gap-3 py-3">
                                 <Calendar className="w-4 h-4 shrink-0 text-zinc-400" />
                                 {eventDate
-                                    ? <EventDateLine date={event.date} className="text-base" />
+                                    ? <EventDateLine date={event.date} endDate={event.endDate} className="text-base" />
                                     : <p className="text-sm font-bold uppercase">Data a definir</p>}
                             </div>
 
@@ -157,7 +158,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                         {event.description && <div className="p-8 bg-zinc-900/20 rounded-[2rem]"><p className="text-zinc-300 text-sm leading-relaxed font-medium whitespace-pre-wrap">{event.description}</p></div>}
                         {/* Promoções do cardápio que valem na noite da festa (em tempo real) */}
                         <EventPromotions clubId={club.id} date={event.date} initial={club} />
-                        <EventActions eventTitle={event.title} venue={event.venue} address={eventAddress} eventUrl={event.url} clubId={club.id} clubSlug={club.slug} eventId={event.id} eventDate={getSafeDate(event.date)?.toISOString()} birthdaysEnabled={event.birthdaysEnabled !== false} birthdayRules={event.birthdayRules} />
+                        <EventActions eventTitle={event.title} venue={event.venue} address={eventAddress} eventUrl={event.url} clubId={club.id} clubSlug={club.slug} eventId={event.id} eventDate={getSafeDate(event.date)?.toISOString()} eventEndDate={getEventEnd(event)?.toISOString()} birthdaysEnabled={event.birthdaysEnabled !== false} birthdayRules={event.birthdayRules} />
                     </div>
                 </div>
 

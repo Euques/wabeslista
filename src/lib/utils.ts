@@ -9,11 +9,37 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 /**
- * Por quanto tempo o evento continua aparecendo depois do horário de início
- * (na agenda, como "Agora", nas listas de aniversário...). Padrão: 5 horas.
+ * Duração usada só em eventos antigos, salvos sem horário de término: 5 horas depois do início.
+ * Eventos com término (endDate) somem exatamente no horário de término.
  */
 export const EVENT_VISIBLE_HOURS = 5;
 export const EVENT_VISIBLE_MS = EVENT_VISIBLE_HOURS * 60 * 60 * 1000;
+
+/**
+ * Buscas por data de início: volta 24h para pegar festas longas que ainda não terminaram
+ * (o resultado é filtrado depois com isEventOver).
+ */
+export const EVENT_QUERY_LOOKBACK_MS = 24 * 60 * 60 * 1000;
+
+/** Fim do evento: o término salvo ou, em eventos antigos sem ele, início + 5h. */
+export function getEventEnd(event: { date: any; endDate?: any }): Date | null {
+  const end = getSafeDate(event.endDate);
+  if (end) return end;
+  const start = getSafeDate(event.date);
+  return start ? new Date(start.getTime() + EVENT_VISIBLE_MS) : null;
+}
+
+/** O evento já terminou? (sem data = considera terminado) */
+export function isEventOver(event: { date: any; endDate?: any }, now: Date = new Date()): boolean {
+  const end = getEventEnd(event);
+  return !end || end.getTime() < now.getTime();
+}
+
+/** O evento está acontecendo agora (entre o início e o término)? */
+export function isEventHappening(event: { date: any; endDate?: any }, now: Date = new Date()): boolean {
+  const start = getSafeDate(event.date);
+  return !!start && now.getTime() >= start.getTime() && !isEventOver(event, now);
+}
 
 /**
  * Texto abaixo do título do evento nos cards: o subtítulo do produtor e o que a

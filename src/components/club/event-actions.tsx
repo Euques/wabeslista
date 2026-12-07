@@ -6,7 +6,7 @@ import { useToast } from '@/hooks/use-toast';
 import { GuestListButtons } from '@/components/club/guest-list-buttons';
 import { MenuButton } from '@/components/club/menu-button';
 import { getBirthdayPath } from '@/lib/guest-list';
-import { EVENT_VISIBLE_MS } from '@/lib/utils';
+import { isEventOver } from '@/lib/utils';
 
 interface EventActionsProps {
   eventTitle: string;
@@ -18,13 +18,15 @@ interface EventActionsProps {
   eventId?: string;
   /** Data do evento (ISO). O botão de aniversário só aparece para eventos que ainda não passaram. */
   eventDate?: string;
+  /** Término do evento (ISO). Ausente = início + 5h (eventos antigos). */
+  eventEndDate?: string;
   /** Festa aceita aniversariantes (toggle do evento). */
   birthdaysEnabled?: boolean;
   /** Regra do aniversariante, mostrada abaixo do botão. */
   birthdayRules?: string;
 }
 
-export function EventActions({ eventTitle, venue, address, eventUrl, clubId, clubSlug, eventId, eventDate, birthdaysEnabled = true, birthdayRules }: EventActionsProps) {
+export function EventActions({ eventTitle, venue, address, eventUrl, clubId, clubSlug, eventId, eventDate, eventEndDate, birthdaysEnabled = true, birthdayRules }: EventActionsProps) {
   const { toast } = useToast();
   const [birthdayHref, setBirthdayHref] = React.useState<string | null>(null);
 
@@ -32,10 +34,10 @@ export function EventActions({ eventTitle, venue, address, eventUrl, clubId, clu
   React.useEffect(() => {
     if (!clubSlug || !eventId || !birthdaysEnabled) return;
     const startsAt = eventDate ? new Date(eventDate).getTime() : NaN;
-    // Mesmo critério da página de aniversário: eventos que começaram há até EVENT_VISIBLE_HOURS (5h) ou futuros
-    if (!isNaN(startsAt) && startsAt < Date.now() - EVENT_VISIBLE_MS) return;
+    // Mesmo critério da página de aniversário: só eventos que ainda não terminaram
+    if (!isNaN(startsAt) && isEventOver({ date: eventDate, endDate: eventEndDate })) return;
     setBirthdayHref(`${getBirthdayPath(clubSlug, window.location.hostname)}?evento=${encodeURIComponent(eventId)}`);
-  }, [clubSlug, eventId, eventDate, birthdaysEnabled]);
+  }, [clubSlug, eventId, eventDate, eventEndDate, birthdaysEnabled]);
 
   const handleShare = async () => {
     const url = window.location.href;

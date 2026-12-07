@@ -24,7 +24,9 @@ import type { NightclubProfile, Event } from '@/types';
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import { ImageUploader } from './image-uploader';
 import { Loader2, Cake, ListPlus } from 'lucide-react';
-import { formatForInput, generateSlug } from '@/lib/utils';
+import { formatForInput, generateSlug, getEventEnd } from '@/lib/utils';
+import { format } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
 import { ref as storageRef, uploadString, getDownloadURL } from 'firebase/storage';
 import Image from 'next/image';
 
@@ -42,7 +44,21 @@ const baseEventFormSchema = z.object({
   birthdayRules: z.string().max(500, 'A regra é muito longa').optional().or(z.literal('')),
   vipListEnabled: z.boolean(),
   vipListRules: z.string().max(500, 'A regra é muito longa').optional().or(z.literal('')),
+  /** Hora de término "HH:mm" (antes do início = madrugada do dia seguinte) */
+  endTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Informe a hora de término'),
 });
+
+/**
+ * Término do evento a partir do início ("yyyy-MM-ddTHH:mm") e da hora de término ("HH:mm").
+ * Hora de término igual ou antes da de início = madrugada do dia seguinte.
+ */
+function computeEventEnd(start: string, endTime: string): Date | null {
+  const startDate = new Date(start);
+  if (isNaN(startDate.getTime()) || !/^\d{2}:\d{2}$/.test(endTime)) return null;
+  const end = new Date(`${start.slice(0, 10)}T${endTime}`);
+  if (end.getTime() <= startDate.getTime()) end.setDate(end.getDate() + 1);
+  return end;
+}
 
 type EventFormValues = z.infer<typeof baseEventFormSchema>;
 
@@ -53,6 +69,23 @@ function buildEventFormSchema(venueRequired: boolean) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['venue'], message: 'Informe o nome do local' });
     }
   });
+}
+
+/** Explica quando o evento termina (ex.: "Termina sáb., 07/12 às 04:00 · 6h de festa"). */
+function EventEndHint({ start, endTime }: { start: string; endTime: string }) {
+  const end = computeEventEnd(start, endTime);
+  const startDate = new Date(start);
+  if (!end || isNaN(startDate.getTime())) {
+    return <p className="text-sm text-muted-foreground">O evento sai da agenda no horário de término.</p>;
+  }
+  const minutes = Math.round((end.getTime() - startDate.getTime()) / 60000);
+  const duration = `${Math.floor(minutes / 60)}h${minutes % 60 ? String(minutes % 60).padStart(2, '0') : ''}`;
+  const nextDay = end.getDate() !== startDate.getDate();
+  return (
+    <p className="text-sm text-muted-foreground">
+      Termina {nextDay ? 'na madrugada de ' : ''}{format(end, "EEE, dd/MM 'às' HH:mm", { locale: ptBR })} · {duration} de festa. O evento sai da agenda nesse horário.
+    </p>
+  );
 }
 
 interface EventFormProps {
@@ -86,6 +119,7 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
       birthdayRules: '',
       vipListEnabled: true,
       vipListRules: '',
+      endTime: '',
     },
     mode: 'onChange',
   });
@@ -106,6 +140,8 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
         // Eventos antigos (sem o campo) ficam desligados: não cria lista sem o dono pedir
         vipListEnabled: eventToEdit.vipListEnabled === true,
         vipListRules: eventToEdit.vipListRules || '',
+        // Eventos antigos (sem término): sugere início + 5h, que era a regra usada até aqui
+        endTime: (() => { const end = getEventEnd(eventToEdit); return end ? format(end, 'HH:mm') : ''; })(),
       });
       setFlyerUrl(eventToEdit.flyerUrl || '');
     } else {
@@ -121,6 +157,7 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
           birthdayRules: '',
           vipListEnabled: true,
           vipListRules: '',
+          endTime: '',
         });
         setFlyerUrl('');
     }
@@ -172,6 +209,8 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
       const eventData: Omit<Event, 'id'> = {
           title: data.title || '',
           date: Timestamp.fromDate(new Date(data.date)),
+          // O evento some da agenda exatamente no término
+          endDate: Timestamp.fromDate(computeEventEnd(data.date, data.endTime)!),
           subtitle: (data.subtitle || '').trim(),
           venue: data.venue || '',
           address: data.address || '',
@@ -292,19 +331,38 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
             </FormItem>
           )}
         />
-        <FormField
-          control={form.control}
-          name="date"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Data e Hora</FormLabel>
-              <FormControl>
-                <Input type="datetime-local" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+        {/* Início (data e hora) e término (hora): o evento some da agenda no término */}
+        <div className="space-y-2">
+          <div className="grid grid-cols-[1fr_8rem] gap-3">
+            <FormField
+              control={form.control}
+              name="date"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Início</FormLabel>
+                  <FormControl>
+                    <Input type="datetime-local" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="endTime"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Término</FormLabel>
+                  <FormControl>
+                    <Input type="time" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+          <EventEndHint start={form.watch('date')} endTime={form.watch('endTime')} />
+        </div>
         <FormField
           control={form.control}
           name="venue"

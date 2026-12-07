@@ -9,7 +9,7 @@ import {
   type FirestoreError,
 } from 'firebase/firestore';
 import type { Event } from '@/types';
-import { EVENT_VISIBLE_MS, getSafeDate } from '@/lib/utils';
+import { isEventOver } from '@/lib/utils';
 
 export function useClubEvents(clubId: string | null | undefined) {
   const firestore = useFirestore();
@@ -42,13 +42,8 @@ export function useClubEvents(clubId: string | null | undefined) {
             id: doc.id,
             ...doc.data(),
           } as Event))
-          .filter((event) => {
-            const eventDate = getSafeDate(event.date);
-            if (!eventDate) return false;
-            // Mostra eventos que ainda não acabaram (continuam aparecendo por EVENT_VISIBLE_HOURS depois do início)
-            const eventEndTime = new Date(eventDate.getTime() + EVENT_VISIBLE_MS);
-            return eventEndTime >= now;
-          });
+          // Mostra eventos que ainda não terminaram (eventos antigos sem término: início + 5h)
+          .filter((event) => !isEventOver(event, now));
 
         setEvents(fetchedEvents);
         setIsLoading(false);

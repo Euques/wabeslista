@@ -3,7 +3,7 @@ import { headers } from 'next/headers';
 import { initializeApp, getApps } from 'firebase/app';
 import { collection, doc, getDoc, getDocs, getFirestore, limit, orderBy, query, Timestamp, where } from 'firebase/firestore';
 import { firebaseConfig } from '@/firebase/config';
-import { EVENT_VISIBLE_MS, formatInBRT, getSafeDate } from '@/lib/utils';
+import { EVENT_QUERY_LOOKBACK_MS, formatInBRT, getSafeDate, isEventOver } from '@/lib/utils';
 import type { Event, GuestList, NightclubProfile } from '@/types';
 
 /**
@@ -54,13 +54,13 @@ export async function ogList(clubId: string, eventId: string, listId: string): P
 
 export async function ogUpcomingEvents(clubId: string, max = 4): Promise<Event[]> {
     try {
-        // Inclui festas que começaram há até EVENT_VISIBLE_HOURS (ainda acontecendo)
-        const since = Timestamp.fromMillis(Date.now() - EVENT_VISIBLE_MS);
+        // Inclui festas que já começaram e ainda não terminaram
+        const since = Timestamp.fromMillis(Date.now() - EVENT_QUERY_LOOKBACK_MS);
         const snap = await getDocs(query(
             collection(db(), 'nightclubProfiles', clubId, 'agenda'),
-            where('date', '>=', since), orderBy('date', 'asc'), limit(max),
+            where('date', '>=', since), orderBy('date', 'asc'), limit(max + 6),
         ));
-        return snap.docs.map(d => ({ ...(d.data() as Event), id: d.id }));
+        return snap.docs.map(d => ({ ...(d.data() as Event), id: d.id })).filter(ev => !isEventOver(ev)).slice(0, max);
     } catch {
         return [];
     }

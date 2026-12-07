@@ -7,7 +7,7 @@ import { useEventHasOpenList } from "./club/guest-list-buttons";
 import { EventSubtitle } from "./club/event-subtitle";
 import { EventPromotionsLine } from "./club/promotions";
 import { Avatar, AvatarImage, AvatarFallback } from "./ui/avatar";
-import { EVENT_VISIBLE_MS, getSafeDate, formatDayOfWeekBRT as formatDayOfWeek, getEventUrl, cardHidesVenue, eventSubtitle } from "@/lib/utils";
+import { isEventHappening, getSafeDate, formatDayOfWeekBRT as formatDayOfWeek, getEventUrl, cardHidesVenue, eventSubtitle } from "@/lib/utils";
 import { format, isToday } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Calendar, ShieldCheck } from "lucide-react";
@@ -35,8 +35,8 @@ export function FeaturedEventCard({ event, hostname, clubAddress }: { event: Eve
         
         const now = new Date();
         const today = isToday(date);
-        const eventEndTime = new Date(date.getTime() + EVENT_VISIBLE_MS);
-        const happeningNow = now >= date && now <= eventEndTime;
+        // Entre o início e o término (eventos antigos sem término: início + 5h)
+        const happeningNow = isEventHappening(event, now);
         
         const parts = {
             dayOfWeek: formatDayOfWeek(date),
@@ -45,7 +45,7 @@ export function FeaturedEventCard({ event, hostname, clubAddress }: { event: Eve
         };
 
         return { dateParts: parts, isEventToday: today, isHappeningNow: happeningNow };
-    }, [event.date, mounted]);
+    }, [event, mounted]);
 
     const dayLabel = () => {
         if (!dateParts) return null;

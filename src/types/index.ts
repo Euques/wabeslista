@@ -94,6 +94,8 @@ export interface Event {
     /** Linha abaixo do título nos cards (gênero, cidade, chamada...). Vazio = mostra Lista VIP / Ingressos. */
     subtitle?: string;
     date: Timestamp | string;
+    /** Término da festa (pode ser na madrugada seguinte). Ausente (eventos antigos) = início + 5h. */
+    endDate?: Timestamp | string | null;
     venue: string;
     /** Campo antigo (não é mais editado no formulário; eventos antigos ainda têm). */
     city?: string;

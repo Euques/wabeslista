@@ -17,7 +17,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { ManagedImage } from '@/components/managed-image';
 import type { Metadata } from 'next';
 import { clubProfileMetadata } from '@/lib/og';
-import { EVENT_VISIBLE_MS, getSafeDate } from '@/lib/utils';
+import { getSafeDate, isEventOver } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { headers } from 'next/headers';
@@ -92,12 +92,8 @@ async function getClubEvents(clubId: string): Promise<Event[]> {
             ...doc.data(),
         } as Event));
 
-        const futureEvents = allEvents.filter(event => {
-            const eventDate = getSafeDate(event.date);
-            if (!eventDate) return false;
-            const eventEndTime = new Date(eventDate.getTime() + EVENT_VISIBLE_MS);
-            return eventEndTime >= now;
-        });
+        // Some no horário de término (eventos antigos sem término: início + 5h)
+        const futureEvents = allEvents.filter(event => !isEventOver(event, now));
 
         return serializeFirestoreTimestamps(futureEvents) as Event[];
     } catch (error) {

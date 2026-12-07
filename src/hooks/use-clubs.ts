@@ -15,6 +15,7 @@ import {
   Timestamp,
 } from 'firebase/firestore';
 import type { NightclubProfile, Event } from '@/types';
+import { EVENT_QUERY_LOOKBACK_MS, isEventOver } from '@/lib/utils';
 import type { InternalQuery } from '@/firebase/firestore/use-collection';
 
 // Cache for club profiles
@@ -71,11 +72,13 @@ export function useClubs() {
         // Fetch event counts async without blocking the initial render
         try {
             const agendaCollection = collectionGroup(firestore, 'agenda');
-            const futureEventsQuery = query(agendaCollection, where('date', '>=', Timestamp.now()));
+            // Inclui festas que já começaram e ainda não terminaram
+            const futureEventsQuery = query(agendaCollection, where('date', '>=', Timestamp.fromMillis(Date.now() - EVENT_QUERY_LOOKBACK_MS)));
             const futureEventsSnapshot = await getDocs(futureEventsQuery);
 
             const eventCounts = new Map<string, number>();
             futureEventsSnapshot.forEach(eventDoc => {
+                if (isEventOver(eventDoc.data() as { date: unknown; endDate?: unknown })) return;
                 const clubId = eventDoc.ref.parent.parent?.id;
                 if (clubId) {
                     eventCounts.set(clubId, (eventCounts.get(clubId) || 0) + 1);
