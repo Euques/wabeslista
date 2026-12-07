@@ -507,11 +507,7 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
                                             {promoSplit.today.map(({ promo, item }) => (
                                                 <MenuItemRow key={promo.id} item={item} valuePrefix={`promo-${promo.id}-`} promo={promo} dayLabel={now && promotionDayLabel(promo, now)} />
                                             ))}
-                                            <PromoOtherDays count={promoSplit.others.length}>
-                                                {promoSplit.others.map(({ promo, item }) => (
-                                                    <MenuItemRow key={promo.id} item={item} valuePrefix={`promo-${promo.id}-`} promo={promo} dayLabel={now && promotionDayLabel(promo, now)} />
-                                                ))}
-                                            </PromoOtherDays>
+                                            <PromoOtherDays promotions={promoSplit.others} now={now} />
                                         </>
                                     ) : (
                                         <>
@@ -526,13 +522,7 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
                                                     ))}
                                                 </ul>
                                             )}
-                                            <PromoOtherDays count={promoSplit.others.length}>
-                                                <ul className="space-y-4 rounded-2xl bg-card p-4">
-                                                    {promoSplit.others.map(({ promo, item }) => (
-                                                        <MenuPriceLine key={promo.id} item={item} promo={promo} dayLabel={now && promotionDayLabel(promo, now)} />
-                                                    ))}
-                                                </ul>
-                                            </PromoOtherDays>
+                                            <PromoOtherDays promotions={promoSplit.others} now={now} />
                                         </>
                                     )}
                                 </section>

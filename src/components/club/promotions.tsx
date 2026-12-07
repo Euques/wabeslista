@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState } from 'react';
 import { doc } from 'firebase/firestore';
 import { ChevronDown, Wine } from "lucide-react";
 import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
@@ -8,7 +8,7 @@ import { ManagedImage } from '@/components/managed-image';
 import { cn, getSafeDate } from '@/lib/utils';
 import { formatPrice, visibleMenuItems } from '@/lib/menu';
 import {
-    formatPromotionSchedule, promotionsForNight, resolvePromotions, type ResolvedPromotion,
+    formatPromotionSchedule, promotionDayLabel, promotionsForNight, resolvePromotions, type ResolvedPromotion,
 } from '@/lib/promotions';
 import type { NightclubProfile, Promotion } from '@/types';
 import { PriceText } from './menu-section';
@@ -40,29 +40,53 @@ export function PromoDayBadge({ label, className }: { label?: string | null; cla
 }
 
 /**
- * Fim da lista de promoções: fechado por padrão; abre as promoções dos outros dias
- * (as de hoje continuam sempre à mostra, acima).
+ * Fim da lista de promoções: um card fechado por padrão que, aberto, fica avermelhado e mostra
+ * dentro dele as promoções dos outros dias, separadas por uma barra (sem abrir cada item, para
+ * não confundir com as promoções de hoje, acima).
  */
-export function PromoOtherDays({ count, children }: { count: number; children: ReactNode }) {
+export function PromoOtherDays({ promotions, now }: { promotions: ResolvedPromotion[]; now: Date | null }) {
     const [open, setOpen] = useState(false);
-    if (!count) return null;
+    if (!promotions.length) return null;
     return (
-        <div className="space-y-3">
+        <div className={cn('overflow-hidden rounded-2xl transition-colors', open ? 'bg-red-950/60' : 'bg-card')}>
             <button
                 type="button"
                 onClick={() => setOpen(o => !o)}
                 aria-expanded={open}
-                className="flex w-full items-center justify-between gap-3 rounded-2xl bg-card px-4 py-3.5 text-left transition-colors hover:bg-zinc-800"
+                className={cn('flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors', !open && 'hover:bg-zinc-800')}
             >
                 <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-zinc-300">
                     Promoções dos outros dias
                 </span>
                 <span className="flex shrink-0 items-center gap-2 text-zinc-400">
-                    <span className="text-xs font-bold">{count}</span>
+                    <span className="text-xs font-bold">{promotions.length}</span>
                     <ChevronDown className={cn('h-4 w-4 transition-transform duration-200', open && 'rotate-180')} />
                 </span>
             </button>
-            {open && children}
+            {open && (
+                <ul className="divide-y divide-white/10 border-t border-white/10 px-3">
+                    {promotions.map(({ promo, item }) => (
+                        <li key={promo.id} className="flex items-center gap-4 py-3">
+                            <div className="flex shrink-0 flex-col items-center gap-1.5">
+                                <PromoDayBadge label={now && promotionDayLabel(promo, now)} />
+                                <div className="relative h-16 w-16 overflow-hidden rounded-xl bg-zinc-800">
+                                    {item.photoUrl ? (
+                                        <ManagedImage src={item.photoUrl} alt={item.name} fill className="object-cover" />
+                                    ) : (
+                                        <div className="flex h-full w-full items-center justify-center"><Wine className="h-6 w-6 text-zinc-500" /></div>
+                                    )}
+                                </div>
+                            </div>
+                            <div className="min-w-0 flex-1">
+                                <p className="truncate text-[15px] font-bold uppercase leading-tight text-white">{item.name}</p>
+                                {item.description && <p className="mt-0.5 truncate text-xs text-zinc-400">{item.description}</p>}
+                                <p className="mt-1.5"><PromoPrice promo={promo} originalPrice={item.price} className="text-lg" /></p>
+                                <PromoSchedule promo={promo} className="mt-1" />
+                            </div>
+                        </li>
+                    ))}
+                </ul>
+            )}
         </div>
     );
 }

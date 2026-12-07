@@ -115,13 +115,7 @@ export function ClubMenuClient({ club, hostname }: { club: NightclubProfile; hos
                                     ))}
                                 </div>
                             )}
-                            <PromoOtherDays count={promoSplit.others.length}>
-                                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-                                    {promoSplit.others.map(({ promo, item }) => (
-                                        <MenuTile key={promo.id} item={item} promo={promo} dayLabel={now && promotionDayLabel(promo, now)} onOpen={() => { setOpenItem(item); setOpenPromo(promo); }} />
-                                    ))}
-                                </div>
-                            </PromoOtherDays>
+                            <PromoOtherDays promotions={promoSplit.others} now={now} />
                         </section>
                     )}
                     {groups.map(group => (
