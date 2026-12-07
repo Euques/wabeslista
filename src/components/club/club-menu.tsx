@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { doc } from 'firebase/firestore';
 import {
     Cake, Calendar, CalendarDays, Home, LayoutDashboard, Link as LinkIcon, Lock, LogOut, Menu, MessageCircle,
@@ -71,6 +71,68 @@ export function ClubMenu({ clubSlug }: { clubSlug?: string }) {
         if (auth) await auth.signOut();
     };
 
+    // Áreas do menu (cada uma pode não aparecer)
+    const clientArea = clubSlug ? (
+        <section className="space-y-3">
+            <SectionTitle>Área do cliente</SectionTitle>
+            <MenuButton label="Início" icon={Home} href={getClubPagePath(clubSlug, '', hostname)} />
+            <MenuButton label="Próximas festas" icon={CalendarDays} href={getClubPagePath(clubSlug, '/eventos', hostname)} />
+            {/* Cardápio: só se o clube tiver itens visíveis */}
+            {club?.menu?.some(i => i.available !== false) && (
+                <MenuButton label="Cardápio" icon={Wine} href={getClubPagePath(clubSlug, '/cardapio', hostname)} />
+            )}
+            <MenuButton label="Aniversariantes" icon={PartyPopper} href={getClubPagePath(clubSlug, '/aniversariantes', hostname)} />
+            <MenuButton label="Comemorar aniversário" icon={Cake} href={getBirthdayPath(clubSlug, hostname)} />
+            {whatsappUrl && <MenuButton label="Falar com o clube" icon={MessageCircle} href={whatsappUrl} external />}
+        </section>
+    ) : null;
+
+    // Hostess: logada vê a portaria; visitante vê o acesso com login do clube
+    const hostessArea = isHostess ? (
+        <section className="space-y-3">
+            <SectionTitle>Área da hostess</SectionTitle>
+            <MenuButton label="Portaria" icon={ScanLine} href="/portaria" hint="Escolher a festa e fazer o check-in" />
+        </section>
+    ) : !user && clubSlug ? (
+        <section className="space-y-3">
+            <SectionTitle>Área da hostess</SectionTitle>
+            <MenuButton label="Adm hostess" icon={Lock} href={`/portaria?clube=${encodeURIComponent(clubSlug)}`} hint="Login e senha fornecidos pelo clube" />
+        </section>
+    ) : null;
+
+    const adminArea = isAdmin ? (
+        <section className="space-y-3">
+            <SectionTitle>Área do administrador</SectionTitle>
+            <MenuButton label="Painel de controle" icon={LayoutDashboard} href="/admin/painel-de-controle" />
+            <MenuButton label="Minha agenda" icon={Calendar} href="/admin/agenda" />
+            <MenuButton label="Lista de convidados" icon={Users} href="/admin/listas" />
+            <MenuButton label="Gerenciar links" icon={LinkIcon} href="/admin/links" />
+            <MenuButton label="Cardápio" icon={Wine} href="/admin/cardapio" />
+            <MenuButton label="Editar perfil" icon={UserIcon} href="/admin/profile" />
+            <MenuButton label="Check-in da portaria" icon={ScanLine} href="/portaria" />
+            {ownProfileUrl && <MenuButton label="Ver minha página" href={ownProfileUrl} variant="outline" />}
+        </section>
+    ) : !user ? (
+        <section className="space-y-3">
+            <SectionTitle>Área do administrador</SectionTitle>
+            <MenuButton label="Entrar" icon={Lock} href="/login" />
+        </section>
+    ) : null;
+
+    const superAdminArea = isSuperAdmin ? (
+        <section className="space-y-3">
+            <SectionTitle>Super admin</SectionTitle>
+            <MenuButton label="Gerenciar clubes" icon={ShieldCheck} href="/super-admin/painel" />
+        </section>
+    ) : null;
+
+    // Logado: administrador primeiro, depois hostess e por último o cliente.
+    // Visitante: cliente, hostess e o acesso do administrador.
+    const areas = (user
+        ? [adminArea, superAdminArea, hostessArea, clientArea]
+        : [clientArea, hostessArea, adminArea]
+    ).filter(Boolean);
+
     return (
         <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
@@ -127,69 +189,13 @@ export function ClubMenu({ clubSlug }: { clubSlug?: string }) {
                     </div>
 
                     <nav className="flex-1 space-y-7 px-6 py-7">
-                        {/* Cliente */}
-                        {clubSlug && (
-                            <>
-                                <section className="space-y-3">
-                                    <SectionTitle>Área do cliente</SectionTitle>
-                                    <MenuButton label="Início" icon={Home} href={getClubPagePath(clubSlug, '', hostname)} />
-                                    <MenuButton label="Próximas festas" icon={CalendarDays} href={getClubPagePath(clubSlug, '/eventos', hostname)} />
-                                    {/* Cardápio: só se o clube tiver itens visíveis */}
-                                    {club?.menu?.some(i => i.available !== false) && (
-                                        <MenuButton label="Cardápio" icon={Wine} href={getClubPagePath(clubSlug, '/cardapio', hostname)} />
-                                    )}
-                                    <MenuButton label="Aniversariantes" icon={PartyPopper} href={getClubPagePath(clubSlug, '/aniversariantes', hostname)} />
-                                    <MenuButton label="Comemorar aniversário" icon={Cake} href={getBirthdayPath(clubSlug, hostname)} />
-                                    {whatsappUrl && <MenuButton label="Falar com o clube" icon={MessageCircle} href={whatsappUrl} external />}
-                                </section>
-                                <DashedDivider />
-                            </>
-                        )}
-
-                        {/* Hostess: logada vê a portaria; visitante vê o acesso com login do clube */}
-                        {isHostess ? (
-                            <section className="space-y-3">
-                                <SectionTitle>Área da hostess</SectionTitle>
-                                <MenuButton label="Portaria" icon={ScanLine} href="/portaria" hint="Escolher a festa e fazer o check-in" />
-                            </section>
-                        ) : !user && clubSlug ? (
-                            <section className="space-y-3">
-                                <SectionTitle>Área da hostess</SectionTitle>
-                                <MenuButton label="Adm hostess" icon={Lock} href={`/portaria?clube=${encodeURIComponent(clubSlug)}`} hint="Login e senha fornecidos pelo clube" />
-                            </section>
-                        ) : null}
-
-                        {!user && clubSlug && <DashedDivider />}
-
-                        {/* Administrador */}
-                        {isAdmin ? (
-                            <section className="space-y-3">
-                                <SectionTitle>Área do administrador</SectionTitle>
-                                <MenuButton label="Painel de controle" icon={LayoutDashboard} href="/admin/painel-de-controle" />
-                                <MenuButton label="Minha agenda" icon={Calendar} href="/admin/agenda" />
-                                <MenuButton label="Lista de convidados" icon={Users} href="/admin/listas" />
-                                <MenuButton label="Gerenciar links" icon={LinkIcon} href="/admin/links" />
-                                <MenuButton label="Cardápio" icon={Wine} href="/admin/cardapio" />
-                                <MenuButton label="Editar perfil" icon={UserIcon} href="/admin/profile" />
-                                <MenuButton label="Check-in da portaria" icon={ScanLine} href="/portaria" />
-                                {ownProfileUrl && <MenuButton label="Ver minha página" href={ownProfileUrl} variant="outline" />}
-                            </section>
-                        ) : !user ? (
-                            <section className="space-y-3">
-                                <SectionTitle>Área do administrador</SectionTitle>
-                                <MenuButton label="Entrar" icon={Lock} href="/login" />
-                            </section>
-                        ) : null}
-
-                        {isSuperAdmin && (
-                            <>
-                                <DashedDivider />
-                                <section className="space-y-3">
-                                    <SectionTitle>Super admin</SectionTitle>
-                                    <MenuButton label="Gerenciar clubes" icon={ShieldCheck} href="/super-admin/painel" />
-                                </section>
-                            </>
-                        )}
+                        {/* Áreas na ordem certa, com o divisor entre elas */}
+                        {areas.map((area, i) => (
+                            <Fragment key={i}>
+                                {i > 0 && <DashedDivider />}
+                                {area}
+                            </Fragment>
+                        ))}
 
                         {user && (
                             <>
