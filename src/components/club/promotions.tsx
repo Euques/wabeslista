@@ -3,7 +3,7 @@
 import { useMemo, type ReactNode } from 'react';
 import { doc } from 'firebase/firestore';
 import { Wine } from "lucide-react";
-import { AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
 import { ManagedImage } from '@/components/managed-image';
 import { cn, getSafeDate } from '@/lib/utils';
@@ -50,15 +50,31 @@ export const PROMO_OTHER_DAYS_VALUE = 'promo-outros-dias';
  * É um item do mesmo <Accordion> dos produtos: abrir um produto fecha este card, e vice-versa.
  */
 export function PromoOtherDays({ promotions, now, children }: { promotions: ResolvedPromotion[]; now: Date | null; children?: ReactNode }) {
+    return (
+        <PromoAccordionCard value={PROMO_OTHER_DAYS_VALUE} title="Promoções dos outros dias" promotions={promotions} now={now}>
+            {children}
+        </PromoAccordionCard>
+    );
+}
+
+/**
+ * Card-accordion com uma lista de promoções: fechado mostra o título e a quantidade; aberto,
+ * as promoções separadas por uma barra, sem abrir cada item. Precisa estar dentro de um <Accordion>.
+ */
+function PromoAccordionCard({ value, title, promotions, now, showCount = true, className, children }: {
+    value: string; title: string; promotions: ResolvedPromotion[]; now: Date | null;
+    /** Quantidade à direita (desligue quando o título já traz o número). */
+    showCount?: boolean; className?: string; children?: ReactNode;
+}) {
     if (!promotions.length) return null;
     return (
-        <AccordionItem value={PROMO_OTHER_DAYS_VALUE} id={`item-${PROMO_OTHER_DAYS_VALUE}`} className="scroll-mt-4 select-none overflow-hidden rounded-2xl border-none bg-card">
+        <AccordionItem value={value} id={`item-${value}`} className={cn('scroll-mt-4 select-none overflow-hidden rounded-2xl border-none bg-card', className)}>
             <AccordionTrigger className="px-4 py-3.5 text-zinc-400 hover:no-underline">
                 <span className="flex min-w-0 flex-1 items-center justify-between gap-3 text-left">
                     <span className="truncate text-[11px] font-bold uppercase tracking-[0.06em] text-zinc-300">
-                        Promoções dos outros dias
+                        {title}
                     </span>
-                    <span className="shrink-0 text-xs font-bold">{promotions.length}</span>
+                    {showCount && <span className="shrink-0 text-xs font-bold">{promotions.length}</span>}
                 </span>
             </AccordionTrigger>
             <AccordionContent className="p-0">
@@ -126,29 +142,25 @@ export function EventPromotionsLine({ clubId, date, className }: { clubId?: stri
     );
 }
 
-/** Promoções da noite (página do evento e evento aberto na agenda), separadas por uma barra discreta. Some se não houver. */
+/**
+ * Promoções da noite (página do evento e evento aberto na agenda): um card fechado
+ * "N promoções para este evento" que abre a lista. Some se não houver.
+ */
 export function EventPromotions({ clubId, date, initial, className }: { clubId?: string; date: unknown; initial?: NightclubProfile | null; className?: string }) {
     const promotions = useClubPromotions(clubId, initial);
     const list = promotionsForNight(promotions, getSafeDate(date));
     if (!list.length) return null;
     return (
-        <section className={cn('space-y-3 border-t border-zinc-800 pt-4', className)} aria-label={list.length === 1 ? 'Promoção' : 'Promoções'}>
-            {list.map(({ promo, item }) => (
-                <div key={promo.id} className="flex items-center gap-3 rounded-2xl bg-card p-3">
-                    <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-zinc-800">
-                        {item.photoUrl ? (
-                            <ManagedImage src={item.photoUrl} alt={item.name} fill className="object-cover" />
-                        ) : (
-                            <div className="flex h-full w-full items-center justify-center"><Wine className="h-5 w-5 text-zinc-500" /></div>
-                        )}
-                    </div>
-                    <div className="min-w-0 flex-1 space-y-1">
-                        <p className="truncate text-[15px] font-bold uppercase leading-tight text-white">{item.name}</p>
-                        <PromoPrice promo={promo} originalPrice={item.price} className="text-lg" />
-                        <PromoSchedule promo={promo} />
-                    </div>
-                </div>
-            ))}
-        </section>
+        // Accordion próprio: abrir as promoções não fecha o evento da agenda
+        <Accordion type="single" collapsible className={className}>
+            <PromoAccordionCard
+                value="promocoes-do-evento"
+                title={`${list.length} ${list.length === 1 ? 'promoção' : 'promoções'} para este evento`}
+                promotions={list}
+                now={null}
+                showCount={false}
+                className="border border-solid border-white/10"
+            />
+        </Accordion>
     );
 }
