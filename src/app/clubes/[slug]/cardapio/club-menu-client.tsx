@@ -16,9 +16,9 @@ function MenuTile({ item, onOpen, promo, dayLabel }: { item: MenuItem; onOpen: (
     const price = formatPrice(item.price);
     return (
         <button type="button" onClick={onOpen} className="group flex flex-col overflow-hidden rounded-2xl bg-card text-left transition-colors hover:bg-zinc-800">
-            {/* Promoção: "Agora" / "Hoje" / "Amanhã" em vermelho acima da foto */}
-            {dayLabel && <PromoDayBadge label={dayLabel} className="px-3 pb-2 pt-3" />}
             <div className="relative aspect-square w-full overflow-hidden bg-zinc-800">
+                {/* Promoção: "Agora" / "Hoje" / "Amanhã" dentro da foto, em selo vermelho (só nesta grade) */}
+                <PromoDayBadge label={dayLabel} className="absolute left-2 top-2 z-10 rounded-full bg-red-600 px-2 py-1 text-white shadow-sm shadow-black/40" />
                 {item.photoUrl ? (
                     <ManagedImage src={item.photoUrl} alt={item.name} fill className="object-cover transition-transform duration-500 group-hover:scale-105" />
                 ) : (
