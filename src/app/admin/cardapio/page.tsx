@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { doc } from 'firebase/firestore';
 import { ref as storageRef, uploadString, getDownloadURL } from 'firebase/storage';
-import { ArrowDown, ArrowUp, Camera, ExternalLink, Loader2, Pencil, Plus, Search, Star, Trash2, Wine, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Camera, ExternalLink, Loader2, Pencil, Plus, Star, Trash2, Wine } from 'lucide-react';
 import { useDoc, useFirestore, useMemoFirebase, useStorage, useUser, updateDocument } from '@/firebase';
 import type { MenuItem, NightclubProfile } from '@/types';
 import { Header } from '@/components/header';
@@ -17,7 +17,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
 import { compressPhotoToDataUrl } from '@/lib/guest-list';
-import { filterMenu, formatPrice, menuCategories, parsePrice, priceToInput } from '@/lib/menu';
+import { filterMenu, formatPrice, menuCategories, menuFilterCategories, parsePrice, priceToInput } from '@/lib/menu';
+import { MenuFilters } from '@/components/club/menu-section';
 import { cn, getClubUrl } from '@/lib/utils';
 
 type Draft = { id: string; name: string; category: string; price: string; description: string; photo: string; available: boolean; featured: boolean };
@@ -72,10 +73,16 @@ function MenuManager({ club }: { club: NightclubProfile }) {
     const items = useMemo(() => withUniqueIds(club.menu || []), [club.menu]);
     const categories = useMemo(() => menuCategories(items), [items]);
 
-    // Busca (mesma do cardápio público, mas inclui os itens escondidos)
+    // Busca e categoria (mesmas do cardápio público, mas incluem os itens escondidos)
     const [search, setSearch] = useState('');
-    const searching = search.trim().length > 0;
-    const shownIds = useMemo(() => new Set(filterMenu(items, search, null).map(i => i.id)), [items, search]);
+    const [category, setCategory] = useState<string | null>(null);
+    const filterCategories = useMemo(() => menuFilterCategories(items), [items]);
+    // Categoria que deixou de existir (ex.: último destaque desmarcado) volta para "Todas"
+    useEffect(() => {
+        if (category && !filterCategories.some(c => c.toLowerCase() === category.toLowerCase())) setCategory(null);
+    }, [category, filterCategories]);
+    const filtering = search.trim().length > 0 || !!category;
+    const shownIds = useMemo(() => new Set(filterMenu(items, search, category).map(i => i.id)), [items, search, category]);
     const shownCategories = categories.filter(c => items.some(i => shownIds.has(i.id) && i.category.toLowerCase() === c.toLowerCase()));
     const featuredCount = items.filter(i => i.featured).length;
 
@@ -225,30 +232,19 @@ function MenuManager({ club }: { club: NightclubProfile }) {
                 </div>
             ) : (
                 <div className="space-y-6">
-                    {/* Busca: mesmo visual do cardápio público */}
+                    {/* Busca e menu de categorias: os mesmos do cardápio público (com "Destaques") */}
                     <div className="space-y-3">
-                        <div className="relative">
-                            <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-white" />
-                            <input
-                                type="search"
-                                value={search}
-                                onChange={(e) => setSearch(e.target.value)}
-                                placeholder="Buscar no cardápio"
-                                className="h-12 w-full rounded-full border border-zinc-600 bg-card pl-11 pr-11 text-sm text-white placeholder:text-zinc-500 outline-none focus:border-zinc-400 [&::-webkit-search-cancel-button]:hidden"
-                            />
-                            {search && (
-                                <button
-                                    type="button"
-                                    onClick={() => setSearch('')}
-                                    className="absolute right-2.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-white text-black transition-colors hover:bg-zinc-200"
-                                    aria-label="Limpar busca"
-                                >
-                                    <X className="h-4 w-4" strokeWidth={2.5} />
-                                </button>
-                            )}
-                        </div>
+                        <MenuFilters
+                            search={search}
+                            onSearch={setSearch}
+                            categories={filterCategories}
+                            category={category}
+                            onCategory={setCategory}
+                            count={shownIds.size}
+                            showCount={false}
+                        />
                         <div className="flex items-center gap-3 px-1 text-[11px] font-bold uppercase tracking-[0.06em] text-zinc-400">
-                            <span>{searching ? `${shownIds.size} de ${items.length} itens` : `${items.length} itens`}</span>
+                            <span>{filtering ? `${shownIds.size} de ${items.length} itens` : `${items.length} itens`}</span>
                             <span className="flex items-center gap-1"><Star className="h-3.5 w-3.5 fill-current" /> {featuredCount} em destaque</span>
                         </div>
                     </div>

@@ -40,16 +40,30 @@ export function menuCategories(items: MenuItem[]): string[] {
     return seen;
 }
 
+/** Valor especial de categoria: "Destaques" (itens marcados, de qualquer categoria). */
+export const FEATURED_CATEGORY = '__destaques__';
+
+/** Nome da categoria para mostrar (o valor especial vira "Destaques"). */
+export function categoryLabel(category: string): string {
+    return category === FEATURED_CATEGORY ? 'Destaques' : category;
+}
+
+/** Opções do menu de categorias: "Destaques" primeiro (se houver), depois as categorias na ordem do cardápio. */
+export function menuFilterCategories(items: MenuItem[]): string[] {
+    const categories = menuCategories(items);
+    return items.some(i => i.featured) ? [FEATURED_CATEGORY, ...categories] : categories;
+}
+
 /** Texto sem acento e em minúsculas, para a busca. */
 export function normalizeSearch(text: string): string {
     return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 }
 
-/** Itens do cardápio que batem com a busca (sem acento) e a categoria escolhida (null = todas). */
+/** Itens do cardápio que batem com a busca (sem acento) e a categoria escolhida (null = todas; FEATURED_CATEGORY = destaques). */
 export function filterMenu(items: MenuItem[], search: string, category: string | null): MenuItem[] {
     const term = normalizeSearch(search);
     return items.filter(item =>
-        (!category || item.category.toLowerCase() === category.toLowerCase())
+        (!category || (category === FEATURED_CATEGORY ? !!item.featured : item.category.toLowerCase() === category.toLowerCase()))
         && (!term || normalizeSearch(`${item.name} ${item.description || ''} ${item.category}`).includes(term)),
     );
 }

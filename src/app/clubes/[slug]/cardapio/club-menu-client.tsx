@@ -6,7 +6,7 @@ import { ManagedImage } from '@/components/managed-image';
 import { BackToClubCard } from '@/components/club/back-to-club-card';
 import { MenuCategoryTitle, MenuFilters, PriceText, useLiveMenu } from '@/components/club/menu-section';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
-import { featuredItems, filterMenu, formatPrice, menuCategories } from '@/lib/menu';
+import { FEATURED_CATEGORY, featuredItems, filterMenu, formatPrice, menuCategories, menuFilterCategories } from '@/lib/menu';
 import type { MenuItem, NightclubProfile } from '@/types';
 
 /** Card do item na grade: foto quadrada, nome e preço. */
@@ -34,7 +34,7 @@ function MenuTile({ item, onOpen }: { item: MenuItem; onOpen: () => void }) {
 /** Página do cardápio completo: busca, categorias e itens agrupados por categoria. Atualiza em tempo real. */
 export function ClubMenuClient({ club, hostname }: { club: NightclubProfile; hostname: string }) {
     const items = useLiveMenu(club);
-    const categories = useMemo(() => menuCategories(items), [items]);
+    const categories = useMemo(() => menuFilterCategories(items), [items]);
     const [search, setSearch] = useState('');
     const [category, setCategory] = useState<string | null>(null);
     const [openItem, setOpenItem] = useState<MenuItem | null>(null);
@@ -43,6 +43,8 @@ export function ClubMenuClient({ club, hostname }: { club: NightclubProfile; hos
     // Agrupa por categoria, na ordem do cardápio; "Destaques" no topo (sem busca e sem categoria)
     const groups = useMemo(
         () => {
+            // "Destaques" escolhido no menu: um grupo só, com os itens marcados
+            if (category === FEATURED_CATEGORY) return [{ key: '__destaques', category: 'Destaques', items: filtered }];
             const byCategory = menuCategories(filtered).map(c => ({ key: c, category: c, items: filtered.filter(i => i.category.toLowerCase() === c.toLowerCase()) }));
             const featured = !search.trim() && !category ? featuredItems(filtered) : [];
             return featured.length ? [{ key: '__destaques', category: 'Destaques', items: featured }, ...byCategory] : byCategory;

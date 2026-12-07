@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type Ref } from 'react';
 import Link from 'next/link';
 import { doc } from 'firebase/firestore';
-import { BookOpen, Check, ChevronDown, Image as ImageIcon, List, Search, Tag, Type, Wine, X } from 'lucide-react';
+import { BookOpen, Check, ChevronDown, Image as ImageIcon, List, Search, Star, Tag, Type, Wine, X } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { SectionCountBadge, SectionHeading } from '@/components/club/section-heading';
@@ -11,7 +11,7 @@ import { ManagedImage } from '@/components/managed-image';
 import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
 import { cn } from '@/lib/utils';
 import { getClubPagePath } from '@/lib/guest-list';
-import { featuredItems, filterMenu, formatPrice, menuCategories, priceParts, visibleMenuItems } from '@/lib/menu';
+import { categoryLabel, FEATURED_CATEGORY, featuredItems, filterMenu, formatPrice, menuCategories, menuFilterCategories, priceParts, visibleMenuItems } from '@/lib/menu';
 import type { MenuItem, NightclubProfile } from '@/types';
 import { useClubSection, useSingleOpenItems } from './club-sections';
 
@@ -92,7 +92,7 @@ export function MenuFilters({ search, onSearch, categories, category, onCategory
                 <div className={cn('-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', categoriesDesktopOnly && 'hidden sm:flex')}>
                     {[null, ...categories].map(c => {
                         const active = c === null ? category === null : category?.toLowerCase() === c.toLowerCase();
-                        const Icon = c === null ? Wine : Tag;
+                        const Icon = c === null ? Wine : c === FEATURED_CATEGORY ? Star : Tag;
                         return (
                             <button
                                 key={c ?? 'todos'}
@@ -104,7 +104,7 @@ export function MenuFilters({ search, onSearch, categories, category, onCategory
                                 )}
                             >
                                 <Icon className="h-4 w-4" strokeWidth={1.75} />
-                                {c ?? 'Todos'}
+                                {c === null ? 'Todos' : categoryLabel(c)}
                             </button>
                         );
                     })}
@@ -276,7 +276,7 @@ function MenuViewToggle({ view, onChange, count, categories, category, onCategor
                         >
                             <span className="flex min-w-0 items-center gap-2">
                                 <BookOpen className="h-4 w-4 shrink-0" strokeWidth={1.75} />
-                                <span className="truncate">{category ?? 'Categorias'}</span>
+                                <span className="truncate">{category ? categoryLabel(category) : 'Categorias'}</span>
                             </span>
                             <ChevronDown className="h-4 w-4 shrink-0" />
                         </button>
@@ -290,7 +290,7 @@ function MenuViewToggle({ view, onChange, count, categories, category, onCategor
                                     onSelect={() => onCategory(c)}
                                     className="flex items-center justify-between gap-3 min-h-12 rounded-xl px-4 py-3 text-[13px] font-bold uppercase tracking-[0.06em] focus:bg-zinc-800 focus:text-white"
                                 >
-                                    {c ?? 'Todas'}
+                                    <span className="flex min-w-0 items-center gap-2">{c === FEATURED_CATEGORY && <Star className="h-4 w-4 shrink-0" strokeWidth={1.75} />}<span className="truncate">{c === null ? 'Todas' : categoryLabel(c)}</span></span>
                                     {active && <Check className="h-4 w-4" />}
                                 </DropdownMenuItem>
                             );
@@ -332,7 +332,7 @@ function MenuViewToggle({ view, onChange, count, categories, category, onCategor
  */
 export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) {
     const items = useLiveMenu(clubProfile);
-    const categories = useMemo(() => menuCategories(items), [items]);
+    const categories = useMemo(() => menuFilterCategories(items), [items]);
 
     const [search, setSearch] = useState('');
     const [category, setCategory] = useState<string | null>(null);
@@ -342,6 +342,8 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
     const filtered = useMemo(() => filterMenu(items, search, category), [items, search, category]);
     // Grupos na ordem do cardápio; "Destaques" no topo (só sem busca e sem categoria escolhida)
     const groups = useMemo(() => {
+        // "Destaques" escolhido no menu: um grupo só, com os itens marcados
+        if (category === FEATURED_CATEGORY) return [{ key: '__destaques', name: 'Destaques', valuePrefix: 'destaque-', items: filtered }];
         const byCategory = menuCategories(filtered).map(c => ({
             key: c, name: c, valuePrefix: '',
             items: filtered.filter(i => i.category.toLowerCase() === c.toLowerCase()),
