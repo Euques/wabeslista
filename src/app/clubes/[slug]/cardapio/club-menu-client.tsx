@@ -16,6 +16,8 @@ function MenuTile({ item, onOpen, promo, dayLabel }: { item: MenuItem; onOpen: (
     const price = formatPrice(item.price);
     return (
         <button type="button" onClick={onOpen} className="group flex flex-col overflow-hidden rounded-2xl bg-card text-left transition-colors hover:bg-zinc-800">
+            {/* Promoção: "Agora" / "Hoje" / "Amanhã" em vermelho acima da foto */}
+            {dayLabel && <PromoDayBadge label={dayLabel} className="px-3 pb-2 pt-3" />}
             <div className="relative aspect-square w-full overflow-hidden bg-zinc-800">
                 {item.photoUrl ? (
                     <ManagedImage src={item.photoUrl} alt={item.name} fill className="object-cover transition-transform duration-500 group-hover:scale-105" />
@@ -24,8 +26,6 @@ function MenuTile({ item, onOpen, promo, dayLabel }: { item: MenuItem; onOpen: (
                         <Wine className="h-8 w-8 text-zinc-600" />
                     </div>
                 )}
-                {/* Promoção: "Hoje" / "Amanhã" em cima da foto */}
-                <PromoDayBadge label={dayLabel} className="absolute left-2 top-2 px-2 text-[10px]" />
             </div>
             <div className="flex flex-1 flex-col gap-1 p-3">
                 <h3 className="line-clamp-2 text-[13px] font-bold uppercase leading-tight text-white">{item.name}</h3>
@@ -145,7 +145,7 @@ export function ClubMenuClient({ club, hostname }: { club: NightclubProfile; hos
                                 {openPromo ? (
                                     <div className="space-y-2">
                                         <p><PromoPrice promo={openPromo} originalPrice={openItem.price} className="text-3xl" /></p>
-                                        <span className="flex items-center gap-2"><PromoDayBadge label={now && promotionDayLabel(openPromo, now)} /><PromoSchedule promo={openPromo} /></span>
+                                        <span className="flex items-baseline gap-2"><PromoDayBadge label={now && promotionDayLabel(openPromo, now)} /><PromoSchedule promo={openPromo} /></span>
                                     </div>
                                 ) : openPrice && <p><PriceText price={openItem.price} className="text-3xl" /></p>}
                             </div>

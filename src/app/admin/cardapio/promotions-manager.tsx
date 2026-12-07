@@ -113,6 +113,8 @@ export function PromotionsManager({ club, items, dialog, onDialog, showList }: {
                         return (
                             <div key={promo.id} className="rounded-2xl bg-card p-3">
                                 <div className={cn('flex items-center gap-3', hidden && 'opacity-60')}>
+                                    <div className="flex shrink-0 flex-col items-start gap-1">
+                                    {!hidden && <PromoDayBadge label={now && promotionDayLabel(promo, now)} />}
                                     <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-zinc-800">
                                         {item?.photoUrl ? (
                                             // eslint-disable-next-line @next/next/no-img-element
@@ -120,7 +122,7 @@ export function PromotionsManager({ club, items, dialog, onDialog, showList }: {
                                         ) : (
                                             <div className="flex h-full w-full items-center justify-center"><Wine className="h-5 w-5 text-zinc-600" /></div>
                                         )}
-                                        {!hidden && <PromoDayBadge label={now && promotionDayLabel(promo, now)} className="absolute left-1 top-1" />}
+                                    </div>
                                     </div>
                                     <div className="min-w-0 flex-1 space-y-1">
                                         <p className="truncate text-sm font-bold uppercase">{item?.name || 'Item removido do cardápio'}</p>

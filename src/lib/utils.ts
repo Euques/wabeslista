@@ -59,8 +59,8 @@ export function eventDayStatus(event: { date: any; endDate?: any }, now: Date): 
  * Texto abaixo do título do evento nos cards: o subtítulo do produtor e o que a
  * festa oferece ("VIP · Ingresso"). Vazio = o card não mostra a linha.
  */
-export function eventSubtitle(event: { subtitle?: string; url?: string }, hasOpenList: boolean): string {
-  return [(event.subtitle || '').trim(), hasOpenList ? 'VIP' : '', event.url ? 'Ingresso' : '']
+export function eventSubtitle(event: { subtitle?: string; url?: string; birthdaysEnabled?: boolean }, hasOpenList: boolean): string {
+  return [(event.subtitle || '').trim(), hasOpenList ? 'VIP' : '', event.url ? 'Ingresso' : '', event.birthdaysEnabled !== false ? 'Aniversário' : '']
     .filter(Boolean)
     .join(' · ');
 }

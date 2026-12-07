@@ -177,7 +177,7 @@ function MenuPriceLine({ item, promo, dayLabel }: { item: MenuItem; promo?: Prom
             {/* Promoção: dias e horários, e o preço normal riscado */}
             {promo && (
                 <div className="flex items-center justify-between gap-2">
-                    <span className="flex min-w-0 items-center gap-2"><PromoDayBadge label={dayLabel} /><PromoSchedule promo={promo} /></span>
+                    <span className="flex min-w-0 items-baseline gap-2"><PromoDayBadge label={dayLabel} /><PromoSchedule promo={promo} /></span>
                     {item.price != null && item.price !== promo.price && <s className="shrink-0 text-xs font-semibold text-zinc-500">{formatPrice(item.price)}</s>}
                 </div>
             )}
@@ -192,7 +192,10 @@ function MenuItemRow({ item, valuePrefix = '', promo, dayLabel }: { item: MenuIt
         <AccordionItem value={`${valuePrefix}${item.id}`} id={`item-${valuePrefix}${item.id}`} className="scroll-mt-4 border-none bg-card rounded-2xl overflow-hidden">
             <AccordionTrigger className="p-3 hover:no-underline group">
                 <div className="flex min-w-0 flex-1 items-center gap-4 text-left">
-                    <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-zinc-800 transition-all duration-300 ease-in-out group-data-[state=open]:mr-[-16px] group-data-[state=open]:h-0 group-data-[state=open]:w-0 group-data-[state=open]:opacity-0">
+                    {/* Promoção: "Agora" / "Hoje" / "Amanhã" em vermelho acima da foto */}
+                    <div className="flex shrink-0 flex-col items-start gap-1 transition-all duration-300 ease-in-out group-data-[state=open]:mr-[-16px]">
+                    <PromoDayBadge label={dayLabel} className="group-data-[state=open]:hidden" />
+                    <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-zinc-800 transition-all duration-300 ease-in-out group-data-[state=open]:h-0 group-data-[state=open]:w-0 group-data-[state=open]:opacity-0">
                         {item.photoUrl ? (
                             <ManagedImage src={item.photoUrl} alt={item.name} fill className="object-cover" />
                         ) : (
@@ -200,8 +203,7 @@ function MenuItemRow({ item, valuePrefix = '', promo, dayLabel }: { item: MenuIt
                                 <Wine className="h-6 w-6 text-zinc-500" />
                             </div>
                         )}
-                        {/* Promoção: "Hoje" / "Amanhã" em cima da foto */}
-                        <PromoDayBadge label={dayLabel} className="absolute left-1 top-1" />
+                    </div>
                     </div>
                     <div className="min-w-0 flex-1">
                         <h3 className="truncate text-[15px] font-bold uppercase leading-tight text-white">{item.name}</h3>

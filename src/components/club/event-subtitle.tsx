@@ -1,13 +1,13 @@
-import { Crown, Ticket } from 'lucide-react';
+import { Cake, Crown, Ticket } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 /**
  * Linhas abaixo do título do evento nos cards: o subtítulo do produtor (se houver)
- * e, embaixo, "♛ VIP · 🎟 Ingresso" conforme o que a festa oferece.
+ * e, embaixo, "♛ VIP · 🎟 Ingresso" e "🎂 Aniversário" conforme o que a festa oferece.
  * Use eventSubtitle() para saber se há algo a mostrar.
  */
 export function EventSubtitle({ event, hasOpenList, className, filledTicket = false }: {
-    event: { subtitle?: string; url?: string };
+    event: { subtitle?: string; url?: string; birthdaysEnabled?: boolean };
     hasOpenList: boolean;
     className?: string;
     /** Ícone do ingresso preenchido (sem contorno), igual à coroa do VIP. */
@@ -15,7 +15,9 @@ export function EventSubtitle({ event, hasOpenList, className, filledTicket = fa
 }) {
     const custom = (event.subtitle || '').trim();
     const hasTickets = !!event.url;
-    if (!custom && !hasOpenList && !hasTickets) return null;
+    // Festa aceita "Comemorar aniversário" (ausente = habilitado)
+    const hasBirthdays = event.birthdaysEnabled !== false;
+    if (!custom && !hasOpenList && !hasTickets && !hasBirthdays) return null;
     return (
         <span className={cn('flex min-w-0 flex-col gap-0.5', className)}>
             {custom && <span className="block truncate">{custom}</span>}
@@ -37,6 +39,13 @@ export function EventSubtitle({ event, hasOpenList, className, filledTicket = fa
                             <span className="truncate">Ingresso</span>
                         </>
                     )}
+                </span>
+            )}
+            {/* Comemorar aniversário: linha própria, para caber nos cards estreitos */}
+            {hasBirthdays && (
+                <span className="flex min-w-0 items-center gap-1">
+                    <Cake className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+                    <span className="truncate">Aniversário</span>
                 </span>
             )}
         </span>

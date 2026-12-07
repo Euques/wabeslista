@@ -38,11 +38,11 @@ export function isPromotionLive(promo: Promotion, now: Date = new Date()): boole
 }
 
 /**
- * Selo acima da foto: "Hoje" (valendo agora ou ainda vai valer hoje), "Amanhã" (vale amanhã)
+ * Texto vermelho acima da foto: "Agora" (valendo agora), "Hoje" (ainda vai valer hoje), "Amanhã" (vale amanhã)
  * ou null (outros dias: os dias aparecem no texto da promoção).
  */
-export function promotionDayLabel(promo: Promotion, now: Date): 'Hoje' | 'Amanhã' | null {
-    if (isPromotionLive(promo, now)) return 'Hoje';
+export function promotionDayLabel(promo: Promotion, now: Date): 'Agora' | 'Hoje' | 'Amanhã' | null {
+    if (isPromotionLive(promo, now)) return 'Agora';
     const { day, minutes } = brasiliaClock(now);
     const start = toMinutes(promo.start);
     const end = toMinutes(promo.end);

@@ -8,7 +8,7 @@ import { ManagedImage } from '@/components/managed-image';
 import { cn, getSafeDate } from '@/lib/utils';
 import { formatPrice, visibleMenuItems } from '@/lib/menu';
 import {
-    formatPromotionSchedule, promotionDayLabel, promotionsForNight, resolvePromotions, type ResolvedPromotion,
+    formatPromotionSchedule, promotionsForNight, resolvePromotions, type ResolvedPromotion,
 } from '@/lib/promotions';
 import type { NightclubProfile, Promotion } from '@/types';
 import { PriceText } from './menu-section';
@@ -29,11 +29,11 @@ export function useClubPromotions(clubId?: string | null, initial?: NightclubPro
     return useMemo(() => resolvePromotions(profile?.promotions, visibleMenuItems(profile?.menu)), [profile]);
 }
 
-/** Selo "Hoje" / "Amanhã" em cima da foto da promoção (sem selo nos outros dias). */
+/** "Agora" / "Hoje" / "Amanhã" em vermelho acima da foto da promoção (nada nos outros dias). */
 export function PromoDayBadge({ label, className }: { label?: string | null; className?: string }) {
     if (!label) return null;
     return (
-        <span className={cn('inline-flex shrink-0 items-center rounded-full bg-white px-1.5 py-1 text-[9px] font-black uppercase leading-none tracking-[0.06em] text-black shadow-sm shadow-black/40', className)}>
+        <span className={cn('block shrink-0 text-[10px] font-bold uppercase leading-none tracking-[0.06em] text-red-500', className)}>
             {label}
         </span>
     );
@@ -76,7 +76,6 @@ export function EventPromotionsLine({ clubId, date, className }: { clubId?: stri
 /** Promoções da noite (página do evento e evento aberto na agenda), separadas por uma barra discreta. Some se não houver. */
 export function EventPromotions({ clubId, date, initial, className }: { clubId?: string; date: unknown; initial?: NightclubProfile | null; className?: string }) {
     const promotions = useClubPromotions(clubId, initial);
-    const now = useNow();
     const list = promotionsForNight(promotions, getSafeDate(date));
     if (!list.length) return null;
     return (
@@ -89,7 +88,6 @@ export function EventPromotions({ clubId, date, initial, className }: { clubId?:
                         ) : (
                             <div className="flex h-full w-full items-center justify-center"><Wine className="h-5 w-5 text-zinc-500" /></div>
                         )}
-                        <PromoDayBadge label={now && promotionDayLabel(promo, now)} className="absolute left-1 top-1" />
                     </div>
                     <div className="min-w-0 flex-1 space-y-1">
                         <p className="truncate text-[15px] font-bold uppercase leading-tight text-white">{item.name}</p>
