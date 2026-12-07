@@ -17,7 +17,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
 import { compressPhotoToDataUrl } from '@/lib/guest-list';
-import { filterMenu, formatPrice, menuCategories, menuFilterCategories, parsePrice, priceToInput } from '@/lib/menu';
+import { FEATURED_CATEGORY, featuredItems, filterMenu, formatPrice, menuCategories, menuFilterCategories, parsePrice, priceToInput } from '@/lib/menu';
 import { MenuCategoryDropdown, MenuFilters } from '@/components/club/menu-section';
 import { cn, getClubUrl } from '@/lib/utils';
 
@@ -33,6 +33,7 @@ function cleanItem(item: MenuItem): MenuItem {
     if (item.description) out.description = item.description;
     if (item.photoUrl) out.photoUrl = item.photoUrl;
     if (item.featured) out.featured = true;
+    if (item.featured && item.featuredOrder != null) out.featuredOrder = item.featuredOrder;
     return out;
 }
 
@@ -160,6 +161,8 @@ function MenuManager({ club }: { club: NightclubProfile }) {
                 photoUrl,
                 available: draft.available,
                 featured: draft.featured,
+                // Destaque: mantém a posição; recém-marcado vai para o fim dos destaques
+                featuredOrder: !draft.featured ? undefined : items.find(i => i.id === draft.id && i.featured)?.featuredOrder ?? nextFeaturedOrder(),
             };
             const next = draft.id ? items.map(i => (i.id === draft.id ? item : i)) : [...items, item];
             if (await saveMenu(next, draft.id ? 'Item atualizado!' : 'Item adicionado ao cardápio!')) setDraft(null);
@@ -192,13 +195,77 @@ function MenuManager({ club }: { club: NightclubProfile }) {
     const toggleAvailable = (index: number, available: boolean) =>
         saveMenu(items.map((i, idx) => (idx === index ? { ...i, available } : i)));
 
+    // Destaques, na ordem em que aparecem no topo do cardápio
+    const featuredList = useMemo(() => featuredItems(items), [items]);
+    // Grupo Destaques do admin: em "Todas" e em "Destaques" (respeita a busca)
+    const shownFeatured = !category || category === FEATURED_CATEGORY ? featuredList.filter(i => shownIds.has(i.id)) : [];
+    // Posição para um novo destaque: depois de todos os outros
+    function nextFeaturedOrder() {
+        return featuredList.reduce((max, i, pos) => Math.max(max, i.featuredOrder ?? pos), -1) + 1;
+    }
+
     const toggleFeatured = (index: number, featured: boolean) =>
-        saveMenu(items.map((i, idx) => (idx === index ? { ...i, featured } : i)), featured ? 'Item em destaque no topo do cardápio.' : undefined);
+        saveMenu(
+            items.map((i, idx) => (idx === index ? { ...i, featured, featuredOrder: featured ? nextFeaturedOrder() : undefined } : i)),
+            featured ? 'Item em destaque no topo do cardápio.' : undefined,
+        );
+
+    /** Sobe/desce dentro de "Destaques" (não mexe na ordem das categorias). */
+    const moveFeatured = (pos: number, delta: number) => {
+        const target = pos + delta;
+        if (target < 0 || target >= featuredList.length) return;
+        const order = [...featuredList];
+        [order[pos], order[target]] = [order[target], order[pos]];
+        const position = new Map(order.map((item, p) => [item, p]));
+        saveMenu(items.map(i => (position.has(i) ? { ...i, featuredOrder: position.get(i) } : i)));
+    };
 
     const remove = (item: MenuItem) => {
         if (!window.confirm(`Remover "${item.name}" do cardápio?`)) return;
         saveMenu(items.filter(i => i.id !== item.id), 'Item removido.');
     };
+
+    /** Card do item em duas linhas: o produto em cima, os controles embaixo (melhor no celular). */
+    const renderCard = (
+        item: MenuItem,
+        index: number,
+        group: 'destaque' | 'categoria',
+        arrows: { up: () => void; down: () => void; canUp: boolean; canDown: boolean },
+    ) => (
+        <div key={`${group}-${item.id}`} className="rounded-2xl bg-card p-3">
+            <div className={cn('flex items-center gap-3', item.available === false && 'opacity-60')}>
+                <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-zinc-800">
+                    {item.photoUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={item.photoUrl} alt={item.name} className="h-full w-full object-cover" />
+                    ) : (
+                        <div className="flex h-full w-full items-center justify-center"><Wine className="h-5 w-5 text-zinc-600" /></div>
+                    )}
+                </div>
+                <div className="min-w-0 flex-1">
+                    <p className="flex items-center gap-1.5 text-sm font-bold uppercase">
+                        {item.featured && <Star className="h-3.5 w-3.5 shrink-0 fill-current" aria-label="Destaque" />}
+                        <span className="truncate">{item.name}</span>
+                    </p>
+                    <p className="truncate text-xs text-zinc-400">
+                        {[formatPrice(item.price) || 'Sem preço', item.available === false ? 'Sem estoque (escondido)' : ''].filter(Boolean).join(' · ')}
+                    </p>
+                </div>
+            </div>
+            <div className="mt-3 flex items-center justify-between gap-2 border-t border-zinc-800 pt-3">
+                <div className="flex items-center gap-4">
+                    <LabeledSwitch label="Estoque" checked={item.available !== false} onChange={(v) => toggleAvailable(index, v)} />
+                    <LabeledSwitch label="Destaque" checked={!!item.featured} onChange={(v) => toggleFeatured(index, v)} />
+                </div>
+                <div className="flex shrink-0 items-center">
+                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={arrows.up} disabled={!arrows.canUp} aria-label="Subir"><ArrowUp className="h-4 w-4" /></Button>
+                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={arrows.down} disabled={!arrows.canDown} aria-label="Descer"><ArrowDown className="h-4 w-4" /></Button>
+                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(item)} aria-label="Editar"><Pencil className="h-4 w-4" /></Button>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => remove(item)} aria-label="Remover"><Trash2 className="h-4 w-4" /></Button>
+                </div>
+            </div>
+        </div>
+    );
 
     const publicUrl = getClubUrl({ slug: club.slug, customDomain: club.customDomain }, typeof window !== 'undefined' ? window.location.hostname : '');
 
@@ -266,53 +333,40 @@ function MenuManager({ club }: { club: NightclubProfile }) {
                         </div>
                     </div>
 
-                    {shownCategories.length === 0 ? (
+                    {shownIds.size === 0 ? (
                         <div className="rounded-2xl bg-card py-12 text-center">
                             <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-zinc-500">Nenhum item encontrado</p>
                         </div>
-                    ) : shownCategories.map(category => (
-                        <section key={category} className="space-y-2">
-                            <h2 className="px-1 text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-400">{category}</h2>
-                            {items.map((item, index) => item.category.toLowerCase() !== category.toLowerCase() || !shownIds.has(item.id) ? null : (
-                                // Duas linhas: o produto em cima, os controles embaixo (melhor no celular)
-                                <div key={item.id} className="rounded-2xl bg-card p-3">
-                                    <div className={cn('flex items-center gap-3', item.available === false && 'opacity-60')}>
-                                        <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-zinc-800">
-                                            {item.photoUrl ? (
-                                                // eslint-disable-next-line @next/next/no-img-element
-                                                <img src={item.photoUrl} alt={item.name} className="h-full w-full object-cover" />
-                                            ) : (
-                                                <div className="flex h-full w-full items-center justify-center"><Wine className="h-5 w-5 text-zinc-600" /></div>
-                                            )}
-                                        </div>
-                                        <div className="min-w-0 flex-1">
-                                            <p className="flex items-center gap-1.5 text-sm font-bold uppercase">
-                                                {item.featured && <Star className="h-3.5 w-3.5 shrink-0 fill-current" aria-label="Destaque" />}
-                                                <span className="truncate">{item.name}</span>
-                                            </p>
-                                            <p className="truncate text-xs text-zinc-400">
-                                                {[formatPrice(item.price) || 'Sem preço', item.available === false ? 'Sem estoque (escondido)' : ''].filter(Boolean).join(' · ')}
-                                            </p>
-                                        </div>
-                                    </div>
-                                    <div className="mt-3 flex items-center justify-between gap-2 border-t border-zinc-800 pt-3">
-                                        <div className="flex items-center gap-4">
-                                            <LabeledSwitch label="Estoque" checked={item.available !== false} onChange={(v) => toggleAvailable(index, v)} />
-                                            <LabeledSwitch label="Destaque" checked={!!item.featured} onChange={(v) => toggleFeatured(index, v)} />
-                                        </div>
-                                        <div className="flex shrink-0 items-center">
-                                            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => move(index, -1)} disabled={neighborIndex(index, -1) < 0} aria-label="Subir"><ArrowUp className="h-4 w-4" /></Button>
-                                            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => move(index, 1)} disabled={neighborIndex(index, 1) < 0} aria-label="Descer"><ArrowDown className="h-4 w-4" /></Button>
-                                            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(item)} aria-label="Editar"><Pencil className="h-4 w-4" /></Button>
-                                            <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => remove(item)} aria-label="Remover"><Trash2 className="h-4 w-4" /></Button>
-                                        </div>
-                                    </div>
-                                </div>
+                    ) : (
+                        <>
+                            {/* Destaques no topo, como no cardápio: as setas daqui mudam só a ordem dos destaques */}
+                            {shownFeatured.length > 0 && (
+                                <section className="space-y-2">
+                                    <h2 className="flex items-center gap-1.5 px-1 text-[11px] font-bold uppercase tracking-[0.08em] text-white">
+                                        <Star className="h-3.5 w-3.5" strokeWidth={2.25} /> Destaques
+                                    </h2>
+                                    {shownFeatured.map(item => {
+                                        const pos = featuredList.indexOf(item);
+                                        return renderCard(item, items.indexOf(item), 'destaque', {
+                                            up: () => moveFeatured(pos, -1), down: () => moveFeatured(pos, 1),
+                                            canUp: pos > 0, canDown: pos < featuredList.length - 1,
+                                        });
+                                    })}
+                                </section>
+                            )}
+                            {category !== FEATURED_CATEGORY && shownCategories.map(category => (
+                                <section key={category} className="space-y-2">
+                                    <h2 className="px-1 text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-400">{category}</h2>
+                                    {items.map((item, index) => item.category.toLowerCase() !== category.toLowerCase() || !shownIds.has(item.id) ? null : renderCard(item, index, 'categoria', {
+                                        up: () => move(index, -1), down: () => move(index, 1),
+                                        canUp: neighborIndex(index, -1) >= 0, canDown: neighborIndex(index, 1) >= 0,
+                                    }))}
+                                </section>
                             ))}
-                        </section>
-                    ))}
+                        </>
+                    )}
                     <p className="px-1 text-xs text-muted-foreground">
-                        Dica: Estoque desligado esconde só aquele item do cardápio, sem apagar (ex.: acabou). Destaque coloca o item também no topo do cardápio, acima de todas as categorias. As setas mudam a ordem dentro da categoria.
+                        Dica: Estoque desligado esconde só aquele item do cardápio, sem apagar (ex.: acabou). Destaque coloca o item também no topo do cardápio, acima de todas as categorias: organize a ordem pelas setas do grupo Destaques. As setas das categorias mudam a ordem dentro da categoria.
                     </p>
                 </div>
             )}

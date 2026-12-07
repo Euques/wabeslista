@@ -22,6 +22,8 @@ export interface MenuItem {
     available?: boolean;
     /** true = aparece também em "Destaques", no topo do cardápio (de qualquer categoria). */
     featured?: boolean;
+    /** Posição dentro de "Destaques" (organizada no admin). Ausente = na ordem do cardápio. */
+    featuredOrder?: number;
 }
 
 export interface NightclubProfile {

@@ -68,9 +68,10 @@ export function filterMenu(items: MenuItem[], search: string, category: string |
     );
 }
 
-/** Itens marcados como destaque, na ordem do cardápio (aparecem no topo, acima das categorias). */
+/** Itens marcados como destaque, na ordem escolhida no admin (aparecem no topo, acima das categorias). */
 export function featuredItems(items: MenuItem[]): MenuItem[] {
-    return items.filter(i => i.featured);
+    // sort é estável: sem posição definida, ficam na ordem do cardápio, depois dos organizados
+    return items.filter(i => i.featured).sort((a, b) => (a.featuredOrder ?? Infinity) - (b.featuredOrder ?? Infinity));
 }
 
 /** Itens visíveis no cardápio público. */
