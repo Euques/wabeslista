@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo, useEffect } from 'react';
 import { useNow } from '@/hooks/use-now';
-import { Calendar, ChevronRight, Clock, Share2, ExternalLink, MapPin, Ticket } from 'lucide-react';
+import { Cake, Calendar, ChevronRight, Clock, Share2, ExternalLink, MapPin, Ticket } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { Event } from '@/types';
 import { getSafeDate, cn, getEventUrl, formatDayOfWeekBRT, formatDayBRT, formatMonthBRT, formatInBRT, cardHidesVenue, eventSubtitle, eventDayStatus } from '@/lib/utils';
@@ -10,7 +10,9 @@ import { ManagedImage } from '../managed-image';
 import { GuestListButtons, useEventHasOpenList } from './guest-list-buttons';
 import { ExpandableFlyer } from './expandable-flyer';
 import { EventSubtitle } from './event-subtitle';
-import { EventPromotions, EventPromotionsLine } from './promotions';
+import { EventPromotions, EventPromotionsLine, useClubPromotions } from './promotions';
+import { promotionsForNight } from '@/lib/promotions';
+import { getBirthdayPath } from '@/lib/guest-list';
 import { MenuButton } from './menu-button';
 import Link from 'next/link';
 import { useClubEvents } from '@/hooks/use-club-events';
@@ -62,10 +64,22 @@ function DateBlock({ event }: { event: Event }) {
     );
 }
 
+/** A festa tem promoção do cardápio na noite dela? (aí o subtítulo sai do topo do card e vai para o evento aberto) */
+function useEventHasPromotions(event: Event, clubId?: string): boolean {
+    const promotions = useClubPromotions(event.clubProfileId || clubId);
+    return promotionsForNight(promotions, getSafeDate(event.date)).length > 0;
+}
+
 function EventDetailsContent({ event, hostname, clubSlug, clubCustomDomain, clubId, clubAddress }: { event: Event, hostname?: string, clubSlug: string, clubCustomDomain?: string, clubId?: string, clubAddress?: string }) {
     const hideVenue = cardHidesVenue(event, clubAddress);
     const [mounted, setMounted] = useState(false);
     const { toast } = useToast();
+    const hasPromotions = useEventHasPromotions(event, clubId);
+    const subtitle = (event.subtitle || '').trim();
+    // Botão "Comemorar aniversário" (a agenda só mostra festas que ainda não terminaram)
+    const birthdayHref = mounted && event.birthdaysEnabled !== false
+        ? `${getBirthdayPath(clubSlug, window.location.hostname)}?evento=${encodeURIComponent(event.id)}`
+        : null;
 
     useEffect(() => {
         setMounted(true);
@@ -112,6 +126,10 @@ function EventDetailsContent({ event, hostname, clubSlug, clubCustomDomain, club
             <div className="space-y-4">
                 {/* Título da festa em destaque, logo abaixo do flyer */}
                 <h3 className="text-2xl font-black uppercase tracking-tighter leading-none text-white">{event.title}</h3>
+                {/* Com promoção, o subtítulo sai do topo do card e aparece aqui */}
+                {hasPromotions && subtitle && (
+                    <p className="-mt-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-zinc-400">{subtitle}</p>
+                )}
                 <div className="flex items-center gap-4">
                     <div className="p-2 bg-card rounded-xl">
                         <Calendar className="w-6 h-6 text-white" strokeWidth={1.75} />
@@ -145,6 +163,10 @@ function EventDetailsContent({ event, hostname, clubSlug, clubCustomDomain, club
 
                 <GuestListButtons clubId={event.clubProfileId || clubId} clubSlug={clubSlug} eventId={event.id} size="compact" />
 
+                {birthdayHref && (
+                    <MenuButton label="Comemorar aniversário" icon={Cake} href={birthdayHref} variant="outline" size="sm" onClick={(e) => e.stopPropagation()} />
+                )}
+
                 <div className="grid grid-cols-2 gap-3">
                     <MenuButton
                         label="Como chegar"
@@ -165,7 +187,10 @@ function EventDetailsContent({ event, hostname, clubSlug, clubCustomDomain, club
 function EventRowHeader({ event, clubAddress, clubId }: { event: Event, clubAddress?: string, clubId?: string }) {
     const hideVenue = cardHidesVenue(event, clubAddress);
     const hasOpenList = useEventHasOpenList(event.clubProfileId || clubId, event.id);
-    const subtitle = eventSubtitle(event, hasOpenList);
+    const hasPromotions = useEventHasPromotions(event, clubId);
+    // No topo do card: sem "Aniversário" (vira botão no evento aberto) e, com promoção, sem o subtítulo
+    const headerEvent = { ...event, subtitle: hasPromotions ? '' : event.subtitle, birthdaysEnabled: false };
+    const subtitle = eventSubtitle(headerEvent, hasOpenList);
     return (
         <div className="flex items-center gap-3 sm:gap-4 text-left w-full">
             <div className="relative h-16 w-16 sm:h-20 sm:w-20 shrink-0 rounded-xl overflow-hidden bg-zinc-800 transition-all duration-300 ease-in-out group-data-[state=open]:w-0 group-data-[state=open]:h-0 group-data-[state=open]:opacity-0 group-data-[state=open]:mr-[-12px]">
@@ -193,7 +218,7 @@ function EventRowHeader({ event, clubAddress, clubId }: { event: Event, clubAddr
                         )}
                         {/* Subtítulo do produtor ou, se vazio, "Lista VIP · Ingressos" */}
                         {subtitle && (
-                            <EventSubtitle event={event} hasOpenList={hasOpenList} filledTicket className="text-[11px] text-zinc-400 uppercase tracking-[0.06em]" />
+                            <EventSubtitle event={headerEvent} hasOpenList={hasOpenList} filledTicket className="text-[11px] text-zinc-400 uppercase tracking-[0.06em]" />
                         )}
                     </div>
                 )}
