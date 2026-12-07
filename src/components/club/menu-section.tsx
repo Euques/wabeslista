@@ -288,9 +288,10 @@ function MenuViewToggle({ view, onChange, count, categories, category, onCategor
         {/* Sem card de fundo: os elementos soltos, com cinza para destacar */}
         <div className="flex items-center gap-2 sm:hidden">
             <span
-                className="flex h-10 min-w-10 shrink-0 items-center justify-center rounded-full bg-zinc-800 px-2 text-sm font-black text-white"
+                className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-zinc-800 px-3 text-sm font-black text-white"
                 aria-label={`${count} ${count === 1 ? 'item' : 'itens'}`}
             >
+                <Wine className="h-4 w-4" strokeWidth={2} />
                 {count}
             </span>
             {options.map(({ value, label, mobileIcon: Icon }) => (
