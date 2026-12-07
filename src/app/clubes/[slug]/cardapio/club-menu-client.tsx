@@ -8,7 +8,7 @@ import { MenuCategoryTitle, MenuFilters, PriceText, useLiveMenu } from '@/compon
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { FEATURED_CATEGORY, featuredItems, filterMenu, formatPrice, menuCategories, menuFilterCategories } from '@/lib/menu';
 import type { MenuItem, NightclubProfile, Promotion } from '@/types';
-import { formatPromotionSchedule, promotionDayLabel, splitPromotionsByToday } from '@/lib/promotions';
+import { formatPromotionSchedule, promotionDayLabel, promotionsForMenu } from '@/lib/promotions';
 import { PromoDayBadge, PromoOtherDays, PromoPrice, PromoSchedule, useClubPromotions, useNow } from '@/components/club/promotions';
 import { Accordion } from '@/components/ui/accordion';
 
@@ -50,14 +50,13 @@ export function ClubMenuClient({ club, hostname }: { club: NightclubProfile; hos
     const [openItem, setOpenItem] = useState<MenuItem | null>(null);
     // Aberto pela promoção: mostra o preço e os horários dela
     const [openPromo, setOpenPromo] = useState<Promotion | null>(null);
-    // Promoções acima dos destaques (sem busca e sem categoria); "Agora" atualiza sozinho
+    const filtered = useMemo(() => filterMenu(items, search, category), [items, search, category]);
+    // Promoções acima dos destaques (e na busca, só as dos itens encontrados); "Agora" atualiza sozinho
     const promotions = useClubPromotions(club.id, club);
     const now = useNow();
-    const showPromotions = !search.trim() && !category && promotions.length > 0;
-    // As de hoje ficam à mostra; as dos outros dias, no "Confira as promoções dos outros dias"
-    const promoSplit = useMemo(() => splitPromotionsByToday(promotions, now), [promotions, now]);
-
-    const filtered = useMemo(() => filterMenu(items, search, category), [items, search, category]);
+    // As de hoje ficam à mostra; as dos outros dias, no "Promoções dos outros dias"
+    const promoSplit = useMemo(() => promotionsForMenu(promotions, filtered, search, category, now), [promotions, filtered, search, category, now]);
+    const showPromotions = promoSplit.all.length > 0;
     // Agrupa por categoria, na ordem do cardápio; "Destaques" no topo (sem busca e sem categoria)
     const groups = useMemo(
         () => {
@@ -108,7 +107,7 @@ export function ClubMenuClient({ club, hostname }: { club: NightclubProfile; hos
                     {/* Promoções no topo, acima dos destaques */}
                     {showPromotions && (
                         <section className="space-y-4">
-                            <MenuCategoryTitle name="Promoções" count={promotions.length} />
+                            <MenuCategoryTitle name="Promoções" count={promoSplit.all.length} />
                             {promoSplit.today.length > 0 && (
                                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                                     {promoSplit.today.map(({ promo, item }) => (

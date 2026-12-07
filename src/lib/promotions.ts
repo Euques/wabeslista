@@ -67,6 +67,20 @@ export function splitPromotionsByToday<T extends { promo: Promotion }>(list: T[]
 }
 
 /**
+ * Promoções do cardápio público. Sem busca: todas, as de hoje à mostra e as outras no card fechado.
+ * Com busca: só as dos itens encontrados, todas à mostra. Com categoria escolhida: nenhuma.
+ */
+export function promotionsForMenu<T extends { promo: Promotion; item: { id: string } }>(
+    list: T[], found: { id: string }[], search: string, category: string | null, now: Date | null,
+): { all: T[]; today: T[]; others: T[] } {
+    if (category) return { all: [], today: [], others: [] };
+    if (!search.trim()) return { all: list, ...splitPromotionsByToday(list, now) };
+    const ids = new Set(found.map(i => i.id));
+    const matches = list.filter(p => ids.has(p.item.id));
+    return { all: matches, today: matches, others: [] };
+}
+
+/**
  * Promoções que valem na noite de um evento (pelo dia da semana da festa).
  * Festa que começa de madrugada (até 6h) conta como a noite do dia anterior.
  */

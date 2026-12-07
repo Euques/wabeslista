@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils';
 import { getClubPagePath } from '@/lib/guest-list';
 import { categoryLabel, FEATURED_CATEGORY, featuredItems, filterMenu, formatPrice, menuCategories, menuFilterCategories, priceParts, visibleMenuItems } from '@/lib/menu';
 import type { MenuItem, NightclubProfile, Promotion } from '@/types';
-import { promotionDayLabel, splitPromotionsByToday } from '@/lib/promotions';
+import { promotionDayLabel, promotionsForMenu } from '@/lib/promotions';
 import { PromoDayBadge, PromoOtherDays, PromoPrice, PromoSchedule, useClubPromotions, useNow } from './promotions';
 import { useClubSection, useSingleOpenItems } from './club-sections';
 
@@ -391,12 +391,12 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
         const featured = !search.trim() && !category ? featuredItems(filtered) : [];
         return featured.length ? [{ key: '__destaques', name: 'Destaques', valuePrefix: 'destaque-', items: featured }, ...byCategory] : byCategory;
     }, [filtered, search, category]);
-    // Promoções: acima dos destaques (só sem busca e sem categoria escolhida); "Agora" atualiza sozinho
+    // Promoções acima dos destaques (e na busca, só as dos itens encontrados); "Agora" atualiza sozinho
     const promotions = useClubPromotions(clubProfile.id, clubProfile);
     const now = useNow();
-    const showPromotions = !search.trim() && !category && promotions.length > 0;
-    // As de hoje ficam à mostra; as dos outros dias, no "Confira as promoções dos outros dias"
-    const promoSplit = useMemo(() => splitPromotionsByToday(promotions, now), [promotions, now]);
+    // As de hoje ficam à mostra; as dos outros dias, no "Promoções dos outros dias"
+    const promoSplit = useMemo(() => promotionsForMenu(promotions, filtered, search, category, now), [promotions, filtered, search, category, now]);
+    const showPromotions = promoSplit.all.length > 0;
     // Fotos: cards com miniatura | Tradicional: nome ..... preço
     const [view, setView] = useState<MenuView>('fotos');
 
@@ -503,7 +503,7 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
                                 <section className="space-y-3">
                                     {view === 'fotos' ? (
                                         <>
-                                            <MenuCategoryTitle name="Promoções" count={promotions.length} className="text-lg" />
+                                            <MenuCategoryTitle name="Promoções" count={promoSplit.all.length} className="text-lg" />
                                             {promoSplit.today.map(({ promo, item }) => (
                                                 <MenuItemRow key={promo.id} item={item} valuePrefix={`promo-${promo.id}-`} promo={promo} dayLabel={now && promotionDayLabel(promo, now)} />
                                             ))}
@@ -513,7 +513,7 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
                                         <>
                                             <div className="flex items-baseline justify-between gap-3 px-1">
                                                 <h3 className="truncate text-lg font-black uppercase leading-none tracking-[0.04em] text-white">Promoções</h3>
-                                                <span className="shrink-0 text-lg font-black leading-none text-white">{promotions.length}</span>
+                                                <span className="shrink-0 text-lg font-black leading-none text-white">{promoSplit.all.length}</span>
                                             </div>
                                             {promoSplit.today.length > 0 && (
                                                 <ul className="space-y-4 rounded-2xl bg-card p-4">
