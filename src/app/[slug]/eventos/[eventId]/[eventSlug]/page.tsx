@@ -15,6 +15,7 @@ import type { Metadata } from 'next';
 import { eventMetadata } from '@/lib/og';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { EventActions } from '@/components/club/event-actions';
+import { EventPromotions } from '@/components/club/promotions';
 import { ExpandableFlyer } from '@/components/club/expandable-flyer';
 import { headers } from 'next/headers';
 
@@ -154,6 +155,8 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                             )}
                         </div>
                         {event.description && <div className="p-8 bg-zinc-900/20 rounded-[2rem]"><p className="text-zinc-300 text-sm leading-relaxed font-medium whitespace-pre-wrap">{event.description}</p></div>}
+                        {/* Promoções do cardápio que valem na noite da festa (em tempo real) */}
+                        <EventPromotions clubId={club.id} date={event.date} initial={club} />
                         <EventActions eventTitle={event.title} venue={event.venue} address={eventAddress} eventUrl={event.url} clubId={club.id} clubSlug={club.slug} eventId={event.id} eventDate={getSafeDate(event.date)?.toISOString()} birthdaysEnabled={event.birthdaysEnabled !== false} birthdayRules={event.birthdayRules} />
                     </div>
                 </div>

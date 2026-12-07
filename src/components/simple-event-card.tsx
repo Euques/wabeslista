@@ -9,6 +9,7 @@ import { useMemo, useState, useEffect } from 'react';
 import { ManagedImage } from "./managed-image";
 import { useEventHasOpenList } from "./club/guest-list-buttons";
 import { EventSubtitle } from "./club/event-subtitle";
+import { EventPromotionsLine } from "./club/promotions";
 
 export function SimpleEventCard({ event, hostname, clubAddress, showChevron = false }: { event: Event, hostname?: string, clubAddress?: string, showChevron?: boolean }) {
     const hideVenue = cardHidesVenue(event, clubAddress);
@@ -108,6 +109,8 @@ export function SimpleEventCard({ event, hostname, clubAddress, showChevron = fa
                                 )}
                             </div>
                         )}
+                        {/* Promoções do cardápio que valem na noite da festa */}
+                        <EventPromotionsLine clubId={event.clubProfileId} date={event.date} className="mt-1" />
                     </div>
 
                     {showChevron && (

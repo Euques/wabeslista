@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ManagedImage } from "./managed-image";
 import { useEventHasOpenList } from "./club/guest-list-buttons";
 import { EventSubtitle } from "./club/event-subtitle";
+import { EventPromotionsLine } from "./club/promotions";
 import { Avatar, AvatarImage, AvatarFallback } from "./ui/avatar";
 import { getSafeDate, formatDayOfWeekBRT as formatDayOfWeek, getEventUrl, cardHidesVenue, eventSubtitle } from "@/lib/utils";
 import { format, isToday } from 'date-fns';
@@ -111,6 +112,8 @@ export function FeaturedEventCard({ event, hostname, clubAddress }: { event: Eve
                                     {subtitle && (
                                         <EventSubtitle event={event} hasOpenList={hasOpenList} className="mt-1 text-xs text-zinc-300 font-medium uppercase tracking-[0.06em]" />
                                     )}
+                                    {/* Promoções do cardápio que valem na noite da festa */}
+                                    <EventPromotionsLine clubId={event.clubProfileId} date={event.date} className="mt-1" />
                                 </div>
                         </div>
                     </div>

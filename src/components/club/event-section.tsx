@@ -10,6 +10,7 @@ import { ManagedImage } from '../managed-image';
 import { GuestListButtons, useEventHasOpenList } from './guest-list-buttons';
 import { ExpandableFlyer } from './expandable-flyer';
 import { EventSubtitle } from './event-subtitle';
+import { EventPromotions, EventPromotionsLine } from './promotions';
 import { MenuButton } from './menu-button';
 import Link from 'next/link';
 import { useClubEvents } from '@/hooks/use-club-events';
@@ -136,6 +137,9 @@ function EventDetailsContent({ event, hostname, clubSlug, clubCustomDomain, club
                 )}
             </div>
 
+            {/* Promoções do cardápio que valem na noite da festa */}
+            <EventPromotions clubId={event.clubProfileId || clubId} date={event.date} />
+
             <div className="space-y-3">
                 {event.url && (
                     <MenuButton label="Ingressos" icon={Ticket} href={event.url} external variant="solid" size="sm" onClick={(e) => e.stopPropagation()} />
@@ -195,6 +199,8 @@ function EventRowHeader({ event, clubAddress, clubId }: { event: Event, clubAddr
                         )}
                     </div>
                 )}
+                {/* Promoções do cardápio que valem na noite da festa */}
+                <EventPromotionsLine clubId={event.clubProfileId || clubId} date={event.date} className="mt-1" />
             </div>
         </div>
     );

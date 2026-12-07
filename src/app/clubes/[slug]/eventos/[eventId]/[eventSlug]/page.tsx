@@ -14,6 +14,7 @@ import { EventDateLine } from '@/components/club/event-date-line';
 import type { Metadata } from 'next';
 import { eventMetadata } from '@/lib/og';
 import { EventActions } from '@/components/club/event-actions';
+import { EventPromotions } from '@/components/club/promotions';
 import { headers } from 'next/headers';
 import { BackToClubCard } from '@/components/club/back-to-club-card';
 import { SimpleEventCard } from '@/components/simple-event-card';
@@ -174,6 +175,9 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                                 </div>
                             </div>
                         )}
+
+                        {/* Promoções do cardápio que valem na noite da festa (em tempo real) */}
+                        <EventPromotions clubId={club.id} date={event.date} initial={club} />
 
                         <EventActions eventTitle={event.title} venue={event.venue} address={eventAddress} eventUrl={event.url} clubId={club.id} clubSlug={club.slug} eventId={event.id} eventDate={getSafeDate(event.date)?.toISOString()} birthdaysEnabled={event.birthdaysEnabled !== false} birthdayRules={event.birthdayRules} />
                     </div>

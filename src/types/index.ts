@@ -26,6 +26,23 @@ export interface MenuItem {
     featuredOrder?: number;
 }
 
+/**
+ * Promoção: um item do cardápio com outro preço em dias e horários escolhidos.
+ * Horário cruzando a meia-noite (ex.: 22:00 às 02:00) vale até a madrugada seguinte.
+ */
+export interface Promotion {
+    id: string;
+    /** id do item do cardápio */
+    itemId: string;
+    /** Preço da promoção em reais */
+    price: number;
+    /** Dias da semana (0 = domingo ... 6 = sábado), no horário de Brasília */
+    days: number[];
+    /** Início e fim, "HH:mm". Fim menor ou igual ao início = termina no dia seguinte. */
+    start: string;
+    end: string;
+}
+
 export interface NightclubProfile {
     id: string;
     slug: string;
@@ -56,6 +73,8 @@ export interface NightclubProfile {
     linksAccordionOpen?: boolean;
     /** Cardápio da casa (ordem = ordem de exibição; categorias na ordem em que aparecem). */
     menu?: MenuItem[];
+    /** Promoções do cardápio (aparecem acima dos destaques e nos eventos do dia). */
+    promotions?: Promotion[];
     lastEventUpdate?: Timestamp | string;
     createdAt?: Timestamp | string;
 }

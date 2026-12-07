@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { doc } from 'firebase/firestore';
 import { ref as storageRef, uploadString, getDownloadURL } from 'firebase/storage';
-import { ArrowDown, ArrowUp, Camera, ExternalLink, Loader2, Pencil, Plus, Star, Trash2, Wine } from 'lucide-react';
+import { ArrowDown, ArrowUp, BadgePercent, Camera, ExternalLink, Loader2, Pencil, Plus, Star, Trash2, Wine } from 'lucide-react';
 import { useDoc, useFirestore, useMemoFirebase, useStorage, useUser, updateDocument } from '@/firebase';
 import type { MenuItem, NightclubProfile } from '@/types';
 import { Header } from '@/components/header';
@@ -19,6 +19,7 @@ import { useToast } from '@/hooks/use-toast';
 import { compressPhotoToDataUrl } from '@/lib/guest-list';
 import { FEATURED_CATEGORY, featuredItems, filterMenu, formatPrice, menuCategories, menuFilterCategories, parsePrice, priceToInput } from '@/lib/menu';
 import { MenuCategoryDropdown, MenuFilters } from '@/components/club/menu-section';
+import { PromotionsManager, type PromoDialogState } from './promotions-manager';
 import { cn, getClubUrl } from '@/lib/utils';
 
 type Draft = { id: string; name: string; category: string; price: string; description: string; photo: string; available: boolean; featured: boolean };
@@ -88,6 +89,7 @@ function MenuManager({ club }: { club: NightclubProfile }) {
     const featuredCount = items.filter(i => i.featured).length;
 
     const [draft, setDraft] = useState<Draft | null>(null);
+    const [promoDialog, setPromoDialog] = useState<PromoDialogState>(null);
     const [isSaving, setIsSaving] = useState(false);
     const [isProcessingPhoto, setIsProcessingPhoto] = useState(false);
 
@@ -221,8 +223,15 @@ function MenuManager({ club }: { club: NightclubProfile }) {
     };
 
     const remove = (item: MenuItem) => {
-        if (!window.confirm(`Remover "${item.name}" do cardápio?`)) return;
-        saveMenu(items.filter(i => i.id !== item.id), 'Item removido.');
+        const promoCount = (club.promotions || []).filter(p => p.itemId === item.id).length;
+        if (!window.confirm(`Remover "${item.name}" do cardápio?${promoCount ? ' As promoções dele também serão removidas.' : ''}`)) return;
+        saveMenu(items.filter(i => i.id !== item.id), 'Item removido.').then(ok => {
+            // Promoção sem item não aparece em lugar nenhum: apaga junto
+            if (ok && promoCount && firestore) {
+                updateDocument(doc(firestore, 'nightclubProfiles', club.id), { promotions: (club.promotions || []).filter(p => p.itemId !== item.id) })
+                    .catch(e => console.error(e));
+            }
+        });
     };
 
     /** Card do item em duas linhas: o produto em cima, os controles embaixo (melhor no celular). */
@@ -280,7 +289,7 @@ function MenuManager({ club }: { club: NightclubProfile }) {
                         Os itens aparecem na sua página, no accordion &quot;Cardápio&quot;, separados por categoria.
                     </p>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                     {club.slug && (
                         <a href={publicUrl} target="_blank" rel="noopener noreferrer">
                             <Button variant="outline" className="rounded-full"><ExternalLink className="mr-2 h-4 w-4" /> Ver página</Button>
@@ -289,6 +298,11 @@ function MenuManager({ club }: { club: NightclubProfile }) {
                     <Button onClick={openNew} className="rounded-full bg-white text-black hover:bg-zinc-200">
                         <Plus className="mr-2 h-4 w-4" /> Adicionar item
                     </Button>
+                    {items.length > 0 && (
+                        <Button onClick={() => setPromoDialog({ id: '' })} className="rounded-full bg-red-600 text-white hover:bg-red-500">
+                            <BadgePercent className="mr-2 h-4 w-4" /> Criar promoção
+                        </Button>
+                    )}
                 </div>
             </div>
 
@@ -332,6 +346,9 @@ function MenuManager({ club }: { club: NightclubProfile }) {
                             )}
                         </div>
                     </div>
+
+                    {/* Promoções acima dos destaques (somem durante a busca/filtro) */}
+                    <PromotionsManager club={club} items={items} dialog={promoDialog} onDialog={setPromoDialog} showList={!filtering} />
 
                     {shownIds.size === 0 ? (
                         <div className="rounded-2xl bg-card py-12 text-center">

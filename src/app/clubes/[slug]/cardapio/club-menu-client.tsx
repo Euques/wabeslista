@@ -7,10 +7,12 @@ import { BackToClubCard } from '@/components/club/back-to-club-card';
 import { MenuCategoryTitle, MenuFilters, PriceText, useLiveMenu } from '@/components/club/menu-section';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { FEATURED_CATEGORY, featuredItems, filterMenu, formatPrice, menuCategories, menuFilterCategories } from '@/lib/menu';
-import type { MenuItem, NightclubProfile } from '@/types';
+import type { MenuItem, NightclubProfile, Promotion } from '@/types';
+import { formatPromotionSchedule, isPromotionLive } from '@/lib/promotions';
+import { LiveNowBadge, PromoPrice, PromoSchedule, useClubPromotions, useNow } from '@/components/club/promotions';
 
-/** Card do item na grade: foto quadrada, nome e preço. */
-function MenuTile({ item, onOpen }: { item: MenuItem; onOpen: () => void }) {
+/** Card do item na grade: foto quadrada, nome e preço (com `promo`: preço da promoção, riscado o normal, e horários). */
+function MenuTile({ item, onOpen, promo, live = false }: { item: MenuItem; onOpen: () => void; promo?: Promotion; live?: boolean }) {
     const price = formatPrice(item.price);
     return (
         <button type="button" onClick={onOpen} className="group flex flex-col overflow-hidden rounded-2xl bg-card text-left transition-colors hover:bg-zinc-800">
@@ -22,10 +24,16 @@ function MenuTile({ item, onOpen }: { item: MenuItem; onOpen: () => void }) {
                         <Wine className="h-8 w-8 text-zinc-600" />
                     </div>
                 )}
+                {live && <LiveNowBadge className="absolute left-2 top-2" />}
             </div>
             <div className="flex flex-1 flex-col gap-1 p-3">
                 <h3 className="line-clamp-2 text-[13px] font-bold uppercase leading-tight text-white">{item.name}</h3>
-                {price && <p className="mt-auto text-[12px] font-semibold tracking-[0.04em] text-zinc-300">{price}</p>}
+                {promo ? (
+                    <div className="mt-auto space-y-1">
+                        <PromoPrice promo={promo} originalPrice={item.price} className="text-base" />
+                        <p className="text-[10px] font-bold uppercase leading-tight tracking-[0.06em] text-red-400">{formatPromotionSchedule(promo)}</p>
+                    </div>
+                ) : price && <p className="mt-auto text-[12px] font-semibold tracking-[0.04em] text-zinc-300">{price}</p>}
             </div>
         </button>
     );
@@ -38,6 +46,12 @@ export function ClubMenuClient({ club, hostname }: { club: NightclubProfile; hos
     const [search, setSearch] = useState('');
     const [category, setCategory] = useState<string | null>(null);
     const [openItem, setOpenItem] = useState<MenuItem | null>(null);
+    // Aberto pela promoção: mostra o preço e os horários dela
+    const [openPromo, setOpenPromo] = useState<Promotion | null>(null);
+    // Promoções acima dos destaques (sem busca e sem categoria); "Agora" atualiza sozinho
+    const promotions = useClubPromotions(club.id, club);
+    const now = useNow();
+    const showPromotions = !search.trim() && !category && promotions.length > 0;
 
     const filtered = useMemo(() => filterMenu(items, search, category), [items, search, category]);
     // Agrupa por categoria, na ordem do cardápio; "Destaques" no topo (sem busca e sem categoria)
@@ -87,11 +101,22 @@ export function ClubMenuClient({ club, hostname }: { club: NightclubProfile; hos
                 </div>
             ) : (
                 <div className="space-y-10">
+                    {/* Promoções no topo, acima dos destaques */}
+                    {showPromotions && (
+                        <section className="space-y-4">
+                            <MenuCategoryTitle name="Promoções" count={promotions.length} className="text-red-400" />
+                            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                                {promotions.map(({ promo, item }) => (
+                                    <MenuTile key={promo.id} item={item} promo={promo} live={(!!now && isPromotionLive(promo, now))} onOpen={() => { setOpenItem(item); setOpenPromo(promo); }} />
+                                ))}
+                            </div>
+                        </section>
+                    )}
                     {groups.map(group => (
                         <section key={group.key} className="space-y-4">
                             <MenuCategoryTitle name={group.category} count={group.items.length} />
                             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-                                {group.items.map(item => <MenuTile key={item.id} item={item} onOpen={() => setOpenItem(item)} />)}
+                                {group.items.map(item => <MenuTile key={item.id} item={item} onOpen={() => { setOpenItem(item); setOpenPromo(null); }} />)}
                             </div>
                         </section>
                     ))}
@@ -99,7 +124,7 @@ export function ClubMenuClient({ club, hostname }: { club: NightclubProfile; hos
             )}
 
             {/* Item aberto: foto grande, descrição e valor */}
-            <Dialog open={!!openItem} onOpenChange={(open) => !open && setOpenItem(null)}>
+            <Dialog open={!!openItem} onOpenChange={(open) => { if (!open) { setOpenItem(null); setOpenPromo(null); } }}>
                 <DialogContent className="max-h-[90vh] max-w-md overflow-y-auto rounded-[2rem] border-none bg-card p-0">
                     {openItem && (
                         <div>
@@ -116,7 +141,12 @@ export function ClubMenuClient({ club, hostname }: { club: NightclubProfile; hos
                                 {openItem.description && (
                                     <p className="whitespace-pre-wrap text-sm leading-relaxed text-zinc-300">{openItem.description}</p>
                                 )}
-                                {openPrice && <p><PriceText price={openItem.price} className="text-3xl" /></p>}
+                                {openPromo ? (
+                                    <div className="space-y-2">
+                                        <p><PromoPrice promo={openPromo} originalPrice={openItem.price} className="text-3xl" /></p>
+                                        <PromoSchedule promo={openPromo} live={(!!now && isPromotionLive(openPromo, now))} />
+                                    </div>
+                                ) : openPrice && <p><PriceText price={openItem.price} className="text-3xl" /></p>}
                             </div>
                         </div>
                     )}
