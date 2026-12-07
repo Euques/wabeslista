@@ -6,7 +6,7 @@ import { ManagedImage } from '@/components/managed-image';
 import { BackToClubCard } from '@/components/club/back-to-club-card';
 import { MenuCategoryTitle, MenuFilters, PriceText, useLiveMenu } from '@/components/club/menu-section';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
-import { filterMenu, formatPrice, menuCategories } from '@/lib/menu';
+import { featuredItems, filterMenu, formatPrice, menuCategories } from '@/lib/menu';
 import type { MenuItem, NightclubProfile } from '@/types';
 
 /** Card do item na grade: foto quadrada, nome e preço. */
@@ -40,10 +40,14 @@ export function ClubMenuClient({ club, hostname }: { club: NightclubProfile; hos
     const [openItem, setOpenItem] = useState<MenuItem | null>(null);
 
     const filtered = useMemo(() => filterMenu(items, search, category), [items, search, category]);
-    // Agrupa por categoria, na ordem do cardápio
+    // Agrupa por categoria, na ordem do cardápio; "Destaques" no topo (sem busca e sem categoria)
     const groups = useMemo(
-        () => menuCategories(filtered).map(c => ({ category: c, items: filtered.filter(i => i.category.toLowerCase() === c.toLowerCase()) })),
-        [filtered],
+        () => {
+            const byCategory = menuCategories(filtered).map(c => ({ key: c, category: c, items: filtered.filter(i => i.category.toLowerCase() === c.toLowerCase()) }));
+            const featured = !search.trim() && !category ? featuredItems(filtered) : [];
+            return featured.length ? [{ key: '__destaques', category: 'Destaques', items: featured }, ...byCategory] : byCategory;
+        },
+        [filtered, search, category],
     );
     const openPrice = formatPrice(openItem?.price);
 
@@ -82,7 +86,7 @@ export function ClubMenuClient({ club, hostname }: { club: NightclubProfile; hos
             ) : (
                 <div className="space-y-10">
                     {groups.map(group => (
-                        <section key={group.category} className="space-y-4">
+                        <section key={group.key} className="space-y-4">
                             <MenuCategoryTitle name={group.category} count={group.items.length} />
                             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                                 {group.items.map(item => <MenuTile key={item.id} item={item} onOpen={() => setOpenItem(item)} />)}

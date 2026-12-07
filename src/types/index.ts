@@ -20,6 +20,8 @@ export interface MenuItem {
     photoUrl?: string;
     /** false = escondido do cardápio (ex.: acabou). Ausente = disponível. */
     available?: boolean;
+    /** true = aparece também em "Destaques", no topo do cardápio (de qualquer categoria). */
+    featured?: boolean;
 }
 
 export interface NightclubProfile {

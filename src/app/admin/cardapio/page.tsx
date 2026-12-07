@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { doc } from 'firebase/firestore';
 import { ref as storageRef, uploadString, getDownloadURL } from 'firebase/storage';
-import { ArrowDown, ArrowUp, Camera, ExternalLink, Loader2, Pencil, Plus, Trash2, Wine } from 'lucide-react';
+import { ArrowDown, ArrowUp, Camera, ExternalLink, Loader2, Pencil, Plus, Search, Star, Trash2, Wine, X } from 'lucide-react';
 import { useDoc, useFirestore, useMemoFirebase, useStorage, useUser, updateDocument } from '@/firebase';
 import type { MenuItem, NightclubProfile } from '@/types';
 import { Header } from '@/components/header';
@@ -17,19 +17,50 @@ import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
 import { compressPhotoToDataUrl } from '@/lib/guest-list';
-import { formatPrice, menuCategories, parsePrice, priceToInput } from '@/lib/menu';
+import { filterMenu, formatPrice, menuCategories, parsePrice, priceToInput } from '@/lib/menu';
 import { cn, getClubUrl } from '@/lib/utils';
 
-type Draft = { id: string; name: string; category: string; price: string; description: string; photo: string; available: boolean };
+type Draft = { id: string; name: string; category: string; price: string; description: string; photo: string; available: boolean; featured: boolean };
 
-const emptyDraft = (): Draft => ({ id: '', name: '', category: '', price: '', description: '', photo: '', available: true });
+const emptyDraft = (): Draft => ({ id: '', name: '', category: '', price: '', description: '', photo: '', available: true, featured: false });
+
+const newId = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`);
 
 /** Remove campos vazios (o Firestore não aceita undefined). */
 function cleanItem(item: MenuItem): MenuItem {
     const out: MenuItem = { id: item.id, name: item.name, category: item.category, price: item.price ?? null, available: item.available !== false };
     if (item.description) out.description = item.description;
     if (item.photoUrl) out.photoUrl = item.photoUrl;
+    if (item.featured) out.featured = true;
     return out;
+}
+
+/**
+ * Garante um id único por item. Itens com o mesmo id (ex.: cadastrados por cópia) fariam
+ * o interruptor de estoque esconder todos de uma vez — às vezes a categoria inteira.
+ */
+function withUniqueIds(items: MenuItem[]): MenuItem[] {
+    const seen = new Set<string>();
+    return items.map(item => {
+        if (item.id && !seen.has(item.id)) { seen.add(item.id); return item; }
+        const id = newId();
+        seen.add(id);
+        return { ...item, id };
+    });
+}
+
+/** Interruptor com o nome ao lado (Estoque, Destaque). */
+function LabeledSwitch({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+    return (
+        <label className="flex cursor-pointer items-center gap-2 text-[11px] font-bold uppercase tracking-[0.06em] text-zinc-300">
+            <Switch
+                checked={checked}
+                onCheckedChange={onChange}
+                className="data-[state=checked]:bg-white data-[state=unchecked]:bg-zinc-700"
+            />
+            {label}
+        </label>
+    );
 }
 
 function MenuManager({ club }: { club: NightclubProfile }) {
@@ -38,8 +69,15 @@ function MenuManager({ club }: { club: NightclubProfile }) {
     const { toast } = useToast();
     const fileInput = useRef<HTMLInputElement>(null);
 
-    const items = useMemo(() => club.menu || [], [club.menu]);
+    const items = useMemo(() => withUniqueIds(club.menu || []), [club.menu]);
     const categories = useMemo(() => menuCategories(items), [items]);
+
+    // Busca (mesma do cardápio público, mas inclui os itens escondidos)
+    const [search, setSearch] = useState('');
+    const searching = search.trim().length > 0;
+    const shownIds = useMemo(() => new Set(filterMenu(items, search, null).map(i => i.id)), [items, search]);
+    const shownCategories = categories.filter(c => items.some(i => shownIds.has(i.id) && i.category.toLowerCase() === c.toLowerCase()));
+    const featuredCount = items.filter(i => i.featured).length;
 
     const [draft, setDraft] = useState<Draft | null>(null);
     const [isSaving, setIsSaving] = useState(false);
@@ -67,6 +105,7 @@ function MenuManager({ club }: { club: NightclubProfile }) {
         description: item.description || '',
         photo: item.photoUrl || '',
         available: item.available !== false,
+        featured: !!item.featured,
     });
 
     const handlePickPhoto = async (file?: File) => {
@@ -94,7 +133,7 @@ function MenuManager({ club }: { club: NightclubProfile }) {
 
         setIsSaving(true);
         try {
-            const id = draft.id || (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : String(Date.now()));
+            const id = draft.id || newId();
             let photoUrl = draft.photo;
             // Foto nova (data URL): envia para o Storage
             if (photoUrl.startsWith('data:image')) {
@@ -113,6 +152,7 @@ function MenuManager({ club }: { club: NightclubProfile }) {
                 description: draft.description.trim(),
                 photoUrl,
                 available: draft.available,
+                featured: draft.featured,
             };
             const next = draft.id ? items.map(i => (i.id === draft.id ? item : i)) : [...items, item];
             if (await saveMenu(next, draft.id ? 'Item atualizado!' : 'Item adicionado ao cardápio!')) setDraft(null);
@@ -141,8 +181,12 @@ function MenuManager({ club }: { club: NightclubProfile }) {
         saveMenu(next);
     };
 
-    const toggleAvailable = (item: MenuItem, available: boolean) =>
-        saveMenu(items.map(i => (i.id === item.id ? { ...i, available } : i)));
+    // Pela posição na lista: muda só este item, mesmo que outro tenha o mesmo id
+    const toggleAvailable = (index: number, available: boolean) =>
+        saveMenu(items.map((i, idx) => (idx === index ? { ...i, available } : i)));
+
+    const toggleFeatured = (index: number, featured: boolean) =>
+        saveMenu(items.map((i, idx) => (idx === index ? { ...i, featured } : i)), featured ? 'Item em destaque no topo do cardápio.' : undefined);
 
     const remove = (item: MenuItem) => {
         if (!window.confirm(`Remover "${item.name}" do cardápio?`)) return;
@@ -181,43 +225,81 @@ function MenuManager({ club }: { club: NightclubProfile }) {
                 </div>
             ) : (
                 <div className="space-y-6">
-                    {categories.map(category => (
+                    {/* Busca: mesmo visual do cardápio público */}
+                    <div className="space-y-3">
+                        <div className="relative">
+                            <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-white" />
+                            <input
+                                type="search"
+                                value={search}
+                                onChange={(e) => setSearch(e.target.value)}
+                                placeholder="Buscar no cardápio"
+                                className="h-12 w-full rounded-full border border-zinc-600 bg-card pl-11 pr-11 text-sm text-white placeholder:text-zinc-500 outline-none focus:border-zinc-400 [&::-webkit-search-cancel-button]:hidden"
+                            />
+                            {search && (
+                                <button
+                                    type="button"
+                                    onClick={() => setSearch('')}
+                                    className="absolute right-2.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-white text-black transition-colors hover:bg-zinc-200"
+                                    aria-label="Limpar busca"
+                                >
+                                    <X className="h-4 w-4" strokeWidth={2.5} />
+                                </button>
+                            )}
+                        </div>
+                        <div className="flex items-center gap-3 px-1 text-[11px] font-bold uppercase tracking-[0.06em] text-zinc-400">
+                            <span>{searching ? `${shownIds.size} de ${items.length} itens` : `${items.length} itens`}</span>
+                            <span className="flex items-center gap-1"><Star className="h-3.5 w-3.5 fill-current" /> {featuredCount} em destaque</span>
+                        </div>
+                    </div>
+
+                    {shownCategories.length === 0 ? (
+                        <div className="rounded-2xl bg-card py-12 text-center">
+                            <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-zinc-500">Nenhum item encontrado</p>
+                        </div>
+                    ) : shownCategories.map(category => (
                         <section key={category} className="space-y-2">
                             <h2 className="px-1 text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-400">{category}</h2>
-                            {items.map((item, index) => item.category.toLowerCase() !== category.toLowerCase() ? null : (
-                                <div key={item.id} className={cn('flex items-center gap-3 rounded-2xl bg-card p-3', item.available === false && 'opacity-60')}>
-                                    <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-zinc-800">
-                                        {item.photoUrl ? (
-                                            // eslint-disable-next-line @next/next/no-img-element
-                                            <img src={item.photoUrl} alt={item.name} className="h-full w-full object-cover" />
-                                        ) : (
-                                            <div className="flex h-full w-full items-center justify-center"><Wine className="h-5 w-5 text-zinc-600" /></div>
-                                        )}
+                            {items.map((item, index) => item.category.toLowerCase() !== category.toLowerCase() || !shownIds.has(item.id) ? null : (
+                                // Duas linhas: o produto em cima, os controles embaixo (melhor no celular)
+                                <div key={item.id} className="rounded-2xl bg-card p-3">
+                                    <div className={cn('flex items-center gap-3', item.available === false && 'opacity-60')}>
+                                        <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-zinc-800">
+                                            {item.photoUrl ? (
+                                                // eslint-disable-next-line @next/next/no-img-element
+                                                <img src={item.photoUrl} alt={item.name} className="h-full w-full object-cover" />
+                                            ) : (
+                                                <div className="flex h-full w-full items-center justify-center"><Wine className="h-5 w-5 text-zinc-600" /></div>
+                                            )}
+                                        </div>
+                                        <div className="min-w-0 flex-1">
+                                            <p className="flex items-center gap-1.5 text-sm font-bold uppercase">
+                                                {item.featured && <Star className="h-3.5 w-3.5 shrink-0 fill-current" aria-label="Destaque" />}
+                                                <span className="truncate">{item.name}</span>
+                                            </p>
+                                            <p className="truncate text-xs text-zinc-400">
+                                                {[formatPrice(item.price) || 'Sem preço', item.available === false ? 'Sem estoque (escondido)' : ''].filter(Boolean).join(' · ')}
+                                            </p>
+                                        </div>
                                     </div>
-                                    <div className="min-w-0 flex-1">
-                                        <p className="truncate text-sm font-bold uppercase">{item.name}</p>
-                                        <p className="truncate text-xs text-zinc-400">
-                                            {[formatPrice(item.price), item.available === false ? 'Escondido' : ''].filter(Boolean).join(' · ') || 'Sem preço'}
-                                        </p>
-                                    </div>
-                                    <Switch
-                                        checked={item.available !== false}
-                                        onCheckedChange={(v) => toggleAvailable(item, v)}
-                                        className="data-[state=checked]:bg-white data-[state=unchecked]:bg-zinc-700"
-                                        aria-label="Mostrar no cardápio"
-                                    />
-                                    <div className="flex shrink-0 items-center">
-                                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => move(index, -1)} disabled={neighborIndex(index, -1) < 0} aria-label="Subir"><ArrowUp className="h-4 w-4" /></Button>
-                                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => move(index, 1)} disabled={neighborIndex(index, 1) < 0} aria-label="Descer"><ArrowDown className="h-4 w-4" /></Button>
-                                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(item)} aria-label="Editar"><Pencil className="h-4 w-4" /></Button>
-                                        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => remove(item)} aria-label="Remover"><Trash2 className="h-4 w-4" /></Button>
+                                    <div className="mt-3 flex items-center justify-between gap-2 border-t border-zinc-800 pt-3">
+                                        <div className="flex items-center gap-4">
+                                            <LabeledSwitch label="Estoque" checked={item.available !== false} onChange={(v) => toggleAvailable(index, v)} />
+                                            <LabeledSwitch label="Destaque" checked={!!item.featured} onChange={(v) => toggleFeatured(index, v)} />
+                                        </div>
+                                        <div className="flex shrink-0 items-center">
+                                            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => move(index, -1)} disabled={neighborIndex(index, -1) < 0} aria-label="Subir"><ArrowUp className="h-4 w-4" /></Button>
+                                            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => move(index, 1)} disabled={neighborIndex(index, 1) < 0} aria-label="Descer"><ArrowDown className="h-4 w-4" /></Button>
+                                            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(item)} aria-label="Editar"><Pencil className="h-4 w-4" /></Button>
+                                            <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => remove(item)} aria-label="Remover"><Trash2 className="h-4 w-4" /></Button>
+                                        </div>
                                     </div>
                                 </div>
                             ))}
                         </section>
                     ))}
                     <p className="px-1 text-xs text-muted-foreground">
-                        Dica: o interruptor esconde o item do cardápio sem apagar (ex.: acabou). As setas mudam a ordem dentro da categoria; as categorias aparecem na ordem em que foram criadas.
+                        Dica: Estoque desligado esconde só aquele item do cardápio, sem apagar (ex.: acabou). Destaque coloca o item também no topo do cardápio, acima de todas as categorias. As setas mudam a ordem dentro da categoria.
                     </p>
                 </div>
             )}
@@ -293,6 +375,13 @@ function MenuManager({ club }: { club: NightclubProfile }) {
                                     <p className="text-xs text-muted-foreground">Desligado: o item fica salvo, mas escondido.</p>
                                 </div>
                                 <Switch checked={draft.available} onCheckedChange={(v) => setDraft({ ...draft, available: v })} className="data-[state=checked]:bg-white data-[state=unchecked]:bg-zinc-700" />
+                            </div>
+                            <div className="flex items-center justify-between gap-4 rounded-xl bg-zinc-800/50 p-3">
+                                <div>
+                                    <p className="text-sm font-medium">Destaque</p>
+                                    <p className="text-xs text-muted-foreground">Aparece também no topo do cardápio, acima das categorias.</p>
+                                </div>
+                                <Switch checked={draft.featured} onCheckedChange={(v) => setDraft({ ...draft, featured: v })} className="data-[state=checked]:bg-white data-[state=unchecked]:bg-zinc-700" />
                             </div>
                         </div>
                     )}

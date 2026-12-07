@@ -54,6 +54,11 @@ export function filterMenu(items: MenuItem[], search: string, category: string |
     );
 }
 
+/** Itens marcados como destaque, na ordem do cardápio (aparecem no topo, acima das categorias). */
+export function featuredItems(items: MenuItem[]): MenuItem[] {
+    return items.filter(i => i.featured);
+}
+
 /** Itens visíveis no cardápio público. */
 export function visibleMenuItems(items?: MenuItem[] | null): MenuItem[] {
     return (items || []).filter(i => i.available !== false && i.name?.trim());

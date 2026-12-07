@@ -11,7 +11,7 @@ import { ManagedImage } from '@/components/managed-image';
 import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
 import { cn } from '@/lib/utils';
 import { getClubPagePath } from '@/lib/guest-list';
-import { filterMenu, formatPrice, menuCategories, priceParts, visibleMenuItems } from '@/lib/menu';
+import { featuredItems, filterMenu, formatPrice, menuCategories, priceParts, visibleMenuItems } from '@/lib/menu';
 import type { MenuItem, NightclubProfile } from '@/types';
 import { useClubSection, useSingleOpenItems } from './club-sections';
 
@@ -173,10 +173,10 @@ function MenuPriceLine({ item }: { item: MenuItem }) {
 }
 
 /** Linha do item: miniatura, nome e preço (abre para foto grande e descrição). */
-function MenuItemRow({ item }: { item: MenuItem }) {
+function MenuItemRow({ item, valuePrefix = '' }: { item: MenuItem; valuePrefix?: string }) {
     const price = formatPrice(item.price);
     return (
-        <AccordionItem value={item.id} id={`item-${item.id}`} className="scroll-mt-4 border-none bg-card rounded-2xl overflow-hidden">
+        <AccordionItem value={`${valuePrefix}${item.id}`} id={`item-${valuePrefix}${item.id}`} className="scroll-mt-4 border-none bg-card rounded-2xl overflow-hidden">
             <AccordionTrigger className="p-3 hover:no-underline group">
                 <div className="flex min-w-0 flex-1 items-center gap-4 text-left">
                     <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-zinc-800 transition-all duration-300 ease-in-out group-data-[state=open]:mr-[-16px] group-data-[state=open]:h-0 group-data-[state=open]:w-0 group-data-[state=open]:opacity-0">
@@ -340,6 +340,15 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
     useEffect(() => setHostname(window.location.hostname), []);
 
     const filtered = useMemo(() => filterMenu(items, search, category), [items, search, category]);
+    // Grupos na ordem do cardápio; "Destaques" no topo (só sem busca e sem categoria escolhida)
+    const groups = useMemo(() => {
+        const byCategory = menuCategories(filtered).map(c => ({
+            key: c, name: c, valuePrefix: '',
+            items: filtered.filter(i => i.category.toLowerCase() === c.toLowerCase()),
+        }));
+        const featured = !search.trim() && !category ? featuredItems(filtered) : [];
+        return featured.length ? [{ key: '__destaques', name: 'Destaques', valuePrefix: 'destaque-', items: featured }, ...byCategory] : byCategory;
+    }, [filtered, search, category]);
     // Fotos: cards com miniatura | Tradicional: nome ..... preço
     const [view, setView] = useState<MenuView>('fotos');
 
@@ -442,15 +451,14 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
                     ) : (
                         <Accordion {...itemsAccordion} className="space-y-6">
                             {/* Itens separados por categoria, na ordem do cardápio */}
-                            {menuCategories(filtered).map(c => {
-                                const groupItems = filtered.filter(i => i.category.toLowerCase() === c.toLowerCase());
+                            {groups.map(({ key, name: c, valuePrefix, items: groupItems }) => {
                                 return (
-                                    <section key={c} className="space-y-3">
+                                    <section key={key} className="space-y-3">
                                         {view === 'fotos' ? (
                                             <>
                                                 {/* Mesmo tamanho do título das categorias no Tradicional */}
                                                 <MenuCategoryTitle name={c} count={groupItems.length} className="text-lg" />
-                                                {groupItems.map(item => <MenuItemRow key={item.id} item={item} />)}
+                                                {groupItems.map(item => <MenuItemRow key={item.id} item={item} valuePrefix={valuePrefix} />)}
                                             </>
                                         ) : (
                                             <>
