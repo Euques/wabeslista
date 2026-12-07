@@ -1,8 +1,9 @@
 'use client';
 
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { doc } from 'firebase/firestore';
-import { ChevronDown, Wine } from "lucide-react";
+import { Wine } from "lucide-react";
+import { AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
 import { ManagedImage } from '@/components/managed-image';
 import { cn, getSafeDate } from '@/lib/utils';
@@ -39,32 +40,30 @@ export function PromoDayBadge({ label, className }: { label?: string | null; cla
     );
 }
 
+/** Valor do card "Promoções dos outros dias" no accordion dos produtos. */
+export const PROMO_OTHER_DAYS_VALUE = 'promo-outros-dias';
+
 /**
  * Fim da lista de promoções: um card fechado por padrão que, aberto, mostra dentro dele as
  * promoções dos outros dias, separadas por uma barra (sem abrir cada item, para não confundir
  * com as promoções de hoje, acima). `children`: lista própria (ex.: versão em texto do Tradicional).
+ * É um item do mesmo <Accordion> dos produtos: abrir um produto fecha este card, e vice-versa.
  */
 export function PromoOtherDays({ promotions, now, children }: { promotions: ResolvedPromotion[]; now: Date | null; children?: ReactNode }) {
-    const [open, setOpen] = useState(false);
     if (!promotions.length) return null;
     return (
-        <div className="overflow-hidden rounded-2xl bg-card">
-            <button
-                type="button"
-                onClick={() => setOpen(o => !o)}
-                aria-expanded={open}
-                className={cn('flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors', !open && 'hover:bg-zinc-800')}
-            >
-                <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-zinc-300">
-                    Promoções dos outros dias
+        <AccordionItem value={PROMO_OTHER_DAYS_VALUE} id={`item-${PROMO_OTHER_DAYS_VALUE}`} className="scroll-mt-4 select-none overflow-hidden rounded-2xl border-none bg-card">
+            <AccordionTrigger className="px-4 py-3.5 text-zinc-400 hover:no-underline">
+                <span className="flex min-w-0 flex-1 items-center justify-between gap-3 text-left">
+                    <span className="truncate text-[11px] font-bold uppercase tracking-[0.06em] text-zinc-300">
+                        Promoções dos outros dias
+                    </span>
+                    <span className="shrink-0 text-xs font-bold">{promotions.length}</span>
                 </span>
-                <span className="flex shrink-0 items-center gap-2 text-zinc-400">
-                    <span className="text-xs font-bold">{promotions.length}</span>
-                    <ChevronDown className={cn('h-4 w-4 transition-transform duration-200', open && 'rotate-180')} />
-                </span>
-            </button>
-            {open && children}
-            {open && !children && (
+            </AccordionTrigger>
+            <AccordionContent className="p-0">
+            {children}
+            {!children && (
                 <ul className="divide-y divide-white/10 border-t border-white/10 px-3">
                     {promotions.map(({ promo, item }) => (
                         <li key={promo.id} className="flex items-center gap-4 py-3">
@@ -88,7 +87,8 @@ export function PromoOtherDays({ promotions, now, children }: { promotions: Reso
                     ))}
                 </ul>
             )}
-        </div>
+            </AccordionContent>
+        </AccordionItem>
     );
 }
 

@@ -10,6 +10,7 @@ import { FEATURED_CATEGORY, featuredItems, filterMenu, formatPrice, menuCategori
 import type { MenuItem, NightclubProfile, Promotion } from '@/types';
 import { formatPromotionSchedule, promotionDayLabel, splitPromotionsByToday } from '@/lib/promotions';
 import { PromoDayBadge, PromoOtherDays, PromoPrice, PromoSchedule, useClubPromotions, useNow } from '@/components/club/promotions';
+import { Accordion } from '@/components/ui/accordion';
 
 /** Card do item na grade: foto quadrada, nome e preço (com `promo`: preço da promoção, riscado o normal, e horários). */
 function MenuTile({ item, onOpen, promo, dayLabel }: { item: MenuItem; onOpen: () => void; promo?: Promotion; dayLabel?: string | null }) {
@@ -115,7 +116,10 @@ export function ClubMenuClient({ club, hostname }: { club: NightclubProfile; hos
                                     ))}
                                 </div>
                             )}
-                            <PromoOtherDays promotions={promoSplit.others} now={now} />
+                            {/* Aqui os produtos abrem numa janela: o card tem o próprio accordion */}
+                            <Accordion type="single" collapsible>
+                                <PromoOtherDays promotions={promoSplit.others} now={now} />
+                            </Accordion>
                         </section>
                     )}
                     {groups.map(group => (
