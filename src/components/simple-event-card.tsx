@@ -2,8 +2,8 @@
 import type { Event } from "@/types";
 import { Card } from "@/components/ui/card";
 import Link from "next/link";
-import { isEventHappening, getSafeDate, formatDayOfWeekBRT, formatDayBRT, formatMonthBRT, getEventUrl, cn, cardHidesVenue, eventSubtitle } from "@/lib/utils";
-import { isToday } from 'date-fns';
+import { eventDayStatus, getSafeDate, formatDayOfWeekBRT, formatDayBRT, formatMonthBRT, getEventUrl, cn, cardHidesVenue, eventSubtitle } from "@/lib/utils";
+import { useNow } from "@/hooks/use-now";
 import { ShieldCheck, Calendar, ChevronRight } from "lucide-react";
 import { useMemo, useState, useEffect } from 'react';
 import { ManagedImage } from "./managed-image";
@@ -15,36 +15,32 @@ export function SimpleEventCard({ event, hostname, clubAddress, showChevron = fa
     const hideVenue = cardHidesVenue(event, clubAddress);
     const hasOpenList = useEventHasOpenList(event.clubProfileId, event.id);
     const subtitle = eventSubtitle(event, hasOpenList);
-    const [mounted, setMounted] = useState(false);
     const [currentHostname, setCurrentHostname] = useState(hostname || '');
 
     useEffect(() => {
-        setMounted(true);
         if (!hostname && typeof window !== 'undefined') {
             setCurrentHostname(window.location.hostname);
         }
     }, [hostname]);
 
     const eventDate = useMemo(() => getSafeDate(event.date), [event.date]);
-    
+    // Atualiza a cada minuto: "HOJE" vira "AGORA" no início e sai no término sem recarregar
+    const now = useNow();
+
     const { dayOfWeek, day, month, isEventToday, isHappeningNow } = useMemo(() => {
-        if (!eventDate || !mounted) {
+        if (!eventDate || !now) {
             return { dayOfWeek: '', day: '', month: '', isEventToday: false, isHappeningNow: false };
         }
-        
-        const now = new Date();
-        const today = isToday(eventDate);
-        // Entre o início e o término (eventos antigos sem término: início + 5h)
-        const happeningNow = isEventHappening(event, now);
-        
+        // AGORA entre o início e o término; HOJE no dia do evento (horário de Brasília)
+        const status = eventDayStatus(event, now);
         return {
             dayOfWeek: formatDayOfWeekBRT(eventDate),
             day: formatDayBRT(eventDate),
             month: formatMonthBRT(eventDate),
-            isEventToday: today,
-            isHappeningNow: happeningNow
+            isEventToday: status === 'hoje',
+            isHappeningNow: status === 'agora',
         };
-    }, [eventDate, event, mounted]);
+    }, [eventDate, event, now]);
 
     const eventLink = getEventUrl(
         { slug: event.clubSlug, customDomain: event.clubCustomDomain }, 

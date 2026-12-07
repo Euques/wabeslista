@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { doc } from 'firebase/firestore';
 import { BadgePercent, Wine } from 'lucide-react';
 import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
@@ -12,20 +12,10 @@ import {
 } from '@/lib/promotions';
 import type { NightclubProfile, Promotion } from '@/types';
 import { PriceText } from './menu-section';
+import { useNow } from '@/hooks/use-now';
 
-/**
- * Hora atual, atualizada a cada minuto (para o selo "Agora" entrar e sair sozinho).
- * null até a página carregar no aparelho: o servidor não mostra "Agora" (evita diferença na hidratação).
- */
-export function useNow(intervalMs = 60_000): Date | null {
-    const [now, setNow] = useState<Date | null>(null);
-    useEffect(() => {
-        setNow(new Date());
-        const id = window.setInterval(() => setNow(new Date()), intervalMs);
-        return () => window.clearInterval(id);
-    }, [intervalMs]);
-    return now;
-}
+// Mantido aqui para quem já importa de promotions
+export { useNow };
 
 /**
  * Promoções do clube em tempo real (só de itens visíveis no cardápio).

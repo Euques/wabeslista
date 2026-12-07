@@ -41,6 +41,20 @@ export function isEventHappening(event: { date: any; endDate?: any }, now: Date 
   return !!start && now.getTime() >= start.getTime() && !isEventOver(event, now);
 }
 
+/** "2026-12-06": o dia no horário de Brasília (igual em qualquer aparelho). */
+const brtDayKey = (date: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(date);
+
+/**
+ * Selo do dia nos cards: 'agora' entre o início e o término; 'hoje' no dia do evento
+ * (horário de Brasília) antes de começar; null nos outros casos.
+ */
+export function eventDayStatus(event: { date: any; endDate?: any }, now: Date): 'agora' | 'hoje' | null {
+  if (isEventHappening(event, now)) return 'agora';
+  const start = getSafeDate(event.date);
+  if (!start || isEventOver(event, now)) return null;
+  return brtDayKey(start) === brtDayKey(now) ? 'hoje' : null;
+}
+
 /**
  * Texto abaixo do título do evento nos cards: o subtítulo do produtor e o que a
  * festa oferece ("VIP · Ingresso"). Vazio = o card não mostra a linha.

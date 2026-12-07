@@ -1,7 +1,8 @@
 'use client';
 import type { Event } from "@/types";
-import { isEventHappening, getSafeDate, formatInBRT, formatTimeBRT } from "@/lib/utils";
-import { isToday } from 'date-fns';
+import { eventDayStatus, getSafeDate, formatInBRT, formatTimeBRT } from "@/lib/utils";
+import { useNow } from "@/hooks/use-now";
+
 import { Calendar, MapPin, Edit, Trash2 } from "lucide-react";
 import { Button } from "./ui/button";
 import {
@@ -16,7 +17,6 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { ManagedImage } from "./managed-image";
-import { useState, useEffect } from 'react';
 
 interface AdminEventItemProps {
     event: Event;
@@ -25,19 +25,17 @@ interface AdminEventItemProps {
 }
 
 export function AdminEventItem({ event, onEdit, onDelete }: AdminEventItemProps) {
-    const [mounted, setMounted] = useState(false);
-    useEffect(() => {
-        setMounted(true);
-    }, []);
+    // Atualiza a cada minuto: "HOJE" vira "AGORA" no início e sai no término sem recarregar
+    const now = useNow();
+    const mounted = !!now;
 
     if (!event) return null;
-    
-    const eventDate = getSafeDate(event.date);
-    const now = new Date();
-    const isEventToday = eventDate && mounted ? isToday(eventDate) : false;
 
-    // Entre o início e o término (eventos antigos sem término: início + 5h)
-    const isHappeningNow = mounted && isEventHappening(event, now);
+    const eventDate = getSafeDate(event.date);
+    // AGORA entre o início e o término; HOJE no dia do evento (horário de Brasília)
+    const status = now ? eventDayStatus(event, now) : null;
+    const isEventToday = status === 'hoje';
+    const isHappeningNow = status === 'agora';
     
     const formattedDate = eventDate && mounted ? formatInBRT(eventDate, { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }) : '...';
 

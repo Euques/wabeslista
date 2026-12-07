@@ -1,11 +1,11 @@
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
-import { isToday } from 'date-fns';
+import { useNow } from '@/hooks/use-now';
 import { Calendar, ChevronRight, Clock, Share2, ExternalLink, MapPin, Ticket } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { Event } from '@/types';
-import { getSafeDate, cn, getEventUrl, formatDayOfWeekBRT, formatDayBRT, formatMonthBRT, formatInBRT, cardHidesVenue, eventSubtitle } from '@/lib/utils';
+import { getSafeDate, cn, getEventUrl, formatDayOfWeekBRT, formatDayBRT, formatMonthBRT, formatInBRT, cardHidesVenue, eventSubtitle, eventDayStatus } from '@/lib/utils';
 import { ManagedImage } from '../managed-image';
 import { GuestListButtons, useEventHasOpenList } from './guest-list-buttons';
 import { ExpandableFlyer } from './expandable-flyer';
@@ -25,15 +25,12 @@ import {
 import { SectionCountBadge, SectionHeading } from '@/components/club/section-heading';
 import { EventDateLine } from '@/components/club/event-date-line';
 
-function DateBlock({ date }: { date: any }) {
-    const [mounted, setMounted] = useState(false);
-    useEffect(() => {
-        setMounted(true);
-    }, []);
+function DateBlock({ event }: { event: Event }) {
+    // Atualiza a cada minuto: "HOJE" vira "AGORA" no início e sai no término sem recarregar
+    const now = useNow();
+    const eventDate = getSafeDate(event.date);
 
-    const eventDate = getSafeDate(date);
-
-    if (!eventDate || !mounted) return (
+    if (!eventDate || !now) return (
         <div className="flex flex-col items-center justify-center w-12 sm:w-14 shrink-0">
             <div className="h-3 w-8 bg-zinc-800 rounded animate-pulse mb-1" />
             <div className="h-6 w-10 bg-zinc-800 rounded animate-pulse mb-1" />
@@ -44,15 +41,16 @@ function DateBlock({ date }: { date: any }) {
     const dayOfWeek = formatDayOfWeekBRT(eventDate);
     const day = formatDayBRT(eventDate);
     const month = formatMonthBRT(eventDate);
-    const isEventToday = isToday(eventDate);
+    // AGORA entre o início e o término; HOJE no dia do evento (horário de Brasília)
+    const status = eventDayStatus(event, now);
 
     return (
         <div className="flex flex-col items-center justify-center w-12 sm:w-14 shrink-0 text-center">
             <span className={cn(
                 "text-[10px] font-bold uppercase tracking-[0.06em]",
-                isEventToday ? "text-red-500" : "text-white"
+                status ? "text-red-500" : "text-white"
             )}>
-                {isEventToday ? 'HOJE' : dayOfWeek}
+                {status === 'agora' ? 'AGORA' : status === 'hoje' ? 'HOJE' : dayOfWeek}
             </span>
             <span className="text-[22px] font-bold text-white leading-none my-1 tabular-nums">
                 {day}
@@ -180,7 +178,7 @@ function EventRowHeader({ event, clubAddress, clubId }: { event: Event, clubAddr
                 )}
             </div>
             
-            <DateBlock date={event.date} />
+            <DateBlock event={event} />
             <div className="h-10 w-px shrink-0 bg-zinc-700" />
             <div className="flex-1 min-w-0">
                 <h3 className="font-bold text-[15px] sm:text-base text-white truncate uppercase leading-tight">
