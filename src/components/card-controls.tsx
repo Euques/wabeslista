@@ -28,7 +28,7 @@ export function EditButton({ onClick, label = 'Editar', className }: { onClick: 
             type="button"
             onClick={onClick}
             aria-label={label}
-            className={cn('flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-zinc-300 px-4 text-[11px] font-bold uppercase tracking-[0.06em] text-black transition hover:bg-zinc-200 active:scale-95', className)}
+            className={cn('flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-zinc-700 px-4 text-[11px] font-bold uppercase tracking-[0.06em] text-white transition hover:bg-zinc-600 active:scale-95', className)}
         >
             <Pencil className="h-3.5 w-3.5" strokeWidth={2.5} /> Editar
         </button>

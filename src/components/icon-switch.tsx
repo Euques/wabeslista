@@ -18,9 +18,9 @@ export function IconSwitch({ icon: Icon, label, checked, onChange, className }: 
                 checked={checked}
                 onCheckedChange={onChange}
                 aria-label={label}
-                className="data-[state=checked]:bg-zinc-300 data-[state=unchecked]:bg-zinc-700"
+                className="data-[state=checked]:bg-zinc-400 data-[state=unchecked]:bg-zinc-800"
             />
-            <Icon className={cn('h-4 w-4', checked ? 'text-zinc-300' : 'text-zinc-500')} strokeWidth={2.25} aria-hidden />
+            <Icon className={cn('h-4 w-4', checked ? 'text-zinc-400' : 'text-zinc-600')} strokeWidth={2.25} aria-hidden />
         </label>
     );
 }

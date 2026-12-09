@@ -26,7 +26,7 @@ export function EditorPanel({ open, onOpenChange, title, children, footer }: {
     if (isMobile) {
         return (
             <Drawer open={open} onOpenChange={onOpenChange} shouldScaleBackground={false}>
-                <DrawerContent className="max-h-[92dvh] rounded-t-3xl border-0 bg-zinc-950">
+                <DrawerContent className="max-h-[92dvh] rounded-t-3xl border-0 bg-card">
                     <DrawerHeader className="px-5 pb-2 pt-3 text-left">
                         <DrawerTitle className="text-lg font-black uppercase tracking-tight">{title}</DrawerTitle>
                     </DrawerHeader>
