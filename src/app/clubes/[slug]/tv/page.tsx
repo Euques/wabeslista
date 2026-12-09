@@ -300,7 +300,7 @@ function MediaSlide({ image, fallback, badge, media, children }: {
                     <div className="relative aspect-square max-h-full w-full overflow-hidden rounded-[3vmin] bg-zinc-900 shadow-2xl shadow-black/60 portrait:max-w-full landscape:h-full landscape:w-auto landscape:max-w-full">
                         {image ? (
                             // eslint-disable-next-line @next/next/no-img-element
-                            <img src={image} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                            <img src={image} alt="" className="absolute inset-0 h-full w-full object-cover object-top" />
                         ) : (
                             <div className="flex h-full w-full items-center justify-center text-zinc-600 [&>svg]:h-[14vmin] [&>svg]:w-[14vmin]">{fallback}</div>
                         )}
