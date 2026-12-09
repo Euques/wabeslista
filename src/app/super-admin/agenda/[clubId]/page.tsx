@@ -25,6 +25,7 @@ import { Separator } from '@/components/ui/separator';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Footer } from '@/components/footer';
+import { confirmAction } from '@/components/confirm-dialog';
 
 
 const SUPER_ADMIN_EMAIL = "euques@gmail.com";
@@ -33,12 +34,14 @@ function AdminEventFormWrapper({
     clubId,
     clubProfile, 
     eventToEdit,
-    onFinished
+    onFinished,
+    onDelete
 }: { 
     clubId: string,
     clubProfile: NightclubProfile, 
     eventToEdit: Event | null,
-    onFinished: () => void
+    onFinished: () => void,
+    onDelete?: () => void
 }) {
     const firestore = useFirestore();
     const { user } = useUser(); // use the currently logged-in user
@@ -53,6 +56,7 @@ function AdminEventFormWrapper({
             clubProfile={clubProfile} 
             eventToEdit={eventToEdit}
             onFinished={onFinished}
+            onDelete={onDelete}
         />
     )
 }
@@ -131,6 +135,18 @@ export default function SuperAdminAgendaPage() {
         setSheetOpen(false);
         setEditingEvent(null);
     }
+
+    // Excluir pelo painel de edição: confirma na própria página, apaga e fecha o painel
+    const confirmDelete = async (event: Event) => {
+        if (!(await confirmAction({
+            title: `Excluir "${event.title || 'este evento'}"?`,
+            description: 'O evento e o flyer saem da agenda. Não dá para desfazer.',
+            confirmText: 'Excluir',
+            destructive: true,
+        }))) return;
+        await handleDelete(event.id);
+        handleSheetClose();
+    };
 
     const handleDelete = async (eventId: string) => {
         if (!firestore || !clubId || !eventId) return;
@@ -212,6 +228,7 @@ export default function SuperAdminAgendaPage() {
                                     clubProfile={clubProfile} 
                                     eventToEdit={editingEvent}
                                     onFinished={handleSheetClose}
+                                    onDelete={editingEvent?.id ? () => confirmDelete(editingEvent) : undefined}
                                 />
                             </div>
                         </SheetContent>
@@ -235,7 +252,6 @@ export default function SuperAdminAgendaPage() {
                                     key={event?.id || index}
                                     event={event}
                                     onEdit={handleEdit}
-                                    onDelete={handleDelete}
                                 />
                             ))}
                         </div>
@@ -263,7 +279,6 @@ export default function SuperAdminAgendaPage() {
                                     key={event?.id || index}
                                     event={event}
                                     onEdit={handleEdit}
-                                    onDelete={handleDelete}
                                 />
                             ))}
                         </div>

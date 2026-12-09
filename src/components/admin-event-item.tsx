@@ -3,28 +3,17 @@ import type { Event } from "@/types";
 import { eventDayStatus, getSafeDate, formatInBRT, formatTimeBRT } from "@/lib/utils";
 import { useNow } from "@/hooks/use-now";
 
-import { Calendar, MapPin, Edit, Trash2 } from "lucide-react";
-import { Button } from "./ui/button";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog"
+import { Calendar, MapPin } from "lucide-react";
+import { EditButton } from "./card-controls";
 import { ManagedImage } from "./managed-image";
 
 interface AdminEventItemProps {
     event: Event;
     onEdit: (event: Event) => void;
-    onDelete: (eventId: string) => void;
 }
 
-export function AdminEventItem({ event, onEdit, onDelete }: AdminEventItemProps) {
+/** Cartão do evento na agenda do admin (excluir fica dentro do painel de edição). */
+export function AdminEventItem({ event, onEdit }: AdminEventItemProps) {
     // Atualiza a cada minuto: "HOJE" vira "AGORA" no início e sai no término sem recarregar
     const now = useNow();
     const mounted = !!now;
@@ -83,28 +72,7 @@ export function AdminEventItem({ event, onEdit, onDelete }: AdminEventItemProps)
                 </div>
 
                 <div className="flex items-center justify-end w-full sm:w-auto mt-2 sm:mt-0 sm:ml-2">
-                     <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                            <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive hover:bg-destructive/10 shrink-0 h-8 px-2" disabled={!event.id}>
-                                Excluir
-                            </Button>
-                        </AlertDialogTrigger>
-                         <AlertDialogContent>
-                            <AlertDialogHeader>
-                            <AlertDialogTitle>Você tem certeza que deseja excluir {`"${event.title}"`}?</AlertDialogTitle>
-                            <AlertDialogDescription>
-                                Essa ação não pode ser desfeita. Isso excluirá permanentemente o evento da sua agenda.
-                            </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                            <AlertDialogAction onClick={() => onDelete(event.id!)}>Excluir</AlertDialogAction>
-                            </AlertDialogFooter>
-                        </AlertDialogContent>
-                    </AlertDialog>
-                    <Button variant="ghost" size="sm" onClick={() => onEdit(event)} className="text-white hover:bg-white/10 h-8 px-2">
-                        <Edit className="w-4 h-4 mr-1" /> Editar
-                    </Button>
+                    <EditButton label="Editar evento" onClick={() => onEdit(event)} />
                 </div>
             </div>
         </div>

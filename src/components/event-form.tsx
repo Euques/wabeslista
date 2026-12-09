@@ -30,6 +30,7 @@ import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { ref as storageRef, uploadString, getDownloadURL } from 'firebase/storage';
 import Image from 'next/image';
+import { RemoveButton } from './card-controls';
 
 const baseEventFormSchema = z.object({
   title: z.string().min(3, 'O título é muito curto').max(50, 'O título é muito longo'),
@@ -95,9 +96,11 @@ interface EventFormProps {
   clubProfile: NightclubProfile;
   eventToEdit?: Event | null;
   onFinished?: () => void;
+  /** Excluir o evento (aparece no fim do formulário, só ao editar) */
+  onDelete?: () => void;
 }
 
-export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinished }: EventFormProps) {
+export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinished, onDelete }: EventFormProps) {
   const { toast } = useToast();
   const storage = useStorage();
   const isEditing = !!eventToEdit;
@@ -585,6 +588,9 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
             {(form.formState.isSubmitting) && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {isEditing ? "Salvar Alterações" : "Adicionar Evento"}
         </Button>
+        {isEditing && onDelete && (
+          <RemoveButton label="Excluir evento" disabled={form.formState.isSubmitting} onClick={onDelete} />
+        )}
       </form>
     </Form>
   );

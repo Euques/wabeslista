@@ -24,17 +24,20 @@ import { getSafeDate, isEventOver } from '@/lib/utils';
 import { Separator } from '@/components/ui/separator';
 import { Footer } from '@/components/footer';
 import { deleteStoredImage } from '@/lib/storage-cleanup';
+import { confirmAction } from '@/components/confirm-dialog';
 
 function AdminEventFormWrapper({ 
     user, 
     clubProfile, 
     eventToEdit,
-    onFinished
+    onFinished,
+    onDelete
 }: { 
     user: User, 
     clubProfile: NightclubProfile, 
     eventToEdit: Event | null,
-    onFinished: () => void
+    onFinished: () => void,
+    onDelete?: () => void
 }) {
     const firestore = useFirestore();
 
@@ -47,6 +50,7 @@ function AdminEventFormWrapper({
             clubProfile={clubProfile} 
             eventToEdit={eventToEdit}
             onFinished={onFinished}
+            onDelete={onDelete}
         />
     )
 }
@@ -123,6 +127,18 @@ export default function AdminAgendaPage() {
     }
 
     const storage = useStorage();
+    // Excluir pelo painel de edição: confirma na própria página, apaga e fecha o painel
+    const confirmDelete = async (event: Event) => {
+        if (!(await confirmAction({
+            title: `Excluir "${event.title || 'este evento'}"?`,
+            description: 'O evento e o flyer saem da agenda. Não dá para desfazer.',
+            confirmText: 'Excluir',
+            destructive: true,
+        }))) return;
+        await handleDelete(event.id);
+        handleSheetClose();
+    };
+
     const handleDelete = async (eventId: string) => {
         if (!firestore || !user?.uid || !eventId) return;
         const eventRef = doc(firestore, 'nightclubProfiles', user.uid, 'agenda', eventId);
@@ -186,6 +202,7 @@ export default function AdminAgendaPage() {
                                     clubProfile={clubProfile} 
                                     eventToEdit={editingEvent}
                                     onFinished={handleSheetClose}
+                                    onDelete={editingEvent?.id ? () => confirmDelete(editingEvent) : undefined}
                                 />
                             </div>
                         </SheetContent>
@@ -209,7 +226,6 @@ export default function AdminAgendaPage() {
                                     key={event?.id || index}
                                     event={event}
                                     onEdit={handleEdit}
-                                    onDelete={handleDelete}
                                 />
                             ))}
                         </div>
@@ -237,7 +253,6 @@ export default function AdminAgendaPage() {
                                     key={event?.id || index}
                                     event={event}
                                     onEdit={handleEdit}
-                                    onDelete={handleDelete}
                                 />
                             ))}
                         </div>
