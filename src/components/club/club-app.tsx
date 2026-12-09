@@ -196,8 +196,11 @@ function usePushToggle(clubId: string | undefined, clubName: string) {
             setState(next);
             if (next === 'on') toast({ title: 'Notificações ativadas', description: `Você vai receber as novidades do ${clubName}.` });
             else if (state === 'on') toast({ title: 'Notificações desativadas' });
-        } catch {
-            toast({ variant: 'destructive', title: 'Não deu para ativar as notificações', description: 'Tente de novo em instantes.' });
+        } catch (e: any) {
+            // Código do erro no aviso (ajuda a descobrir o motivo: regras, Firebase, navegador)
+            console.error('Falha ao ativar as notificações:', e);
+            const code = String(e?.code || e?.name || 'erro');
+            toast({ variant: 'destructive', title: 'Não deu para ativar as notificações', description: `Tente de novo em instantes. (${code})` });
         } finally {
             setBusy(false);
         }
