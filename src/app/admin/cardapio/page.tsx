@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { doc } from 'firebase/firestore';
 import { ref as storageRef, uploadString, getDownloadURL } from 'firebase/storage';
-import { ArrowDown, ArrowUp, BadgePercent, Camera, ExternalLink, Loader2, Pencil, Plus, Package, Star, Trash2, Wine } from 'lucide-react';
+import { BadgePercent, Camera, ExternalLink, Loader2, Plus, Package, Star, Wine } from 'lucide-react';
 import { useDoc, useFirestore, useMemoFirebase, useStorage, useUser, updateDocument } from '@/firebase';
 import type { MenuItem, NightclubProfile } from '@/types';
 import { Header } from '@/components/header';
@@ -16,6 +16,7 @@ import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { EditorPanel } from '@/components/editor-panel';
 import { IconSwitch } from '@/components/icon-switch';
+import { EditButton, RemoveButton, ReorderArrows } from '@/components/card-controls';
 import { useToast } from '@/hooks/use-toast';
 import { usePhotoCropper } from '@/components/photo-crop';
 import { FEATURED_CATEGORY, featuredItems, filterMenu, formatPrice, menuCategories, menuFilterCategories, parsePrice, priceToInput } from '@/lib/menu';
@@ -226,6 +227,7 @@ function MenuManager({ club }: { club: NightclubProfile }) {
             confirmText: 'Remover',
             destructive: true,
         }))) return;
+        setDraft(null); // fecha o painel de edição
         saveMenu(items.filter(i => i.id !== item.id), 'Item removido.').then(ok => {
             // A foto do item sai do servidor junto
             if (ok) deleteStoredImage(storage, item.photoUrl, club.id);
@@ -263,18 +265,14 @@ function MenuManager({ club }: { club: NightclubProfile }) {
                         {[formatPrice(item.price) || 'Sem preço', item.available === false ? 'Sem estoque (escondido)' : ''].filter(Boolean).join(' · ')}
                     </p>
                 </div>
+                <ReorderArrows onUp={arrows.up} onDown={arrows.down} canUp={arrows.canUp} canDown={arrows.canDown} />
             </div>
             <div className="mt-3 flex items-center justify-between gap-2 border-t border-zinc-800 pt-3">
                 <div className="flex items-center gap-4">
                     <IconSwitch icon={Package} label="Estoque (mostrar no cardápio)" checked={item.available !== false} onChange={(v) => toggleAvailable(index, v)} />
                     <IconSwitch icon={Star} label="Destaque" checked={!!item.featured} onChange={(v) => toggleFeatured(index, v)} />
                 </div>
-                <div className="flex shrink-0 items-center">
-                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={arrows.up} disabled={!arrows.canUp} aria-label="Subir"><ArrowUp className="h-4 w-4" /></Button>
-                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={arrows.down} disabled={!arrows.canDown} aria-label="Descer"><ArrowDown className="h-4 w-4" /></Button>
-                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(item)} aria-label="Editar"><Pencil className="h-4 w-4" /></Button>
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => remove(item)} aria-label="Remover"><Trash2 className="h-4 w-4" /></Button>
-                </div>
+                <EditButton onClick={() => openEdit(item)} />
             </div>
         </div>
     );
@@ -400,6 +398,9 @@ function MenuManager({ club }: { club: NightclubProfile }) {
                             {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                             {draft?.id ? 'Salvar alterações' : 'Adicionar ao cardápio'}
                         </Button>
+                        {draft?.id && (
+                            <RemoveButton label="Remover do cardápio" disabled={isSaving} onClick={() => { const it = items.find(x => x.id === draft.id); if (it) remove(it); }} />
+                        )}
                     </>}
                 >
                     {draft && (

@@ -2,8 +2,9 @@
 
 import { useState } from 'react';
 import { doc } from 'firebase/firestore';
-import { ArrowDown, ArrowUp, BadgePercent, BellRing, Eye, Loader2, Pencil, Trash2, Wine } from 'lucide-react';
+import { BadgePercent, BellRing, Eye, Loader2, Wine } from 'lucide-react';
 import { IconSwitch } from '@/components/icon-switch';
+import { EditButton, RemoveButton, ReorderArrows } from '@/components/card-controls';
 import { updateDocument, useFirestore, useUser } from '@/firebase';
 import { Switch } from '@/components/ui/switch';
 import { clubSiteUrl, pushResultText, sendClubPush } from '@/lib/push-send';
@@ -115,6 +116,7 @@ export function PromotionsManager({ club, items, dialog, onDialog, showList }: {
     const remove = async (promo: Promotion) => {
         const name = itemById.get(promo.itemId)?.name || 'este item';
         if (!(await confirmAction({ title: `Remover a promoção de "${name}"?`, confirmText: 'Remover', destructive: true }))) return;
+        onDialog(null); // fecha o painel de edição
         savePromotions(promotions.filter(p => p.id !== promo.id), 'Promoção removida.');
     };
 
@@ -169,15 +171,11 @@ export function PromotionsManager({ club, items, dialog, onDialog, showList }: {
                                         {paused ? <p className="text-[11px] text-zinc-400">Pausada: a promoção não aparece.</p>
                                             : hidden && item && <p className="text-[11px] text-zinc-400">Item sem estoque: a promoção não aparece.</p>}
                                     </div>
+                                    <ReorderArrows label="promoção" onUp={() => move(index, -1)} onDown={() => move(index, 1)} canUp={index > 0} canDown={index < promotions.length - 1} />
                                 </div>
                                 <div className="mt-3 flex items-center justify-between gap-2 border-t border-zinc-800 pt-3">
                                     <IconSwitch icon={Eye} label="Promoção ligada (aparece no site)" checked={!paused} onChange={(v) => setActive(promo, v)} />
-                                    <div className="flex shrink-0 items-center">
-                                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => move(index, -1)} disabled={index === 0} aria-label="Subir promoção"><ArrowUp className="h-4 w-4" /></Button>
-                                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => move(index, 1)} disabled={index === promotions.length - 1} aria-label="Descer promoção"><ArrowDown className="h-4 w-4" /></Button>
-                                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => onDialog({ id: promo.id })} aria-label="Editar promoção"><Pencil className="h-4 w-4" /></Button>
-                                        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => remove(promo)} aria-label="Remover promoção"><Trash2 className="h-4 w-4" /></Button>
-                                    </div>
+                                    <EditButton label="Editar promoção" onClick={() => onDialog({ id: promo.id })} />
                                 </div>
                             </div>
                         );
@@ -194,6 +192,9 @@ export function PromotionsManager({ club, items, dialog, onDialog, showList }: {
                             {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                             {draft?.id ? 'Salvar promoção' : 'Criar promoção'}
                         </Button>
+                        {draft?.id && (
+                            <RemoveButton label="Remover promoção" disabled={isSaving} onClick={() => { const p = promotions.find(x => x.id === draft.id); if (p) remove(p); }} />
+                        )}
                     </>}
                 >
                     {draft && (
