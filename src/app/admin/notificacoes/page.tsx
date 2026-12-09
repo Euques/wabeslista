@@ -10,6 +10,7 @@ import { Header } from '@/components/header';
 import { useToast } from '@/hooks/use-toast';
 import { formatEventDateBRT, getClubUrl, getSafeDate, isEventOver } from '@/lib/utils';
 import type { Event, NightclubProfile } from '@/types';
+import { confirmAction } from '@/components/confirm-dialog';
 
 const inputClass = 'h-11 w-full rounded-xl border border-white/10 bg-zinc-900 px-3 text-sm outline-none focus:border-white/40';
 
@@ -104,7 +105,11 @@ export default function NotificacoesPage() {
     const send = async () => {
         if (!message || !title.trim()) { toast({ variant: 'destructive', title: 'Escreva o título da notificação' }); return; }
         if (!count) { toast({ variant: 'destructive', title: 'Ninguém ativou as notificações ainda' }); return; }
-        if (!window.confirm(`Mandar esta notificação para ${count} ${count === 1 ? 'aparelho' : 'aparelhos'}? Depois de enviada não dá para desfazer.`)) return;
+        if (!(await confirmAction({
+            title: `Mandar esta notificação para ${count} ${count === 1 ? 'aparelho' : 'aparelhos'}?`,
+            description: 'Depois de enviada não dá para desfazer.',
+            confirmText: 'Enviar',
+        }))) return;
         setSending(true);
         try {
             const { icon: _icon, ...msg } = message;

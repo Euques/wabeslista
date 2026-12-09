@@ -21,6 +21,7 @@ import { FEATURED_CATEGORY, featuredItems, filterMenu, formatPrice, menuCategori
 import { MenuCategoryDropdown, MenuFilters } from '@/components/club/menu-section';
 import { PromotionsManager, type PromoDialogState } from './promotions-manager';
 import { cn, getClubUrl } from '@/lib/utils';
+import { confirmAction } from '@/components/confirm-dialog';
 
 type Draft = { id: string; name: string; category: string; price: string; description: string; photo: string; available: boolean; featured: boolean };
 
@@ -223,9 +224,14 @@ function MenuManager({ club }: { club: NightclubProfile }) {
         saveMenu(items.map(i => (position.has(i) ? { ...i, featuredOrder: position.get(i) } : i)));
     };
 
-    const remove = (item: MenuItem) => {
+    const remove = async (item: MenuItem) => {
         const promoCount = (club.promotions || []).filter(p => p.itemId === item.id).length;
-        if (!window.confirm(`Remover "${item.name}" do cardápio?${promoCount ? ' As promoções dele também serão removidas.' : ''}`)) return;
+        if (!(await confirmAction({
+            title: `Remover "${item.name}" do cardápio?`,
+            description: promoCount ? 'As promoções dele também serão removidas.' : undefined,
+            confirmText: 'Remover',
+            destructive: true,
+        }))) return;
         saveMenu(items.filter(i => i.id !== item.id), 'Item removido.').then(ok => {
             // Promoção sem item não aparece em lugar nenhum: apaga junto
             if (ok && promoCount && firestore) {

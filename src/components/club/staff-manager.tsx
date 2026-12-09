@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { createHostessAccount, hostessEmail, HOSTESS_LOGIN_RE, normalizeHostessLogin } from '@/lib/staff';
+import { confirmAction } from '@/components/confirm-dialog';
 
 /** Dono do clube cria o login e a senha das hostess da portaria. */
 export function StaffManager({ clubId, clubName, clubSlug }: { clubId: string; clubName: string; clubSlug: string }) {
@@ -67,7 +68,12 @@ export function StaffManager({ clubId, clubName, clubSlug }: { clubId: string; c
 
     const handleRemove = async (access: StaffAccess) => {
         const who = access.login || access.email;
-        if (!window.confirm(`Remover o acesso de "${who}" à portaria? Esse login deixa de funcionar.`)) return;
+        if (!(await confirmAction({
+            title: `Remover o acesso de "${who}" à portaria?`,
+            description: 'Esse login deixa de funcionar.',
+            confirmText: 'Remover acesso',
+            destructive: true,
+        }))) return;
         try {
             await deleteDoc(doc(firestore, 'staffAccess', access.id));
             toast({ title: 'Acesso removido' });

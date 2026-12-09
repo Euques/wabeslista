@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils';
 import { formatPrice, menuCategories, parsePrice, priceToInput } from '@/lib/menu';
 import { formatPromotionSchedule, promotionDayLabel, WEEKDAY_ORDER, WEEKDAY_SHORT } from '@/lib/promotions';
 import type { MenuItem, NightclubProfile, Promotion } from '@/types';
+import { confirmAction } from '@/components/confirm-dialog';
 
 /** null = fechado; { id: '' } = nova promoção; { id } = editar. */
 export type PromoDialogState = { id: string } | null;
@@ -106,9 +107,9 @@ export function PromotionsManager({ club, items, dialog, onDialog, showList }: {
         }
     };
 
-    const remove = (promo: Promotion) => {
+    const remove = async (promo: Promotion) => {
         const name = itemById.get(promo.itemId)?.name || 'este item';
-        if (!window.confirm(`Remover a promoção de "${name}"?`)) return;
+        if (!(await confirmAction({ title: `Remover a promoção de "${name}"?`, confirmText: 'Remover', destructive: true }))) return;
         savePromotions(promotions.filter(p => p.id !== promo.id), 'Promoção removida.');
     };
 

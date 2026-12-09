@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { getSafeDate, formatInBRT, listDisplayTitle } from '@/lib/utils';
 import { normalizeForSearch, publicNameId, removeGuest, setGuestCheckIn } from '@/lib/guest-list';
+import { confirmAction } from '@/components/confirm-dialog';
 
 export default function GuestListNamesPage() {
     const { user, isUserLoading } = useUser();
@@ -101,7 +102,7 @@ export default function GuestListNamesPage() {
 
     const handleRemove = async (guest: Guest) => {
         if (!firestore || !user?.uid) return;
-        if (!window.confirm(`Remover "${guest.name}" da lista?`)) return;
+        if (!(await confirmAction({ title: `Remover "${guest.name}" da lista?`, confirmText: 'Remover', destructive: true }))) return;
         setBusyId(guest.id);
         try {
             await removeGuest(firestore, user.uid, eventId as string, listId as string, guest.id);

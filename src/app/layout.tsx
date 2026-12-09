@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
+import { ConfirmDialogHost } from '@/components/confirm-dialog';
 import { FirebaseClientProvider } from '@/firebase/client-provider';
 
 // Fonte do projeto: Inter (leitura confortável em telas pequenas, igual em todos os aparelhos)
@@ -54,6 +55,7 @@ export default function RootLayout({
             {children}
           </FirebaseClientProvider>
           <Toaster />
+          <ConfirmDialogHost />
         </div>
       </body>
     </html>

@@ -24,6 +24,7 @@ import {
   DialogTrigger,
   DialogFooter,
 } from "@/components/ui/dialog";
+import { confirmAction } from '@/components/confirm-dialog';
 
 function parseLimit(value: string): number | null {
     const n = parseInt(value.trim(), 10);
@@ -259,7 +260,12 @@ export default function EventListsPage() {
 
     const handleDeleteList = async (listId: string) => {
         if (!firestore || !user?.uid || !eventId) return;
-        if (!window.confirm('Remover esta lista e todos os nomes dela? O link e os QR codes deixarão de funcionar.')) return;
+        if (!(await confirmAction({
+            title: 'Remover esta lista e todos os nomes dela?',
+            description: 'O link e os QR codes deixarão de funcionar.',
+            confirmText: 'Remover lista',
+            destructive: true,
+        }))) return;
         try {
             await deleteGuestList(firestore, user.uid, eventId as string, listId);
             toast({ title: 'Lista Removida' });

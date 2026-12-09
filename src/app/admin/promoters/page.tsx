@@ -13,6 +13,7 @@ import { cn, formatEventDateBRT, getClubUrl, getSafeDate } from '@/lib/utils';
 import { formatPrice } from '@/lib/menu';
 import { PROMOTER_CODE_RE, promoterCodeFrom, promoterEarnings, promoterLink } from '@/lib/promoter';
 import type { Event, NightclubProfile, Promoter } from '@/types';
+import { confirmAction } from '@/components/confirm-dialog';
 
 type Totals = Record<string, { names: number; checkins: number }>;
 
@@ -143,7 +144,12 @@ export default function PromotersPage() {
     const ref = (p: Promoter) => doc(firestore, 'nightclubProfiles', user.uid, 'promoters', p.id);
     const toggle = (p: Promoter, active: boolean) => updateDoc(ref(p), { active }).catch(() => toast({ variant: 'destructive', title: 'Não foi possível salvar' }));
     const remove = async (p: Promoter) => {
-        if (!window.confirm(`Remover ${p.name}? O link dele para de contar. Os nomes que ele já trouxe continuam nas listas.`)) return;
+        if (!(await confirmAction({
+            title: `Remover ${p.name}?`,
+            description: 'O link dele para de contar. Os nomes que ele já trouxe continuam nas listas.',
+            confirmText: 'Remover',
+            destructive: true,
+        }))) return;
         await deleteDoc(ref(p)).catch(() => toast({ variant: 'destructive', title: 'Não foi possível remover' }));
     };
     const copy = async (link: string) => {
