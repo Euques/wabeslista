@@ -5,6 +5,7 @@ import { collection, doc, getDoc, getDocs, getFirestore, limit, orderBy, query, 
 import { firebaseConfig } from '@/firebase/config';
 import { EVENT_QUERY_LOOKBACK_MS, formatInBRT, getSafeDate, isEventOver } from '@/lib/utils';
 import type { Event, GuestList, NightclubProfile } from '@/types';
+import { clubAppBase, clubAppFile, clubShortName, IOS_SPLASH_SIZES, logoVersion } from '@/lib/club-app';
 
 /**
  * Tags Open Graph dinâmicas: cada link compartilhado (perfil, agenda, festa, convite,
@@ -105,19 +106,45 @@ export function usableImage(...candidates: (string | undefined | null)[]): strin
     return candidates.find((c): c is string => !!c && /^https?:\/\//.test(c));
 }
 
+/**
+ * App do clube (PWA) nas páginas dele: manifesto próprio, ícone do iPhone, nome embaixo do
+ * ícone e telas de abertura — tudo gerado do logo, no domínio da plataforma ou no próprio.
+ */
+function clubAppMetadata(club: NightclubProfile, origin: string): Metadata {
+    const base = clubAppBase(club.slug, new URL(origin).hostname);
+    const v = logoVersion(club);
+    return {
+        manifest: clubAppFile(base, 'manifest'),
+        icons: {
+            // Ícone da aba (foto de perfil do clube): white label, sem o ícone da plataforma
+            ...(usableImage(club.profilePictureUrl) ? { icon: usableImage(club.profilePictureUrl) } : {}),
+            apple: `${clubAppFile(base, 'icone/apple')}?v=${v}`,
+        },
+        appleWebApp: {
+            capable: true,
+            title: clubShortName(club.name),
+            statusBarStyle: 'black-translucent',
+            startupImage: IOS_SPLASH_SIZES.map(s => ({
+                url: `${clubAppFile(base, 'abertura')}?w=${s.w * s.scale}&h=${s.h * s.scale}&v=${v}`,
+                media: `(device-width: ${s.w}px) and (device-height: ${s.h}px) and (-webkit-device-pixel-ratio: ${s.scale}) and (orientation: portrait)`,
+            })),
+        },
+    };
+}
+
 export async function buildMetadata({
-    title, description, image, imageAlt, siteName, icon,
+    title, description, image, imageAlt, siteName, club,
 }: {
     title: string; description: string; image?: string; imageAlt?: string; siteName?: string;
-    /** Ícone da aba (foto de perfil do clube): white label, sem o ícone da plataforma. */
-    icon?: string;
+    /** Página de um clube: ícone e app (PWA) do próprio clube. */
+    club?: NightclubProfile;
 }): Promise<Metadata> {
     const origin = await siteOrigin();
     const img = image || FALLBACK_IMAGE;
     return {
         metadataBase: new URL(origin),
         title,
-        ...(icon ? { icons: { icon, apple: icon } } : {}),
+        ...(club?.slug ? clubAppMetadata(club, origin) : {}),
         description,
         openGraph: {
             title,
@@ -157,7 +184,7 @@ export async function clubProfileMetadata(slug: string): Promise<Metadata> {
         description: clip([sentence(clip(club.bio, 110)), agenda || `Agenda, listas e aniversários${club.location ? ` · ${club.location}` : ''}.`].filter(Boolean).join(' ')),
         image: usableImage(club.profilePictureUrl, club.coverPhotoUrl),
         siteName: club.name,
-        icon: usableImage(club.profilePictureUrl),
+        club,
     });
 }
 
@@ -172,7 +199,7 @@ export async function clubAgendaMetadata(slug: string): Promise<Metadata> {
             : `Todas as próximas festas do ${club.name} em um só lugar.`,
         image: usableImage(next[0]?.flyerUrl, club.profilePictureUrl, club.coverPhotoUrl),
         siteName: club.name,
-        icon: usableImage(club.profilePictureUrl),
+        club,
     });
 }
 
@@ -195,7 +222,7 @@ export async function eventMetadata(slug: string, eventId: string): Promise<Meta
         image: usableImage(event.flyerUrl, club.profilePictureUrl),
         imageAlt: event.title,
         siteName: club.name,
-        icon: usableImage(club.profilePictureUrl),
+        club,
     });
 }
 
@@ -217,7 +244,7 @@ export async function guestListMetadata(slug: string, eventId: string, listId: s
             image,
             imageAlt: `Bday ${name}`,
             siteName: club.name,
-            icon: usableImage(club.profilePictureUrl),
+            club,
         });
     }
 
@@ -228,7 +255,7 @@ export async function guestListMetadata(slug: string, eventId: string, listId: s
         image: usableImage(event.flyerUrl, club.profilePictureUrl),
         imageAlt: event.title,
         siteName: club.name,
-        icon: usableImage(club.profilePictureUrl),
+        club,
     });
 }
 
@@ -240,7 +267,7 @@ export async function birthdayCreateMetadata(slug: string): Promise<Metadata> {
         description: 'Escolha a festa, crie sua lista com foto e chame os amigos. É rápido e grátis.',
         image: usableImage(club.profilePictureUrl, club.coverPhotoUrl),
         siteName: club.name,
-        icon: usableImage(club.profilePictureUrl),
+        club,
     });
 }
 
@@ -252,6 +279,6 @@ export async function birthdaysListMetadata(slug: string): Promise<Metadata> {
         description: `Veja quem vai comemorar o aniversário nas próximas festas do ${club.name} e coloque seu nome na lista.`,
         image: usableImage(club.profilePictureUrl, club.coverPhotoUrl),
         siteName: club.name,
-        icon: usableImage(club.profilePictureUrl),
+        club,
     });
 }

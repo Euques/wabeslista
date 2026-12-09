@@ -21,6 +21,7 @@ import type { NightclubProfile } from '@/types';
 import { useRouter } from 'next/navigation';
 import { Loader2, CheckCircle2, Share2, Sparkles, Image as ImageIcon, AlertCircle } from 'lucide-react';
 import { ImageUploader } from './image-uploader';
+import { AppLogoWarning } from '@/components/club/club-app';
 import type { User } from 'firebase/auth';
 import { useState, useEffect } from 'react';
 import { generateSlug, cn, RESERVED_SLUGS } from '@/lib/utils';
@@ -351,6 +352,7 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
                             </div>
                         </div>
                     </div>
+                    <AppLogoWarning url={clubProfile?.profilePictureUrl} className="mt-3 px-4" />
                 </div>
 
                 {/* DETALHES ADICIONAIS */}

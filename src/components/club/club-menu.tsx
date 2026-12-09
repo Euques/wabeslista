@@ -16,6 +16,7 @@ import { isHostessAccount } from '@/lib/staff';
 import type { NightclubProfile } from '@/types';
 import { DashedDivider, MenuButton, SectionTitle } from '@/components/club/menu-button';
 import { ClubFooterInfo, WabesSignature } from '@/components/club/club-footer';
+import { InstallAppMenuButton } from '@/components/club/club-app';
 
 const SUPER_ADMIN_EMAIL = 'euques@gmail.com';
 
@@ -84,6 +85,7 @@ export function ClubMenu({ clubSlug }: { clubSlug?: string }) {
             <MenuButton label="Aniversariantes" icon={PartyPopper} href={getClubPagePath(clubSlug, '/aniversariantes', hostname)} />
             <MenuButton label="Comemorar aniversário" icon={Cake} href={getBirthdayPath(clubSlug, hostname)} />
             {whatsappUrl && <MenuButton label="Falar com o clube" icon={MessageCircle} href={whatsappUrl} external />}
+            {club?.name && <InstallAppMenuButton clubName={club.name} />}
         </section>
     ) : null;
 

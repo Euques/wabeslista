@@ -16,6 +16,7 @@ import { MenuSection } from '@/components/club/menu-section';
 import { ClubSectionsProvider } from '@/components/club/club-sections';
 import { Card, CardContent } from '@/components/ui/card';
 import { ManagedImage } from '@/components/managed-image';
+import { ClubAppBanner } from '@/components/club/club-app';
 import type { Metadata } from 'next';
 import { clubProfileMetadata } from '@/lib/og';
 import { getSafeDate, isEventOver } from '@/lib/utils';
@@ -220,6 +221,8 @@ export default async function ClubProfilePage({ params }: { params: Promise<{ sl
                 </div>
             </CardContent>
         </Card>
+
+        <ClubAppBanner clubName={clubProfile.name} logo={clubProfile.profilePictureUrl} className="mt-4" />
 
         {/* Um accordion aberto por vez (Agenda, Cardápio, Veja mais, Sobre) */}
         <ClubSectionsProvider defaultOpen={events.length > 0 ? 'agenda' : clubProfile.linksAccordionOpen ? 'links' : null}>
