@@ -135,7 +135,7 @@ function TvSlideshow({ club }: { club: NightclubProfile }) {
         const status = eventDayStatus(tonight, now);
         slides.push({
             key: `tonight-${tonight.id}`, section: 'Hoje',
-            node: <EventSlide event={tonight} badge={status === 'agora' ? 'Agora' : 'Hoje'} />,
+            node: <EventSlide event={tonight} badge={status === 'agora' ? 'Agora' : 'Hoje'} qrUrl={hostname ? absolute(getClubUrl(club, hostname)) : ''} />,
         });
     }
     if (tvSlideEnabled(settings, 'promotions')) {
