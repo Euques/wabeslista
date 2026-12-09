@@ -11,6 +11,7 @@ import { NightclubProfileForm } from '@/components/nightclub-profile-form';
 import { ref as storageRef, uploadString, getDownloadURL } from 'firebase/storage';
 import { useToast } from '@/hooks/use-toast';
 import { Footer } from '@/components/footer';
+import { deleteStoredImage } from '@/lib/storage-cleanup';
 
 function AdminProfileFormWrapper() {
     const { user, isUserLoading } = useUser();
@@ -48,7 +49,10 @@ function AdminProfileFormWrapper() {
             
             // Usamos setDocument com merge: true para evitar o erro 'No document to update'
             // caso o perfil ainda não exista.
+            const previousUrl = (clubProfile as Record<string, any> | null | undefined)?.[fieldToUpdate] as string | undefined;
             await setDocument(profileRef, { [fieldToUpdate]: downloadUrl }, { merge: true });
+            // A imagem anterior não é mais usada: sai do servidor
+            if (previousUrl && previousUrl !== downloadUrl) deleteStoredImage(storage, previousUrl, user.uid);
 
             toast({ id: toastId, title: 'Sucesso!', description: 'Imagem atualizada.' });
             return downloadUrl;

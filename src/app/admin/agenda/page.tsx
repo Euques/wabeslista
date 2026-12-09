@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemoFirebase, useCollection, deleteDocument, useUser, useFirestore, useDoc } from '@/firebase';
+import { useMemoFirebase, useCollection, deleteDocument, useUser, useFirestore, useDoc, useStorage } from '@/firebase';
 import { doc, collection, query, orderBy } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useMemo } from 'react';
@@ -23,6 +23,7 @@ import type { User } from 'firebase/auth';
 import { getSafeDate, isEventOver } from '@/lib/utils';
 import { Separator } from '@/components/ui/separator';
 import { Footer } from '@/components/footer';
+import { deleteStoredImage } from '@/lib/storage-cleanup';
 
 function AdminEventFormWrapper({ 
     user, 
@@ -121,11 +122,14 @@ export default function AdminAgendaPage() {
         setEditingEvent(null);
     }
 
+    const storage = useStorage();
     const handleDelete = async (eventId: string) => {
         if (!firestore || !user?.uid || !eventId) return;
         const eventRef = doc(firestore, 'nightclubProfiles', user.uid, 'agenda', eventId);
         try {
             await deleteDocument(eventRef);
+            // O flyer da festa sai do servidor junto
+            deleteStoredImage(storage, `clubes/${user.uid}/events/${eventId}/flyer.webp`, user.uid);
             toast({
                 title: "Evento Removido",
                 description: "O evento foi removido da sua agenda."

@@ -15,6 +15,7 @@ import { ref as storageRef, uploadString, getDownloadURL } from 'firebase/storag
 import { useToast } from '@/hooks/use-toast';
 import { CustomDomainManager } from '@/components/custom-domain-manager';
 import { Footer } from '@/components/footer';
+import { deleteStoredImage } from '@/lib/storage-cleanup';
 
 const SUPER_ADMIN_EMAIL = "euques@gmail.com";
 
@@ -62,7 +63,10 @@ function AdminProfileFormWrapper({ clubId, currentUser }: { clubId: string, curr
             
             // Usamos setDocument com merge: true para garantir que a imagem seja salva
             // mesmo que o documento do perfil ainda não exista ou esteja sendo criado.
+            const previousUrl = (clubProfile as Record<string, any> | null | undefined)?.[fieldToUpdate] as string | undefined;
             await setDocument(profileRef, { [fieldToUpdate]: downloadUrl }, { merge: true });
+            // A imagem anterior não é mais usada: sai do servidor
+            if (previousUrl && previousUrl !== downloadUrl) deleteStoredImage(storage, previousUrl, clubId);
 
             toast({ id: toastId, title: 'Sucesso!', description: 'Imagem atualizada.' });
             return downloadUrl;

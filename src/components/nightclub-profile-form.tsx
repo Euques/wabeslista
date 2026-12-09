@@ -15,7 +15,8 @@ import {
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { setDocument, updateDocument } from '@/firebase';
+import { setDocument, updateDocument, useStorage } from '@/firebase';
+import { deleteStoredImage } from '@/lib/storage-cleanup';
 import { collection, doc, getDocs, query, where, type Firestore, serverTimestamp } from 'firebase/firestore';
 import type { NightclubProfile } from '@/types';
 import { useRouter } from 'next/navigation';
@@ -214,9 +215,12 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
   };
 
   // Tira a logo do nome: o cabeçalho volta a mostrar o nome em texto
+  const storage = useStorage();
   const removeHeaderLogo = async () => {
     try {
+      const previousUrl = clubProfile?.headerLogoUrl;
       await updateDocument(doc(firestore, 'nightclubProfiles', user.uid), { headerLogoUrl: '' });
+      deleteStoredImage(storage, previousUrl, user.uid);
       toast({ title: 'Logo do nome removida', description: 'O cabeçalho volta a mostrar o nome em texto.' });
     } catch {
       toast({ variant: 'destructive', title: 'Não foi possível remover a logo' });

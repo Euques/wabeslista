@@ -22,6 +22,7 @@ import { MenuCategoryDropdown, MenuFilters } from '@/components/club/menu-sectio
 import { PromotionsManager, type PromoDialogState } from './promotions-manager';
 import { cn, getClubUrl } from '@/lib/utils';
 import { confirmAction } from '@/components/confirm-dialog';
+import { deleteStoredImage } from '@/lib/storage-cleanup';
 
 type Draft = { id: string; name: string; category: string; price: string; description: string; photo: string; available: boolean; featured: boolean };
 
@@ -169,7 +170,12 @@ function MenuManager({ club }: { club: NightclubProfile }) {
                 featuredOrder: !draft.featured ? undefined : items.find(i => i.id === draft.id && i.featured)?.featuredOrder ?? nextFeaturedOrder(),
             };
             const next = draft.id ? items.map(i => (i.id === draft.id ? item : i)) : [...items, item];
-            if (await saveMenu(next, draft.id ? 'Item atualizado!' : 'Item adicionado ao cardápio!')) setDraft(null);
+            const previousPhoto = draft.id ? items.find(i => i.id === draft.id)?.photoUrl : undefined;
+            if (await saveMenu(next, draft.id ? 'Item atualizado!' : 'Item adicionado ao cardápio!')) {
+                setDraft(null);
+                // Foto trocada ou tirada: a antiga sai do servidor
+                if (previousPhoto && previousPhoto !== photoUrl) deleteStoredImage(storage, previousPhoto, club.id);
+            }
         } catch (e) {
             console.error(e);
             toast({ variant: 'destructive', title: 'Falha ao salvar', description: 'Não foi possível enviar a foto. Tente novamente.' });
@@ -233,6 +239,8 @@ function MenuManager({ club }: { club: NightclubProfile }) {
             destructive: true,
         }))) return;
         saveMenu(items.filter(i => i.id !== item.id), 'Item removido.').then(ok => {
+            // A foto do item sai do servidor junto
+            if (ok) deleteStoredImage(storage, item.photoUrl, club.id);
             // Promoção sem item não aparece em lugar nenhum: apaga junto
             if (ok && promoCount && firestore) {
                 updateDocument(doc(firestore, 'nightclubProfiles', club.id), { promotions: (club.promotions || []).filter(p => p.itemId !== item.id) })
