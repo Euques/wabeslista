@@ -43,6 +43,17 @@ export interface Promotion {
     end: string;
 }
 
+/** Tipos de slide da TV da casa. */
+export type TvSlideKind = 'tonight' | 'promotions' | 'upcoming' | 'vip' | 'birthdays';
+
+/** Configuração da página /tv (aba "Configurar TV" do painel). */
+export interface TvSettings {
+    /** Slides ligados (ausente = ligado). */
+    slides?: Partial<Record<TvSlideKind, boolean>>;
+    /** Segundos de cada slide. */
+    seconds?: number;
+}
+
 export interface NightclubProfile {
     id: string;
     slug: string;
@@ -75,6 +86,8 @@ export interface NightclubProfile {
     menu?: MenuItem[];
     /** Promoções do cardápio (aparecem acima dos destaques e nos eventos do dia). */
     promotions?: Promotion[];
+    /** Slides das TVs da casa (página /tv). Ausente = padrão (todos ligados, 12s). */
+    tv?: TvSettings;
     lastEventUpdate?: Timestamp | string;
     createdAt?: Timestamp | string;
 }
