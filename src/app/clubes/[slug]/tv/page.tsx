@@ -62,7 +62,7 @@ function TvShell({ children, cover }: { children: ReactNode; cover?: string }) {
             )}
             <div className="relative h-full">{children}</div>
             {showFullscreenHint && (
-                <div className="absolute left-1/2 top-[2vmin] z-10 -translate-x-1/2 whitespace-nowrap rounded-full bg-white px-[3vmin] py-[1.4vmin] text-[2.2vmin] font-black uppercase tracking-[0.06em] text-black shadow-2xl shadow-black/60 animate-in fade-in duration-700">
+                <div className="absolute left-1/2 top-[2vmin] z-10 -translate-x-1/2 whitespace-nowrap rounded-full bg-red-600 px-[3vmin] py-[1.4vmin] text-[2.2vmin] font-black uppercase tracking-[0.06em] text-white shadow-2xl shadow-black/60 animate-in fade-in duration-700">
                     Aperte OK ou Enter para tela cheia
                 </div>
             )}
@@ -72,14 +72,21 @@ function TvShell({ children, cover }: { children: ReactNode; cover?: string }) {
 
 /**
  * Tela cheia pelo OK do controle, Enter do teclado ou um clique/toque: o navegador só deixa entrar em
- * tela cheia depois de uma tecla ou clique. Enquanto não estiver, mostra o aviso.
+ * tela cheia depois de uma tecla ou clique. Fora da tela cheia, mostra o aviso por 10 segundos.
  * Fora na prévia do painel (dentro de iframe) e em navegador sem tela cheia.
  */
 function useTvFullscreen(): boolean {
     const [showHint, setShowHint] = useState(false);
     useEffect(() => {
         if (window.self !== window.top || !document.fullscreenEnabled) return;
-        const sync = () => setShowHint(!document.fullscreenElement);
+        // O aviso aparece por alguns segundos ao abrir (e ao sair da tela cheia) e some sozinho
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const sync = () => {
+            clearTimeout(timer);
+            const show = !document.fullscreenElement;
+            setShowHint(show);
+            if (show) timer = setTimeout(() => setShowHint(false), 10_000);
+        };
         sync();
         const enter = () => {
             if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
@@ -98,6 +105,7 @@ function useTvFullscreen(): boolean {
             document.removeEventListener('keydown', onKey);
             document.removeEventListener('click', enter);
             document.removeEventListener('fullscreenchange', sync);
+            clearTimeout(timer);
         };
     }, []);
     return showHint;
@@ -240,7 +248,7 @@ function TvSlideshow({ club }: { club: NightclubProfile }) {
                             items={vipEvents.map(ev => ({ id: ev.id, image: ev.flyerUrl, fallback: <Calendar /> }))}
                             caption={i => (
                                 <>
-                                    <span className="block text-[3vmin] text-red-500">{formatEventDateBRT(vipEvents[i].date, false)}</span>
+                                    <span className="mb-[1vmin] block text-[5vmin] text-red-500">{formatEventDateBRT(vipEvents[i].date, false)}</span>
                                     {vipEvents[i].title}
                                 </>
                             )}
@@ -416,7 +424,7 @@ function EventSlide({ event, badge, qrUrl }: { event: Event; badge?: string; qrU
     const end = formatHourBRT(event.endDate);
     return (
         <MediaSlide image={event.flyerUrl} fallback={<Calendar />} badge={badge}>
-            <p className="text-[3.6vmin] font-black uppercase tracking-[0.1em] text-red-500">{formatEventDateBRT(event.date, false)}</p>
+            <p className="text-[6.5vmin] font-black uppercase leading-none tracking-[0.04em] text-red-500">{formatEventDateBRT(event.date, false)}</p>
             <Title>{event.title}</Title>
             {event.subtitle && <Meta>{event.subtitle}</Meta>}
             <p className="text-[4vmin] font-bold uppercase tracking-[0.06em]">{formatHourBRT(event.date)}{end ? ` às ${end}` : ''}</p>
