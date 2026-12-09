@@ -157,7 +157,7 @@ function TvSlideshow({ club }: { club: NightclubProfile }) {
         }));
     }
     if (tvSlideEnabled(settings, 'upcoming')) {
-        upcoming.forEach(ev => slides.push({ key: `event-${ev.id}`, section: 'Próximos eventos', node: <EventSlide event={ev} /> }));
+        upcoming.forEach(ev => slides.push({ key: `event-${ev.id}`, section: 'Próximos eventos', node: <EventSlide event={ev} qrUrl={hostname ? absolute(getClubUrl(club, hostname)) : ''} /> }));
     }
     if (tvSlideEnabled(settings, 'menu')) {
         featured.forEach(item => slides.push({
@@ -323,7 +323,7 @@ function Meta({ children, className }: { children: ReactNode; className?: string
 }
 
 /** Festa (hoje ou próxima): flyer | data, nome, subtítulo e horário. */
-function EventSlide({ event, badge }: { event: Event; badge?: string }) {
+function EventSlide({ event, badge, qrUrl }: { event: Event; badge?: string; qrUrl?: string }) {
     const end = formatHourBRT(event.endDate);
     return (
         <MediaSlide image={event.flyerUrl} fallback={<Calendar />} badge={badge}>
@@ -331,6 +331,7 @@ function EventSlide({ event, badge }: { event: Event; badge?: string }) {
             <Title>{event.title}</Title>
             {event.subtitle && <Meta>{event.subtitle}</Meta>}
             <p className="text-[4vmin] font-bold uppercase tracking-[0.06em]">{formatHourBRT(event.date)}{end ? ` às ${end}` : ''}</p>
+            {qrUrl && <TvQr url={qrUrl} label="Agenda, cardápio e listas" />}
         </MediaSlide>
     );
 }
