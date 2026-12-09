@@ -104,7 +104,7 @@ function useBirthdayLists(clubId?: string, eventId?: string): GuestList[] {
 }
 
 /** Um slide: a seção a que pertence (para os "slides dentro dos slides") e o conteúdo. */
-type Slide = { key: string; section: string; node: ReactNode };
+type Slide = { key: string; section: string; node: ReactNode; url?: string };
 
 function TvSlideshow({ club }: { club: NightclubProfile }) {
     const now = useNow(30_000);
@@ -114,6 +114,7 @@ function TvSlideshow({ club }: { club: NightclubProfile }) {
     const absolute = (path: string) => (path.startsWith('http') ? path : `${origin}${path}`);
     const settings = club.tv;
     const seconds = tvSeconds(settings);
+    const profileUrl = hostname ? absolute(getClubUrl(club, hostname)) : '';
 
     // Festas que ainda não terminaram (a TV fica ligada por horas: refiltra com o relógio)
     const { events: allEvents } = useClubEvents(club.id);
@@ -134,8 +135,8 @@ function TvSlideshow({ club }: { club: NightclubProfile }) {
     if (tvSlideEnabled(settings, 'tonight') && tonight && now) {
         const status = eventDayStatus(tonight, now);
         slides.push({
-            key: `tonight-${tonight.id}`, section: 'Hoje',
-            node: <EventSlide event={tonight} badge={status === 'agora' ? 'Agora' : 'Hoje'} qrUrl={hostname ? absolute(getClubUrl(club, hostname)) : ''} />,
+            key: `tonight-${tonight.id}`, section: 'Hoje', url: profileUrl,
+            node: <EventSlide event={tonight} badge={status === 'agora' ? 'Agora' : 'Hoje'} qrUrl={profileUrl} />,
         });
     }
     if (tvSlideEnabled(settings, 'promotions')) {
@@ -157,25 +158,26 @@ function TvSlideshow({ club }: { club: NightclubProfile }) {
         }));
     }
     if (tvSlideEnabled(settings, 'upcoming')) {
-        upcoming.forEach(ev => slides.push({ key: `event-${ev.id}`, section: 'Próximos eventos', node: <EventSlide event={ev} qrUrl={hostname ? absolute(getClubUrl(club, hostname)) : ''} /> }));
+        upcoming.forEach(ev => slides.push({ key: `event-${ev.id}`, section: 'Próximos eventos', url: profileUrl, node: <EventSlide event={ev} qrUrl={profileUrl} /> }));
     }
+    const menuUrl = hostname ? absolute(getClubPagePath(club.slug, '/cardapio', hostname)) : '';
     if (tvSlideEnabled(settings, 'menu')) {
         featured.forEach(item => slides.push({
-            key: `menu-${item.id}`, section: 'Cardápio · Destaques',
+            key: `menu-${item.id}`, section: 'Cardápio · Destaques', url: menuUrl,
             node: (
                 <MediaSlide image={item.photoUrl} fallback={<Wine />}>
                     <Meta className="text-zinc-400">{item.category}</Meta>
                     <Title>{item.name}</Title>
                     {item.description && <Subtitle>{item.description}</Subtitle>}
                     {formatPrice(item.price) && <p className="text-[9vmin] font-black leading-none">{formatPrice(item.price)}</p>}
-                    {hostname && <TvQr url={absolute(getClubPagePath(club.slug, '/cardapio', hostname))} label="Veja o cardápio completo" />}
+                    {menuUrl && <TvQr url={menuUrl} label="Veja o cardápio completo" />}
                 </MediaSlide>
             ),
         }));
     }
     if (tvSlideEnabled(settings, 'vip') && vipEvent && hostname) {
         vipLists.forEach(list => slides.push({
-            key: `vip-${list.id}`, section: 'Lista VIP',
+            key: `vip-${list.id}`, section: 'Lista VIP', url: absolute(getGuestListPath(club.slug, vipEvent.id, list.id, hostname)),
             node: (
                 <MediaSlide image={vipEvent.flyerUrl} fallback={<Crown fill="currentColor" strokeWidth={0} />}>
                     <Crown className="h-[7vmin] w-[7vmin]" fill="currentColor" strokeWidth={0} />
@@ -190,7 +192,7 @@ function TvSlideshow({ club }: { club: NightclubProfile }) {
         const url = absolute(getBirthdayPath(club.slug, hostname));
         const people = birthdays.map(l => ({ id: l.id, name: l.birthday!.name.trim(), photo: l.birthday?.photo || '' }));
         slides.push({
-            key: 'birthdays', section: 'Aniversariantes',
+            key: 'birthdays', section: 'Aniversariantes', url,
             node: people.length ? (
                 <MediaSlide media={<BirthdayCarousel people={people} seconds={seconds} />}>
                     <Cake className="h-[7vmin] w-[7vmin] text-red-500" strokeWidth={1.75} />
@@ -254,18 +256,23 @@ function TvSlideshow({ club }: { club: NightclubProfile }) {
                     )) : (
                         <MediaSlide image={club.profilePictureUrl} fallback={<Calendar />}>
                             <Title>{club.name}</Title>
-                            {hostname && <TvQr url={absolute(getClubUrl(club, hostname))} label="Agenda, cardápio e listas" />}
+                            {profileUrl && <TvQr url={profileUrl} label="Agenda, cardápio e listas" />}
                         </MediaSlide>
                     )}
                 </div>
 
-                {/* Rodapé: a casa e o tempo do slide */}
+                {/* Rodapé: a casa, o endereço do QR code e o tempo do slide */}
                 <div className="relative flex shrink-0 items-center gap-[2vmin] px-[5vmin] py-[3vmin]">
                     {club.profilePictureUrl && (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={club.profilePictureUrl} alt="" className="h-[6vmin] w-[6vmin] rounded-full object-cover" />
                     )}
-                    <span className="truncate text-[2.8vmin] font-black uppercase tracking-[0.08em]">{club.name}</span>
+                    <span className="shrink-0 text-[2.8vmin] font-black uppercase tracking-[0.08em]">{club.name}</span>
+                    {(current?.url || profileUrl) && (
+                        <span className="ml-auto min-w-0 truncate text-[3vmin] font-black tracking-[0.02em] text-white">
+                            {(current?.url || profileUrl).replace(/^https?:\/\/(www\.)?/, '')}
+                        </span>
+                    )}
                     {count > 1 && current && (
                         <span
                             key={`bar-${current.key}-${index}`}
