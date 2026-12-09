@@ -213,7 +213,7 @@ export function ClubMenu({ clubSlug }: { clubSlug?: string }) {
                                 <ClubFooterInfo club={club} />
                             </div>
                         )}
-                        <WabesSignature className="pt-7" />
+                        <WabesSignature className="pt-7" clubName={club?.name} />
                     </div>
                 </div>
             </SheetContent>

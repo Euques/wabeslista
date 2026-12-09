@@ -5,8 +5,19 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { DashedDivider } from '@/components/club/menu-button';
 import type { NightclubProfile } from '@/types';
 
-/** Assinatura da plataforma, com link para o desenvolvedor. */
-export function WabesSignature({ className = '' }: { className?: string }) {
+/**
+ * Linha de direitos no rodapé. Nas páginas de um clube (`clubName`), só o nome da casa
+ * (white label, sem a marca da plataforma); fora delas, a assinatura da plataforma com link.
+ */
+export function WabesSignature({ className = '', clubName }: { className?: string; clubName?: string }) {
+    const year = new Date().getFullYear();
+    if (clubName?.trim()) {
+        return (
+            <p className={`text-center text-[10px] font-medium uppercase leading-relaxed tracking-[0.08em] text-zinc-500 ${className}`}>
+                © {year} - {clubName.trim()} - TODOS OS DIREITOS RESERVADOS
+            </p>
+        );
+    }
     return (
         <a
             href="https://wabes.com.br/"
@@ -14,7 +25,7 @@ export function WabesSignature({ className = '' }: { className?: string }) {
             rel="noopener noreferrer"
             className={`block text-center text-[10px] font-medium uppercase leading-relaxed tracking-[0.08em] text-zinc-500 transition hover:text-zinc-400 ${className}`}
         >
-            © {new Date().getFullYear()} - CLUB BY WABES - TODOS OS DIREITOS RESERVADOS
+            © {year} - CLUB BY WABES - TODOS OS DIREITOS RESERVADOS
         </a>
     );
 }
@@ -57,7 +68,7 @@ export function ClubFooter({ club, className = 'mt-12' }: { club: NightclubProfi
                 <div className="pt-8">
                     <ClubFooterInfo club={club} />
                 </div>
-                <WabesSignature className="pt-8" />
+                <WabesSignature className="pt-8" clubName={club.name} />
             </div>
         </footer>
     );

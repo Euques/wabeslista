@@ -547,7 +547,7 @@ export default function PublicGuestListPage() {
                     )}
 
                     <DashedDivider />
-                    <WabesSignature />
+                    <WabesSignature clubName={club?.name} />
                 </div>
             </main>
         </div>

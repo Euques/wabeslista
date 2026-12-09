@@ -129,7 +129,7 @@ export default async function ClubProfilePage({ params }: { params: Promise<{ sl
   if (!clubProfile) {
     return (
         <div className="flex flex-col min-h-screen bg-background">
-            <Header />
+            <Header title="INDISPONÍVEL" />
             <div className="flex-1 flex flex-col justify-center items-center text-center p-4">
                 <h1 className="text-4xl font-bold text-destructive mb-4">404</h1>
                 <p className="text-xl text-muted-foreground">Perfil de Clube não encontrado.</p>

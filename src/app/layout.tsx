@@ -13,6 +13,8 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: 'Club - Domine a Cena',
+  // Ícone vazio por padrão; as páginas de um clube usam a foto de perfil da casa
+  icons: { icon: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAU0lEQVR4nGNgoBAAAAAABJRU5ErkJggg==' },
   description: 'A plataforma para encontrar os próximos eventos dos seus clubes favoritos.',
   openGraph: {
     title: 'Club - Domine a Cena',
@@ -46,9 +48,6 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="pt-BR" className="dark" suppressHydrationWarning>
-      <head>
-        <link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAU0lEQVR4nGNgoBAAAAAABJRU5ErkJggg==" />
-      </head>
       <body className={`${inter.variable} font-sans antialiased`}>
         <div className="container max-w-7xl mx-auto">
           <FirebaseClientProvider>
