@@ -1,0 +1,98 @@
+'use client';
+
+import type { FirebaseApp } from 'firebase/app';
+import { doc, serverTimestamp, setDoc, type Firestore } from 'firebase/firestore';
+import { isPlatformDomain } from '@/lib/domains';
+
+/**
+ * Avisos do clube (notificações): cada pessoa ativa os avisos de um clube no perfil dele.
+ * O aparelho fica guardado em nightclubProfiles/{clubId}/pushTokens/{hash}, e o dono manda
+ * os avisos pelo painel. O service worker do clube é quem mostra a notificação.
+ */
+
+/** Chave pública de Web Push do projeto (Firebase → Cloud Messaging). Não é secreta. */
+export const VAPID_PUBLIC_KEY = 'BF2UsLxGcXQTMlECM03spjM022S9yc2lckpC-L_-zBn-Ldi9w_yihAMjq5tgO5zNzSiHCjqMLE2DemnpC2uRnVM';
+
+export type PushState =
+    | 'unsupported'    // navegador sem notificações (ou dentro do Instagram/Facebook)
+    | 'needs-install'  // iPhone/iPad: só depois de instalar o app na tela de início
+    | 'denied'         // a pessoa bloqueou as notificações deste site
+    | 'off'
+    | 'on';
+
+/** Início do app do clube no endereço atual: "/obar" na plataforma, "" no domínio próprio. */
+function currentBase(): string {
+    if (!isPlatformDomain(window.location.hostname)) return '';
+    const first = window.location.pathname.split('/').filter(Boolean)[0];
+    return first ? `/${first}` : '';
+}
+
+const storageKey = (clubId: string) => `club-push:${clubId}`;
+
+export function getPushState(clubId: string): PushState {
+    const ua = navigator.userAgent;
+    const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    const standalone = window.matchMedia('(display-mode: standalone)').matches
+        || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+    const supported = window.isSecureContext && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+    if (!supported) return ios && !standalone ? 'needs-install' : 'unsupported';
+    if (Notification.permission === 'denied') return 'denied';
+    if (Notification.permission === 'granted' && localStorage.getItem(storageKey(clubId))) return 'on';
+    return 'off';
+}
+
+async function sha256(text: string): Promise<string> {
+    const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+    return Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function clubRegistration(): Promise<ServiceWorkerRegistration> {
+    const base = currentBase();
+    const existing = await navigator.serviceWorker.getRegistration(base || '/');
+    const reg = existing || await navigator.serviceWorker.register(`${base}/app/sw`, { scope: base || '/' });
+    // Espera o service worker ficar ativo (o Firebase precisa dele para pegar o endereço)
+    if (!reg.active) {
+        await new Promise<void>(resolve => {
+            const sw = reg.installing || reg.waiting;
+            if (!sw) return resolve();
+            sw.addEventListener('statechange', () => sw.state === 'activated' && resolve());
+        });
+    }
+    return reg;
+}
+
+/** Pede a permissão e guarda o aparelho na lista de avisos do clube. */
+export async function enablePush(app: FirebaseApp, firestore: Firestore, clubId: string): Promise<PushState> {
+    const permission = await Notification.requestPermission();
+    if (permission !== 'granted') return permission === 'denied' ? 'denied' : 'off';
+
+    const { getMessaging, getToken } = await import('firebase/messaging');
+    const token = await getToken(getMessaging(app), {
+        vapidKey: VAPID_PUBLIC_KEY,
+        serviceWorkerRegistration: await clubRegistration(),
+    });
+    if (!token) throw new Error('Sem endereço de notificação');
+
+    const id = await sha256(token);
+    const ua = navigator.userAgent;
+    const platform = /Android/i.test(ua) ? 'android' : /iPhone|iPad|iPod/.test(ua) || navigator.maxTouchPoints > 1 && /Macintosh/.test(ua) ? 'ios' : 'desktop';
+    await setDoc(doc(firestore, 'nightclubProfiles', clubId, 'pushTokens', id), {
+        token,
+        platform,
+        createdAt: serverTimestamp(),
+    });
+    localStorage.setItem(storageKey(clubId), id);
+    return 'on';
+}
+
+/** Para de receber os avisos deste clube neste aparelho. */
+export async function disablePush(clubId: string): Promise<PushState> {
+    localStorage.removeItem(storageKey(clubId));
+    try {
+        // Cancela a inscrição do service worker deste clube: o endereço deixa de valer
+        // e o painel apaga o registro no próximo envio
+        const reg = await navigator.serviceWorker.getRegistration(currentBase() || '/');
+        await (await reg?.pushManager.getSubscription())?.unsubscribe();
+    } catch { /* já não estava inscrito */ }
+    return 'off';
+}

@@ -222,7 +222,7 @@ export default async function ClubProfilePage({ params }: { params: Promise<{ sl
             </CardContent>
         </Card>
 
-        <ClubAppBanner clubName={clubProfile.name} logo={clubProfile.profilePictureUrl} className="mt-4" />
+        <ClubAppBanner clubId={clubProfile.id} clubName={clubProfile.name} logo={clubProfile.profilePictureUrl} className="mt-4" />
 
         {/* Um accordion aberto por vez (Agenda, Cardápio, Veja mais, Sobre) */}
         <ClubSectionsProvider defaultOpen={events.length > 0 ? 'agenda' : clubProfile.linksAccordionOpen ? 'links' : null}>

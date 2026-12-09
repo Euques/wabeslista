@@ -4,7 +4,7 @@ import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
-import { Loader2, Edit, Calendar, Link as LinkIcon, Users, Wine, Tv, Megaphone } from 'lucide-react';
+import { Loader2, Edit, Calendar, Link as LinkIcon, Users, Wine, Tv, BellRing, Megaphone } from 'lucide-react';
 import { Header } from '@/components/header';
 import type { NightclubProfile } from '@/types';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
@@ -155,6 +155,20 @@ export default function DashboardPage() {
                                 <Button variant="secondary" className="w-full">
                                     <Megaphone className="mr-2 h-4 w-4"/>
                                     Gerenciar promoters
+                                </Button>
+                            </Link>
+                        </CardContent>
+                    </Card>
+                    <Card className="bg-card flex flex-col">
+                        <CardHeader>
+                            <CardTitle>Avisos</CardTitle>
+                            <CardDescription>Notificação no celular de quem ativou os avisos, com o flyer da festa.</CardDescription>
+                        </CardHeader>
+                        <CardContent className="flex-grow flex items-end">
+                             <Link href="/admin/avisos" className="w-full">
+                                <Button variant="secondary" className="w-full">
+                                    <BellRing className="mr-2 h-4 w-4"/>
+                                    Mandar avisos
                                 </Button>
                             </Link>
                         </CardContent>

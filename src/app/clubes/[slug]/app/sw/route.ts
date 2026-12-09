@@ -3,7 +3,8 @@ import { isPlatformDomain } from '@/lib/domains';
 /**
  * Service worker do app do clube ("/obar/app/sw" ou "/app/sw" no domínio próprio).
  * Vale para as páginas do clube (cabeçalho Service-Worker-Allowed) e, sem internet,
- * mostra um aviso em vez da tela de erro do navegador. As notificações entram aqui depois.
+ * mostra um aviso em vez da tela de erro do navegador. Também mostra os avisos (notificações)
+ * que o dono manda pelo painel e, ao tocar, abre a página do aviso.
  */
 const SCRIPT = `
 const OFFLINE = '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sem conexão</title></head>'
@@ -27,6 +28,36 @@ self.addEventListener('fetch', event => {
     } catch {
       return new Response(OFFLINE, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
     }
+  })());
+});
+
+// Avisos do clube (Firebase Cloud Messaging, mensagem só de dados: quem mostra é este arquivo)
+self.addEventListener('push', event => {
+  let payload = {};
+  try { payload = event.data ? event.data.json() : {}; } catch { payload = {}; }
+  const d = Object.assign({}, payload.notification || {}, payload.data || {});
+  const title = d.title || 'Novidade';
+  const options = {
+    body: d.body || '',
+    icon: d.icon || undefined,
+    image: d.image || undefined,
+    tag: d.tag || undefined,
+    renotify: !!d.tag,
+    data: { url: d.url || self.registration.scope },
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const url = new URL((event.notification.data && event.notification.data.url) || self.registration.scope, self.registration.scope).href;
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const w of windows) {
+      if (w.url === url && 'focus' in w) return w.focus();
+    }
+    const open = windows.find(w => 'navigate' in w && w.url.startsWith(self.registration.scope));
+    if (open) { await open.navigate(url); return open.focus(); }
+    return self.clients.openWindow(url);
   })());
 });
 `;

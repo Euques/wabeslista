@@ -3,6 +3,7 @@ import { getApps, initializeApp, App, cert } from 'firebase-admin/app';
 import { getStorage } from 'firebase-admin/storage';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
+import { firebaseConfig } from '@/firebase/config';
 
 // Variável para armazenar a instância do app e evitar reinicialização
 let adminApp: App | null = null;
@@ -20,14 +21,12 @@ export function getAdminApp(): App {
   }
   
   const serviceAccountString = process.env.FIREBASE_CONFIG_PRIVATE;
+  const storageBucket = process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET || firebaseConfig.storageBucket;
 
+  // Sem a chave da conta de serviço: usa a conta do próprio servidor (Firebase App Hosting)
   if (!serviceAccountString) {
-    throw new Error("A variável de ambiente FIREBASE_CONFIG_PRIVATE não está definida.");
-  }
-  
-  const storageBucket = process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
-  if (!storageBucket) {
-      throw new Error("CRITICAL: A variável de ambiente NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET não está definida no seu arquivo .env.");
+    adminApp = initializeApp({ projectId: firebaseConfig.projectId, storageBucket });
+    return adminApp;
   }
   
   try {

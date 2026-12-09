@@ -197,6 +197,18 @@ service cloud.firestore {
       allow update, delete: if isClubAdmin(clubId);
 
       // Promoters: só o dono vê e edita (o valor que cada um ganha não é público).
+      // Aparelhos que ativaram os avisos do clube (ID = hash do endereço de notificação).
+      // Qualquer pessoa inscreve o próprio aparelho; só o dono vê a lista e apaga.
+      match /pushTokens/{tokenId} {
+        allow read, delete: if isClubAdmin(clubId);
+        allow create, update: if tokenId.matches('^[a-f0-9]{64}$')
+          && request.resource.data.keys().hasOnly(['token', 'platform', 'createdAt'])
+          && request.resource.data.token is string
+          && request.resource.data.token.size() > 20 && request.resource.data.token.size() < 4096
+          && request.resource.data.platform in ['android', 'ios', 'desktop']
+          && request.resource.data.createdAt == request.time;
+      }
+
       match /promoters/{promoterId} {
         allow read, delete: if isClubAdmin(clubId);
         allow create, update: if isClubAdmin(clubId)

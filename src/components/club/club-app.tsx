@@ -1,12 +1,15 @@
 'use client';
 
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { Download, ExternalLink, X } from 'lucide-react';
+import { Bell, BellRing, Download, ExternalLink, X } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { MenuButton } from '@/components/club/menu-button';
 import { isPlatformDomain } from '@/lib/domains';
 import { cn } from '@/lib/utils';
 import { capturePromoterFromUrl } from '@/lib/promoter';
+import { disablePush, enablePush, getPushState, type PushState } from '@/lib/push';
+import { useFirebaseApp, useFirestore } from '@/firebase';
+import { useToast } from '@/hooks/use-toast';
 
 /**
  * App do clube (PWA) no navegador: registra o service worker do clube, guarda o convite de
@@ -168,7 +171,93 @@ export function InstallAppMenuButton({ clubName }: { clubName: string }) {
 }
 
 /** Cartão no perfil convidando a instalar o app (some ao fechar, por 14 dias). */
-export function ClubAppBanner({ clubName, logo, className }: { clubName: string; logo?: string; className?: string }) {
+/** Liga e desliga os avisos (notificações) do clube neste aparelho. */
+function usePushToggle(clubId: string | undefined, clubName: string) {
+    const app = useFirebaseApp();
+    const firestore = useFirestore();
+    const { toast } = useToast();
+    const [state, setState] = useState<PushState | null>(null);
+    const [busy, setBusy] = useState(false);
+    useEffect(() => { if (clubId) setState(getPushState(clubId)); }, [clubId]);
+
+    const toggle = async () => {
+        if (!clubId || !state || busy) return;
+        if (state === 'needs-install') {
+            toast({ title: 'Instale o app primeiro', description: `No iPhone e no iPad, os avisos do ${clubName} chegam pelo app na tela de início.` });
+            return;
+        }
+        if (state === 'denied') {
+            toast({ title: 'Avisos bloqueados', description: 'Libere as notificações deste site nas configurações do navegador e tente de novo.' });
+            return;
+        }
+        setBusy(true);
+        try {
+            const next = state === 'on' ? await disablePush(clubId) : await enablePush(app, firestore, clubId);
+            setState(next);
+            if (next === 'on') toast({ title: 'Avisos ativados', description: `Você vai receber as novidades do ${clubName}.` });
+            else if (state === 'on') toast({ title: 'Avisos desativados' });
+        } catch {
+            toast({ variant: 'destructive', title: 'Não deu para ativar os avisos', description: 'Tente de novo em instantes.' });
+        } finally {
+            setBusy(false);
+        }
+    };
+    return { state, busy, toggle };
+}
+
+/** Item do menu: receber (ou parar de receber) os avisos do clube. */
+export function PushMenuButton({ clubId, clubName }: { clubId: string; clubName: string }) {
+    const { state, busy, toggle } = usePushToggle(clubId, clubName);
+    if (!state || state === 'unsupported') return null;
+    const on = state === 'on';
+    return (
+        <MenuButton
+            label={on ? 'Avisos ativados' : 'Receber avisos'}
+            icon={on ? BellRing : Bell}
+            onClick={toggle}
+            disabled={busy}
+            hint={on ? 'Toque para parar de receber' : state === 'needs-install' ? 'Instale o app para receber' : 'Festas, listas e promoções no celular'}
+        />
+    );
+}
+
+/** No app instalado, com os avisos desligados: convite para ativar. */
+function PushBanner({ clubId, clubName, logo, className }: { clubId: string; clubName: string; logo?: string; className?: string }) {
+    const { state, busy, toggle } = usePushToggle(clubId, clubName);
+    const [dismissed, setDismissed] = useState(true);
+    const key = `club-push-banner:${clubId}`;
+    useEffect(() => setDismissed(Date.now() < Number(localStorage.getItem(key) || 0)), [key]);
+    if (dismissed || state !== 'off') return null;
+    const dismiss = () => {
+        localStorage.setItem(key, String(Date.now() + 14 * 24 * 60 * 60 * 1000));
+        setDismissed(true);
+    };
+    return (
+        <div className={cn('flex items-center gap-3 rounded-3xl bg-card p-3 pr-2 animate-in fade-in duration-300', className)}>
+            {logo && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={logo} alt="" className="h-12 w-12 shrink-0 rounded-2xl object-cover" />
+            )}
+            <div className="min-w-0 flex-1">
+                <p className="truncate text-[13px] font-bold uppercase tracking-[0.04em]">Receber avisos</p>
+                <p className="text-xs leading-snug text-zinc-400">Festas, listas e promoções do {clubName} no celular.</p>
+            </div>
+            <button
+                type="button"
+                onClick={toggle}
+                disabled={busy}
+                className="h-10 shrink-0 rounded-full bg-white px-4 text-[11px] font-bold uppercase tracking-[0.06em] text-black active:scale-95 disabled:opacity-60"
+            >
+                Ativar
+            </button>
+            <button type="button" onClick={dismiss} aria-label="Fechar" className="flex h-10 w-8 shrink-0 items-center justify-center text-zinc-500 hover:text-white">
+                <X className="h-4 w-4" />
+            </button>
+        </div>
+    );
+}
+
+export function ClubAppBanner({ clubId, clubName, logo, className }: { clubId?: string; clubName: string; logo?: string; className?: string }) {
     const mode = useInstallMode();
     const { run, help, closeHelp } = useInstallAction(mode);
     const [dismissed, setDismissed] = useState(true);
@@ -181,7 +270,9 @@ export function ClubAppBanner({ clubName, logo, className }: { clubName: string;
         localStorage.setItem(`${key}:${currentBase()}`, String(Date.now() + 14 * 24 * 60 * 60 * 1000));
         setDismissed(true);
     };
-    if (dismissed || mode === 'installed' || mode === 'none') return null;
+    // Já instalado: o convite passa a ser para ativar os avisos
+    if (mode === 'installed') return clubId ? <PushBanner clubId={clubId} clubName={clubName} logo={logo} className={className} /> : null;
+    if (dismissed || mode === 'none') return null;
 
     const inApp = mode === 'in-app';
     return (

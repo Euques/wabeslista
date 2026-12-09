@@ -3,7 +3,7 @@
 import { Fragment, useEffect, useState } from 'react';
 import { doc } from 'firebase/firestore';
 import {
-    Cake, Calendar, Tv, CalendarDays, Home, LayoutDashboard, Link as LinkIcon, Lock, LogOut, Menu, MessageCircle,
+    BellRing, Cake, Calendar, Tv, CalendarDays, Home, LayoutDashboard, Link as LinkIcon, Lock, LogOut, Menu, MessageCircle,
     Megaphone, PartyPopper, ScanLine, ShieldCheck, User as UserIcon, Users, Wine, X,
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -16,7 +16,7 @@ import { isHostessAccount } from '@/lib/staff';
 import type { NightclubProfile } from '@/types';
 import { DashedDivider, MenuButton, SectionTitle } from '@/components/club/menu-button';
 import { ClubFooterInfo, WabesSignature } from '@/components/club/club-footer';
-import { InstallAppMenuButton } from '@/components/club/club-app';
+import { InstallAppMenuButton, PushMenuButton } from '@/components/club/club-app';
 
 const SUPER_ADMIN_EMAIL = 'euques@gmail.com';
 
@@ -86,6 +86,7 @@ export function ClubMenu({ clubSlug }: { clubSlug?: string }) {
             <MenuButton label="Comemorar aniversário" icon={Cake} href={getBirthdayPath(clubSlug, hostname)} />
             {whatsappUrl && <MenuButton label="Falar com o clube" icon={MessageCircle} href={whatsappUrl} external />}
             {club?.name && <InstallAppMenuButton clubName={club.name} />}
+            {club?.id && club.name && <PushMenuButton clubId={club.id} clubName={club.name} />}
         </section>
     ) : null;
 
@@ -112,6 +113,7 @@ export function ClubMenu({ clubSlug }: { clubSlug?: string }) {
             <MenuButton label="Cardápio" icon={Wine} href="/admin/cardapio" />
             <MenuButton label="Configurar TV" icon={Tv} href="/admin/tv" />
             <MenuButton label="Promoters" icon={Megaphone} href="/admin/promoters" />
+            <MenuButton label="Mandar avisos" icon={BellRing} href="/admin/avisos" />
             <MenuButton label="Editar perfil" icon={UserIcon} href="/admin/profile" />
             <MenuButton label="Check-in da portaria" icon={ScanLine} href="/portaria" />
             {ownProfileUrl && <MenuButton label="Ver minha página" href={ownProfileUrl} variant="outline" />}
