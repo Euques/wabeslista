@@ -5,7 +5,7 @@ import { collection, doc, getDoc, getDocs, getFirestore, limit, orderBy, query, 
 import { firebaseConfig } from '@/firebase/config';
 import { EVENT_QUERY_LOOKBACK_MS, formatInBRT, getSafeDate, isEventOver } from '@/lib/utils';
 import type { Event, GuestList, NightclubProfile } from '@/types';
-import { clubAppBase, clubAppFile, clubShortName, IOS_SPLASH_SIZES, logoVersion } from '@/lib/club-app';
+import { clubAppBase, clubAppFile, clubShortName, IOS_SPLASH_SIZES, logoVersion, textVersion } from '@/lib/club-app';
 
 /**
  * Tags Open Graph dinâmicas: cada link compartilhado (perfil, agenda, festa, convite,
@@ -101,6 +101,19 @@ export async function siteOrigin(): Promise<string> {
     return `${proto}://${host}`;
 }
 
+/**
+ * Prévia de link gerada no tamanho certo (1200×630): o flyer da festa inteiro (ou o logo do
+ * clube sobre a capa), sem sair cortado no WhatsApp, Instagram e Facebook.
+ */
+async function shareImage(club: NightclubProfile, event?: Event | null): Promise<string> {
+    const origin = await siteOrigin();
+    const base = clubAppBase(club.slug, new URL(origin).hostname);
+    if (event?.id) {
+        return `${origin}${clubAppFile(base, `compartilhar/${event.id}`)}?v=${textVersion(event.flyerUrl || '')}`;
+    }
+    return `${origin}${clubAppFile(base, 'compartilhar')}?v=${textVersion(`${club.profilePictureUrl}|${club.coverPhotoUrl}`)}`;
+}
+
 /** Fotos guardadas como data URL não servem de prévia: só URLs http(s). */
 export function usableImage(...candidates: (string | undefined | null)[]): string | undefined {
     return candidates.find((c): c is string => !!c && /^https?:\/\//.test(c));
@@ -152,7 +165,8 @@ export async function buildMetadata({
             siteName: siteName || 'Club',
             locale: 'pt_BR',
             type: 'website',
-            images: [{ url: img, alt: imageAlt || title }],
+            // Imagens geradas pelo site já saem em 1200×630
+            images: [{ url: img, alt: imageAlt || title, ...(img.startsWith(origin) ? { width: 1200, height: 630 } : {}) }],
         },
         twitter: {
             card: 'summary_large_image',
@@ -182,7 +196,7 @@ export async function clubProfileMetadata(slug: string): Promise<Metadata> {
     return buildMetadata({
         title: club.name,
         description: clip([sentence(clip(club.bio, 110)), agenda || `Agenda, listas e aniversários${club.location ? ` · ${club.location}` : ''}.`].filter(Boolean).join(' ')),
-        image: usableImage(club.profilePictureUrl, club.coverPhotoUrl),
+        image: await shareImage(club),
         siteName: club.name,
         club,
     });
@@ -197,7 +211,7 @@ export async function clubAgendaMetadata(slug: string): Promise<Metadata> {
         description: next.length
             ? clip(`Próximas festas: ${next.map(e => `${e.title} (${ogShortDate(e.date)})`).join(' · ')}`)
             : `Todas as próximas festas do ${club.name} em um só lugar.`,
-        image: usableImage(next[0]?.flyerUrl, club.profilePictureUrl, club.coverPhotoUrl),
+        image: await shareImage(club, next[0]),
         siteName: club.name,
         club,
     });
@@ -219,7 +233,7 @@ export async function eventMetadata(slug: string, eventId: string): Promise<Meta
             extras && `${extras}.`,
             clip(event.description, 90),
         ].filter(Boolean).join(' ')),
-        image: usableImage(event.flyerUrl, club.profilePictureUrl),
+        image: await shareImage(club, event),
         imageAlt: event.title,
         siteName: club.name,
         club,
@@ -252,8 +266,20 @@ export async function guestListMetadata(slug: string, eventId: string, listId: s
     return buildMetadata({
         title: `${list.title} · ${event.title}`,
         description: clip(`Coloque seu nome na ${list.title.toLowerCase().startsWith('lista') ? list.title : `lista ${list.title}`} — ${event.title}, ${when} no ${club.name}.${rules ? ` ${rules}` : ''}`),
-        image: usableImage(event.flyerUrl, club.profilePictureUrl),
+        image: await shareImage(club, event),
         imageAlt: event.title,
+        siteName: club.name,
+        club,
+    });
+}
+
+export async function clubMenuMetadata(slug: string): Promise<Metadata> {
+    const club = await ogClub(slug);
+    if (!club) return notFoundMetadata;
+    return buildMetadata({
+        title: `Cardápio · ${club.name}`,
+        description: `Bebidas, porções e preços do ${club.name}.`,
+        image: await shareImage(club),
         siteName: club.name,
         club,
     });
@@ -265,7 +291,7 @@ export async function birthdayCreateMetadata(slug: string): Promise<Metadata> {
     return buildMetadata({
         title: `Comemore seu aniversário no ${club.name} 🎂`,
         description: 'Escolha a festa, crie sua lista com foto e chame os amigos. É rápido e grátis.',
-        image: usableImage(club.profilePictureUrl, club.coverPhotoUrl),
+        image: await shareImage(club),
         siteName: club.name,
         club,
     });
@@ -277,7 +303,7 @@ export async function birthdaysListMetadata(slug: string): Promise<Metadata> {
     return buildMetadata({
         title: `Aniversariantes · ${club.name}`,
         description: `Veja quem vai comemorar o aniversário nas próximas festas do ${club.name} e coloque seu nome na lista.`,
-        image: usableImage(club.profilePictureUrl, club.coverPhotoUrl),
+        image: await shareImage(club),
         siteName: club.name,
         club,
     });

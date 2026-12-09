@@ -407,12 +407,12 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
                 <FormControl>
                     <ImageUploader 
                         onUploadComplete={handleFlyerUpload} 
-                        cropEnabled={false}
+                        preset="flyer"
                         initialImageUrl={flyerUrl}
                     />
                 </FormControl>
                  <FormDescription>
-                    O flyer será enviado sem recorte.
+                    O flyer vai inteiro, sem recorte, já otimizado para carregar rápido.
                 </FormDescription>
             </FormItem>
         </div>

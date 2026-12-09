@@ -13,7 +13,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/hooks/use-toast';
-import { brtInputToDate, compressPhotoToDataUrl, dateToBrtInput, deleteGuestList, formatCountdown, getGuestListPath, getListClosesAt, useNow } from '@/lib/guest-list';
+import { usePhotoCropper } from '@/components/photo-crop';
+import { brtInputToDate, dateToBrtInput, deleteGuestList, formatCountdown, getGuestListPath, getListClosesAt, useNow } from '@/lib/guest-list';
 import { formatInBRT, getSafeDate, listDisplayTitle } from '@/lib/utils';
 import {
   Dialog,
@@ -205,11 +206,13 @@ export default function EventListsPage() {
         setEditPhoto(list.photo || null);
     };
 
+    const cropper = usePhotoCropper();
     const handlePickPhoto = async (file: File | undefined) => {
         if (!file) return;
         setIsProcessingPhoto(true);
         try {
-            setEditPhoto(await compressPhotoToDataUrl(file));
+            const data = await cropper.pick(file, 'list');
+            if (data) setEditPhoto(data);
         } catch (e: any) {
             toast({ variant: 'destructive', title: 'Foto inválida', description: e?.message || 'Tente outra imagem.' });
         } finally {
@@ -526,6 +529,7 @@ export default function EventListsPage() {
                                             {isProcessingPhoto ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Camera className="h-3.5 w-3.5" />}
                                             {editPhoto ? 'Trocar foto' : 'Escolher foto'}
                                             <input type="file" accept="image/*" className="hidden" onChange={(e) => { handlePickPhoto(e.target.files?.[0]); e.target.value = ''; }} />
+                                            {cropper.dialog}
                                         </label>
                                         {editPhoto && (
                                             <button type="button" onClick={() => setEditPhoto(null)} className="block text-[10px] uppercase tracking-[0.06em] text-zinc-400 hover:text-white">

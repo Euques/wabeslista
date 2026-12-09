@@ -80,3 +80,53 @@ export async function renderSplash(logo: Buffer | null, width: number, height: n
         return onBackground(width, height);
     }
 }
+
+/** Baixa uma imagem (URL http(s) ou data URL). */
+export async function loadImageBuffer(url?: string | null): Promise<Buffer | null> {
+    if (!url) return null;
+    try {
+        if (url.startsWith('data:')) return Buffer.from(url.slice(url.indexOf(',') + 1), 'base64');
+        if (!/^https?:\/\//.test(url)) return null;
+        const res = await fetch(url, { next: { revalidate: 3600 } });
+        return res.ok ? Buffer.from(await res.arrayBuffer()) : null;
+    } catch {
+        return null;
+    }
+}
+
+const roundedMask = (w: number, h: number, r: number) =>
+    Buffer.from(`<svg width="${w}" height="${h}"><rect width="${w}" height="${h}" rx="${r}" ry="${r}" fill="#fff"/></svg>`);
+
+/**
+ * Prévia de link (1200×630) para WhatsApp, Instagram e Facebook: a imagem inteira no centro,
+ * sem cortar (flyer com cantos arredondados, logo em bolinha), sobre ela mesma desfocada e
+ * escurecida nas laterais. Assim um flyer em pé não sai cortado na prévia larga.
+ */
+export async function renderShareImage(foreground: Buffer | null, background: Buffer | null, round = false): Promise<Buffer> {
+    const W = 1200, H = 630;
+    const layers: sharp.OverlayOptions[] = [];
+    const bgSource = background || foreground;
+    let base = sharp({ create: { width: W, height: H, channels: 4, background: BACKGROUND } });
+    try {
+        if (bgSource) {
+            const bg = await sharp(bgSource).resize(W, H, { fit: 'cover' }).blur(28).modulate({ brightness: 0.45 }).png().toBuffer();
+            layers.push({ input: bg, left: 0, top: 0 });
+        }
+        if (foreground) {
+            if (round) {
+                const side = 470;
+                layers.push({ input: await fitted(foreground, side, true, true), gravity: 'center' });
+            } else {
+                // Cabe em 1100×566 sem cortar, com cantos arredondados
+                const fg = sharp(foreground).resize(1100, 566, { fit: 'inside' });
+                const { data, info } = await fg.png().toBuffer({ resolveWithObject: true });
+                const rounded = await sharp(data).composite([{ input: roundedMask(info.width, info.height, 28), blend: 'dest-in' }]).png().toBuffer();
+                layers.push({ input: rounded, gravity: 'center' });
+            }
+        }
+        base = sharp(await base.composite(layers).png().toBuffer());
+    } catch {
+        // imagem ilegível: fica só o fundo preto
+    }
+    return base.flatten({ background: BACKGROUND }).jpeg({ quality: 86 }).toBuffer();
+}

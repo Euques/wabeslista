@@ -28,40 +28,6 @@ export function getBirthdayPath(clubSlug: string, hostname?: string) {
     return `${isPlatform ? `/${clubSlug}` : ''}/aniversario`;
 }
 
-/**
- * Reduz uma foto para um quadrado de `size` px em WebP (ou JPEG, se o navegador não suportar),
- * pequena o bastante para ficar direto no documento da lista (~30–80 KB).
- */
-export async function compressPhotoToDataUrl(file: File, size = 480): Promise<string> {
-    const url = URL.createObjectURL(file);
-    try {
-        const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-            const el = new Image();
-            el.onload = () => resolve(el);
-            el.onerror = () => reject(new Error('Não foi possível ler a imagem.'));
-            el.src = url;
-        });
-        // Recorte quadrado central
-        const side = Math.min(img.naturalWidth, img.naturalHeight);
-        const sx = (img.naturalWidth - side) / 2;
-        const sy = (img.naturalHeight - side) / 2;
-        const canvas = document.createElement('canvas');
-        canvas.width = size;
-        canvas.height = size;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) throw new Error('Não foi possível processar a imagem.');
-        ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
-        for (const quality of [0.8, 0.65, 0.5]) {
-            let data = canvas.toDataURL('image/webp', quality);
-            if (!data.startsWith('data:image/webp')) data = canvas.toDataURL('image/jpeg', quality);
-            if (data.length <= 190000) return data;
-        }
-        throw new Error('A foto ficou grande demais. Tente outra.');
-    } finally {
-        URL.revokeObjectURL(url);
-    }
-}
-
 /** Caminho da página com o QR code de um nome. */
 export function getGuestQrPath(clubSlug: string, eventId: string, listId: string, guestId: string, hostname?: string) {
     return `${getGuestListPath(clubSlug, eventId, listId, hostname)}/qr/${guestId}`;

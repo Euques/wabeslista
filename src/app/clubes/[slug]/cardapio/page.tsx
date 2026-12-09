@@ -7,6 +7,7 @@ import type { NightclubProfile } from '@/types';
 import { Header } from '@/components/header';
 import { ClubFooter } from '@/components/club/club-footer';
 import { ClubMenuClient } from './club-menu-client';
+import { clubMenuMetadata } from '@/lib/og';
 
 const getFirestoreInstance = () => {
     if (!getApps().length) initializeApp(firebaseConfig);
@@ -45,12 +46,7 @@ async function getClubProfile(identifier: string): Promise<NightclubProfile | nu
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
     const { slug } = await params;
-    const club = await getClubProfile(slug);
-    if (!club) return { title: 'Cardápio' };
-    return {
-        title: `Cardápio · ${club.name}`,
-        description: `Bebidas, porções e preços do ${club.name}.`,
-    };
+    return clubMenuMetadata(slug);
 }
 
 export default async function ClubMenuPage({ params }: { params: Promise<{ slug: string }> }) {

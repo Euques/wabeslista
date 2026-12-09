@@ -331,7 +331,7 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
                             {onImageUpload && <ImageUploader 
                                 onUploadComplete={(url) => onImageUpload(url, 'cover')} 
                                 initialImageUrl={clubProfile?.coverPhotoUrl}
-                                aspect={2}
+                                preset="cover"
                             />}
                         </div>
                     </div>
@@ -346,8 +346,7 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
                                 {onImageUpload && <ImageUploader
                                     onUploadComplete={(url) => onImageUpload(url, 'profile')}
                                     initialImageUrl={clubProfile?.profilePictureUrl}
-                                    aspect={1}
-                                    circularCrop={true}
+                                    preset="logo"
                                 />}
                             </div>
                         </div>

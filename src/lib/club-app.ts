@@ -52,7 +52,11 @@ export function clubShortName(name: string): string {
 
 /** Mesma versão do logo enquanto ele não muda (quebra o cache dos ícones quando muda). */
 export function logoVersion(club: Pick<NightclubProfile, 'profilePictureUrl'>): string {
-    const s = club.profilePictureUrl || '';
+    return textVersion(club.profilePictureUrl || '');
+}
+
+/** Código curto que muda quando o texto muda (endereços de imagem: quebra o cache). */
+export function textVersion(s: string): string {
     let h = 0;
     for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
     return (h >>> 0).toString(36);

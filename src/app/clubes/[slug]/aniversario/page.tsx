@@ -15,7 +15,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { bdayLabel, cn, EVENT_QUERY_LOOKBACK_MS, formatInBRT, getClubUrl, isEventOver } from '@/lib/utils';
-import { compressPhotoToDataUrl, getGuestListPath, publicNameId } from '@/lib/guest-list';
+import { getGuestListPath, publicNameId } from '@/lib/guest-list';
+import { usePhotoCropper } from '@/components/photo-crop';
 import { ClubFooter } from '@/components/club/club-footer';
 import { SharePageButton } from '@/components/club/share-page-button';
 import { EventDateLine } from '@/components/club/event-date-line';
@@ -47,6 +48,7 @@ export default function BirthdayPage() {
     const [phone, setPhone] = useState('');
     const [photo, setPhoto] = useState<string | null>(null);
     const [isProcessingPhoto, setIsProcessingPhoto] = useState(false);
+    const cropper = usePhotoCropper();
     const [isSubmitting, setIsSubmitting] = useState(false);
     const fileRef = useRef<HTMLInputElement>(null);
 
@@ -72,13 +74,10 @@ export default function BirthdayPage() {
 
     const handlePhoto = async (file?: File) => {
         if (!file) return;
-        if (!file.type.startsWith('image/')) {
-            toast({ variant: 'destructive', title: 'Escolha uma imagem' });
-            return;
-        }
         setIsProcessingPhoto(true);
         try {
-            setPhoto(await compressPhotoToDataUrl(file));
+            const data = await cropper.pick(file, 'birthday');
+            if (data) setPhoto(data);
         } catch (e: any) {
             toast({ variant: 'destructive', title: 'Não foi possível usar esta foto', description: e?.message });
         } finally {
@@ -274,8 +273,9 @@ export default function BirthdayPage() {
                                         type="file"
                                         accept="image/*"
                                         className="hidden"
-                                        onChange={(e) => handlePhoto(e.target.files?.[0])}
+                                        onChange={(e) => { handlePhoto(e.target.files?.[0]); e.target.value = ''; }}
                                     />
+                                    {cropper.dialog}
                                     <p className="text-center text-[11px] uppercase tracking-[0.06em] text-zinc-500">
                                         {photo ? 'Toque na foto para trocar' : 'Obrigatória · a portaria usa para te reconhecer'}
                                     </p>

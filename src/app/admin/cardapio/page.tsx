@@ -16,7 +16,7 @@ import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
-import { compressPhotoToDataUrl } from '@/lib/guest-list';
+import { usePhotoCropper } from '@/components/photo-crop';
 import { FEATURED_CATEGORY, featuredItems, filterMenu, formatPrice, menuCategories, menuFilterCategories, parsePrice, priceToInput } from '@/lib/menu';
 import { MenuCategoryDropdown, MenuFilters } from '@/components/club/menu-section';
 import { PromotionsManager, type PromoDialogState } from './promotions-manager';
@@ -71,6 +71,7 @@ function MenuManager({ club }: { club: NightclubProfile }) {
     const storage = useStorage();
     const { toast } = useToast();
     const fileInput = useRef<HTMLInputElement>(null);
+    const cropper = usePhotoCropper();
 
     const items = useMemo(() => withUniqueIds(club.menu || []), [club.menu]);
     const categories = useMemo(() => menuCategories(items), [items]);
@@ -122,8 +123,8 @@ function MenuManager({ club }: { club: NightclubProfile }) {
         if (!file || !draft) return;
         setIsProcessingPhoto(true);
         try {
-            const dataUrl = await compressPhotoToDataUrl(file, 800);
-            setDraft(d => d && { ...d, photo: dataUrl });
+            const dataUrl = await cropper.pick(file, 'product');
+            if (dataUrl) setDraft(d => d && { ...d, photo: dataUrl });
         } catch (e) {
             toast({ variant: 'destructive', title: 'Foto inválida', description: (e as Error).message });
         } finally {
@@ -406,6 +407,7 @@ function MenuManager({ club }: { club: NightclubProfile }) {
                                 </div>
                                 <div className="flex flex-col gap-2">
                                     <input ref={fileInput} type="file" accept="image/*" className="hidden" onChange={(e) => handlePickPhoto(e.target.files?.[0])} />
+                                    {cropper.dialog}
                                     <Button type="button" variant="outline" size="sm" className="rounded-full" onClick={() => fileInput.current?.click()} disabled={isProcessingPhoto}>
                                         {isProcessingPhoto ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Camera className="mr-2 h-4 w-4" />}
                                         {draft.photo ? 'Trocar foto' : 'Escolher foto'}
