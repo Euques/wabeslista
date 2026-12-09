@@ -49,6 +49,7 @@ export default function ClubTvPage() {
 
 /** Tela cheia preta, por cima de tudo, sem cursor; com a capa da casa ao fundo. */
 function TvShell({ children, cover }: { children: ReactNode; cover?: string }) {
+    const showFullscreenHint = useTvFullscreen();
     return (
         <div className="fixed inset-0 z-[100] cursor-none select-none overflow-hidden bg-black text-white">
             {cover && (
@@ -60,8 +61,41 @@ function TvShell({ children, cover }: { children: ReactNode; cover?: string }) {
                 </>
             )}
             <div className="relative h-full">{children}</div>
+            {showFullscreenHint && (
+                <div className="absolute left-1/2 top-[2vmin] z-10 -translate-x-1/2 whitespace-nowrap rounded-full bg-white px-[3vmin] py-[1.4vmin] text-[2.2vmin] font-black uppercase tracking-[0.06em] text-black shadow-2xl shadow-black/60 animate-in fade-in duration-700">
+                    Aperte OK no controle ou Enter para tela cheia
+                </div>
+            )}
         </div>
     );
+}
+
+/**
+ * Tela cheia pelo OK do controle (ou Enter do teclado): o navegador só deixa entrar em
+ * tela cheia depois de uma tecla ou clique. Enquanto não estiver, mostra o aviso.
+ * Fora na prévia do painel (dentro de iframe) e em navegador sem tela cheia.
+ */
+function useTvFullscreen(): boolean {
+    const [showHint, setShowHint] = useState(false);
+    useEffect(() => {
+        if (window.self !== window.top || !document.fullscreenEnabled) return;
+        const sync = () => setShowHint(!document.fullscreenElement);
+        sync();
+        const onKey = (e: KeyboardEvent) => {
+            // Enter (teclado e a maioria dos controles), "Select"/DPAD central (Android TV)
+            const ok = e.key === 'Enter' || e.key === 'Select' || e.keyCode === 13 || e.keyCode === 23;
+            if (!ok || document.fullscreenElement) return;
+            e.preventDefault();
+            document.documentElement.requestFullscreen?.().catch(() => {});
+        };
+        document.addEventListener('keydown', onKey);
+        document.addEventListener('fullscreenchange', sync);
+        return () => {
+            document.removeEventListener('keydown', onKey);
+            document.removeEventListener('fullscreenchange', sync);
+        };
+    }, []);
+    return showHint;
 }
 
 /** Sem rolagem e, quando o navegador deixa, sem a TV entrar em descanso. */

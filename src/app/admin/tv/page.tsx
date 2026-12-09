@@ -97,7 +97,7 @@ export default function TvSettingsPage() {
                         </div>
                     </div>
                     <p className="text-xs text-zinc-500">
-                        Na TV, abra o navegador (ou use um Chromecast / Fire TV Stick), digite esse endereço e deixe em tela cheia.
+                        Na TV, abra o navegador (ou use um Chromecast / Fire TV Stick), digite esse endereço e aperte OK no controle (ou Enter no teclado) para deixar em tela cheia.
                     </p>
                 </section>
 
