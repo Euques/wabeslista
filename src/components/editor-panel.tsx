@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Drawer, DrawerContent, DrawerFooter, DrawerHeader, DrawerTitle } from '@/components/ui/drawer';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -18,6 +18,10 @@ export function EditorPanel({ open, onOpenChange, title, children, footer }: {
     footer?: ReactNode;
 }) {
     const isMobile = useIsMobile();
+    // Enquanto fecha (animação), continua mostrando o que estava aberto (o formulário já foi limpo)
+    const last = useRef({ title, children, footer });
+    if (open) last.current = { title, children, footer };
+    else ({ title, children, footer } = last.current);
 
     if (isMobile) {
         return (
