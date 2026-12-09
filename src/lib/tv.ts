@@ -3,8 +3,9 @@ import type { TvSettings, TvSlideKind } from '@/types';
 /** Slides da TV, na ordem em que passam, com o nome e a explicação mostrados no painel. */
 export const TV_SLIDES: { kind: TvSlideKind; label: string; hint: string }[] = [
     { kind: 'tonight', label: 'Festa de hoje', hint: 'Flyer e horário da festa do dia, com "Agora" quando estiver rolando.' },
-    { kind: 'promotions', label: 'Promoções', hint: 'As promoções que valem hoje, com o preço normal riscado.' },
-    { kind: 'upcoming', label: 'Próximos eventos', hint: 'A agenda das próximas festas.' },
+    { kind: 'promotions', label: 'Promoções', hint: 'Cada promoção que vale hoje, uma por vez, com o preço normal riscado.' },
+    { kind: 'upcoming', label: 'Próximos eventos', hint: 'As próximas festas, uma por vez.' },
+    { kind: 'menu', label: 'Cardápio', hint: 'Os destaques do cardápio, um por vez.' },
     { kind: 'vip', label: 'Lista VIP', hint: 'QR code para colocar o nome na lista da próxima festa.' },
     { kind: 'birthdays', label: 'Aniversariantes', hint: '"Parabéns pelo seu dia" com os aniversariantes da noite e QR code para comemorar na casa.' },
 ];

@@ -44,7 +44,7 @@ export interface Promotion {
 }
 
 /** Tipos de slide da TV da casa. */
-export type TvSlideKind = 'tonight' | 'promotions' | 'upcoming' | 'vip' | 'birthdays';
+export type TvSlideKind = 'tonight' | 'promotions' | 'upcoming' | 'menu' | 'vip' | 'birthdays';
 
 /** Configuração da página /tv (aba "Configurar TV" do painel). */
 export interface TvSettings {
