@@ -41,6 +41,8 @@ export interface Promotion {
     /** Início e fim, "HH:mm". Fim menor ou igual ao início = termina no dia seguinte. */
     start: string;
     end: string;
+    /** false = pausada (fica salva, mas não aparece). Ausente = valendo. */
+    active?: boolean;
 }
 
 /** Tipos de slide da TV da casa. */

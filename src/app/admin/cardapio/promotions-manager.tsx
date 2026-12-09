@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import { doc } from 'firebase/firestore';
-import { BadgePercent, BellRing, Loader2, Pencil, Trash2, Wine } from 'lucide-react';
+import { ArrowDown, ArrowUp, BadgePercent, BellRing, Eye, Loader2, Pencil, Trash2, Wine } from 'lucide-react';
+import { IconSwitch } from '@/components/icon-switch';
 import { updateDocument, useFirestore, useUser } from '@/firebase';
 import { Switch } from '@/components/ui/switch';
 import { clubSiteUrl, pushResultText, sendClubPush } from '@/lib/push-send';
@@ -27,7 +28,10 @@ const newPromoId = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypt
 const isTime = (t: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
 
 /** Só os campos da promoção (o Firestore não aceita undefined). */
-const cleanPromo = (p: Promotion): Promotion => ({ id: p.id, itemId: p.itemId, price: p.price, days: [...p.days].sort(), start: p.start, end: p.end });
+const cleanPromo = (p: Promotion): Promotion => ({
+    id: p.id, itemId: p.itemId, price: p.price, days: [...p.days].sort(), start: p.start, end: p.end,
+    ...(p.active === false ? { active: false } : {}),
+});
 
 /**
  * Promoções do cardápio no admin: lista (acima dos destaques) e o formulário de criar/editar.
@@ -85,7 +89,8 @@ export function PromotionsManager({ club, items, dialog, onDialog, showList }: {
         if (price == null) { toast({ variant: 'destructive', title: 'Informe o preço da promoção' }); return; }
         if (!draft.days.length) { toast({ variant: 'destructive', title: 'Escolha pelo menos um dia' }); return; }
         if (!isTime(draft.start) || !isTime(draft.end)) { toast({ variant: 'destructive', title: 'Horário inválido' }); return; }
-        const promo: Promotion = { id: draft.id || newPromoId(), itemId: draft.itemId, price, days: draft.days, start: draft.start, end: draft.end };
+        const previous = draft.id ? promotions.find(p => p.id === draft.id) : undefined;
+        const promo: Promotion = { id: draft.id || newPromoId(), itemId: draft.itemId, price, days: draft.days, start: draft.start, end: draft.end, active: previous?.active };
         const next = draft.id ? promotions.map(p => (p.id === draft.id ? promo : p)) : [...promotions, promo];
         setIsSaving(true);
         const ok = await savePromotions(next, draft.id ? 'Promoção atualizada!' : 'Promoção criada!');
@@ -113,6 +118,17 @@ export function PromotionsManager({ club, items, dialog, onDialog, showList }: {
         savePromotions(promotions.filter(p => p.id !== promo.id), 'Promoção removida.');
     };
 
+    // Liga/desliga (pausa sem apagar) e muda a ordem das promoções
+    const setActive = (promo: Promotion, active: boolean) =>
+        savePromotions(promotions.map(p => (p.id === promo.id ? { ...p, active } : p)), active ? 'Promoção ligada.' : 'Promoção pausada: não aparece mais.');
+    const move = (index: number, delta: number) => {
+        const target = index + delta;
+        if (target < 0 || target >= promotions.length) return;
+        const next = [...promotions];
+        [next[index], next[target]] = [next[target], next[index]];
+        savePromotions(next);
+    };
+
     const toggleDay = (day: number) => draft && setDraft({
         ...draft,
         days: draft.days.includes(day) ? draft.days.filter(d => d !== day) : [...draft.days, day],
@@ -128,9 +144,10 @@ export function PromotionsManager({ club, items, dialog, onDialog, showList }: {
                     <h2 className="flex items-center gap-1.5 px-1 text-[11px] font-bold uppercase tracking-[0.08em] text-white">
                         <BadgePercent className="h-3.5 w-3.5" strokeWidth={2.25} /> Promoções
                     </h2>
-                    {promotions.map(promo => {
+                    {promotions.map((promo, index) => {
                         const item = itemById.get(promo.itemId);
-                        const hidden = !item || item.available === false;
+                        const paused = promo.active === false;
+                        const hidden = !item || item.available === false || paused;
                         return (
                             <div key={promo.id} className="rounded-2xl bg-card p-3">
                                 <div className={cn('flex items-center gap-3', hidden && 'opacity-60')}>
@@ -149,12 +166,18 @@ export function PromotionsManager({ club, items, dialog, onDialog, showList }: {
                                         <p className="truncate text-sm font-bold uppercase">{item?.name || 'Item removido do cardápio'}</p>
                                         <PromoPrice promo={promo} originalPrice={item?.price} className="text-base" />
                                         <PromoSchedule promo={promo} />
-                                        {hidden && item && <p className="text-[11px] text-zinc-400">Item sem estoque: a promoção não aparece.</p>}
+                                        {paused ? <p className="text-[11px] text-zinc-400">Pausada: a promoção não aparece.</p>
+                                            : hidden && item && <p className="text-[11px] text-zinc-400">Item sem estoque: a promoção não aparece.</p>}
                                     </div>
                                 </div>
-                                <div className="mt-3 flex items-center justify-end gap-1 border-t border-zinc-800 pt-2">
-                                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => onDialog({ id: promo.id })} aria-label="Editar promoção"><Pencil className="h-4 w-4" /></Button>
-                                    <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => remove(promo)} aria-label="Remover promoção"><Trash2 className="h-4 w-4" /></Button>
+                                <div className="mt-3 flex items-center justify-between gap-2 border-t border-zinc-800 pt-3">
+                                    <IconSwitch icon={Eye} label="Promoção ligada (aparece no site)" checked={!paused} onChange={(v) => setActive(promo, v)} />
+                                    <div className="flex shrink-0 items-center">
+                                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => move(index, -1)} disabled={index === 0} aria-label="Subir promoção"><ArrowUp className="h-4 w-4" /></Button>
+                                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => move(index, 1)} disabled={index === promotions.length - 1} aria-label="Descer promoção"><ArrowDown className="h-4 w-4" /></Button>
+                                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => onDialog({ id: promo.id })} aria-label="Editar promoção"><Pencil className="h-4 w-4" /></Button>
+                                        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => remove(promo)} aria-label="Remover promoção"><Trash2 className="h-4 w-4" /></Button>
+                                    </div>
                                 </div>
                             </div>
                         );

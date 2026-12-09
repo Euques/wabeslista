@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { doc } from 'firebase/firestore';
 import { ref as storageRef, uploadString, getDownloadURL } from 'firebase/storage';
-import { ArrowDown, ArrowUp, BadgePercent, Camera, ExternalLink, Loader2, Pencil, Plus, Star, Trash2, Wine } from 'lucide-react';
+import { ArrowDown, ArrowUp, BadgePercent, Camera, ExternalLink, Loader2, Pencil, Plus, Package, Star, Trash2, Wine } from 'lucide-react';
 import { useDoc, useFirestore, useMemoFirebase, useStorage, useUser, updateDocument } from '@/firebase';
 import type { MenuItem, NightclubProfile } from '@/types';
 import { Header } from '@/components/header';
@@ -15,6 +15,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { EditorPanel } from '@/components/editor-panel';
+import { IconSwitch } from '@/components/icon-switch';
 import { useToast } from '@/hooks/use-toast';
 import { usePhotoCropper } from '@/components/photo-crop';
 import { FEATURED_CATEGORY, featuredItems, filterMenu, formatPrice, menuCategories, menuFilterCategories, parsePrice, priceToInput } from '@/lib/menu';
@@ -55,19 +56,6 @@ function withUniqueIds(items: MenuItem[]): MenuItem[] {
 }
 
 /** Interruptor com o nome ao lado (Estoque, Destaque). */
-function LabeledSwitch({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
-    return (
-        <label className="flex cursor-pointer items-center gap-2 text-[11px] font-bold uppercase tracking-[0.06em] text-zinc-300">
-            <Switch
-                checked={checked}
-                onCheckedChange={onChange}
-                className="data-[state=checked]:bg-white data-[state=unchecked]:bg-zinc-700"
-            />
-            {label}
-        </label>
-    );
-}
-
 function MenuManager({ club }: { club: NightclubProfile }) {
     const firestore = useFirestore();
     const storage = useStorage();
@@ -278,8 +266,8 @@ function MenuManager({ club }: { club: NightclubProfile }) {
             </div>
             <div className="mt-3 flex items-center justify-between gap-2 border-t border-zinc-800 pt-3">
                 <div className="flex items-center gap-4">
-                    <LabeledSwitch label="Estoque" checked={item.available !== false} onChange={(v) => toggleAvailable(index, v)} />
-                    <LabeledSwitch label="Destaque" checked={!!item.featured} onChange={(v) => toggleFeatured(index, v)} />
+                    <IconSwitch icon={Package} label="Estoque (mostrar no cardápio)" checked={item.available !== false} onChange={(v) => toggleAvailable(index, v)} />
+                    <IconSwitch icon={Star} label="Destaque" checked={!!item.featured} onChange={(v) => toggleFeatured(index, v)} />
                 </div>
                 <div className="flex shrink-0 items-center">
                     <Button variant="ghost" size="icon" className="h-8 w-8" onClick={arrows.up} disabled={!arrows.canUp} aria-label="Subir"><ArrowUp className="h-4 w-4" /></Button>
@@ -398,7 +386,7 @@ function MenuManager({ club }: { club: NightclubProfile }) {
                         </>
                     )}
                     <p className="px-1 text-xs text-muted-foreground">
-                        Dica: Estoque desligado esconde só aquele item do cardápio, sem apagar (ex.: acabou). Destaque coloca o item também no topo do cardápio, acima de todas as categorias: organize a ordem pelas setas do grupo Destaques. As setas das categorias mudam a ordem dentro da categoria.
+                        Dica: a chave da caixa (estoque) desligada esconde só aquele item do cardápio, sem apagar (ex.: acabou). A da estrela (destaque) coloca o item também no topo do cardápio, acima de todas as categorias: organize a ordem pelas setas do grupo Destaques. As setas das categorias mudam a ordem dentro da categoria.
                     </p>
                 </div>
             )}

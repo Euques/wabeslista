@@ -124,6 +124,7 @@ export function resolvePromotions(promos: Promotion[] | null | undefined, items:
     const byId = new Map(items.map(i => [i.id, i]));
     return (promos || []).flatMap(promo => {
         const item = byId.get(promo.itemId);
-        return item && promo.days.length ? [{ promo, item }] : [];
+        // Promoção pausada (desligada no admin) não aparece
+        return item && promo.days.length && promo.active !== false ? [{ promo, item }] : [];
     });
 }
