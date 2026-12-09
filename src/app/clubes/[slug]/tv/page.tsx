@@ -15,7 +15,7 @@ import { eventDayStatus, formatEventDateBRT, formatHourBRT, getClubUrl, isEventO
 import { featuredItems, formatPrice, visibleMenuItems } from '@/lib/menu';
 import { formatPromotionSchedule, promotionDayLabel, splitPromotionsByToday } from '@/lib/promotions';
 import { getBirthdayPath, getClubPagePath, getGuestListPath, isListOpen } from '@/lib/guest-list';
-import { joinNames, tvSeconds, tvSlideEnabled } from '@/lib/tv';
+import { tvSeconds, tvSlideEnabled } from '@/lib/tv';
 import type { Event, GuestList, NightclubProfile } from '@/types';
 
 /**
@@ -192,15 +192,15 @@ function TvSlideshow({ club }: { club: NightclubProfile }) {
         slides.push({
             key: 'birthdays', section: 'Aniversariantes',
             node: people.length ? (
-                <MediaSlide media={<BirthdayFaces people={people} />}>
-                    <p className="text-[4vmin] font-black uppercase tracking-[0.08em] text-red-500">Parabéns pelo seu dia</p>
-                    <Title className="line-clamp-3">{joinNames(people.map(p => p.name.split(' ')[0]))}</Title>
-                    <TvQr url={url} label="Comemore conosco" />
+                <MediaSlide media={<BirthdayCarousel people={people} seconds={seconds} />}>
+                    <Cake className="h-[7vmin] w-[7vmin] text-red-500" strokeWidth={1.75} />
+                    <Title className="text-[6vmin]">Faça seu aniversário com a gente</Title>
+                    <TvQr url={url} label="Cadastre seu aniversário" />
                 </MediaSlide>
             ) : (
                 <MediaSlide image={club.profilePictureUrl} fallback={<Cake />}>
                     <Cake className="h-[7vmin] w-[7vmin] text-red-500" strokeWidth={1.75} />
-                    <Title>Comemore seu aniversário conosco</Title>
+                    <Title className="line-clamp-3 text-[6vmin]">Comemore seu aniversário conosco</Title>
                     <TvQr url={url} label="Crie sua lista e chame os amigos" />
                 </MediaSlide>
             ),
@@ -352,27 +352,55 @@ function TvQr({ url, label }: { url: string; label: string }) {
     );
 }
 
-/** Aniversariantes: fotos em bolinhas (iniciais quando não há foto), com o primeiro nome embaixo. */
-function BirthdayFaces({ people }: { people: { id: string; name: string; photo: string }[] }) {
-    const shown = people.slice(0, 6);
-    const size = shown.length === 1 ? 'h-[36vmin] w-[36vmin]' : shown.length <= 4 ? 'h-[22vmin] w-[22vmin]' : 'h-[17vmin] w-[17vmin]';
+/**
+ * Carrossel dos aniversariantes: a foto maior no centro e as vizinhas menores nas laterais,
+ * girando sozinho. "Parabéns" em cima e "BDAY <nome>" embaixo.
+ */
+function BirthdayCarousel({ people, seconds }: { people: { id: string; name: string; photo: string }[]; seconds: number }) {
+    const n = people.length;
+    const [cur, setCur] = useState(0);
+    useEffect(() => {
+        if (n <= 1) return;
+        const t = setInterval(() => setCur(c => (c + 1) % n), Math.max(2, seconds / Math.min(n, 4)) * 1000);
+        return () => clearInterval(t);
+    }, [n, seconds]);
+    const center = people[cur % n];
     return (
-        <div className="flex max-h-full flex-wrap items-center justify-center gap-[3vmin]">
-            {shown.map(p => (
-                <div key={p.id} className="flex flex-col items-center gap-[1.5vmin]">
-                    <div className={cn('overflow-hidden rounded-full border-[0.6vmin] border-red-500 bg-zinc-800 shadow-2xl shadow-black/60', size)}>
-                        {p.photo ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img src={p.photo} alt={p.name} className="h-full w-full object-cover" />
-                        ) : (
-                            <div className="flex h-full w-full items-center justify-center text-[6vmin] font-black uppercase text-zinc-400">
-                                {p.name.split(' ').map(w => w[0]).slice(0, 2).join('')}
-                            </div>
-                        )}
-                    </div>
-                    <span className="max-w-[24vmin] truncate text-[2.6vmin] font-black uppercase tracking-[0.06em]">{p.name.split(' ')[0]}</span>
-                </div>
-            ))}
+        <div className="flex h-full w-full flex-col items-center justify-center gap-[3vmin]">
+            <p className="text-[5vmin] font-black uppercase tracking-[0.12em] text-red-500">Parabéns!</p>
+            <div className="relative h-[34vmin] w-full max-w-[76vmin]">
+                {people.map((p, i) => {
+                    const rel = (i - cur + n) % n;
+                    const pos = rel === 0 ? 0 : rel === 1 ? 1 : rel === n - 1 ? -1 : null;
+                    const style = pos === 0
+                        ? { transform: 'translate(-50%, -50%) scale(1)', opacity: 1, zIndex: 3 }
+                        : pos !== null
+                            ? { transform: `translate(-50%, -50%) translateX(${pos * 25}vmin) scale(0.55)`, opacity: 0.55, zIndex: 2 }
+                            : { transform: 'translate(-50%, -50%) scale(0.3)', opacity: 0, zIndex: 1 };
+                    return (
+                        <div
+                            key={p.id}
+                            style={style}
+                            className={cn(
+                                'absolute left-1/2 top-1/2 h-[32vmin] w-[32vmin] overflow-hidden rounded-full border-[0.7vmin] bg-zinc-800 shadow-2xl shadow-black/60 transition-all duration-700 ease-out',
+                                pos === 0 ? 'border-red-500' : 'border-white/30',
+                            )}
+                        >
+                            {p.photo ? (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img src={p.photo} alt={p.name} className="h-full w-full object-cover object-top" />
+                            ) : (
+                                <div className="flex h-full w-full items-center justify-center text-[10vmin] font-black uppercase text-zinc-400">
+                                    {p.name.split(' ').map(w => w[0]).slice(0, 2).join('')}
+                                </div>
+                            )}
+                        </div>
+                    );
+                })}
+            </div>
+            <p key={center.id} className="max-w-full truncate text-[7vmin] font-black uppercase leading-none tracking-tight animate-in fade-in duration-700">
+                <span className="text-red-500">Bday</span> {center.name.split(' ')[0]}
+            </p>
         </div>
     );
 }
