@@ -10,6 +10,7 @@ import { Loader2, CheckCircle2, AlertCircle, Plus, X, Lock, Share2, Timer, Cake,
 import type { Event, GuestList } from '@/types';
 import { useClubBySlug } from '@/hooks/use-club-by-slug';
 import { formatCountdown, getBirthdayPath, getGuestQrPath, getListClosesAt, isListOpen, publicNameId, useNow } from '@/lib/guest-list';
+import { currentPromoterCode } from '@/lib/promoter';
 import { ExpandableFlyer } from '@/components/club/expandable-flyer';
 import { cn, getSafeDate, formatInBRT, getClubUrl, bdayLabel } from '@/lib/utils';
 import { EventDateLine } from '@/components/club/event-date-line';
@@ -209,19 +210,24 @@ export default function PublicGuestListPage() {
             const guestsColRef = collection(listRef, 'guests');
             const submissionId = doc(guestsColRef).id;
             const created: SubmittedGuest[] = [];
+            // Veio pelo link de um promoter: os nomes contam para ele
+            let promoterId = currentPromoterCode();
 
             // Cada lote grava os nomes + aumenta o contador da lista (as regras exigem os dois juntos).
             for (let i = 0; i < uniqueNames.length; i += NAMES_PER_BATCH) {
                 const chunk = uniqueNames.slice(i, i + NAMES_PER_BATCH);
                 const batch = writeBatch(firestore);
                 const chunkCreated: SubmittedGuest[] = [];
+                const chunkNames: { ref: ReturnType<typeof doc>; name: string }[] = [];
                 for (const name of chunk) {
                     const guestRef = doc(guestsColRef);
+                    chunkNames.push({ ref: guestRef, name });
                     batch.set(guestRef, {
                         name,
                         createdAt: serverTimestamp(),
                         checkedIn: false,
                         submissionId,
+                        ...(promoterId ? { promoterId } : {}),
                     });
                     // Lista de aniversário: cópia só com o nome, que a aniversariante acompanha
                     if (list?.type === 'birthday') {
@@ -233,7 +239,22 @@ export default function PublicGuestListPage() {
                     chunkCreated.push({ id: guestRef.id, name });
                 }
                 batch.update(listRef, { guestCount: increment(chunk.length) });
-                await batch.commit();
+                try {
+                    await batch.commit();
+                } catch (err) {
+                    // Código de promoter inválido ou desativado: envia os nomes sem ele
+                    if (!promoterId || (err as { code?: string })?.code !== 'permission-denied') throw err;
+                    promoterId = null;
+                    const retry = writeBatch(firestore);
+                    for (const { ref, name } of chunkNames) {
+                        retry.set(ref, { name, createdAt: serverTimestamp(), checkedIn: false, submissionId });
+                        if (list?.type === 'birthday') {
+                            retry.set(doc(listRef, 'guestNames', await publicNameId(ref.id)), { name, createdAt: serverTimestamp() });
+                        }
+                    }
+                    retry.update(listRef, { guestCount: increment(chunk.length) });
+                    await retry.commit();
+                }
                 created.push(...chunkCreated);
             }
 

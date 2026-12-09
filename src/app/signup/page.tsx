@@ -11,9 +11,9 @@ export default function SignUpPage() {
       <main className="flex-1 flex items-center justify-center p-4">
         <Card className="w-full max-w-md bg-black">
             <CardHeader>
-                <CardTitle>Crie sua Conta</CardTitle>
+                <CardTitle>Cadastre sua casa</CardTitle>
                 <CardDescription>
-                    Cadastre-se para criar e gerenciar o perfil do seu clube.
+                    Conta do dono da casa: crie e gerencie o perfil, a agenda, as listas e o cardápio do seu estabelecimento.
                 </CardDescription>
             </CardHeader>
             <CardContent>

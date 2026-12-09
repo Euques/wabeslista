@@ -11,6 +11,9 @@ export const RESERVED_SLUGS = [
   'listas', 'aniversario', 'aniversariantes', 'cardapio', '_next',
 ];
 
+/** Endereço principal da plataforma (cadastro de casas, painel). */
+export const PLATFORM_HOST = 'club.wabes.com.br';
+
 export const MAIN_DOMAINS = [
   'localhost',
   'club.wabes.com.br',

@@ -4,7 +4,7 @@ import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
-import { Loader2, Edit, Calendar, Link as LinkIcon, Users, Wine, Tv } from 'lucide-react';
+import { Loader2, Edit, Calendar, Link as LinkIcon, Users, Wine, Tv, Megaphone } from 'lucide-react';
 import { Header } from '@/components/header';
 import type { NightclubProfile } from '@/types';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
@@ -141,6 +141,20 @@ export default function DashboardPage() {
                                 <Button variant="secondary" className="w-full">
                                     <Tv className="mr-2 h-4 w-4"/>
                                     Configurar TV
+                                </Button>
+                            </Link>
+                        </CardContent>
+                    </Card>
+                    <Card className="bg-card flex flex-col">
+                        <CardHeader>
+                            <CardTitle>Promoters</CardTitle>
+                            <CardDescription>Link pessoal de cada promoter, nomes e entradas por festa e quanto pagar.</CardDescription>
+                        </CardHeader>
+                        <CardContent className="flex-grow flex items-end">
+                             <Link href="/admin/promoters" className="w-full">
+                                <Button variant="secondary" className="w-full">
+                                    <Megaphone className="mr-2 h-4 w-4"/>
+                                    Gerenciar promoters
                                 </Button>
                             </Link>
                         </CardContent>

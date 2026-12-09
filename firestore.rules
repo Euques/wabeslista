@@ -24,6 +24,27 @@ service cloud.firestore {
       return isOwner(clubId) || isSuperAdmin();
     }
 
+    // --- Papéis das contas (accounts/{uid}: owner, staff, client, promoter) ---
+    // Hostess: conta interna criada pelo dono (e-mail @hostess.club.wabes.com.br).
+    function isStaffAccount() {
+      return request.auth.token.get('email', '').matches('.*@hostess[.]club[.]wabes[.]com[.]br$');
+    }
+    // Conta antiga sem documento de papel = dono (era o único tipo de cadastro).
+    function accountRole() {
+      let path = /databases/$(database)/documents/accounts/$(request.auth.uid);
+      return exists(path) ? get(path).data.role : 'owner';
+    }
+    // Só dono de casa cria perfil de clube (cliente, hostess e promoter não).
+    function canOwnClub() {
+      return !isStaffAccount() && accountRole() == 'owner';
+    }
+
+    // Promoter ativo do clube (o ID do documento é o código do link dele).
+    function isActivePromoter(clubId, promoterId) {
+      let path = /databases/$(database)/documents/nightclubProfiles/$(clubId)/promoters/$(promoterId);
+      return exists(path) && get(path).data.get('active', false) == true;
+    }
+
     // Lista aceitando nomes: ativa e, se tiver timer (closesAt), antes do encerramento.
     function isListOpen(list) {
       let closesAt = list.get('closesAt', null);
@@ -55,7 +76,7 @@ service cloud.firestore {
       return exists(listPath)
         && isListOpen(list)
         && getAfter(listPath).data.get('guestCount', 0) > list.get('guestCount', 0)
-        && data.keys().hasOnly(['name', 'createdAt', 'checkedIn', 'submissionId', 'isBirthdayPerson', 'phone', 'birthDate'])
+        && data.keys().hasOnly(['name', 'createdAt', 'checkedIn', 'submissionId', 'isBirthdayPerson', 'phone', 'birthDate', 'promoterId'])
         && data.name is string
         && data.name.size() >= 2
         && data.name.size() <= 80
@@ -63,6 +84,8 @@ service cloud.firestore {
         && data.createdAt == request.time
         && (!('phone' in data) || (data.phone is string && data.phone.size() <= 20))
         && (!('birthDate' in data) || (data.birthDate is string && data.birthDate.size() <= 10))
+        // Veio pelo link de um promoter ativo do clube
+        && (!('promoterId' in data) || (data.promoterId is string && isActivePromoter(clubId, data.promoterId)))
         // Só o primeiro nome de uma lista de aniversário pode ser o aniversariante
         && (data.get('isBirthdayPerson', false) == false
             || (list.get('type', 'standard') == 'birthday' && list.get('guestCount', 0) == 0));
@@ -157,10 +180,31 @@ service cloud.firestore {
       allow delete: if isSignedIn() && (resource.data.clubId == request.auth.uid || isSuperAdmin());
     }
 
+    // --- Papel da conta: a própria pessoa registra uma vez; só o super admin muda depois ---
+    match /accounts/{uid} {
+      allow read: if isOwner(uid) || isSuperAdmin();
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['role', 'createdAt'])
+        && request.resource.data.role in ['owner', 'client', 'promoter']
+        && !(request.resource.data.role == 'owner' && isStaffAccount())
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if isSuperAdmin();
+    }
+
     // --- Regras de Escrita ---
     match /nightclubProfiles/{clubId} {
-      allow create: if isOwner(clubId);
+      allow create: if isOwner(clubId) && canOwnClub();
       allow update, delete: if isClubAdmin(clubId);
+
+      // Promoters: só o dono vê e edita (o valor que cada um ganha não é público).
+      match /promoters/{promoterId} {
+        allow read, delete: if isClubAdmin(clubId);
+        allow create, update: if isClubAdmin(clubId)
+          && promoterId.matches('^[a-z0-9-]{2,30}$')
+          && request.resource.data.name is string
+          && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 60
+          && request.resource.data.active is bool;
+      }
 
       match /agenda/{eventId} {
         allow write: if isClubAdmin(clubId);

@@ -4,7 +4,7 @@ import { Fragment, useEffect, useState } from 'react';
 import { doc } from 'firebase/firestore';
 import {
     Cake, Calendar, Tv, CalendarDays, Home, LayoutDashboard, Link as LinkIcon, Lock, LogOut, Menu, MessageCircle,
-    PartyPopper, ScanLine, ShieldCheck, User as UserIcon, Users, Wine, X,
+    Megaphone, PartyPopper, ScanLine, ShieldCheck, User as UserIcon, Users, Wine, X,
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger, SheetClose } from '@/components/ui/sheet';
@@ -111,6 +111,7 @@ export function ClubMenu({ clubSlug }: { clubSlug?: string }) {
             <MenuButton label="Gerenciar links" icon={LinkIcon} href="/admin/links" />
             <MenuButton label="Cardápio" icon={Wine} href="/admin/cardapio" />
             <MenuButton label="Configurar TV" icon={Tv} href="/admin/tv" />
+            <MenuButton label="Promoters" icon={Megaphone} href="/admin/promoters" />
             <MenuButton label="Editar perfil" icon={UserIcon} href="/admin/profile" />
             <MenuButton label="Check-in da portaria" icon={ScanLine} href="/portaria" />
             {ownProfileUrl && <MenuButton label="Ver minha página" href={ownProfileUrl} variant="outline" />}

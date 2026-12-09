@@ -13,7 +13,9 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { useAuth } from '@/firebase';
+import { useAuth, useFirestore } from '@/firebase';
+import { ensureAccountRole } from '@/lib/roles';
+import { isHostessAccount } from '@/lib/staff';
 import {
   type AuthError,
   createUserWithEmailAndPassword,
@@ -69,6 +71,11 @@ interface AuthFormProps {
 
 export function AuthForm({ authType }: AuthFormProps) {
   const auth = useAuth();
+  const firestore = useFirestore();
+  // Esta é a porta dos donos de casa: a conta fica registrada como dono
+  const markOwner = (uid: string, email: string | null) => {
+    if (firestore && !isHostessAccount(email)) ensureAccountRole(firestore, uid, 'owner');
+  };
   const router = useRouter();
   const { toast } = useToast();
   const [showPassword, setShowPassword] = useState(false);
@@ -117,7 +124,8 @@ export function AuthForm({ authType }: AuthFormProps) {
 
   const handleSignUp = async (values: z.infer<typeof formSchema>) => {
     try {
-      await createUserWithEmailAndPassword(auth, values.email, values.password);
+      const cred = await createUserWithEmailAndPassword(auth, values.email, values.password);
+      markOwner(cred.user.uid, cred.user.email);
       toast({
         title: 'Cadastro realizado com sucesso',
         description: "Você será redirecionado para criar seu perfil.",
@@ -130,7 +138,8 @@ export function AuthForm({ authType }: AuthFormProps) {
 
   const handleSignIn = async (values: z.infer<typeof formSchema>) => {
     try {
-      await signInWithEmailAndPassword(auth, values.email, values.password);
+      const cred = await signInWithEmailAndPassword(auth, values.email, values.password);
+      markOwner(cred.user.uid, cred.user.email);
       toast({
         title: 'Login realizado com sucesso',
         description: "Bem-vindo(a) de volta!",
@@ -144,7 +153,8 @@ export function AuthForm({ authType }: AuthFormProps) {
   const handleGoogleSignIn = async () => {
     const provider = new GoogleAuthProvider();
     try {
-      await signInWithPopup(auth, provider);
+      const cred = await signInWithPopup(auth, provider);
+      markOwner(cred.user.uid, cred.user.email);
       toast({
         title: 'Login com Google realizado com sucesso!',
         description: 'Bem-vindo(a)!',

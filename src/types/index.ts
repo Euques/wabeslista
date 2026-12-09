@@ -184,6 +184,22 @@ export interface Guest {
     /** Contato do aniversariante (só no nome dele; não fica no documento público da lista). */
     phone?: string;
     birthDate?: string;
+    /** Código do promoter que trouxe o convidado (link com ?p=<código>). */
+    promoterId?: string;
+}
+
+/**
+ * Promoter do clube (nightclubProfiles/{clubId}/promoters/{código}). O ID do documento é o
+ * código do link pessoal dele (?p=<código>), em minúsculas.
+ */
+export interface Promoter {
+    id: string;
+    name: string;
+    phone?: string;
+    active: boolean;
+    /** Quanto ganha: por pessoa que entrou (check-in) ou por nome colocado na lista. */
+    reward?: { type: 'checkin' | 'name'; amount: number };
+    createdAt?: Timestamp | string;
 }
 
 /** Prefixo do conteúdo do QR code de um convidado. */

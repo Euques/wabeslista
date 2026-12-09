@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { MenuButton } from '@/components/club/menu-button';
 import { isPlatformDomain } from '@/lib/domains';
 import { cn } from '@/lib/utils';
+import { capturePromoterFromUrl } from '@/lib/promoter';
 
 /**
  * App do clube (PWA) no navegador: registra o service worker do clube, guarda o convite de
@@ -25,9 +26,10 @@ function currentBase(): string {
     return first ? `/${first}` : '';
 }
 
-/** Registra o service worker do clube (escopo só das páginas dele). */
+/** Registra o service worker do clube (escopo só das páginas dele) e guarda o link do promoter. */
 export function ClubAppSetup() {
     useEffect(() => {
+        capturePromoterFromUrl();
         if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
         const base = currentBase();
         navigator.serviceWorker.register(`${base}/app/sw`, { scope: base || '/' }).catch(() => {});

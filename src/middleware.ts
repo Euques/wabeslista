@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { MAIN_DOMAINS, RESERVED_SLUGS } from '@/lib/domains';
+import { MAIN_DOMAINS, PLATFORM_HOST, RESERVED_SLUGS } from '@/lib/domains';
 
 const PROTECTED_PATHS = [
     '/login', 
@@ -27,6 +27,11 @@ export function middleware(request: NextRequest) {
 
   // Lógica para Domínios Personalizados (MÁSCARA WHITE-LABEL)
   if (!isMainDomain) {
+    // "Cadastre sua casa" só existe no domínio da plataforma: no domínio de um clube,
+    // quem chega no cadastro é levado para lá (o site do clube é dos clientes dele)
+    if (pathname.startsWith('/signup')) {
+        return NextResponse.redirect(`https://${PLATFORM_HOST}/signup`);
+    }
     // Se estiver acessando caminhos de sistema, deixa passar normalmente
     if (PROTECTED_PATHS.some(path => pathname.startsWith(path))) {
         return NextResponse.next();
