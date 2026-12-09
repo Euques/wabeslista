@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { collection, deleteDoc, doc, getDocs, limit, onSnapshot, orderBy, query } from 'firebase/firestore';
+import { collection, doc, getDocs, limit, onSnapshot, orderBy, query } from 'firebase/firestore';
+import { pushResultText, sendClubPush } from '@/lib/push-send';
 import { BellRing, Loader2, Send } from 'lucide-react';
 import { useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { Header } from '@/components/header';
@@ -106,27 +107,11 @@ export default function NotificacoesPage() {
         if (!window.confirm(`Mandar esta notificação para ${count} ${count === 1 ? 'aparelho' : 'aparelhos'}? Depois de enviada não dá para desfazer.`)) return;
         setSending(true);
         try {
-            const res = await fetch('/api/push', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await user.getIdToken()}` },
-                body: JSON.stringify({ ...message, tokens: subscribers!.map(s => s.token) }),
-            });
-            const result = await res.json().catch(() => ({}));
-            if (!res.ok) {
-                toast({
-                    variant: 'destructive',
-                    title: 'Notificação não enviada',
-                    description: result.error === 'permission'
-                        ? 'O servidor ainda não tem permissão para enviar notificações (configuração do Firebase).'
-                        : 'Tente de novo em instantes.',
-                });
-                return;
-            }
-            // Aparelhos que desativaram ou desinstalaram: sai da lista
-            const invalid = new Set<string>(result.invalid || []);
-            await Promise.all(subscribers!.filter(s => invalid.has(s.token)).map(s =>
-                deleteDoc(doc(firestore, 'nightclubProfiles', user.uid, 'pushTokens', s.id)).catch(() => {})));
-            toast({ title: 'Notificação enviada!', description: `Chegou em ${result.sent} ${result.sent === 1 ? 'aparelho' : 'aparelhos'}.` });
+            const { icon: _icon, ...msg } = message;
+            const result = await sendClubPush(firestore, user, club, msg);
+            toast('sent' in result
+                ? { title: 'Notificação enviada!', description: pushResultText(result) }
+                : { variant: 'destructive', title: 'Notificação não enviada', description: pushResultText(result) });
         } catch {
             toast({ variant: 'destructive', title: 'Notificação não enviada', description: 'Confira a internet e tente de novo.' });
         } finally {

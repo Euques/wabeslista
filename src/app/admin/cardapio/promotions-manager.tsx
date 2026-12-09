@@ -2,8 +2,10 @@
 
 import { useState } from 'react';
 import { doc } from 'firebase/firestore';
-import { BadgePercent, Loader2, Pencil, Trash2, Wine } from 'lucide-react';
-import { updateDocument, useFirestore } from '@/firebase';
+import { BadgePercent, BellRing, Loader2, Pencil, Trash2, Wine } from 'lucide-react';
+import { updateDocument, useFirestore, useUser } from '@/firebase';
+import { Switch } from '@/components/ui/switch';
+import { clubSiteUrl, pushResultText, sendClubPush } from '@/lib/push-send';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -12,7 +14,7 @@ import { PromoDayBadge, PromoPrice, PromoSchedule, useNow } from '@/components/c
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { formatPrice, menuCategories, parsePrice, priceToInput } from '@/lib/menu';
-import { promotionDayLabel, WEEKDAY_ORDER, WEEKDAY_SHORT } from '@/lib/promotions';
+import { formatPromotionSchedule, promotionDayLabel, WEEKDAY_ORDER, WEEKDAY_SHORT } from '@/lib/promotions';
 import type { MenuItem, NightclubProfile, Promotion } from '@/types';
 
 /** null = fechado; { id: '' } = nova promoção; { id } = editar. */
@@ -39,8 +41,11 @@ export function PromotionsManager({ club, items, dialog, onDialog, showList }: {
     showList: boolean;
 }) {
     const firestore = useFirestore();
+    const { user } = useUser();
     const { toast } = useToast();
     const now = useNow();
+    // Promoção nova: avisa quem ativou as notificações do clube (dá para desligar antes de criar)
+    const [notifyClients, setNotifyClients] = useState(true);
     const promotions = club.promotions || [];
     const itemById = new Map(items.map(i => [i.id, i]));
     const categories = menuCategories(items);
@@ -53,6 +58,7 @@ export function PromotionsManager({ club, items, dialog, onDialog, showList }: {
     if (dialog !== openedFor) {
         setOpenedFor(dialog);
         const editing = dialog?.id ? promotions.find(p => p.id === dialog.id) : undefined;
+        setNotifyClients(true);
         setDraft(!dialog ? null : editing
             ? { id: editing.id, itemId: editing.itemId, price: priceToInput(editing.price), days: editing.days, start: editing.start, end: editing.end }
             : { id: '', itemId: '', price: '', days: [5, 6], start: '22:00', end: '00:00' });
@@ -84,6 +90,20 @@ export function PromotionsManager({ club, items, dialog, onDialog, showList }: {
         const ok = await savePromotions(next, draft.id ? 'Promoção atualizada!' : 'Promoção criada!');
         setIsSaving(false);
         if (ok) onDialog(null);
+
+        // Notificação automática da promoção nova (o resultado vem num aviso)
+        if (ok && !draft.id && notifyClients && user && firestore) {
+            const item = itemById.get(promo.itemId)!;
+            sendClubPush(firestore, user, club, {
+                title: `Promoção: ${item.name} por ${formatPrice(promo.price)}`.slice(0, 80),
+                body: formatPromotionSchedule(promo),
+                url: `${clubSiteUrl(club)}/cardapio`,
+                image: item.photoUrl && /^https?:\/\//.test(item.photoUrl) ? item.photoUrl : undefined,
+                tag: `promo-${promo.id}`,
+            })
+                .then(result => { if (!('error' in result && result.error === 'none')) toast({ title: pushResultText(result) }); })
+                .catch(() => toast({ variant: 'destructive', title: 'A notificação da promoção não foi enviada' }));
+        }
     };
 
     const remove = (promo: Promotion) => {
@@ -226,6 +246,21 @@ export function PromotionsManager({ club, items, dialog, onDialog, showList }: {
                                             : 'Horário de Brasília.'}
                                 </p>
                             </div>
+                        </div>
+                    )}
+                    {draft && !draft.id && (
+                        <div className="flex items-start justify-between gap-4 rounded-2xl bg-zinc-900 p-4">
+                            <div className="space-y-1">
+                                <p className="flex items-center gap-2 text-sm font-medium">
+                                    <BellRing className="h-4 w-4" /> Notificar os clientes
+                                </p>
+                                <p className="text-xs text-muted-foreground">
+                                    {notifyClients
+                                        ? 'Ao criar, quem ativou as notificações do clube recebe a promoção no celular.'
+                                        : 'Desligado: a promoção entra no cardápio sem notificação.'}
+                                </p>
+                            </div>
+                            <Switch checked={notifyClients} onCheckedChange={setNotifyClients} className="data-[state=checked]:bg-white data-[state=unchecked]:bg-zinc-700" />
                         </div>
                     )}
                     <DialogFooter>

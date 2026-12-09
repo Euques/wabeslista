@@ -23,8 +23,9 @@ import type { User } from 'firebase/auth';
 import type { NightclubProfile, Event } from '@/types';
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import { ImageUploader } from './image-uploader';
-import { Loader2, Cake, ListPlus } from 'lucide-react';
-import { formatForInput, generateSlug, getEventEnd } from '@/lib/utils';
+import { Loader2, Cake, ListPlus, BellRing } from 'lucide-react';
+import { formatEventDateBRT, formatForInput, generateSlug, getEventEnd } from '@/lib/utils';
+import { clubSiteUrl, eventPushImage, eventPushUrl, pushResultText, sendClubPush } from '@/lib/push-send';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { ref as storageRef, uploadString, getDownloadURL } from 'firebase/storage';
@@ -100,6 +101,8 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
   const { toast } = useToast();
   const storage = useStorage();
   const isEditing = !!eventToEdit;
+  // Festa nova: avisa quem ativou as notificações do clube (dá para desligar antes de salvar)
+  const [notifyClients, setNotifyClients] = useState(true);
 
   const [flyerUrl, setFlyerUrl] = useState(eventToEdit?.flyerUrl || '');
   const venueRequired = !clubProfile?.address?.trim();
@@ -267,6 +270,21 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
 
       // Update lastEventUpdate on Club Profile
       await updateDocument(profileRef, { lastEventUpdate: serverTimestamp() });
+
+      // Notificação automática da festa nova (não segura o formulário: o resultado vem num aviso)
+      if (!isEditing && notifyClients) {
+          const club = { ...freshClubProfile, id: user.uid };
+          const site = clubSiteUrl(club);
+          sendClubPush(firestore, user, club, {
+              title: `Nova festa: ${eventData.title}`.slice(0, 80),
+              body: [formatEventDateBRT(eventData.date), data.vipListEnabled ? 'Lista VIP aberta' : ''].filter(Boolean).join(' · '),
+              url: eventPushUrl(site, eventId),
+              image: eventPushImage(site, eventId),
+              tag: `festa-${eventId}`,
+          })
+              .then(result => { if (!('error' in result && result.error === 'none')) toast({ title: pushResultText(result) }); })
+              .catch(() => toast({ variant: 'destructive', title: 'A notificação da festa não foi enviada' }));
+      }
       
       form.reset();
       setFlyerUrl('');
@@ -541,6 +559,23 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
             />
           )}
         </div>
+
+        {/* Festa nova: notificação para os clientes */}
+        {!isEditing && (
+          <div className="flex items-start justify-between gap-4 rounded-2xl bg-card p-4">
+            <div className="space-y-1">
+              <p className="flex items-center gap-2 text-base font-medium">
+                <BellRing className="h-4 w-4 text-white" /> Notificar os clientes
+              </p>
+              <p className="text-sm text-muted-foreground">
+                {notifyClients
+                  ? 'Ao adicionar, quem ativou as notificações do clube recebe a festa no celular, com o flyer.'
+                  : 'Desligado: a festa entra na agenda sem notificação.'}
+              </p>
+            </div>
+            <Switch checked={notifyClients} onCheckedChange={setNotifyClients} className="data-[state=checked]:bg-white data-[state=unchecked]:bg-zinc-700" />
+          </div>
+        )}
 
         <Button
           type="submit"
