@@ -51,14 +51,16 @@ async function onBackground(width: number, height: number, inner?: Buffer): Prom
  * Ícone do app.
  * - "any" (Android/navegador) e "apple" (iPhone, sem transparência): foto quadrada ocupa tudo
  *   (o sistema arredonda os cantos); logo retangular fica centralizado com margem.
- * - "maskable" (Android com ícone redondo/gota): tudo dentro da área segura (círculo de 80%).
+ * - "maskable" (Android com ícone redondo/gota): foto quadrada ocupa tudo (o Android recorta no
+ *   formato do aparelho, sem sobrar borda preta); logo transparente fica na área segura (80%).
  */
 export async function renderAppIcon(logo: Buffer | null, size: number, purpose: 'any' | 'maskable' | 'apple'): Promise<Buffer> {
     if (!logo) return onBackground(size, size);
     try {
         const { square, transparent } = await logoShape(logo);
         if (purpose === 'maskable') {
-            // A foto de perfil aparece em bolinha no site: o círculo dela cabe na área segura
+            // Foto quadrada (fundo cheio): ocupa o ícone inteiro, como no iPhone
+            if (square && !transparent) return onBackground(size, size, await fitted(logo, size, true));
             const box = Math.round(size * (square ? 0.8 : 0.56));
             return onBackground(size, size, await fitted(logo, box, square, square));
         }

@@ -52,7 +52,8 @@ export function clubShortName(name: string): string {
 
 /** Mesma versão do logo enquanto ele não muda (quebra o cache dos ícones quando muda). */
 export function logoVersion(club: Pick<NightclubProfile, 'profilePictureUrl'>): string {
-    return textVersion(club.profilePictureUrl || '');
+    // O número no fim muda quando o desenho dos ícones muda (os apps instalados buscam de novo)
+    return textVersion(`${club.profilePictureUrl || ''}|icones-2`);
 }
 
 /** Código curto que muda quando o texto muda (endereços de imagem: quebra o cache). */

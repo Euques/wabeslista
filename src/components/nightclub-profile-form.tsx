@@ -325,7 +325,7 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
 
                     <div className="flex justify-center -mt-24 sm:-mt-32">
                         <div className="relative group w-40 h-40 sm:w-48 sm:h-48">
-                            <Avatar className="w-full h-full border-8 border-[#050505] shadow-2xl">
+                            <Avatar className="w-full h-full border-8 border-card shadow-2xl">
                                 <AvatarImage src={clubProfile?.profilePictureUrl} key={clubProfile?.profilePictureUrl} className="object-cover" />
                                 <AvatarFallback className="bg-zinc-800 text-2xl font-black">{form.getValues('name')?.substring(0, 2) || 'CL'}</AvatarFallback>
                             </Avatar>
