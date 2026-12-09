@@ -33,7 +33,7 @@ function ClubCardSkeleton() {
 function FeaturedClubCard({ club }: { club: NightclubProfile }) {
     const eventCount = club.eventCount || 0;
     return (
-        <Link href={`/clubes/${club.slug}`} className="block group">
+        <Link href={`/${club.slug}`} className="block group">
             <Card className="overflow-hidden bg-card h-full">
                 <div className="relative aspect-[2/1]">
                     <ManagedImage

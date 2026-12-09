@@ -39,7 +39,11 @@ export function Header({ title, backUrl, clubSlug, clubCustomDomain }: HeaderPro
     ? getClubUrl(ownClub, mounted ? window.location.hostname : undefined)
     : undefined;
   const brandTitle = title || (ownSlug && ownClub?.name ? ownClub.name.toUpperCase() : 'CLUB');
-  const brandHref = backUrl || (ownSlug ? ownClubLink : undefined) || '/';
+  // Nas páginas de um clube, o nome no topo volta ao perfil da casa (não à home da plataforma)
+  const pageClubLink = clubSlug
+    ? getClubUrl({ slug: clubSlug, customDomain: clubCustomDomain }, mounted ? window.location.hostname : undefined)
+    : undefined;
+  const brandHref = backUrl || pageClubLink || (ownSlug ? ownClubLink : undefined) || '/';
   const menuSlug = clubSlug || ownSlug;
 
   // Determina para onde o link "Eventos" deve apontar
@@ -53,7 +57,7 @@ export function Header({ title, backUrl, clubSlug, clubCustomDomain }: HeaderPro
     }
     
     if (menuSlug) {
-      return `/clubes/${menuSlug}/eventos`;
+      return `/${menuSlug}/eventos`;
     }
 
     return "/eventos";

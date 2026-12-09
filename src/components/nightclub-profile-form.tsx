@@ -23,7 +23,7 @@ import { Loader2, CheckCircle2, Share2, Sparkles, Image as ImageIcon, AlertCircl
 import { ImageUploader } from './image-uploader';
 import type { User } from 'firebase/auth';
 import { useState, useEffect } from 'react';
-import { generateSlug, cn } from '@/lib/utils';
+import { generateSlug, cn, RESERVED_SLUGS } from '@/lib/utils';
 import { useDebounceEffect } from '@/components/useDebounceEffect';
 import Image from 'next/image';
 import { Avatar, AvatarImage, AvatarFallback } from './ui/avatar';
@@ -43,7 +43,10 @@ const createProfileFormSchema = (firestore: Firestore, userId: string, isEditing
     .max(50, {
       message: 'O nome não deve ter mais de 50 caracteres.',
     }),
-  slug: z.string().min(3, "O slug deve ter pelo menos 3 caracteres.").refine(async (slug) => {
+  slug: z.string().min(3, "O slug deve ter pelo menos 3 caracteres.")
+    // Endereços da plataforma (ex.: /admin, /eventos) não podem virar perfil de clube
+    .refine(slug => !RESERVED_SLUGS.includes(generateSlug(slug)), "Este endereço é reservado. Escolha outro.")
+    .refine(async (slug) => {
         if (!slug) return true;
         const sanitizedSlug = generateSlug(slug);
         const q = query(collection(firestore, 'nightclubProfiles'), where('slug', '==', sanitizedSlug));

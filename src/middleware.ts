@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { MAIN_DOMAINS } from '@/lib/utils';
+import { MAIN_DOMAINS, RESERVED_SLUGS } from '@/lib/domains';
 
 const PROTECTED_PATHS = [
     '/login', 
@@ -48,6 +48,21 @@ export function middleware(request: NextRequest) {
     // O sistema de busca de clubes tratará 'meuclube.com.br' como o identificador (customDomain)
     const newPath = `/clubes/${hostname}${pathname === '/' ? '' : pathname}`;
     return NextResponse.rewrite(new URL(newPath, request.url));
+  }
+
+  // Domínio da plataforma: o perfil do clube fica em "/<slug>" (ex.: club.wabes.com.br/obar)
+  const parts = pathname.split('/').filter(Boolean);
+  // Links antigos "/clubes/<slug>/..." levam ao endereço novo (a lista de clubes "/clubes" continua)
+  if (parts[0] === 'clubes' && parts.length >= 2) {
+    const target = request.nextUrl.clone();
+    target.pathname = '/' + parts.slice(1).join('/');
+    return NextResponse.redirect(target, 308);
+  }
+  // "/<slug>/..." é atendido pelas páginas do clube (por dentro, "/clubes/<slug>/...")
+  if (parts.length && !RESERVED_SLUGS.includes(parts[0].toLowerCase())) {
+    const target = request.nextUrl.clone();
+    target.pathname = `/clubes${pathname}`;
+    return NextResponse.rewrite(target);
   }
 
   return NextResponse.next();

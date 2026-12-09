@@ -121,7 +121,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
     const clubUrl = getClubUrl({ slug: club.slug, customDomain: club.customDomain }, hostname);
     
     const isPlatform = isPlatformDomain(hostname);
-    const allEventsUrl = isPlatform ? `/clubes/${club.slug}/eventos` : '/eventos';
+    const allEventsUrl = isPlatform ? `/${club.slug}/eventos` : '/eventos';
 
     return (
         <div className="flex flex-col min-h-screen bg-black text-white font-sans">

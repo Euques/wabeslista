@@ -7,25 +7,25 @@ import type { GuestList } from '@/types';
 
 /**
  * Caminho da página pública da lista.
- * No domínio da plataforma: /clubes/<slug>/listas/...; no domínio próprio do clube: /listas/...
+ * No domínio da plataforma: /<slug>/listas/...; no domínio próprio do clube: /listas/...
  */
 export function getGuestListPath(clubSlug: string, eventId: string, listId: string, hostname?: string) {
     const isPlatform = !hostname || isPlatformDomain(hostname);
-    const base = isPlatform ? `/clubes/${clubSlug}` : '';
+    const base = isPlatform ? `/${clubSlug}` : '';
     return `${base}/listas/${eventId}/${listId}`;
 }
 
 /** Caminho de uma página do clube ("" = home, "/eventos", ...), no domínio da plataforma ou no próprio. */
 export function getClubPagePath(clubSlug: string, sub: string, hostname?: string) {
     const isPlatform = !hostname || isPlatformDomain(hostname);
-    if (isPlatform) return `/clubes/${clubSlug}${sub}`;
+    if (isPlatform) return `/${clubSlug}${sub}`;
     return sub || '/';
 }
 
 /** Caminho da página "Comemorar aniversário" do clube. */
 export function getBirthdayPath(clubSlug: string, hostname?: string) {
     const isPlatform = !hostname || isPlatformDomain(hostname);
-    return `${isPlatform ? `/clubes/${clubSlug}` : ''}/aniversario`;
+    return `${isPlatform ? `/${clubSlug}` : ''}/aniversario`;
 }
 
 /**

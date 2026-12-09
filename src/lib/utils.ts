@@ -196,21 +196,9 @@ export const generateSlug = (name: string) => {
     .replace(/-+/g, '-');
 };
 
-export const MAIN_DOMAINS = [
-  'localhost',
-  'club.wabes.com.br',
-  'hotel-18335577-9b035.web.app',
-  'hotel-18335577-9b035.firebaseapp.com',
-  'vercel.app', 
-  'workstations.google.com',
-  'cloudworkstations.dev',
-];
-
-export const isPlatformDomain = (hostname: string) => {
-    if (!hostname) return true;
-    const h = hostname.toLowerCase();
-    return MAIN_DOMAINS.some(domain => h === domain || h.endsWith('.' + domain) || h.includes(domain));
-};
+// Domínios e endereços reservados: num arquivo leve, usado também pelo middleware (Edge)
+export { RESERVED_SLUGS, MAIN_DOMAINS, isPlatformDomain } from './domains';
+import { isPlatformDomain } from './domains';
 
 export const getClubUrl = (club: { slug: string, customDomain?: string }, currentHostname?: string) => {
     const isPlatform = !currentHostname || isPlatformDomain(currentHostname);
@@ -220,7 +208,7 @@ export const getClubUrl = (club: { slug: string, customDomain?: string }, curren
         return `https://${club.customDomain}`;
     }
     if (isPlatform) {
-        return `/clubes/${club.slug}`;
+        return `/${club.slug}`;
     }
     return `/`;
 };
@@ -238,5 +226,5 @@ export const getEventUrl = (club: { slug: string, customDomain?: string }, event
         return `https://${club.customDomain}/eventos/${eventId}/${titleSlug}`;
     }
 
-    return `/clubes/${club.slug}/eventos/${eventId}/${titleSlug}`;
+    return `/${club.slug}/eventos/${eventId}/${titleSlug}`;
 };

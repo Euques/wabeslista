@@ -45,7 +45,7 @@ export function AboutSection({ clubProfile }: { clubProfile: NightclubProfile })
         
     const shareUrl = clubProfile.customDomain
         ? `https://${clubProfile.customDomain}`
-        : `${typeof window !== 'undefined' ? window.location.origin : ''}/clubes/${clubProfile.slug}`;
+        : `${typeof window !== 'undefined' ? window.location.origin : ''}/${clubProfile.slug}`;
         
     const handleShare = async () => {
         const shareData = {
