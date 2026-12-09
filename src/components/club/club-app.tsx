@@ -171,7 +171,7 @@ export function InstallAppMenuButton({ clubName }: { clubName: string }) {
 }
 
 /** Cartão no perfil convidando a instalar o app (some ao fechar, por 14 dias). */
-/** Liga e desliga os avisos (notificações) do clube neste aparelho. */
+/** Liga e desliga as notificações do clube neste aparelho. */
 function usePushToggle(clubId: string | undefined, clubName: string) {
     const app = useFirebaseApp();
     const firestore = useFirestore();
@@ -183,21 +183,21 @@ function usePushToggle(clubId: string | undefined, clubName: string) {
     const toggle = async () => {
         if (!clubId || !state || busy) return;
         if (state === 'needs-install') {
-            toast({ title: 'Instale o app primeiro', description: `No iPhone e no iPad, os avisos do ${clubName} chegam pelo app na tela de início.` });
+            toast({ title: 'Instale o app primeiro', description: `No iPhone e no iPad, as notificações do ${clubName} chegam pelo app na tela de início.` });
             return;
         }
         if (state === 'denied') {
-            toast({ title: 'Avisos bloqueados', description: 'Libere as notificações deste site nas configurações do navegador e tente de novo.' });
+            toast({ title: 'Notificações bloqueadas', description: 'Libere as notificações deste site nas configurações do navegador e tente de novo.' });
             return;
         }
         setBusy(true);
         try {
             const next = state === 'on' ? await disablePush(clubId) : await enablePush(app, firestore, clubId);
             setState(next);
-            if (next === 'on') toast({ title: 'Avisos ativados', description: `Você vai receber as novidades do ${clubName}.` });
-            else if (state === 'on') toast({ title: 'Avisos desativados' });
+            if (next === 'on') toast({ title: 'Notificações ativadas', description: `Você vai receber as novidades do ${clubName}.` });
+            else if (state === 'on') toast({ title: 'Notificações desativadas' });
         } catch {
-            toast({ variant: 'destructive', title: 'Não deu para ativar os avisos', description: 'Tente de novo em instantes.' });
+            toast({ variant: 'destructive', title: 'Não deu para ativar as notificações', description: 'Tente de novo em instantes.' });
         } finally {
             setBusy(false);
         }
@@ -205,14 +205,14 @@ function usePushToggle(clubId: string | undefined, clubName: string) {
     return { state, busy, toggle };
 }
 
-/** Item do menu: receber (ou parar de receber) os avisos do clube. */
+/** Item do menu: receber (ou parar de receber) as notificações do clube. */
 export function PushMenuButton({ clubId, clubName }: { clubId: string; clubName: string }) {
     const { state, busy, toggle } = usePushToggle(clubId, clubName);
     if (!state || state === 'unsupported') return null;
     const on = state === 'on';
     return (
         <MenuButton
-            label={on ? 'Avisos ativados' : 'Receber avisos'}
+            label={on ? 'Notificações ativadas' : 'Ativar notificações'}
             icon={on ? BellRing : Bell}
             onClick={toggle}
             disabled={busy}
@@ -221,7 +221,7 @@ export function PushMenuButton({ clubId, clubName }: { clubId: string; clubName:
     );
 }
 
-/** No app instalado, com os avisos desligados: convite para ativar. */
+/** No app instalado, com as notificações desligadas: convite para ativar. */
 function PushBanner({ clubId, clubName, logo, className }: { clubId: string; clubName: string; logo?: string; className?: string }) {
     const { state, busy, toggle } = usePushToggle(clubId, clubName);
     const [dismissed, setDismissed] = useState(true);
@@ -239,7 +239,7 @@ function PushBanner({ clubId, clubName, logo, className }: { clubId: string; clu
                 <img src={logo} alt="" className="h-12 w-12 shrink-0 rounded-2xl object-cover" />
             )}
             <div className="min-w-0 flex-1">
-                <p className="truncate text-[13px] font-bold uppercase tracking-[0.04em]">Receber avisos</p>
+                <p className="truncate text-[13px] font-bold uppercase tracking-[0.04em]">Ativar notificações</p>
                 <p className="text-xs leading-snug text-zinc-400">Festas, listas e promoções do {clubName} no celular.</p>
             </div>
             <button
@@ -270,7 +270,7 @@ export function ClubAppBanner({ clubId, clubName, logo, className }: { clubId?: 
         localStorage.setItem(`${key}:${currentBase()}`, String(Date.now() + 14 * 24 * 60 * 60 * 1000));
         setDismissed(true);
     };
-    // Já instalado: o convite passa a ser para ativar os avisos
+    // Já instalado: o convite passa a ser para ativar as notificações
     if (mode === 'installed') return clubId ? <PushBanner clubId={clubId} clubName={clubName} logo={logo} className={className} /> : null;
     if (dismissed || mode === 'none') return null;
 

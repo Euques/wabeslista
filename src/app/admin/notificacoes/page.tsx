@@ -15,10 +15,10 @@ const inputClass = 'h-11 w-full rounded-xl border border-white/10 bg-zinc-900 px
 type Subscriber = { id: string; token: string; platform?: string };
 
 /**
- * Avisos (notificações) do clube: o dono escreve o aviso, escolhe a festa (o flyer vai junto
- * e o toque abre a página dela) e manda para todo mundo que ativou os avisos no perfil.
+ * Notificações do clube: o dono escreve a notificação, escolhe a festa (o flyer vai junto
+ * e o toque abre a página dela) e manda para todo mundo que ativou as notificações no perfil.
  */
-export default function AvisosPage() {
+export default function NotificacoesPage() {
     const { user, isUserLoading } = useUser();
     const firestore = useFirestore();
     const router = useRouter();
@@ -66,7 +66,7 @@ export default function AvisosPage() {
     const [sending, setSending] = useState(false);
     const event = events.find(ev => ev.id === eventId);
 
-    // Escolher a festa preenche o aviso (dá para editar depois)
+    // Escolher a festa preenche a notificação (dá para editar depois)
     const pickEvent = (id: string) => {
         setEventId(id);
         const ev = events.find(e => e.id === id);
@@ -101,9 +101,9 @@ export default function AvisosPage() {
     const count = subscribers?.length ?? 0;
 
     const send = async () => {
-        if (!message || !title.trim()) { toast({ variant: 'destructive', title: 'Escreva o título do aviso' }); return; }
-        if (!count) { toast({ variant: 'destructive', title: 'Ninguém ativou os avisos ainda' }); return; }
-        if (!window.confirm(`Mandar este aviso para ${count} ${count === 1 ? 'aparelho' : 'aparelhos'}? Depois de enviado não dá para desfazer.`)) return;
+        if (!message || !title.trim()) { toast({ variant: 'destructive', title: 'Escreva o título da notificação' }); return; }
+        if (!count) { toast({ variant: 'destructive', title: 'Ninguém ativou as notificações ainda' }); return; }
+        if (!window.confirm(`Mandar esta notificação para ${count} ${count === 1 ? 'aparelho' : 'aparelhos'}? Depois de enviada não dá para desfazer.`)) return;
         setSending(true);
         try {
             const res = await fetch('/api/push', {
@@ -115,9 +115,9 @@ export default function AvisosPage() {
             if (!res.ok) {
                 toast({
                     variant: 'destructive',
-                    title: 'Aviso não enviado',
+                    title: 'Notificação não enviada',
                     description: result.error === 'permission'
-                        ? 'O servidor ainda não tem permissão para enviar avisos (configuração do Firebase).'
+                        ? 'O servidor ainda não tem permissão para enviar notificações (configuração do Firebase).'
                         : 'Tente de novo em instantes.',
                 });
                 return;
@@ -126,9 +126,9 @@ export default function AvisosPage() {
             const invalid = new Set<string>(result.invalid || []);
             await Promise.all(subscribers!.filter(s => invalid.has(s.token)).map(s =>
                 deleteDoc(doc(firestore, 'nightclubProfiles', user.uid, 'pushTokens', s.id)).catch(() => {})));
-            toast({ title: 'Aviso enviado!', description: `Chegou em ${result.sent} ${result.sent === 1 ? 'aparelho' : 'aparelhos'}.` });
+            toast({ title: 'Notificação enviada!', description: `Chegou em ${result.sent} ${result.sent === 1 ? 'aparelho' : 'aparelhos'}.` });
         } catch {
-            toast({ variant: 'destructive', title: 'Aviso não enviado', description: 'Confira a internet e tente de novo.' });
+            toast({ variant: 'destructive', title: 'Notificação não enviada', description: 'Confira a internet e tente de novo.' });
         } finally {
             setSending(false);
         }
@@ -142,17 +142,17 @@ export default function AvisosPage() {
             <main className="container mx-auto flex-1 space-y-6 p-4 lg:p-6">
                 <div className="flex items-center gap-3">
                     <BellRing className="h-6 w-6" strokeWidth={1.75} />
-                    <h1 className="text-2xl font-black uppercase tracking-tight">Avisos</h1>
+                    <h1 className="text-2xl font-black uppercase tracking-tight">Notificações</h1>
                 </div>
                 <p className="max-w-2xl text-sm text-zinc-400">
-                    Mande uma notificação para quem ativou os avisos do {club.name} no seu perfil
-                    (no menu, em &ldquo;Receber avisos&rdquo;). Escolha a festa para o flyer ir junto e o toque abrir a página dela.
+                    Mande uma notificação para quem ativou as notificações do {club.name} no seu perfil
+                    (no menu, em &ldquo;Ativar notificações&rdquo;). Escolha a festa para o flyer ir junto e o toque abrir a página dela.
                 </p>
 
                 <div className="grid gap-6 lg:grid-cols-2">
                     <section className="space-y-4 rounded-2xl bg-card p-4">
                         <div className="flex items-baseline justify-between gap-3">
-                            <h2 className="text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-400">Novo aviso</h2>
+                            <h2 className="text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-400">Nova notificação</h2>
                             <p className="text-xs text-zinc-400">
                                 {subscribers === null ? 'Carregando…' : (
                                     <>
@@ -163,7 +163,7 @@ export default function AvisosPage() {
                             </p>
                         </div>
                         <select className={inputClass} value={eventId} onChange={e => pickEvent(e.target.value)}>
-                            <option value="">Sem festa (aviso geral, abre o perfil)</option>
+                            <option value="">Sem festa (notificação geral, abre o perfil)</option>
                             {events.map(ev => (
                                 <option key={ev.id} value={ev.id}>{formatEventDateBRT(ev.date, false)} · {ev.title}</option>
                             ))}
@@ -196,7 +196,7 @@ export default function AvisosPage() {
                                 {message?.icon && <img src={message.icon} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />}
                                 <div className="min-w-0">
                                     <p className="text-[11px] text-zinc-400">{club.name} · agora</p>
-                                    <p className="truncate text-sm font-bold">{message?.title || 'Título do aviso'}</p>
+                                    <p className="truncate text-sm font-bold">{message?.title || 'Título da notificação'}</p>
                                     {message?.body && <p className="line-clamp-3 text-sm text-zinc-300">{message.body}</p>}
                                 </div>
                             </div>
@@ -204,8 +204,8 @@ export default function AvisosPage() {
                             {message?.image && <img src={message.image} alt="" className="aspect-[1200/630] w-full object-cover" />}
                         </div>
                         <p className="text-xs text-zinc-500">
-                            No Android e no computador o flyer aparece no aviso. No iPhone chega só o texto (o iPhone não mostra imagem
-                            em aviso de site), e a pessoa precisa ter instalado o app do {club.name}.
+                            No Android e no computador o flyer aparece na notificação. No iPhone chega só o texto (o iPhone não mostra imagem
+                            em notificação de site), e a pessoa precisa ter instalado o app do {club.name}.
                         </p>
                         {event && getSafeDate(event.date) && (
                             <p className="text-xs text-zinc-500">Ao tocar, abre a página da festa.</p>

@@ -113,7 +113,7 @@ export function ClubMenu({ clubSlug }: { clubSlug?: string }) {
             <MenuButton label="Cardápio" icon={Wine} href="/admin/cardapio" />
             <MenuButton label="Configurar TV" icon={Tv} href="/admin/tv" />
             <MenuButton label="Promoters" icon={Megaphone} href="/admin/promoters" />
-            <MenuButton label="Mandar avisos" icon={BellRing} href="/admin/avisos" />
+            <MenuButton label="Notificações" icon={BellRing} href="/admin/notificacoes" />
             <MenuButton label="Editar perfil" icon={UserIcon} href="/admin/profile" />
             <MenuButton label="Check-in da portaria" icon={ScanLine} href="/portaria" />
             {ownProfileUrl && <MenuButton label="Ver minha página" href={ownProfileUrl} variant="outline" />}

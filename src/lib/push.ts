@@ -61,7 +61,7 @@ async function clubRegistration(): Promise<ServiceWorkerRegistration> {
     return reg;
 }
 
-/** Pede a permissão e guarda o aparelho na lista de avisos do clube. */
+/** Pede a permissão e guarda o aparelho na lista de notificações do clube. */
 export async function enablePush(app: FirebaseApp, firestore: Firestore, clubId: string): Promise<PushState> {
     const permission = await Notification.requestPermission();
     if (permission !== 'granted') return permission === 'denied' ? 'denied' : 'off';
@@ -85,7 +85,7 @@ export async function enablePush(app: FirebaseApp, firestore: Firestore, clubId:
     return 'on';
 }
 
-/** Para de receber os avisos deste clube neste aparelho. */
+/** Para de receber as notificações deste clube neste aparelho. */
 export async function disablePush(clubId: string): Promise<PushState> {
     localStorage.removeItem(storageKey(clubId));
     try {

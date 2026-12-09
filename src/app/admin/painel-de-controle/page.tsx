@@ -161,14 +161,14 @@ export default function DashboardPage() {
                     </Card>
                     <Card className="bg-card flex flex-col">
                         <CardHeader>
-                            <CardTitle>Avisos</CardTitle>
-                            <CardDescription>Notificação no celular de quem ativou os avisos, com o flyer da festa.</CardDescription>
+                            <CardTitle>Notificações</CardTitle>
+                            <CardDescription>Notificação no celular de quem ativou as notificações do clube, com o flyer da festa.</CardDescription>
                         </CardHeader>
                         <CardContent className="flex-grow flex items-end">
-                             <Link href="/admin/avisos" className="w-full">
+                             <Link href="/admin/notificacoes" className="w-full">
                                 <Button variant="secondary" className="w-full">
                                     <BellRing className="mr-2 h-4 w-4"/>
-                                    Mandar avisos
+                                    Mandar notificação
                                 </Button>
                             </Link>
                         </CardContent>
