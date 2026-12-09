@@ -14,7 +14,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { EditorPanel } from '@/components/editor-panel';
 import { useToast } from '@/hooks/use-toast';
 import { usePhotoCropper } from '@/components/photo-crop';
 import { FEATURED_CATEGORY, featuredItems, filterMenu, formatPrice, menuCategories, menuFilterCategories, parsePrice, priceToInput } from '@/lib/menu';
@@ -403,11 +403,17 @@ function MenuManager({ club }: { club: NightclubProfile }) {
                 </div>
             )}
 
-            <Dialog open={!!draft} onOpenChange={(open) => !open && !isSaving && setDraft(null)}>
-                <DialogContent className="max-h-[90vh] overflow-y-auto">
-                    <DialogHeader>
-                        <DialogTitle>{draft?.id ? 'Editar item' : 'Novo item'}</DialogTitle>
-                    </DialogHeader>
+            <EditorPanel
+                    open={!!draft}
+                    onOpenChange={(open) => !open && !isSaving && setDraft(null)}
+                    title={draft?.id ? 'Editar item' : 'Novo item'}
+                    footer={<>
+                        <Button onClick={handleSaveDraft} disabled={isSaving || isProcessingPhoto} className="h-12 w-full rounded-full bg-white text-black hover:bg-zinc-200 text-xs font-black uppercase tracking-[0.06em]">
+                            {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                            {draft?.id ? 'Salvar alterações' : 'Adicionar ao cardápio'}
+                        </Button>
+                    </>}
+                >
                     {draft && (
                         <div className="space-y-4">
                             <div className="flex items-center gap-4">
@@ -485,14 +491,7 @@ function MenuManager({ club }: { club: NightclubProfile }) {
                             </div>
                         </div>
                     )}
-                    <DialogFooter>
-                        <Button onClick={handleSaveDraft} disabled={isSaving || isProcessingPhoto} className="h-12 w-full rounded-full bg-white text-black hover:bg-zinc-200 text-xs font-black uppercase tracking-[0.06em]">
-                            {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                            {draft?.id ? 'Salvar alterações' : 'Adicionar ao cardápio'}
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
+                </EditorPanel>
         </div>
     );
 }

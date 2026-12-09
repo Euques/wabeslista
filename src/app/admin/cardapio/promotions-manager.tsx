@@ -9,7 +9,7 @@ import { clubSiteUrl, pushResultText, sendClubPush } from '@/lib/push-send';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { EditorPanel } from '@/components/editor-panel';
 import { PromoDayBadge, PromoPrice, PromoSchedule, useNow } from '@/components/club/promotions';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
@@ -162,11 +162,17 @@ export function PromotionsManager({ club, items, dialog, onDialog, showList }: {
                 </section>
             )}
 
-            <Dialog open={!!dialog} onOpenChange={(open) => !open && !isSaving && onDialog(null)}>
-                <DialogContent className="max-h-[90vh] overflow-y-auto">
-                    <DialogHeader>
-                        <DialogTitle>{draft?.id ? 'Editar promoção' : 'Nova promoção'}</DialogTitle>
-                    </DialogHeader>
+            <EditorPanel
+                    open={!!dialog}
+                    onOpenChange={(open) => !open && !isSaving && onDialog(null)}
+                    title={draft?.id ? 'Editar promoção' : 'Nova promoção'}
+                    footer={<>
+                        <Button onClick={handleSave} disabled={isSaving} className="h-12 w-full rounded-full bg-white text-black hover:bg-zinc-200 text-xs font-black uppercase tracking-[0.06em]">
+                            {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                            {draft?.id ? 'Salvar promoção' : 'Criar promoção'}
+                        </Button>
+                    </>}
+                >
                     {draft && (
                         <div className="space-y-5">
                             <div className="space-y-2">
@@ -264,14 +270,7 @@ export function PromotionsManager({ club, items, dialog, onDialog, showList }: {
                             <Switch checked={notifyClients} onCheckedChange={setNotifyClients} className="data-[state=checked]:bg-white data-[state=unchecked]:bg-zinc-700" />
                         </div>
                     )}
-                    <DialogFooter>
-                        <Button onClick={handleSave} disabled={isSaving} className="h-12 w-full rounded-full bg-white text-black hover:bg-zinc-200 text-xs font-black uppercase tracking-[0.06em]">
-                            {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                            {draft?.id ? 'Salvar promoção' : 'Criar promoção'}
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
+                </EditorPanel>
         </>
     );
 }
