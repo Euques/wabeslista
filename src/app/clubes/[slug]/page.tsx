@@ -142,7 +142,7 @@ export default async function ClubProfilePage({ params }: { params: Promise<{ sl
   return (
     <div className="flex flex-col min-h-screen bg-background text-white">
       <Header 
-        title={clubProfile.name.toUpperCase()} 
+        title={clubProfile.name.toUpperCase()} titleImage={clubProfile.headerLogoUrl} 
         clubSlug={clubProfile.slug} 
         clubCustomDomain={clubProfile.customDomain}
       />

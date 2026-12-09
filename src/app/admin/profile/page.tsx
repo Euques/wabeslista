@@ -27,7 +27,7 @@ function AdminProfileFormWrapper() {
     
     const handleImageUploadAndUpdate = async (
         imageDataUri: string | null,
-        imageType: 'profile' | 'cover'
+        imageType: 'profile' | 'cover' | 'header'
       ) => {
         if (!imageDataUri || !storage || !user?.uid) {
             toast({ variant: 'destructive', title: 'Erro', description: 'Serviço de upload indisponível.' });
@@ -44,7 +44,7 @@ function AdminProfileFormWrapper() {
             const downloadUrl = await getDownloadURL(fileRef);
 
             const profileRef = doc(firestore, 'nightclubProfiles', user.uid);
-            const fieldToUpdate = imageType === 'profile' ? 'profilePictureUrl' : 'coverPhotoUrl';
+            const fieldToUpdate = imageType === 'profile' ? 'profilePictureUrl' : imageType === 'header' ? 'headerLogoUrl' : 'coverPhotoUrl';
             
             // Usamos setDocument com merge: true para evitar o erro 'No document to update'
             // caso o perfil ainda não exista.

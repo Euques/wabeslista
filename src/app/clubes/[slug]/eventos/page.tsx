@@ -80,7 +80,7 @@ export default async function ClubEventsPage({ params }: { params: Promise<{ slu
   return (
     <div className="flex flex-col min-h-screen bg-black">
       <Header 
-        title={club.name.toUpperCase()} 
+        title={club.name.toUpperCase()} titleImage={club.headerLogoUrl} 
         clubSlug={club.slug} 
         clubCustomDomain={club.customDomain} 
       />

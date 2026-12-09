@@ -307,7 +307,7 @@ export default function PublicGuestListPage() {
     return (
         <div className="flex flex-col min-h-screen bg-black text-white font-sans">
             <Header
-                title={club.name.toUpperCase()}
+                title={club.name.toUpperCase()} titleImage={club.headerLogoUrl}
                 backUrl={getClubUrl({ slug: club.slug, customDomain: club.customDomain }, hostname)}
                 clubSlug={club.slug}
                 clubCustomDomain={club.customDomain}

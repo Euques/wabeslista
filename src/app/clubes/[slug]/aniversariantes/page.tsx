@@ -83,7 +83,7 @@ export default function BirthdaysPage() {
     return (
         <div className="flex min-h-screen flex-col bg-black font-sans text-white">
             <Header
-                title={club.name.toUpperCase()}
+                title={club.name.toUpperCase()} titleImage={club.headerLogoUrl}
                 backUrl={getClubUrl({ slug: club.slug, customDomain: club.customDomain }, hostname)}
                 clubSlug={club.slug}
                 clubCustomDomain={club.customDomain}

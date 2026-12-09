@@ -11,12 +11,14 @@ import { isHostessAccount } from '@/lib/staff';
 
 interface HeaderProps {
   title?: string;
+  /** Logo com o nome da casa: aparece no lugar do título, na altura do cabeçalho. */
+  titleImage?: string;
   backUrl?: string;
   clubSlug?: string;
   clubCustomDomain?: string;
 }
 
-export function Header({ title, backUrl, clubSlug, clubCustomDomain }: HeaderProps) {
+export function Header({ title, titleImage, backUrl, clubSlug, clubCustomDomain }: HeaderProps) {
   const [isMainDomain, setIsMainDomain] = useState(true);
   const [mounted, setMounted] = useState(false);
 
@@ -39,6 +41,7 @@ export function Header({ title, backUrl, clubSlug, clubCustomDomain }: HeaderPro
     ? getClubUrl(ownClub, mounted ? window.location.hostname : undefined)
     : undefined;
   const brandTitle = title || (ownSlug && ownClub?.name ? ownClub.name.toUpperCase() : 'CLUB');
+  const brandImage = titleImage || (!title && ownSlug ? ownClub?.headerLogoUrl : undefined);
   // Nas páginas de um clube, o nome no topo volta ao perfil da casa (não à home da plataforma)
   const pageClubLink = clubSlug
     ? getClubUrl({ slug: clubSlug, customDomain: clubCustomDomain }, mounted ? window.location.hostname : undefined)
@@ -68,9 +71,14 @@ export function Header({ title, backUrl, clubSlug, clubCustomDomain }: HeaderPro
       <div className="container mx-auto flex items-center justify-between px-4">
         <div className="flex items-center gap-6">
           <Link href={brandHref} className="min-w-0">
-            <div className="truncate text-2xl font-bold tracking-wider text-white transition-opacity hover:opacity-80">
-              {brandTitle}
-            </div>
+            {brandImage ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={brandImage} alt={brandTitle} className="block h-8 w-auto max-w-[55vw] object-contain object-left transition-opacity hover:opacity-80" />
+            ) : (
+              <div className="truncate text-2xl font-bold tracking-wider text-white transition-opacity hover:opacity-80">
+                {brandTitle}
+              </div>
+            )}
           </Link>
           <nav className="hidden md:flex items-center gap-4">
               <Link href={getEventsLink()}>

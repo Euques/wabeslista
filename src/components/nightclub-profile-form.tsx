@@ -15,11 +15,11 @@ import {
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { setDocument } from '@/firebase';
+import { setDocument, updateDocument } from '@/firebase';
 import { collection, doc, getDocs, query, where, type Firestore, serverTimestamp } from 'firebase/firestore';
 import type { NightclubProfile } from '@/types';
 import { useRouter } from 'next/navigation';
-import { Loader2, CheckCircle2, Share2, Sparkles, Image as ImageIcon, AlertCircle } from 'lucide-react';
+import { Loader2, CheckCircle2, Share2, Store, Image as ImageIcon, AlertCircle, Info, Trash2, type LucideIcon } from 'lucide-react';
 import { ImageUploader } from './image-uploader';
 import { AppLogoWarning } from '@/components/club/club-app';
 import type { User } from 'firebase/auth';
@@ -28,12 +28,21 @@ import { generateSlug, cn, RESERVED_SLUGS } from '@/lib/utils';
 import { useDebounceEffect } from '@/components/useDebounceEffect';
 import Image from 'next/image';
 import { Avatar, AvatarImage, AvatarFallback } from './ui/avatar';
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
+
+/** Título de cada seção do formulário: ícone branco, nome e uma linha explicando. */
+function SectionHeader({ icon: Icon, title, description }: { icon: LucideIcon; title: string; description: string }) {
+  return (
+    <div className="flex items-center gap-3 px-2">
+      <div className="rounded-lg bg-white/10 p-2">
+        <Icon className="h-5 w-5 text-white" />
+      </div>
+      <div>
+        <h3 className="text-lg font-bold uppercase leading-none tracking-tight text-white">{title}</h3>
+        <p className="mt-1 text-xs text-muted-foreground">{description}</p>
+      </div>
+    </div>
+  );
+}
 
 const createProfileFormSchema = (firestore: Firestore, userId: string, isEditing: boolean) => z.object({
   name: z
@@ -81,7 +90,7 @@ interface NightclubProfileFormProps {
     clubProfile: NightclubProfile | null;
     firestore: Firestore;
     isEditing?: boolean;
-    onImageUpload?: (imageDataUri: string | null, imageType: 'profile' | 'cover') => Promise<string | null>;
+    onImageUpload?: (imageDataUri: string | null, imageType: 'profile' | 'cover' | 'header') => Promise<string | null>;
 }
 
 export function NightclubProfileForm({ user, currentUser, clubProfile, firestore, isEditing = false, onImageUpload }: NightclubProfileFormProps) {
@@ -204,6 +213,16 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
     }
   };
 
+  // Tira a logo do nome: o cabeçalho volta a mostrar o nome em texto
+  const removeHeaderLogo = async () => {
+    try {
+      await updateDocument(doc(firestore, 'nightclubProfiles', user.uid), { headerLogoUrl: '' });
+      toast({ title: 'Logo do nome removida', description: 'O cabeçalho volta a mostrar o nome em texto.' });
+    } catch {
+      toast({ variant: 'destructive', title: 'Não foi possível remover a logo' });
+    }
+  };
+
   const onValidationError = (errors: any) => {
       console.warn("Erros de validação do formulário:", errors);
       toast({
@@ -216,26 +235,17 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
   return (
     <Form {...form}>
       <form onSubmit={handleSubmit(onSubmit, onValidationError)} className="space-y-8">
-        
-        {/* ETAPA 1: INFORMAÇÕES BÁSICAS */}
-        <div className="grid gap-6 p-6 rounded-2xl bg-card shadow-2xl">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="p-2 bg-primary/10 rounded-lg">
-                <Sparkles className="w-5 h-5 text-primary" />
-            </div>
-            <div>
-                <h3 className="text-lg font-bold text-white uppercase tracking-tight leading-none">Informações Básicas</h3>
-                <p className="text-xs text-muted-foreground mt-1">Defina o nome e o endereço exclusivo do seu perfil.</p>
-            </div>
-          </div>
 
-          <div className="grid gap-4">
+        {/* INFORMAÇÕES BÁSICAS */}
+        <section className="space-y-4">
+          <SectionHeader icon={Store} title="Informações básicas" description="O nome e o endereço exclusivo do seu perfil." />
+          <div className="grid gap-4 rounded-2xl bg-card p-6 shadow-xl">
               <FormField
                 control={form.control}
                 name="name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Nome da Casa Noturna</FormLabel>
+                    <FormLabel>Nome da casa</FormLabel>
                     <FormControl>
                       <Input placeholder="Ex: Club XYZ" {...field} />
                     </FormControl>
@@ -248,7 +258,7 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
                 name="slug"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>URL do Perfil (Slug)</FormLabel>
+                    <FormLabel>Endereço do perfil</FormLabel>
                     <FormControl>
                         <div className={cn(
                             "flex h-10 w-full items-center rounded-md border border-input bg-input text-base ring-offset-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 md:text-sm",
@@ -256,10 +266,10 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
                             formState.errors.slug && "border-destructive focus-within:ring-destructive"
                         )}>
                             <span className="pl-3 pr-2 text-muted-foreground whitespace-nowrap text-xs sm:text-sm">
-                                club.com.br/
+                                club.wabes.com.br/
                             </span>
-                            <Input 
-                                placeholder="club-xyz" 
+                            <Input
+                                placeholder="club-xyz"
                                 {...field}
                                 onChange={(e) => {
                                     setIsSlugManuallyEdited(true);
@@ -282,41 +292,18 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
                   </FormItem>
                 )}
               />
-
-              {!isEditing && (
-                <Button 
-                    type="submit" 
-                    className="w-full mt-2 h-12 text-xs font-black uppercase tracking-[0.06em]" 
-                    disabled={isSubmitting}
-                >
-                    {isSubmitting ? (
-                        <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Criando...</>
-                    ) : (
-                        "Criar Perfil e Continuar"
-                    )}
-                </Button>
-              )}
           </div>
-        </div>
+        </section>
 
-        {/* ETAPA 2: PERSONALIZAÇÃO (APARECE APÓS CRIADO) */}
         {isEditing && (
-            <div className="space-y-8 animate-in fade-in slide-in-from-top-4 duration-700">
-                
-                <div className="flex items-center gap-3 px-2">
-                    <div className="p-2 bg-blue-500/10 rounded-lg">
-                        <ImageIcon className="w-5 h-5 text-blue-400" />
-                    </div>
-                    <div>
-                        <h3 className="text-lg font-bold text-white uppercase tracking-tight leading-none">Personalização</h3>
-                        <p className="text-xs text-muted-foreground mt-1">Dê vida ao seu perfil com fotos e detalhes.</p>
-                    </div>
-                </div>
+          <div className="space-y-8 animate-in fade-in slide-in-from-top-4 duration-700">
 
-                {/* IMAGENS */}
-                <div className="space-y-4 rounded-2xl bg-card p-6 shadow-xl">
-                    <FormLabel className="text-md">Imagens da Marca</FormLabel>
-                    
+            {/* IDENTIDADE */}
+            <section className="space-y-4">
+              <SectionHeader icon={ImageIcon} title="Identidade" description="Capa, foto do perfil e a logo com o nome da casa." />
+              <div className="space-y-6 rounded-2xl bg-card p-6 shadow-xl">
+                <div className="space-y-4">
+                    <FormLabel>Capa e foto do perfil</FormLabel>
                     <div className="relative w-full aspect-[2/1] rounded-xl overflow-hidden bg-zinc-800 flex items-center justify-center">
                         {clubProfile?.coverPhotoUrl && (
                             <Image
@@ -324,12 +311,12 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
                                 alt="Foto de Capa"
                                 fill
                                 className="object-cover"
-                                key={clubProfile.coverPhotoUrl} 
+                                key={clubProfile.coverPhotoUrl}
                             />
                         )}
                         <div className="absolute bottom-4 right-4 z-10">
-                            {onImageUpload && <ImageUploader 
-                                onUploadComplete={(url) => onImageUpload(url, 'cover')} 
+                            {onImageUpload && <ImageUploader
+                                onUploadComplete={(url) => onImageUpload(url, 'cover')}
                                 initialImageUrl={clubProfile?.coverPhotoUrl}
                                 preset="cover"
                             />}
@@ -354,14 +341,53 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
                     <AppLogoWarning url={clubProfile?.profilePictureUrl} className="mt-3 px-4" />
                 </div>
 
-                {/* DETALHES ADICIONAIS */}
-                <div className="grid gap-6 p-6 rounded-2xl bg-card shadow-xl">
+                {/* Logo do nome: no lugar do nome em texto no cabeçalho */}
+                <div className="space-y-3">
+                    <div>
+                        <FormLabel>Logo do nome no cabeçalho</FormLabel>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                            Aparece no topo das páginas no lugar do nome em texto. Use uma imagem com fundo
+                            transparente (PNG): as bordas vazias são cortadas e a logo fica na altura do cabeçalho.
+                        </p>
+                    </div>
+                    {/* Prévia do cabeçalho */}
+                    <div className="flex h-16 items-center rounded-xl bg-black px-4">
+                        {clubProfile?.headerLogoUrl ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={clubProfile.headerLogoUrl} alt={clubProfile.name} className="block h-8 w-auto max-w-full object-contain object-left" />
+                        ) : (
+                            <span className="truncate text-2xl font-bold uppercase tracking-wider text-white">{nameValue || clubProfile?.name || 'CLUB'}</span>
+                        )}
+                    </div>
+                    <div className="flex gap-2">
+                        {onImageUpload && (
+                            <ImageUploader
+                                onUploadComplete={(url) => onImageUpload(url, 'header')}
+                                initialImageUrl={clubProfile?.headerLogoUrl}
+                                preset="wordmark"
+                                className="flex-1"
+                            />
+                        )}
+                        {clubProfile?.headerLogoUrl && (
+                            <Button type="button" variant="outline" onClick={removeHeaderLogo} aria-label="Remover logo do nome">
+                                <Trash2 className="h-4 w-4" />
+                            </Button>
+                        )}
+                    </div>
+                </div>
+              </div>
+            </section>
+
+            {/* SOBRE A CASA */}
+            <section className="space-y-4">
+              <SectionHeader icon={Info} title="Sobre a casa" description="Descrição, contato, endereço e estilos musicais." />
+              <div className="grid gap-6 rounded-2xl bg-card p-6 shadow-xl">
                     <FormField
                     control={form.control}
                     name="bio"
                     render={({ field }) => (
                         <FormItem>
-                        <FormLabel>Sobre o Clube</FormLabel>
+                        <FormLabel>Sobre o clube</FormLabel>
                         <FormControl>
                             <Textarea
                             placeholder="Descreva o que torna o seu lugar especial..."
@@ -374,16 +400,16 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
                         </FormItem>
                     )}
                     />
-                    
+
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <FormField
                             control={form.control}
                             name="location"
                             render={({ field }) => (
                                 <FormItem>
-                                <FormLabel>Cidade e Estado</FormLabel>
+                                <FormLabel>Cidade e estado</FormLabel>
                                 <FormControl>
-                                    <Input placeholder="Ex: São Paulo, SP" className="" {...field} />
+                                    <Input placeholder="Ex: São Paulo, SP" {...field} />
                                 </FormControl>
                                 <FormMessage />
                                 </FormItem>
@@ -396,7 +422,7 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
                                 <FormItem>
                                 <FormLabel>WhatsApp</FormLabel>
                                 <FormControl>
-                                    <Input placeholder="DDD + Número" className="" {...field} />
+                                    <Input placeholder="DDD + Número" {...field} />
                                 </FormControl>
                                 <FormMessage />
                                 </FormItem>
@@ -409,9 +435,9 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
                     name="address"
                     render={({ field }) => (
                         <FormItem>
-                        <FormLabel>Endereço Completo</FormLabel>
+                        <FormLabel>Endereço completo</FormLabel>
                         <FormControl>
-                            <Input placeholder="Rua, Número, Bairro..." className="" {...field} />
+                            <Input placeholder="Rua, Número, Bairro..." {...field} />
                         </FormControl>
                         <FormMessage />
                         </FormItem>
@@ -423,57 +449,55 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
                     name="tags"
                     render={({ field }) => (
                         <FormItem>
-                        <FormLabel>Estilos Musicais (Tags)</FormLabel>
+                        <FormLabel>Estilos musicais</FormLabel>
                         <FormControl>
-                            <Input placeholder="Techno, House, Hip Hop..." className="" {...field} />
+                            <Input placeholder="Techno, House, Hip Hop..." {...field} />
                         </FormControl>
                         <FormDescription className="text-[10px]">Separe por vírgula.</FormDescription>
                         <FormMessage />
                         </FormItem>
                     )}
                     />
+              </div>
+            </section>
 
-                    <Accordion type="single" collapsible className="w-full rounded-xl overflow-hidden bg-zinc-950/50">
-                        <AccordionItem value="social-links" className="border-b-0">
-                            <AccordionTrigger className="px-4 hover:no-underline py-4">
-                            <div className="flex items-center gap-2">
-                                <Share2 className="w-4 h-4 text-zinc-500" />
-                                <span className="text-xs font-bold uppercase tracking-[0.06em]">Redes Sociais</span>
-                            </div>
-                            </AccordionTrigger>
-                            <AccordionContent className="px-4 pb-6 space-y-4 pt-2 border-t">
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                    <FormField control={form.control} name="instagram" render={({ field }) => (
-                                        <FormItem><FormLabel className="text-[10px]">Instagram</FormLabel><Input className="h-8 text-xs" {...field} /></FormItem>
-                                    )} />
-                                    <FormField control={form.control} name="facebook" render={({ field }) => (
-                                        <FormItem><FormLabel className="text-[10px]">Facebook</FormLabel><Input className="h-8 text-xs" {...field} /></FormItem>
-                                    )} />
-                                    <FormField control={form.control} name="tiktok" render={({ field }) => (
-                                        <FormItem><FormLabel className="text-[10px]">TikTok</FormLabel><Input className="h-8 text-xs" {...field} /></FormItem>
-                                    )} />
-                                    <FormField control={form.control} name="youtube" render={({ field }) => (
-                                        <FormItem><FormLabel className="text-[10px]">YouTube</FormLabel><Input className="h-8 text-xs" {...field} /></FormItem>
-                                    )} />
-                                </div>
-                            </AccordionContent>
-                        </AccordionItem>
-                    </Accordion>
-
-                    <Button 
-                        type="submit" 
-                        className="w-full h-12 text-xs font-black uppercase tracking-[0.06em] shadow-xl" 
-                        disabled={isSubmitting}
-                    >
-                        {isSubmitting ? (
-                            <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Salvando...</>
-                        ) : (
-                            "Salvar Todas as Alterações"
-                        )}
-                    </Button>
-                </div>
-            </div>
+            {/* REDES SOCIAIS */}
+            <section className="space-y-4">
+              <SectionHeader icon={Share2} title="Redes sociais" description="Links que aparecem no seu perfil." />
+              <div className="grid grid-cols-1 gap-4 rounded-2xl bg-card p-6 shadow-xl sm:grid-cols-2">
+                {([
+                  ['instagram', 'Instagram', 'https://instagram.com/suacasa'],
+                  ['facebook', 'Facebook', 'https://facebook.com/suacasa'],
+                  ['tiktok', 'TikTok', 'https://tiktok.com/@suacasa'],
+                  ['youtube', 'YouTube', 'https://youtube.com/@suacasa'],
+                ] as const).map(([name, label, placeholder]) => (
+                  <FormField key={name} control={form.control} name={name} render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{label}</FormLabel>
+                      <FormControl>
+                        <Input placeholder={placeholder} {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                ))}
+              </div>
+            </section>
+          </div>
         )}
+
+        {/* Salvar: sempre no fim da página */}
+        <Button
+            type="submit"
+            className="w-full h-12 text-xs font-black uppercase tracking-[0.06em] shadow-xl"
+            disabled={isSubmitting}
+        >
+            {isSubmitting ? (
+                <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> {isEditing ? 'Salvando...' : 'Criando...'}</>
+            ) : (
+                isEditing ? 'Salvar alterações' : 'Criar perfil e continuar'
+            )}
+        </Button>
       </form>
     </Form>
   );

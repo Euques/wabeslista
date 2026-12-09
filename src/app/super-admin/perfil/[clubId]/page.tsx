@@ -41,7 +41,7 @@ function AdminProfileFormWrapper({ clubId, currentUser }: { clubId: string, curr
 
     const handleImageUploadAndUpdate = async (
         imageDataUri: string | null,
-        imageType: 'profile' | 'cover'
+        imageType: 'profile' | 'cover' | 'header'
       ) => {
         if (!imageDataUri || !storage || !clubId) {
             toast({ variant: 'destructive', title: 'Erro', description: 'Serviço de upload indisponível.' });
@@ -58,7 +58,7 @@ function AdminProfileFormWrapper({ clubId, currentUser }: { clubId: string, curr
             const downloadUrl = await getDownloadURL(fileRef);
 
             const profileRef = doc(firestore, 'nightclubProfiles', clubId);
-            const fieldToUpdate = imageType === 'profile' ? 'profilePictureUrl' : 'coverPhotoUrl';
+            const fieldToUpdate = imageType === 'profile' ? 'profilePictureUrl' : imageType === 'header' ? 'headerLogoUrl' : 'coverPhotoUrl';
             
             // Usamos setDocument com merge: true para garantir que a imagem seja salva
             // mesmo que o documento do perfil ainda não exista ou esteja sendo criado.

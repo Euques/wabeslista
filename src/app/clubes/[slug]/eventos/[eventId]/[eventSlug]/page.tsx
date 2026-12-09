@@ -126,7 +126,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
     return (
         <div className="flex flex-col min-h-screen bg-black text-white font-sans">
             <Header 
-                title={club.name.toUpperCase()} 
+                title={club.name.toUpperCase()} titleImage={club.headerLogoUrl} 
                 backUrl={clubUrl} 
                 clubSlug={club.slug}
                 clubCustomDomain={club.customDomain}

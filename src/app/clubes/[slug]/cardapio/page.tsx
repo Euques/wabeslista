@@ -59,7 +59,7 @@ export default async function ClubMenuPage({ params }: { params: Promise<{ slug:
 
     return (
         <div className="flex min-h-screen flex-col bg-black">
-            <Header title={club.name.toUpperCase()} clubSlug={club.slug} clubCustomDomain={club.customDomain} />
+            <Header title={club.name.toUpperCase()} titleImage={club.headerLogoUrl} clubSlug={club.slug} clubCustomDomain={club.customDomain} />
             <main className="container mx-auto flex-1 p-4 lg:p-8">
                 <ClubMenuClient club={club} hostname={hostname} />
             </main>

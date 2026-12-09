@@ -86,6 +86,8 @@ export interface NightclubProfile {
     menu?: MenuItem[];
     /** Promoções do cardápio (aparecem acima dos destaques e nos eventos do dia). */
     promotions?: Promotion[];
+    /** Logo com o nome da casa (fundo transparente), no lugar do nome em texto no cabeçalho. */
+    headerLogoUrl?: string;
     /** Slides das TVs da casa (página /tv). Ausente = padrão (todos ligados, 12s). */
     tv?: TvSettings;
     lastEventUpdate?: Timestamp | string;
