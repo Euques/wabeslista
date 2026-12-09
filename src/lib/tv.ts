@@ -6,8 +6,8 @@ export const TV_SLIDES: { kind: TvSlideKind; label: string; hint: string }[] = [
     { kind: 'promotions', label: 'Promoções', hint: 'Cada promoção que vale hoje, uma por vez, com o preço normal riscado.' },
     { kind: 'upcoming', label: 'Próximos eventos', hint: 'As próximas festas, uma por vez.' },
     { kind: 'menu', label: 'Cardápio', hint: 'Os destaques do cardápio, um por vez.' },
-    { kind: 'vip', label: 'Lista VIP', hint: 'QR code para colocar o nome na lista da próxima festa.' },
-    { kind: 'birthdays', label: 'Aniversariantes', hint: '"Parabéns pelo seu dia" com os aniversariantes da noite e QR code para comemorar na casa.' },
+    { kind: 'vip', label: 'Lista VIP', hint: 'Carrossel com os flyers das festas com lista VIP e QR code para o perfil.' },
+    { kind: 'birthdays', label: 'Aniversariantes', hint: 'Carrossel com as fotos dos aniversariantes das próximas festas e QR code para cadastrar aniversário.' },
 ];
 
 /** Opções de tempo de cada slide (segundos). */
