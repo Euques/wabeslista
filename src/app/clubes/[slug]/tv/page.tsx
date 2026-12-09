@@ -168,6 +168,7 @@ function TvSlideshow({ club }: { club: NightclubProfile }) {
                     <Title>{item.name}</Title>
                     {item.description && <Subtitle>{item.description}</Subtitle>}
                     {formatPrice(item.price) && <p className="text-[9vmin] font-black leading-none">{formatPrice(item.price)}</p>}
+                    {hostname && <TvQr url={absolute(getClubPagePath(club.slug, '/cardapio', hostname))} label="Veja o cardápio completo" />}
                 </MediaSlide>
             ),
         }));
@@ -258,21 +259,13 @@ function TvSlideshow({ club }: { club: NightclubProfile }) {
                     )}
                 </div>
 
-                {/* Rodapé: a casa, o QR do cardápio e o tempo do slide */}
+                {/* Rodapé: a casa e o tempo do slide */}
                 <div className="relative flex shrink-0 items-center gap-[2vmin] px-[5vmin] py-[3vmin]">
                     {club.profilePictureUrl && (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={club.profilePictureUrl} alt="" className="h-[6vmin] w-[6vmin] rounded-full object-cover" />
                     )}
                     <span className="truncate text-[2.8vmin] font-black uppercase tracking-[0.08em]">{club.name}</span>
-                    {current?.section === 'Cardápio · Destaques' && hostname && (
-                        <span className="ml-auto flex items-center gap-[1.5vmin] text-[2vmin] font-bold uppercase tracking-[0.08em] text-white/70">
-                            Cardápio completo
-                            <span className="rounded-[1vmin] bg-white p-[0.8vmin]">
-                                <QRCodeSVG value={absolute(getClubPagePath(club.slug, '/cardapio', hostname))} size={256} style={{ width: '7vmin', height: '7vmin' }} />
-                            </span>
-                        </span>
-                    )}
                     {count > 1 && current && (
                         <span
                             key={`bar-${current.key}-${index}`}
