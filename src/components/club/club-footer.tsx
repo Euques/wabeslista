@@ -6,18 +6,13 @@ import { DashedDivider } from '@/components/club/menu-button';
 import type { NightclubProfile } from '@/types';
 
 /**
- * Linha de direitos no rodapé. Nas páginas de um clube (`clubName`), só o nome da casa
- * (white label, sem a marca da plataforma); fora delas, a assinatura da plataforma com link.
+ * Linha de direitos no rodapé: sempre a assinatura da plataforma ("CLUB BY WABES", ano atual,
+ * com link para wabes.com.br), em todas as páginas, no endereço da plataforma ou no domínio próprio da casa.
+ * (`clubName` ficou só por compatibilidade: o nome da casa já aparece no bloco do rodapé.)
  */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export function WabesSignature({ className = '', clubName }: { className?: string; clubName?: string }) {
     const year = new Date().getFullYear();
-    if (clubName?.trim()) {
-        return (
-            <p className={`text-center text-[10px] font-medium uppercase leading-relaxed tracking-[0.08em] text-zinc-500 ${className}`}>
-                © {year} - {clubName.trim()} - TODOS OS DIREITOS RESERVADOS
-            </p>
-        );
-    }
     return (
         <a
             href="https://wabes.com.br/"
