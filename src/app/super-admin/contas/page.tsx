@@ -14,6 +14,7 @@ import { confirmAction } from '@/components/confirm-dialog';
 import { cn, generateSlug } from '@/lib/utils';
 import { promoterLinks, ROLE_LABELS, type Account, type AccountRole } from '@/lib/roles';
 import { isPlatformSuperAdmin } from '@/lib/super-admin';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 interface ClubRow {
     id: string;
@@ -30,6 +31,8 @@ interface Row {
     role: AccountRole;
     email: string;
     name?: string;
+    /** Foto do perfil (ou o logo da casa, para donos antigos sem foto) */
+    photo?: string;
     /** Casas que a conta administra */
     houses: ClubRow[];
     /** Promoter/hostess: casa a que está ligada */
@@ -88,13 +91,16 @@ export default function SuperAdminAccountsPage() {
             return { id: d.id, name: data.name || 'Casa sem nome', slug: data.slug || '', admins: data.adminUids || [d.id], explicit: !!data.adminUids };
         }).sort((a, b) => a.name.localeCompare(b.name));
         const clubName = new Map(clubList.map(c => [c.id, c.name]));
+        // Foto de quem ainda não pôs foto no perfil: o logo da casa que ele criou
+        const logo = new Map(clubSnap.docs.map(d => [d.id, String(d.data().profilePictureUrl || '')]).filter(([, v]) => v) as [string, string][]);
         const housesOf = (uid: string) => clubList.filter(c => c.admins.includes(uid));
 
         const byUid = new Map<string, Row>();
         accounts.forEach(d => {
             const a = d.data() as Omit<Account, 'id'>;
             byUid.set(d.id, {
-                uid: d.id, role: a.role, email: a.email || '', name: a.name, houses: housesOf(d.id),
+                uid: d.id, role: a.role, email: a.email || '', name: a.nickname || a.name, houses: housesOf(d.id),
+                photo: a.photo || logo.get(d.id),
                 linkedClub: a.clubId ? clubName.get(a.clubId) : undefined,
                 managerOf: (a.managerOf || []).map(id => clubName.get(id)).filter((n): n is string => !!n),
                 promoterAt: promoterLinks({ ...a, id: d.id }).map(l => clubName.get(l.clubId)).filter((n): n is string => !!n),
@@ -104,7 +110,7 @@ export default function SuperAdminAccountsPage() {
         clubList.forEach(c => c.admins.forEach(uid => {
             if (byUid.has(uid)) return;
             const email = String(clubSnap.docs.find(d => d.id === c.id)?.data().email || '');
-            byUid.set(uid, { uid, role: 'owner', email: uid === c.id ? email : '', houses: housesOf(uid) });
+            byUid.set(uid, { uid, role: 'owner', email: uid === c.id ? email : '', houses: housesOf(uid), photo: logo.get(uid) });
         }));
         // Hostess: acessos criados pelos donos
         staff.forEach(d => {
@@ -290,10 +296,17 @@ export default function SuperAdminAccountsPage() {
                 ) : visible.length === 0 ? (
                     <p className="rounded-2xl bg-card p-6 text-center text-sm text-zinc-500">Nenhuma conta encontrada.</p>
                 ) : (
-                    <ul className="divide-y divide-white/10 rounded-2xl bg-card">
+                    <ul className="grid gap-3 md:grid-cols-2">
                         {visible.map(r => (
-                            <li key={r.uid} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
-                                <div className="min-w-0 flex-1">
+                            <li key={r.uid} className="flex items-start gap-4 rounded-2xl bg-card p-4">
+                                <Avatar className="h-14 w-14 shrink-0">
+                                    {r.photo && <AvatarImage src={r.photo} alt="" className="object-cover" />}
+                                    <AvatarFallback className="bg-zinc-800 text-sm font-bold uppercase">
+                                        {(r.name || r.email.replace(/^login: /, '') || '?').slice(0, 2)}
+                                    </AvatarFallback>
+                                </Avatar>
+                                <div className="min-w-0 flex-1 space-y-3">
+                                <div className="min-w-0">
                                     <div className="flex flex-wrap items-center gap-1.5">
                                         {r.houses.length > 0 && <span className="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.06em] text-black">Dono</span>}
                                         {!!r.hostessAt?.length && <span className="rounded-full bg-zinc-600 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.06em]">Hostess</span>}
@@ -306,7 +319,7 @@ export default function SuperAdminAccountsPage() {
                                         {r.uid === user?.uid && <span className="text-[10px] font-bold uppercase tracking-[0.06em] text-zinc-500">Você</span>}
                                     </div>
                                     <p className="mt-1.5 truncate text-sm font-semibold">{r.name || r.email || (r.houses[0] ? `Dono de ${r.houses[0].name} (sem e-mail guardado)` : r.uid)}</p>
-                                    <p className="truncate text-xs text-zinc-400">
+                                    <p className="line-clamp-2 text-xs text-zinc-400">
                                         {[r.name ? r.email : '', ...r.houses.map(h => h.name), ...(r.managerOf || []).map(n => `Gerente em ${n}`), ...(r.hostessAt || []).map(n => `Hostess em ${n}`), ...(r.promoterAt || []).map(n => `Promoter em ${n}`), r.role === 'staff' && r.linkedClub ? `Hostess em ${r.linkedClub}` : ''].filter(Boolean).join(' · ') || '—'}
                                     </p>
                                 </div>
@@ -314,11 +327,12 @@ export default function SuperAdminAccountsPage() {
                                     <button
                                         type="button"
                                         onClick={() => { setPanelRow(r); setPick(''); setNewName(''); }}
-                                        className="flex h-9 shrink-0 items-center gap-2 self-start rounded-full bg-zinc-700 px-4 text-[11px] font-bold uppercase tracking-[0.06em] hover:bg-zinc-600 sm:self-auto"
+                                        className="flex h-9 items-center gap-2 rounded-full bg-zinc-700 px-4 text-[11px] font-bold uppercase tracking-[0.06em] hover:bg-zinc-600"
                                     >
                                         <Store className="h-4 w-4" /> Casas
                                     </button>
                                 )}
+                                </div>
                             </li>
                         ))}
                     </ul>
