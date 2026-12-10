@@ -10,7 +10,7 @@ const asDataUrl = (buf: Buffer, type = 'jpeg') => `data:image/${type};base64,${b
 
 export type OgBadge = { text: string; strong?: boolean };
 /** Data no padrão das prévias: "QUI 10 DEZ 17H", com o dia em negrito. */
-export type OgDate = { weekday: string; day: string; time?: string };
+export type OgDate = { weekday: string; day: string; time?: string; weekdayLong?: string };
 
 /** Linha de data em branco: QUI **10 DEZ** 17H */
 function DateLine({ date, size }: { date: OgDate; size: number }) {
@@ -65,7 +65,7 @@ export async function renderOgCard(card: OgCard): Promise<Buffer> {
         }
         const bg = card.background || card.image;
         if (bg) background = asDataUrl(await sharp(bg).resize(W, H, { fit: 'cover' }).blur(30).modulate({ brightness: 0.35 }).jpeg({ quality: 70 }).toBuffer());
-        if (card.club?.logo) logo = asDataUrl(await sharp(card.club.logo).resize(96, 96, { fit: 'cover' }).png().toBuffer(), 'png');
+        if (card.club?.logo) logo = asDataUrl(await sharp(card.club.logo).resize(120, 120, { fit: 'cover' }).png().toBuffer(), 'png');
     } catch {
         // imagem ilegível: segue sem ela
     }
@@ -96,12 +96,25 @@ export async function renderOgCard(card: OgCard): Promise<Buffer> {
 
                     <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0, height: PANEL_H, justifyContent: card.club ? 'space-between' : 'center' }}>
                         <div style={{ display: 'flex', flexDirection: 'column' }}>
-                            {card.kicker && <div style={{ display: 'flex', fontSize: 30, fontWeight: 800, letterSpacing: 6, color: '#d4d4d8' }}>{card.kicker.toUpperCase()}</div>}
-                            {headline && <div style={{ display: 'flex', fontSize: headlineSize, fontWeight: 800, lineHeight: 1, color: RED, letterSpacing: 2, marginTop: 4 }}>{headline}</div>}
-                            {(card.kicker || card.headline) && <div style={{ display: 'flex', height: 3, width: 96, background: 'rgba(255,255,255,0.35)', marginTop: 24, marginBottom: 24 }} />}
-                            <div style={{ display: 'flex', fontSize: titleSize, fontWeight: 800, lineHeight: 1.02, letterSpacing: -1 }}>{title}</div>
-                            {card.subtitle && <div style={{ display: 'flex', fontSize: 28, fontWeight: 800, color: '#e4e4e7', letterSpacing: 3, marginTop: 16 }}>{card.subtitle.toUpperCase()}</div>}
-                            {card.date?.day && <div style={{ display: 'flex', marginTop: 16 }}><DateLine date={card.date} size={34} /></div>}
+                            {card.date?.day ? (
+                                // Com data: a data bem grande, o que é o link (LISTA VIP, BDAY), o dia da semana e a hora
+                                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                                    <div style={{ display: 'flex', fontSize: 112, fontWeight: 800, lineHeight: 0.92, letterSpacing: -2 }}>{card.date.day.toUpperCase()}</div>
+                                    {headline && <div style={{ display: 'flex', fontSize: Math.min(headlineSize, 56), fontWeight: 800, lineHeight: 1, color: RED, letterSpacing: 2, marginTop: 12 }}>{headline}</div>}
+                                    <div style={{ display: 'flex', fontSize: 28, fontWeight: 500, color: '#d4d4d8', letterSpacing: 5, marginTop: 10 }}>
+                                        {[card.date.weekdayLong || card.date.weekday, card.date.time].filter(Boolean).join(' · ').toUpperCase()}
+                                    </div>
+                                    <div style={{ display: 'flex', height: 3, width: 96, background: 'rgba(255,255,255,0.35)', marginTop: 18, marginBottom: 18 }} />
+                                </div>
+                            ) : (
+                                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                                    {card.kicker && <div style={{ display: 'flex', fontSize: 30, fontWeight: 800, letterSpacing: 6, color: '#d4d4d8' }}>{card.kicker.toUpperCase()}</div>}
+                                    {headline && <div style={{ display: 'flex', fontSize: headlineSize, fontWeight: 800, lineHeight: 1, color: RED, letterSpacing: 2, marginTop: 4 }}>{headline}</div>}
+                                    {(card.kicker || card.headline) && <div style={{ display: 'flex', height: 3, width: 96, background: 'rgba(255,255,255,0.35)', marginTop: 24, marginBottom: 24 }} />}
+                                </div>
+                            )}
+                            <div style={{ display: 'flex', fontSize: card.date?.day ? Math.min(titleSize, 52) : titleSize, fontWeight: 800, lineHeight: 1.02, letterSpacing: -1 }}>{title}</div>
+                            {card.subtitle && <div style={{ display: 'flex', fontSize: 28, fontWeight: 800, color: '#e4e4e7', letterSpacing: 3, marginTop: 12 }}>{card.subtitle.toUpperCase()}</div>}
                             {!!card.rows?.length && (
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 24 }}>
                                     {card.rows.map((r, i) => (
@@ -122,14 +135,14 @@ export async function renderOgCard(card: OgCard): Promise<Buffer> {
                         </div>
 
                         {card.club && (
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 22 }}>
                                 {logo && (
                                     // eslint-disable-next-line @next/next/no-img-element
-                                    <img src={logo} width={72} height={72} style={{ width: 72, height: 72, borderRadius: 999 }} alt="" />
+                                    <img src={logo} width={96} height={96} style={{ width: 96, height: 96, borderRadius: 999, boxShadow: '0 8px 24px rgba(0,0,0,0.5)' }} alt="" />
                                 )}
                                 <div style={{ display: 'flex', flexDirection: 'column' }}>
-                                    <div style={{ display: 'flex', fontSize: 30, fontWeight: 800, letterSpacing: 3 }}>{card.club.name.toUpperCase()}</div>
-                                    {card.club.location && <div style={{ display: 'flex', fontSize: 22, color: '#a1a1aa', letterSpacing: 2, marginTop: 4 }}>{card.club.location.toUpperCase()}</div>}
+                                    <div style={{ display: 'flex', fontSize: 42, fontWeight: 800, letterSpacing: 2, lineHeight: 1 }}>{card.club.name.toUpperCase()}</div>
+                                    {card.club.location && <div style={{ display: 'flex', fontSize: 28, fontWeight: 500, color: '#d4d4d8', letterSpacing: 3, marginTop: 8 }}>{card.club.location.toUpperCase()}</div>}
                                 </div>
                             </div>
                         )}

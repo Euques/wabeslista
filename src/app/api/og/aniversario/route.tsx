@@ -39,7 +39,6 @@ export async function GET(request: Request) {
         image: photo || flyer,
         imageMode: photo ? 'circle' : 'inside',
         background: cover || flyer || photo, // capa da casa: o mesmo tom em todos os links
-        kicker: 'Aniversário',
         headline: 'Bday',
         title: list.birthday.name,
         subtitle: event.title,
