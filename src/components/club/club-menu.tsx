@@ -155,10 +155,10 @@ export function ClubMenu({ clubSlug }: { clubSlug?: string }) {
         </section>
     ) : null;
 
-    // Logado: administrador primeiro, depois hostess e por último o cliente.
+    // Logado: super admin primeiro, depois administrador, promoter, hostess e por último o cliente.
     // Visitante: cliente, hostess e o acesso do administrador.
     const areas = (user
-        ? [adminArea, superAdminArea, promoterArea, hostessArea, clientArea]
+        ? [superAdminArea, adminArea, promoterArea, hostessArea, clientArea]
         : [clientArea, hostessArea, adminArea]
     ).filter(Boolean);
 
