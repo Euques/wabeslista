@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import { useFirestore, useDoc, useMemoFirebase } from '@/firebase';
-import { doc, collection, increment, onSnapshot, orderBy, query, serverTimestamp, writeBatch } from 'firebase/firestore';
+import { doc, collection, getDocs, where, increment, onSnapshot, orderBy, query, serverTimestamp, writeBatch } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Loader2, CheckCircle2, AlertCircle, Plus, X, Lock, Share2, Timer, Cake, Check, Crown, Gift, Send, ShieldCheck, UserRound } from 'lucide-react';
@@ -96,7 +96,24 @@ export default function PublicGuestListPage() {
     // Aniversariante (no aparelho que criou a lista): todos os convidados com o check-in em tempo real.
     // Vem da cópia pública (só nome e check-in), sem o ID que vai no QR code.
     const [allGuests, setAllGuests] = useState<{ id: string; name: string; checkedIn: boolean }[] | null>(null);
-    const showAllGuests = isBirthdayOwner && list?.type === 'birthday';
+    // Lista criada com login: a conta do aniversariante é a dona em qualquer aparelho
+    const isOwnerAccount = !!user && !!list?.ownerUid && list.ownerUid === user.uid;
+    const showAllGuests = (isBirthdayOwner || isOwnerAccount) && list?.type === 'birthday';
+
+    // Logado: os nomes desta lista que estão na conta (QR codes em qualquer aparelho)
+    useEffect(() => {
+        if (!firestore || !user || !listId || role === 'staff') return;
+        getDocs(query(collection(firestore, 'accounts', user.uid, 'tickets'), where('listId', '==', listId as string)))
+            .then(snap => {
+                if (snap.empty) return;
+                setSubmitted(prev => {
+                    const known = new Set(prev.map(g => g.id));
+                    const extra = snap.docs.map(d => d.data() as { guestId: string; name: string }).filter(t => !known.has(t.guestId)).map(t => ({ id: t.guestId, name: t.name }));
+                    return extra.length ? [...prev, ...extra] : prev;
+                });
+            })
+            .catch(() => {});
+    }, [firestore, user, listId, role]);
     useEffect(() => {
         if (!listRef || !showAllGuests) return;
         return onSnapshot(
@@ -335,7 +352,7 @@ export default function PublicGuestListPage() {
     const eventDate = getSafeDate(event.date);
     const canSubmit = !isClosed && !isFull;
     const birthday = list.type === 'birthday' ? list.birthday : null;
-    const showBirthdayCta = event.birthdaysEnabled !== false && !(birthday && isBirthdayOwner);
+    const showBirthdayCta = event.birthdaysEnabled !== false && !(birthday && (isBirthdayOwner || isOwnerAccount));
 
     return (
         <div className="flex flex-col min-h-screen bg-black text-white font-sans">
@@ -591,7 +608,7 @@ export default function PublicGuestListPage() {
                     })()}
 
                     {/* Aniversariante dono da lista: chamar os amigos */}
-                    {birthday && isBirthdayOwner && (
+                    {birthday && (isBirthdayOwner || isOwnerAccount) && (
                         <section className="space-y-3">
                             <DashedDivider />
                             <SectionTitle className="pt-3">Não esqueça de chamar os amigos</SectionTitle>

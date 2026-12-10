@@ -4,14 +4,14 @@ import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { collection, getDocs, orderBy, query } from 'firebase/firestore';
 import type { User } from 'firebase/auth';
-import { ChevronRight, LayoutDashboard, Loader2, LogOut, Megaphone, QrCode, ScanLine, ShieldCheck, Ticket, UsersRound } from 'lucide-react';
+import { Cake, ChevronRight, LayoutDashboard, Loader2, LogOut, Megaphone, QrCode, ScanLine, ShieldCheck, Ticket, UsersRound } from 'lucide-react';
 import { useAuth, useFirestore } from '@/firebase';
 import { Header } from '@/components/header';
 import { ClubFooter } from '@/components/club/club-footer';
 import { AccountAuthBox } from '@/components/account-auth-box';
 import { useClubBySlug } from '@/hooks/use-club-by-slug';
 import { ensureAccountRole, homeForRole, useAccount } from '@/lib/roles';
-import { getGuestQrPath } from '@/lib/guest-list';
+import { getGuestListPath, getGuestQrPath } from '@/lib/guest-list';
 import { isPlatformSuperAdmin } from '@/lib/super-admin';
 import { MenuButton } from '@/components/club/menu-button';
 import { formatEventDateBRT, getClubUrl, getSafeDate } from '@/lib/utils';
@@ -27,6 +27,7 @@ interface TicketRow {
     listTitle?: string;
     guestId: string;
     name: string;
+    isBirthdayPerson?: boolean;
 }
 
 /**
@@ -82,10 +83,13 @@ export default function ClientAccountPage() {
 
     const ticketItem = (t: TicketRow) => (
         <li key={t.id}>
-            <a href={getGuestQrPath(t.clubSlug, t.eventId, t.listId, t.guestId, hostname)} className="flex items-center gap-3 rounded-2xl bg-card p-4 hover:bg-zinc-800">
-                <QrCode className="h-6 w-6 shrink-0" strokeWidth={1.75} />
+            <a
+                href={t.isBirthdayPerson ? getGuestListPath(t.clubSlug, t.eventId, t.listId, hostname) : getGuestQrPath(t.clubSlug, t.eventId, t.listId, t.guestId, hostname)}
+                className="flex items-center gap-3 rounded-2xl bg-card p-4 hover:bg-zinc-800"
+            >
+                {t.isBirthdayPerson ? <Cake className="h-6 w-6 shrink-0" strokeWidth={1.75} /> : <QrCode className="h-6 w-6 shrink-0" strokeWidth={1.75} />}
                 <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-bold uppercase tracking-[0.04em]">{t.name}</p>
+                    <p className="truncate text-sm font-bold uppercase tracking-[0.04em]">{t.isBirthdayPerson ? `Seu aniversário · ${t.name}` : t.name}</p>
                     <p className="truncate text-xs text-zinc-400">
                         {[t.eventDate ? formatEventDateBRT(t.eventDate as never, false) : '', t.eventTitle, t.clubSlug !== club.slug ? t.clubName : ''].filter(Boolean).join(' · ')}
                     </p>

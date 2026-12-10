@@ -147,8 +147,10 @@ service cloud.firestore {
         && get(eventPath).data.date > request.time - duration.value(12, 'h')
         // Toggle "Aniversariantes" do evento (ausente = habilitado)
         && get(eventPath).data.get('birthdaysEnabled', true) == true
-        && d.keys().hasOnly(['title', 'type', 'isActive', 'isPublic', 'guestCount', 'maxGuests', 'createdAt', 'closesAt', 'birthday'])
+        && d.keys().hasOnly(['title', 'type', 'isActive', 'isPublic', 'guestCount', 'maxGuests', 'createdAt', 'closesAt', 'birthday', 'ownerUid'])
         && d.type == 'birthday'
+        // Aniversariante logado: a lista fica na conta dele
+        && (!('ownerUid' in d) || (isSignedIn() && d.ownerUid == request.auth.uid))
         && d.isActive == true
         && d.isPublic == false
         && d.guestCount == 0
@@ -271,7 +273,7 @@ service cloud.firestore {
       match /tickets/{ticketId} {
         allow read, delete: if isOwner(uid);
         allow create: if isOwner(uid)
-          && request.resource.data.keys().hasOnly(['clubId', 'clubSlug', 'clubName', 'eventId', 'eventTitle', 'eventDate', 'listId', 'listTitle', 'guestId', 'name', 'createdAt'])
+          && request.resource.data.keys().hasOnly(['clubId', 'clubSlug', 'clubName', 'eventId', 'eventTitle', 'eventDate', 'listId', 'listTitle', 'guestId', 'name', 'createdAt', 'isBirthdayPerson'])
           && request.resource.data.guestId == ticketId
           && request.resource.data.name is string && request.resource.data.name.size() <= 80
           && request.resource.data.createdAt == request.time;

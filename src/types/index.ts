@@ -152,6 +152,8 @@ export interface GuestList {
     type?: 'standard' | 'birthday';
     /** Dados públicos do aniversariante (só nas listas de aniversário). */
     birthday?: { name: string; photo?: string } | null;
+    /** Lista de aniversário criada com login: a conta do aniversariante */
+    ownerUid?: string;
     /** Regra da lista (ex.: lista VIP: "free até 00h"). */
     rules?: string;
     /** Criada automaticamente pelo toggle "Lista VIP" do evento. */

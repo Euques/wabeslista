@@ -15,11 +15,12 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { bdayLabel, cn, EVENT_QUERY_LOOKBACK_MS, formatInBRT, getClubUrl, isEventOver } from '@/lib/utils';
-import { getGuestListPath, publicNameId } from '@/lib/guest-list';
+import { getClubPagePath, getGuestListPath, publicNameId } from '@/lib/guest-list';
 import { usePhotoCropper } from '@/components/photo-crop';
 import { ClubFooter } from '@/components/club/club-footer';
 import { SharePageButton } from '@/components/club/share-page-button';
 import { EventDateLine } from '@/components/club/event-date-line';
+import { useAccount } from '@/lib/roles';
 
 function normalizeName(name: string) {
     return name.replace(/\s+/g, ' ').trim().toUpperCase();
@@ -37,6 +38,9 @@ export default function BirthdayPage() {
     const firestore = useFirestore();
     const { toast } = useToast();
     const { club, isLoading: isClubLoading } = useClubBySlug(slug);
+    // Logado: a lista fica na conta (aparece em Minhas listas, em qualquer aparelho)
+    const { user, role, account } = useAccount();
+    const personUid = user && role && role !== 'staff' ? user.uid : null;
 
     const [hostname, setHostname] = useState('');
     useEffect(() => setHostname(window.location.hostname), []);
@@ -46,6 +50,9 @@ export default function BirthdayPage() {
     const [name, setName] = useState('');
     const [birthDate, setBirthDate] = useState('');
     const [phone, setPhone] = useState('');
+    useEffect(() => {
+        if (personUid && account?.name) setName(prev => prev || account.name!.toUpperCase());
+    }, [personUid, account?.name]);
     const [photo, setPhoto] = useState<string | null>(null);
     const [isProcessingPhoto, setIsProcessingPhoto] = useState(false);
     const cropper = usePhotoCropper();
@@ -97,7 +104,7 @@ export default function BirthdayPage() {
             const listRef = doc(listsCol);
 
             // 1) A lista de aniversário
-            await setDoc(listRef, {
+            const listData = {
                 title: bdayLabel(cleanName),
                 type: 'birthday',
                 isActive: true,
@@ -107,6 +114,13 @@ export default function BirthdayPage() {
                 closesAt: null,
                 createdAt: serverTimestamp(),
                 birthday: { name: cleanName, photo },
+                ...(personUid ? { ownerUid: personUid } : {}),
+            };
+            // Regras antigas (sem ownerUid): cria sem o vínculo, o resto segue igual
+            await setDoc(listRef, listData).catch(async (err) => {
+                if (!personUid || (err as { code?: string })?.code !== 'permission-denied') throw err;
+                const { ownerUid: _ignored, ...rest } = listData as typeof listData & { ownerUid?: string };
+                await setDoc(listRef, rest);
             });
 
             // 2) O próprio aniversariante como primeiro nome (com o QR dele)
@@ -118,6 +132,7 @@ export default function BirthdayPage() {
                 submissionId: guestRef.id,
                 isBirthdayPerson: true,
             };
+            if (personUid) guestData.uid = personUid;
             const cleanPhone = phone.replace(/[^\d+]/g, '').slice(0, 20);
             if (cleanPhone) guestData.phone = cleanPhone;
             if (birthDate) guestData.birthDate = birthDate;
@@ -130,6 +145,24 @@ export default function BirthdayPage() {
             });
             batch.update(listRef, { guestCount: increment(1) });
             await batch.commit();
+
+            // Minhas listas: o ingresso do aniversariante na conta (se falhar, a lista já está criada)
+            if (personUid) {
+                await setDoc(doc(firestore, 'accounts', personUid, 'tickets', guestRef.id), {
+                    clubId: club.id,
+                    clubSlug: club.slug,
+                    clubName: club.name,
+                    eventId: selected.id,
+                    eventTitle: selected.title || '',
+                    eventDate: selected.date ?? null,
+                    listId: listRef.id,
+                    listTitle: bdayLabel(cleanName),
+                    guestId: guestRef.id,
+                    name: cleanName,
+                    isBirthdayPerson: true,
+                    createdAt: serverTimestamp(),
+                }).catch(err => console.warn('Ingresso não salvo na conta:', err));
+            }
 
             try {
                 localStorage.setItem(listStorageKey(selected.id, listRef.id), JSON.stringify([{ id: guestRef.id, name: cleanName }]));
@@ -323,6 +356,12 @@ export default function BirthdayPage() {
                                     Nascimento e WhatsApp são opcionais e só o clube vê.
                                 </p>
 
+                                {!personUid && (
+                                    <p className="text-center text-[11px] text-zinc-500">
+                                        <a href={`${getClubPagePath(club.slug, '/conta', hostname)}?volta=${encodeURIComponent(typeof window !== 'undefined' ? window.location.pathname + window.location.search : '')}`} className="font-bold text-zinc-300 underline">Entre ou crie sua conta</a>
+                                        {' '}para acompanhar a lista de qualquer celular. Sem conta também funciona.
+                                    </p>
+                                )}
                                 <MenuButton
                                     type="submit"
                                     variant="solid"
