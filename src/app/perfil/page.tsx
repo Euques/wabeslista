@@ -11,6 +11,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { usePhotoCropper } from '@/components/photo-crop';
 import { useToast } from '@/hooks/use-toast';
 import { ensureAccountRole, ROLE_LABELS, useAccount } from '@/lib/roles';
+import { isPlatformSuperAdmin } from '@/lib/super-admin';
 import type { NightclubProfile } from '@/types';
 
 const inputClass = 'h-12 w-full rounded-xl border border-white/10 bg-zinc-900 px-4 text-sm text-white outline-none placeholder:text-zinc-500 focus:border-white/40';
@@ -46,6 +47,12 @@ export default function ProfilePage() {
     }, [account, isLoading, user, loaded]);
 
     const [saving, setSaving] = useState(false);
+
+    // Super admin: aparece assim no tipo de conta (no lugar de "Dono de casa")
+    const [isSuper, setIsSuper] = useState(false);
+    useEffect(() => {
+        if (firestore && user) isPlatformSuperAdmin(firestore, user).then(setIsSuper);
+    }, [firestore, user]);
 
     const pickPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
@@ -145,7 +152,7 @@ export default function ProfilePage() {
                     <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-400">E-mail</span>
                     <p className="flex h-12 items-center rounded-xl bg-zinc-900/60 px-4 text-sm text-zinc-400">{user.email}</p>
                 </div>
-                <p className="text-xs text-zinc-500">Tipo de conta: {role ? ROLE_LABELS[role] : '—'}</p>
+                <p className="text-xs text-zinc-500">Tipo de conta: {isSuper ? 'Super admin' : role ? ROLE_LABELS[role] : '—'}</p>
             </section>
 
             <button type="submit" disabled={saving} className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-white text-xs font-bold uppercase tracking-[0.06em] text-black active:scale-[0.98] disabled:opacity-50">
