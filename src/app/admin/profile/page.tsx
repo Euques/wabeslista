@@ -12,16 +12,18 @@ import { ref as storageRef, uploadString, getDownloadURL } from 'firebase/storag
 import { useToast } from '@/hooks/use-toast';
 import { Footer } from '@/components/footer';
 import { deleteStoredImage } from '@/lib/storage-cleanup';
+import { useManagedClub } from '@/hooks/use-managed-club';
 
 function AdminProfileFormWrapper() {
-    const { user, isUserLoading } = useUser();
+    // Casa ativa do painel (sem casa ainda: o cadastro cria a casa com o ID da própria conta)
+    const { user, isLoading: isUserLoading, clubId } = useManagedClub();
     const firestore = useFirestore();
     const storage = useStorage();
     const { toast } = useToast();
 
     const clubProfileRef = useMemoFirebase(() => {
         if (!user || !firestore) return null;
-        return doc(firestore, 'nightclubProfiles', user.uid);
+        return doc(firestore, 'nightclubProfiles', clubId!);
     }, [user, firestore]);
 
     const { data: clubProfile, isLoading: isProfileLoading } = useDoc<NightclubProfile>(clubProfileRef);
@@ -30,7 +32,7 @@ function AdminProfileFormWrapper() {
         imageDataUri: string | null,
         imageType: 'profile' | 'cover' | 'header'
       ) => {
-        if (!imageDataUri || !storage || !user?.uid) {
+        if (!imageDataUri || !storage || !clubId) {
             toast({ variant: 'destructive', title: 'Erro', description: 'Serviço de upload indisponível.' });
             return null;
         }
@@ -38,13 +40,13 @@ function AdminProfileFormWrapper() {
         const toastId = toast({ title: 'Enviando imagem...', description: 'Aguarde, por favor.' }).id;
 
         try {
-            const filePath = `clubes/${user.uid}/images/${imageType}-${Date.now()}.webp`;
+            const filePath = `clubes/${clubId!}/images/${imageType}-${Date.now()}.webp`;
             const fileRef = storageRef(storage, filePath);
             
             await uploadString(fileRef, imageDataUri, 'data_url');
             const downloadUrl = await getDownloadURL(fileRef);
 
-            const profileRef = doc(firestore, 'nightclubProfiles', user.uid);
+            const profileRef = doc(firestore, 'nightclubProfiles', clubId!);
             const fieldToUpdate = imageType === 'profile' ? 'profilePictureUrl' : imageType === 'header' ? 'headerLogoUrl' : 'coverPhotoUrl';
             
             // Usamos setDocument com merge: true para evitar o erro 'No document to update'
@@ -52,7 +54,7 @@ function AdminProfileFormWrapper() {
             const previousUrl = (clubProfile as Record<string, any> | null | undefined)?.[fieldToUpdate] as string | undefined;
             await setDocument(profileRef, { [fieldToUpdate]: downloadUrl }, { merge: true });
             // A imagem anterior não é mais usada: sai do servidor
-            if (previousUrl && previousUrl !== downloadUrl) deleteStoredImage(storage, previousUrl, user.uid);
+            if (previousUrl && previousUrl !== downloadUrl) deleteStoredImage(storage, previousUrl, clubId!);
 
             toast({ id: toastId, title: 'Sucesso!', description: 'Imagem atualizada.' });
             return downloadUrl;

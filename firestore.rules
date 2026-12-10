@@ -20,8 +20,16 @@ service cloud.firestore {
       );
     }
 
+    // Administradores da casa: a lista "adminUids" do perfil (o super admin escolhe o dono).
+    // Casa antiga sem a lista: o administrador é a conta que a criou (o ID da casa é o dela).
+    function isClubAdminAccount(clubId) {
+      let path = /databases/$(database)/documents/nightclubProfiles/$(clubId);
+      let admins = exists(path) ? get(path).data.get('adminUids', null) : null;
+      return isSignedIn() && (admins == null ? request.auth.uid == clubId : request.auth.uid in admins);
+    }
+
     function isClubAdmin(clubId) {
-      return isOwner(clubId) || isSuperAdmin();
+      return isClubAdminAccount(clubId) || isSuperAdmin();
     }
 
     // --- Papéis das contas (accounts/{uid}: owner, staff, client, promoter) ---
@@ -152,7 +160,7 @@ service cloud.firestore {
     }
 
     // Hostess autorizada pelo dono do clube.
-    // Atual: login e senha criados pelo dono → documento staffAccess/{clubId}_{uid}.
+    // Atual: login e senha criados pelo dono (ou conta convidada) → documento staffAccess/{clubId}_{uid}.
     // Antigo: conta Google (e-mail verificado) → documento staffAccess/{clubId}_{email}.
     function isStaff(clubId) {
       return isSignedIn() && (
@@ -181,21 +189,25 @@ service cloud.firestore {
       // (a comparação de uid fica por último: acessos antigos não têm esse campo)
       allow read: if isSignedIn() && (
         resource.data.clubId == request.auth.uid
+        || request.auth.uid in resource.data.get('adminUids', [])
         || (request.auth.token.email_verified == true && resource.data.email == request.auth.token.email.lower())
         || isSuperAdmin()
         || resource.data.uid == request.auth.uid
       );
       // O dono cria o acesso da conta (login e senha) que ele mesmo acabou de criar.
       allow create: if isSignedIn()
-        && request.resource.data.clubId == request.auth.uid
+        && request.resource.data.clubId is string
+        && isClubAdmin(request.resource.data.clubId)
         && request.resource.data.uid is string
-        && accessId == request.auth.uid + '_' + request.resource.data.uid
-        && request.resource.data.keys().hasOnly(['clubId', 'clubName', 'clubSlug', 'login', 'uid', 'email', 'createdAt'])
+        && accessId == request.resource.data.clubId + '_' + request.resource.data.uid
+        && request.resource.data.keys().hasOnly(['clubId', 'clubName', 'clubSlug', 'login', 'uid', 'email', 'createdAt', 'adminUids'])
         && request.resource.data.login is string
         && request.resource.data.login.matches('^[a-z0-9._-]{3,30}$')
         && request.resource.data.email is string
         && request.resource.data.email.size() <= 160;
-      allow delete: if isSignedIn() && (resource.data.clubId == request.auth.uid || isSuperAdmin());
+      allow delete: if isSignedIn() && (resource.data.clubId == request.auth.uid || isClubAdmin(resource.data.clubId));
+      // Super admin atualiza a cópia dos administradores quando troca o dono da casa
+      allow update: if isSuperAdmin();
     }
 
     // --- Papel da conta: a própria pessoa registra uma vez; só o super admin muda depois ---
@@ -246,8 +258,17 @@ service cloud.firestore {
 
     // --- Regras de Escrita ---
     match /nightclubProfiles/{clubId} {
-      allow create: if isOwner(clubId) && canOwnClub();
-      allow update, delete: if isClubAdmin(clubId);
+      // O dono cria a casa dele (ID = a conta); o super admin cria qualquer casa (e escolhe o dono).
+      allow create: if isSuperAdmin()
+        || (isOwner(clubId) && canOwnClub()
+            && !('adminUids' in request.resource.data)
+            && request.resource.data.get('isSuperAdmin', false) == false
+            && request.resource.data.get('verified', false) == false);
+      // Administrador edita a casa, menos os campos do super admin (dono, selo, super admin, ativa).
+      allow update: if isSuperAdmin()
+        || (isClubAdminAccount(clubId)
+            && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['adminUids', 'isSuperAdmin', 'verified', 'isActive']));
+      allow delete: if isSuperAdmin() || (isClubAdminAccount(clubId) && !('adminUids' in resource.data));
 
       // Promoters: só o dono vê e edita (o valor que cada um ganha não é público).
       // Aparelhos que ativaram os avisos do clube (ID = hash do endereço de notificação).

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { collection, deleteDoc, doc, query, serverTimestamp, setDoc, where } from 'firebase/firestore';
 import { Eye, EyeOff, Loader2, ScanLine, Trash2, UserPlus } from 'lucide-react';
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import type { StaffAccess } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -14,8 +14,9 @@ import { createHostessAccount, hostessEmail, HOSTESS_LOGIN_RE, normalizeHostessL
 import { confirmAction } from '@/components/confirm-dialog';
 
 /** Dono do clube cria o login e a senha das hostess da portaria. */
-export function StaffManager({ clubId, clubName, clubSlug }: { clubId: string; clubName: string; clubSlug: string }) {
+export function StaffManager({ clubId, clubName, clubSlug, adminUids }: { clubId: string; clubName: string; clubSlug: string; adminUids?: string[] }) {
     const firestore = useFirestore();
+    const { user } = useUser();
     const { toast } = useToast();
     const [login, setLogin] = useState('');
     const [password, setPassword] = useState('');
@@ -24,8 +25,12 @@ export function StaffManager({ clubId, clubName, clubSlug }: { clubId: string; c
 
     const staffQuery = useMemoFirebase(() => {
         if (!firestore || !clubId) return null;
+        // Casa com dono escolhido pelo super admin: as regras liberam pela cópia dos administradores
+        if (adminUids && user && clubId !== user.uid) {
+            return query(collection(firestore, 'staffAccess'), where('clubId', '==', clubId), where('adminUids', 'array-contains', user.uid));
+        }
         return query(collection(firestore, 'staffAccess'), where('clubId', '==', clubId));
-    }, [firestore, clubId]);
+    }, [firestore, clubId, adminUids, user]);
     const { data: staff, isLoading } = useCollection<StaffAccess>(staffQuery);
 
     const handleAdd = async () => {
@@ -48,6 +53,7 @@ export function StaffManager({ clubId, clubName, clubSlug }: { clubId: string; c
                 login: value,
                 uid,
                 email: hostessEmail(value, clubId),
+                ...(adminUids ? { adminUids } : {}),
                 createdAt: serverTimestamp(),
             });
             toast({ title: 'Hostess criada', description: `Login "${value}". Anote a senha: ela não aparece de novo.` });

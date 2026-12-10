@@ -108,9 +108,15 @@ export default function DoorPage() {
         (async () => {
             const found: DoorClub[] = [];
             const add = (c: DoorClub) => { if (!found.some(x => x.id === c.id)) found.push(c); };
+            // Casas que a conta administra: a antiga (ID = conta) e as em que o super admin a pôs como dono
             try {
                 const own = await getDoc(doc(firestore, 'nightclubProfiles', user.uid));
-                if (own.exists()) add({ id: own.id, name: (own.data() as NightclubProfile).name, role: 'owner' });
+                const data = own.data() as (NightclubProfile & { adminUids?: string[] }) | undefined;
+                if (own.exists() && data && (!data.adminUids || data.adminUids.includes(user.uid))) add({ id: own.id, name: data.name, role: 'owner' });
+            } catch {}
+            try {
+                const snap = await getDocs(query(collection(firestore, 'nightclubProfiles'), where('adminUids', 'array-contains', user.uid)));
+                snap.docs.forEach(d => add({ id: d.id, name: (d.data() as NightclubProfile).name, role: 'owner' }));
             } catch {}
             try {
                 const snap = await getDocs(query(collection(firestore, 'staffAccess'), where('uid', '==', user.uid)));

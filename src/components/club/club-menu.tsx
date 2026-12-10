@@ -18,6 +18,7 @@ import { DashedDivider, MenuButton, SectionTitle } from '@/components/club/menu-
 import { ClubFooterInfo, WabesSignature } from '@/components/club/club-footer';
 import { InstallAppMenuButton, PushMenuButton } from '@/components/club/club-app';
 import { useAccount } from '@/lib/roles';
+import { useManagedClub } from '@/hooks/use-managed-club';
 
 const SUPER_ADMIN_EMAIL = 'euques@gmail.com';
 
@@ -34,18 +35,15 @@ export function ClubMenu({ clubSlug }: { clubSlug?: string }) {
     const firestore = useFirestore();
     const { user, isUserLoading } = useUser();
     const isHostess = isHostessAccount(user?.email);
-    // Papel da conta: só o dono vê a área do administrador
+    // Papel da conta. Área do administrador: quem administra alguma casa (ou se cadastrou como dono)
     const { role, account } = useAccount();
-    const isAdmin = !!user && role === 'owner';
+    const { club: managedClub, clubs: managedClubs, hasClub, setActiveClub } = useManagedClub();
+    const isAdmin = !!user && !isHostess && (hasClub || role === 'owner');
     const isClient = role === 'client';
     const isPromoter = role === 'promoter';
 
-    // Perfil do próprio clube (dono logado): foto no botão e links do administrador
-    const ownClubRef = useMemoFirebase(() => {
-        if (!firestore || !isAdmin) return null;
-        return doc(firestore, 'nightclubProfiles', user!.uid);
-    }, [firestore, isAdmin, user]);
-    const { data: ownClub } = useDoc<NightclubProfile>(ownClubRef);
+    // Casa ativa que a conta administra: foto e links do administrador
+    const ownClub = isAdmin ? managedClub : null;
 
     // Clube da página: só é buscado quando o menu é aberto (o próprio clube já está carregado)
     const isOwnClubPage = !!clubSlug && ownClub?.slug === clubSlug;
@@ -125,6 +123,21 @@ export function ClubMenu({ clubSlug }: { clubSlug?: string }) {
     const adminArea = isAdmin ? (
         <section className="space-y-3">
             <SectionTitle>Área do administrador</SectionTitle>
+            {/* Mais de uma casa: escolhe qual administrar agora */}
+            {managedClubs.length > 1 && (
+                <div className="flex flex-wrap gap-2">
+                    {managedClubs.map(c => (
+                        <button
+                            key={c.id}
+                            type="button"
+                            onClick={() => c.id !== ownClub?.id && setActiveClub(c.id)}
+                            className={`h-9 rounded-full px-4 text-[11px] font-bold uppercase tracking-[0.06em] ${c.id === ownClub?.id ? 'bg-white text-black' : 'bg-zinc-800 text-zinc-300'}`}
+                        >
+                            {c.name}
+                        </button>
+                    ))}
+                </div>
+            )}
             <MenuButton label="Painel de controle" icon={LayoutDashboard} href="/admin/painel-de-controle" />
             <MenuButton label="Minha agenda" icon={Calendar} href="/admin/agenda" />
             <MenuButton label="Lista de convidados" icon={Users} href="/admin/listas" />

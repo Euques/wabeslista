@@ -25,6 +25,7 @@ import { Separator } from '@/components/ui/separator';
 import { Footer } from '@/components/footer';
 import { deleteStoredImage } from '@/lib/storage-cleanup';
 import { confirmAction } from '@/components/confirm-dialog';
+import { useManagedClub } from '@/hooks/use-managed-club';
 
 function AdminEventFormWrapper({ 
     user, 
@@ -56,7 +57,8 @@ function AdminEventFormWrapper({
 }
 
 export default function AdminAgendaPage() {
-    const { user, isUserLoading } = useUser();
+    // Casa ativa do painel (a conta pode administrar mais de uma casa)
+    const { user, isLoading: isUserLoading, clubId } = useManagedClub();
     const firestore = useFirestore();
     const router = useRouter();
     const { toast } = useToast();
@@ -66,7 +68,7 @@ export default function AdminAgendaPage() {
 
     const clubProfileRef = useMemoFirebase(() => {
         if (!user || !firestore) return null;
-        return doc(firestore, 'nightclubProfiles', user.uid);
+        return doc(firestore, 'nightclubProfiles', clubId!);
     }, [user, firestore]);
 
     const { data: clubProfile, isLoading: isProfileLoading } = useDoc<NightclubProfile>(clubProfileRef);
@@ -86,9 +88,9 @@ export default function AdminAgendaPage() {
     }, [user, isUserLoading, clubProfile, isProfileLoading, router]);
 
     const agendaQuery = useMemoFirebase(() => {
-        if (!firestore || !user?.uid) return null;
-        return query(collection(firestore, 'nightclubProfiles', user.uid, 'agenda'), orderBy('date', 'desc'));
-    }, [firestore, user?.uid]);
+        if (!firestore || !clubId) return null;
+        return query(collection(firestore, 'nightclubProfiles', clubId!, 'agenda'), orderBy('date', 'desc'));
+    }, [firestore, clubId]);
 
     const {data: allEvents, isLoading: areEventsLoading} = useCollection<Event>(agendaQuery);
 
@@ -140,12 +142,12 @@ export default function AdminAgendaPage() {
     };
 
     const handleDelete = async (eventId: string) => {
-        if (!firestore || !user?.uid || !eventId) return;
-        const eventRef = doc(firestore, 'nightclubProfiles', user.uid, 'agenda', eventId);
+        if (!firestore || !clubId || !eventId) return;
+        const eventRef = doc(firestore, 'nightclubProfiles', clubId!, 'agenda', eventId);
         try {
             await deleteDocument(eventRef);
             // O flyer da festa sai do servidor junto
-            deleteStoredImage(storage, `clubes/${user.uid}/events/${eventId}/flyer.webp`, user.uid);
+            deleteStoredImage(storage, `clubes/${clubId!}/events/${eventId}/flyer.webp`, clubId!);
             toast({
                 title: "Evento Removido",
                 description: "O evento foi removido da sua agenda."

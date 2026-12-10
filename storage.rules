@@ -6,14 +6,20 @@ service firebase.storage {
       allow read: if true;
     }
 
-    // Pasta de cada clube: só o dono do clube (ou o super admin) envia, troca e apaga.
+    // Pasta de cada clube: só os administradores do clube (ou o super admin) enviam, trocam e apagam.
+    // Administradores: a lista "adminUids" do perfil no banco; casa antiga sem a lista = a conta com o ID da casa.
     // Envio: só imagens de até 10 MB (o site já reduz antes de enviar).
     match /clubes/{clubId}/{allPaths=**} {
+      function isClubAdmin() {
+        let path = /databases/(default)/documents/nightclubProfiles/$(clubId);
+        let admins = firestore.exists(path) ? firestore.get(path).data.get('adminUids', null) : null;
+        return admins == null ? request.auth.uid == clubId : request.auth.uid in admins;
+      }
       function canManage() {
         return request.auth != null
-          && (request.auth.uid == clubId
-              || request.auth.token.isSuperAdmin == true
-              || request.auth.token.email == 'euques@gmail.com');
+          && (request.auth.token.isSuperAdmin == true
+              || request.auth.token.email == 'euques@gmail.com'
+              || isClubAdmin());
       }
       allow create, update: if canManage()
         && request.resource.size < 10 * 1024 * 1024

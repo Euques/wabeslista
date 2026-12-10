@@ -5,6 +5,7 @@ import { useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import type { NightclubProfile } from '@/types';
 import { isHostessAccount } from '@/lib/staff';
 import { ClubFooter, WabesSignature } from '@/components/club/club-footer';
+import { useManagedClub } from '@/hooks/use-managed-club';
 
 /**
  * Rodapé padrão. Logado como dono de clube: rodapé do perfil da casa.
@@ -13,11 +14,9 @@ import { ClubFooter, WabesSignature } from '@/components/club/club-footer';
 export function Footer() {
   const { user } = useUser();
   const firestore = useFirestore();
-  const ownClubRef = useMemoFirebase(() => {
-    if (!firestore || !user || isHostessAccount(user.email)) return null;
-    return doc(firestore, 'nightclubProfiles', user.uid);
-  }, [firestore, user]);
-  const { data: ownClub } = useDoc<NightclubProfile>(ownClubRef);
+  // Casa ativa que a conta administra
+  const { club: managedClub } = useManagedClub();
+  const ownClub = !user || isHostessAccount(user.email) ? null : managedClub;
 
   if (ownClub?.name) return <ClubFooter club={ownClub} />;
 

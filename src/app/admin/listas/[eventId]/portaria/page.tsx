@@ -9,10 +9,12 @@ import { Header } from '@/components/header';
 import type { Event } from '@/types';
 import { Button } from '@/components/ui/button';
 import { DoorCheckIn } from '@/components/club/door-check-in';
+import { useManagedClub } from '@/hooks/use-managed-club';
 
 /** Portaria de um evento só (dentro do admin do clube). */
 export default function DoorCheckInPage() {
-    const { user, isUserLoading } = useUser();
+    // Casa ativa do painel (a conta pode administrar mais de uma casa)
+    const { user, isLoading: isUserLoading, clubId } = useManagedClub();
     const firestore = useFirestore();
     const router = useRouter();
     const { eventId } = useParams();
@@ -23,7 +25,7 @@ export default function DoorCheckInPage() {
 
     const eventRef = useMemoFirebase(() => {
         if (!user || !firestore || !eventId) return null;
-        return doc(firestore, 'nightclubProfiles', user.uid, 'agenda', eventId as string);
+        return doc(firestore, 'nightclubProfiles', clubId!, 'agenda', eventId as string);
     }, [user, firestore, eventId]);
     const { data: event, isLoading } = useDoc<Event>(eventRef);
 
@@ -50,7 +52,7 @@ export default function DoorCheckInPage() {
                 </div>
 
                 {event ? (
-                    <DoorCheckIn clubId={user.uid} events={[event]} />
+                    <DoorCheckIn clubId={clubId!} events={[event]} />
                 ) : (
                     <p className="text-muted-foreground">Evento não encontrado.</p>
                 )}

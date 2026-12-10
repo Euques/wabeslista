@@ -8,6 +8,7 @@ import { isPlatformDomain, getClubUrl } from '@/lib/utils';
 import { useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import type { NightclubProfile } from '@/types';
 import { isHostessAccount } from '@/lib/staff';
+import { useManagedClub } from '@/hooks/use-managed-club';
 
 interface HeaderProps {
   title?: string;
@@ -31,11 +32,9 @@ export function Header({ title, titleImage, backUrl, clubSlug, clubCustomDomain 
   // Logado como dono de clube (fora das páginas de um clube): marca, links e menu levam ao perfil da casa
   const { user } = useUser();
   const firestore = useFirestore();
-  const ownClubRef = useMemoFirebase(() => {
-    if (clubSlug || !firestore || !user || isHostessAccount(user.email)) return null;
-    return doc(firestore, 'nightclubProfiles', user.uid);
-  }, [clubSlug, firestore, user]);
-  const { data: ownClub } = useDoc<NightclubProfile>(ownClubRef);
+  // Casa ativa que a conta administra (fora das páginas de um clube)
+  const { club: managedClub } = useManagedClub();
+  const ownClub = clubSlug || !user || isHostessAccount(user.email) ? null : managedClub;
   const ownSlug = !clubSlug && ownClub?.slug ? ownClub.slug : undefined;
   const ownClubLink = ownClub?.slug
     ? getClubUrl(ownClub, mounted ? window.location.hostname : undefined)

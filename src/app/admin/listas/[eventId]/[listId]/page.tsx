@@ -14,9 +14,11 @@ import { useToast } from '@/hooks/use-toast';
 import { getSafeDate, formatInBRT, listDisplayTitle } from '@/lib/utils';
 import { normalizeForSearch, publicNameId, removeGuest, setGuestCheckIn } from '@/lib/guest-list';
 import { confirmAction } from '@/components/confirm-dialog';
+import { useManagedClub } from '@/hooks/use-managed-club';
 
 export default function GuestListNamesPage() {
-    const { user, isUserLoading } = useUser();
+    // Casa ativa do painel (a conta pode administrar mais de uma casa)
+    const { user, isLoading: isUserLoading, clubId } = useManagedClub();
     const firestore = useFirestore();
     const router = useRouter();
     const { eventId, listId } = useParams();
@@ -31,13 +33,13 @@ export default function GuestListNamesPage() {
 
     const eventRef = useMemoFirebase(() => {
         if (!user || !firestore || !eventId) return null;
-        return doc(firestore, 'nightclubProfiles', user.uid, 'agenda', eventId as string);
+        return doc(firestore, 'nightclubProfiles', clubId!, 'agenda', eventId as string);
     }, [user, firestore, eventId]);
     const { data: event } = useDoc<Event>(eventRef);
 
     const listRef = useMemoFirebase(() => {
         if (!user || !firestore || !eventId || !listId) return null;
-        return doc(firestore, 'nightclubProfiles', user.uid, 'agenda', eventId as string, 'guestLists', listId as string);
+        return doc(firestore, 'nightclubProfiles', clubId!, 'agenda', eventId as string, 'guestLists', listId as string);
     }, [user, firestore, eventId, listId]);
     const { data: list, isLoading: isListLoading } = useDoc<GuestList>(listRef);
 
@@ -88,10 +90,10 @@ export default function GuestListNamesPage() {
     const checkedInCount = (guests || []).filter(g => g.checkedIn).length;
 
     const toggleCheckIn = async (guest: Guest) => {
-        if (!firestore || !user?.uid) return;
+        if (!firestore || !clubId) return;
         setBusyId(guest.id);
         try {
-            await setGuestCheckIn(firestore, user.uid, eventId as string, listId as string, guest.id, !guest.checkedIn);
+            await setGuestCheckIn(firestore, clubId!, eventId as string, listId as string, guest.id, !guest.checkedIn);
         } catch (e) {
             console.error(e);
             toast({ variant: 'destructive', title: 'Erro ao atualizar check-in' });
@@ -101,11 +103,11 @@ export default function GuestListNamesPage() {
     };
 
     const handleRemove = async (guest: Guest) => {
-        if (!firestore || !user?.uid) return;
+        if (!firestore || !clubId) return;
         if (!(await confirmAction({ title: `Remover "${guest.name}" da lista?`, confirmText: 'Remover', destructive: true }))) return;
         setBusyId(guest.id);
         try {
-            await removeGuest(firestore, user.uid, eventId as string, listId as string, guest.id);
+            await removeGuest(firestore, clubId!, eventId as string, listId as string, guest.id);
             toast({ title: 'Nome removido' });
         } catch (e) {
             console.error(e);

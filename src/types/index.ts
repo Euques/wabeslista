@@ -58,6 +58,8 @@ export interface TvSettings {
 
 export interface NightclubProfile {
     id: string;
+    /** Administradores da casa (o super admin escolhe o dono). Sem a lista: a conta com o ID da casa. */
+    adminUids?: string[];
     slug: string;
     customDomain?: string;
     name: string;

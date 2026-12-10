@@ -18,6 +18,7 @@ import { useRouter } from 'next/navigation';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Footer } from '@/components/footer';
+import { useManagedClub } from '@/hooks/use-managed-club';
 
 const linkSchema = z.object({
     title: z.string().min(1, 'O título é obrigatório.').max(50, 'Título muito longo.'),
@@ -191,13 +192,14 @@ function LinkManagerForm({ clubProfile }: { clubProfile: NightclubProfile }) {
 }
 
 export default function AdminLinksPage() {
-    const { user, isUserLoading } = useUser();
+    // Casa ativa do painel (a conta pode administrar mais de uma casa)
+    const { user, isLoading: isUserLoading, clubId } = useManagedClub();
     const firestore = useFirestore();
     const router = useRouter();
 
     const clubProfileRef = useMemoFirebase(() => {
         if (!user || !firestore) return null;
-        return doc(firestore, 'nightclubProfiles', user.uid);
+        return doc(firestore, 'nightclubProfiles', clubId!);
     }, [user, firestore]);
 
     const { data: clubProfile, isLoading: isProfileLoading } = useDoc<NightclubProfile>(clubProfileRef);

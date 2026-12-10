@@ -11,6 +11,7 @@ import { useToast } from '@/hooks/use-toast';
 import { formatEventDateBRT, getClubUrl, getSafeDate, isEventOver } from '@/lib/utils';
 import type { Event, NightclubProfile } from '@/types';
 import { confirmAction } from '@/components/confirm-dialog';
+import { useManagedClub } from '@/hooks/use-managed-club';
 
 const inputClass = 'h-11 w-full rounded-xl border border-white/10 bg-zinc-900 px-3 text-sm outline-none focus:border-white/40';
 
@@ -21,12 +22,13 @@ type Subscriber = { id: string; token: string; platform?: string };
  * e o toque abre a página dela) e manda para todo mundo que ativou as notificações no perfil.
  */
 export default function NotificacoesPage() {
-    const { user, isUserLoading } = useUser();
+    // Casa ativa do painel (a conta pode administrar mais de uma casa)
+    const { user, isLoading: isUserLoading, clubId } = useManagedClub();
     const firestore = useFirestore();
     const router = useRouter();
     const { toast } = useToast();
 
-    const profileRef = useMemoFirebase(() => (user && firestore ? doc(firestore, 'nightclubProfiles', user.uid) : null), [user, firestore]);
+    const profileRef = useMemoFirebase(() => (user && firestore ? doc(firestore, 'nightclubProfiles', clubId!) : null), [user, firestore]);
     const { data: club, isLoading } = useDoc<NightclubProfile>(profileRef);
 
     useEffect(() => {
@@ -39,7 +41,7 @@ export default function NotificacoesPage() {
     useEffect(() => {
         if (!firestore || !user) return;
         return onSnapshot(
-            collection(firestore, 'nightclubProfiles', user.uid, 'pushTokens'),
+            collection(firestore, 'nightclubProfiles', clubId!, 'pushTokens'),
             snap => setSubscribers(snap.docs.map(d => ({ id: d.id, ...(d.data() as Omit<Subscriber, 'id'>) }))),
             () => setSubscribers([]),
         );
@@ -49,7 +51,7 @@ export default function NotificacoesPage() {
     const [events, setEvents] = useState<Event[]>([]);
     useEffect(() => {
         if (!firestore || !user) return;
-        getDocs(query(collection(firestore, 'nightclubProfiles', user.uid, 'agenda'), orderBy('date', 'desc'), limit(40)))
+        getDocs(query(collection(firestore, 'nightclubProfiles', clubId!, 'agenda'), orderBy('date', 'desc'), limit(40)))
             .then(snap => setEvents(snap.docs.map(d => ({ ...(d.data() as Event), id: d.id })).filter(ev => !isEventOver(ev)).reverse()))
             .catch(() => setEvents([]));
     }, [firestore, user]);

@@ -14,6 +14,7 @@ import { formatPrice } from '@/lib/menu';
 import { PROMOTER_CODE_RE, promoterCodeFrom, promoterEarnings, promoterLink } from '@/lib/promoter';
 import type { Event, NightclubProfile, Promoter } from '@/types';
 import { confirmAction } from '@/components/confirm-dialog';
+import { useManagedClub } from '@/hooks/use-managed-club';
 
 type Totals = Record<string, { names: number; checkins: number }>;
 
@@ -25,12 +26,13 @@ const inputClass = 'h-11 w-full rounded-xl border border-white/10 bg-zinc-900 px
  * entradas cada promoter trouxe e quanto ele ganhou.
  */
 export default function PromotersPage() {
-    const { user, isUserLoading } = useUser();
+    // Casa ativa do painel (a conta pode administrar mais de uma casa)
+    const { user, isLoading: isUserLoading, clubId } = useManagedClub();
     const firestore = useFirestore();
     const router = useRouter();
     const { toast } = useToast();
 
-    const profileRef = useMemoFirebase(() => (user && firestore ? doc(firestore, 'nightclubProfiles', user.uid) : null), [user, firestore]);
+    const profileRef = useMemoFirebase(() => (user && firestore ? doc(firestore, 'nightclubProfiles', clubId!) : null), [user, firestore]);
     const { data: club, isLoading } = useDoc<NightclubProfile>(profileRef);
 
     useEffect(() => {
@@ -42,7 +44,7 @@ export default function PromotersPage() {
     const [promoters, setPromoters] = useState<Promoter[]>([]);
     useEffect(() => {
         if (!firestore || !user) return;
-        const q = query(collection(firestore, 'nightclubProfiles', user.uid, 'promoters'), orderBy('createdAt', 'asc'));
+        const q = query(collection(firestore, 'nightclubProfiles', clubId!, 'promoters'), orderBy('createdAt', 'asc'));
         return onSnapshot(q, snap => setPromoters(snap.docs.map(d => ({ ...(d.data() as Promoter), id: d.id }))), () => setPromoters([]));
     }, [firestore, user]);
 
@@ -51,7 +53,7 @@ export default function PromotersPage() {
     const [eventId, setEventId] = useState('');
     useEffect(() => {
         if (!firestore || !user) return;
-        getDocs(query(collection(firestore, 'nightclubProfiles', user.uid, 'agenda'), orderBy('date', 'desc'), limit(30)))
+        getDocs(query(collection(firestore, 'nightclubProfiles', clubId!, 'agenda'), orderBy('date', 'desc'), limit(30)))
             .then(snap => {
                 const list = snap.docs.map(d => ({ ...(d.data() as Event), id: d.id }));
                 setEvents(list);
@@ -71,7 +73,7 @@ export default function PromotersPage() {
         setTotals(null);
         (async () => {
             const result: Totals = {};
-            const lists = await getDocs(collection(firestore, 'nightclubProfiles', user.uid, 'agenda', eventId, 'guestLists'));
+            const lists = await getDocs(collection(firestore, 'nightclubProfiles', clubId!, 'agenda', eventId, 'guestLists'));
             await Promise.all(lists.docs.map(async list => {
                 const guests = await getDocs(query(collection(list.ref, 'guests'), where('promoterId', '!=', null)));
                 guests.forEach(g => {
@@ -126,7 +128,7 @@ export default function PromotersPage() {
         if (promoters.some(p => p.id === finalCode)) { toast({ variant: 'destructive', title: 'Esse código já existe', description: 'Escolha outro para o link.' }); return; }
         setSaving(true);
         try {
-            await setDoc(doc(firestore, 'nightclubProfiles', user.uid, 'promoters', finalCode), {
+            await setDoc(doc(firestore, 'nightclubProfiles', clubId!, 'promoters', finalCode), {
                 name: cleanName,
                 active: true,
                 reward: { type: rewardType, amount: value },
@@ -141,7 +143,7 @@ export default function PromotersPage() {
         }
     };
 
-    const ref = (p: Promoter) => doc(firestore, 'nightclubProfiles', user.uid, 'promoters', p.id);
+    const ref = (p: Promoter) => doc(firestore, 'nightclubProfiles', clubId!, 'promoters', p.id);
     const toggle = (p: Promoter, active: boolean) => updateDoc(ref(p), { active }).catch(() => toast({ variant: 'destructive', title: 'Não foi possível salvar' }));
     const remove = async (p: Promoter) => {
         if (!(await confirmAction({
@@ -161,7 +163,7 @@ export default function PromotersPage() {
 
     // Convite de acesso: link de uso único para o promoter criar a conta e ver os próprios números
     const inviteLink = (p: Promoter) => p.inviteCode
-        ? `${window.location.origin}/promoter/convite?c=${encodeURIComponent(user.uid)}&p=${encodeURIComponent(p.id)}&k=${p.inviteCode}`
+        ? `${window.location.origin}/promoter/convite?c=${encodeURIComponent(clubId!)}&p=${encodeURIComponent(p.id)}&k=${p.inviteCode}`
         : '';
     const createInvite = async (p: Promoter) => {
         const bytes = crypto.getRandomValues(new Uint8Array(18));

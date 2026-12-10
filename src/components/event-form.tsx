@@ -103,6 +103,8 @@ interface EventFormProps {
 export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinished, onDelete }: EventFormProps) {
   const { toast } = useToast();
   const storage = useStorage();
+  // Casa do evento (a conta pode administrar outra casa que não a dela)
+  const clubId = clubProfile?.id || user.uid;
   const isEditing = !!eventToEdit;
   // Festa nova: avisa quem ativou as notificações do clube (dá para desligar antes de salvar)
   const [notifyClients, setNotifyClients] = useState(true);
@@ -178,7 +180,7 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
   async function onSubmit(data: EventFormValues) {
     if (!user || !firestore) return;
     
-    const profileRef = doc(firestore, 'nightclubProfiles', user.uid);
+    const profileRef = doc(firestore, 'nightclubProfiles', clubId);
     const freshClubProfileSnap = await getDoc(profileRef);
 
     if (!freshClubProfileSnap.exists() || !freshClubProfileSnap.data()?.name) {
@@ -195,7 +197,7 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
     let finalFlyerUrl = flyerUrl;
 
     try {
-       const agendaCollectionRef = collection(firestore, 'nightclubProfiles', user.uid, 'agenda');
+       const agendaCollectionRef = collection(firestore, 'nightclubProfiles', clubId, 'agenda');
       // ID definido antes de salvar: usado no flyer e na lista VIP automática
       const eventRef = isEditing && eventToEdit?.id
         ? doc(agendaCollectionRef, eventToEdit.id)
@@ -205,7 +207,7 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
       // Only upload if flyerUrl is a new data URI
       if (flyerUrl && flyerUrl.startsWith('data:image')) {
         if (!storage) throw new Error("Serviço de Storage não está disponível.");
-        const filePath = `clubes/${user.uid}/events/${eventId}/flyer.webp`;
+        const filePath = `clubes/${clubId}/events/${eventId}/flyer.webp`;
         const fileRef = storageRef(storage, filePath);
         
         await uploadString(fileRef, flyerUrl, 'data_url');
@@ -229,7 +231,7 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
           vipListRules: (data.vipListRules || '').trim(),
           vipListId: eventToEdit?.vipListId ?? null,
           // Denormalized club data
-          clubProfileId: user.uid,
+          clubProfileId: clubId,
           clubName: freshClubProfile.name,
           clubSlug: slug,
           clubCustomDomain: freshClubProfile.customDomain || '',
@@ -276,7 +278,7 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
 
       // Notificação automática da festa nova (não segura o formulário: o resultado vem num aviso)
       if (!isEditing && notifyClients) {
-          const club = { ...freshClubProfile, id: user.uid };
+          const club = { ...freshClubProfile, id: clubId };
           const site = clubSiteUrl(club);
           sendClubPush(firestore, user, club, {
               title: `Nova festa: ${eventData.title}`.slice(0, 80),

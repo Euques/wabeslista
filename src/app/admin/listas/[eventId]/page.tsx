@@ -25,6 +25,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { confirmAction } from '@/components/confirm-dialog';
+import { useManagedClub } from '@/hooks/use-managed-club';
 
 function parseLimit(value: string): number | null {
     const n = parseInt(value.trim(), 10);
@@ -72,7 +73,8 @@ function ClosesAtField({ id, value, onChange, eventDate }: { id: string; value: 
 }
 
 export default function EventListsPage() {
-    const { user, isUserLoading } = useUser();
+    // Casa ativa do painel (a conta pode administrar mais de uma casa)
+    const { user, isLoading: isUserLoading, clubId } = useManagedClub();
     const firestore = useFirestore();
     const router = useRouter();
     const { eventId } = useParams();
@@ -98,25 +100,25 @@ export default function EventListsPage() {
 
     const clubProfileRef = useMemoFirebase(() => {
         if (!user || !firestore) return null;
-        return doc(firestore, 'nightclubProfiles', user.uid);
+        return doc(firestore, 'nightclubProfiles', clubId!);
     }, [user, firestore]);
 
     const { data: clubProfile } = useDoc<NightclubProfile>(clubProfileRef);
 
     const eventRef = useMemoFirebase(() => {
         if (!user || !firestore || !eventId) return null;
-        return doc(firestore, 'nightclubProfiles', user.uid, 'agenda', eventId as string);
+        return doc(firestore, 'nightclubProfiles', clubId!, 'agenda', eventId as string);
     }, [user, firestore, eventId]);
 
     const { data: event, isLoading: isEventLoading } = useDoc<Event>(eventRef);
 
     const listsQuery = useMemoFirebase(() => {
-        if (!firestore || !user?.uid || !eventId) return null;
+        if (!firestore || !clubId || !eventId) return null;
         return query(
-            collection(firestore, 'nightclubProfiles', user.uid, 'agenda', eventId as string, 'guestLists'),
+            collection(firestore, 'nightclubProfiles', clubId!, 'agenda', eventId as string, 'guestLists'),
             orderBy('createdAt', 'desc')
         );
-    }, [firestore, user?.uid, eventId]);
+    }, [firestore, clubId, eventId]);
 
     const { data: lists, isLoading: areListsLoading } = useCollection<GuestList>(listsQuery);
 
@@ -125,12 +127,12 @@ export default function EventListsPage() {
     }, [user, isUserLoading, router]);
 
     const listDocRef = (listId: string) => {
-        if (!firestore || !user?.uid || !eventId) return null;
-        return doc(firestore, 'nightclubProfiles', user.uid, 'agenda', eventId as string, 'guestLists', listId);
+        if (!firestore || !clubId || !eventId) return null;
+        return doc(firestore, 'nightclubProfiles', clubId!, 'agenda', eventId as string, 'guestLists', listId);
     };
 
     const handleCreateList = async () => {
-        if (!firestore || !user?.uid || !eventId || !newListTitle.trim()) return;
+        if (!firestore || !clubId || !eventId || !newListTitle.trim()) return;
         const closesAt = parseClosesAt(newListClosesAt);
         if (closesAt === undefined) {
             toast({ variant: 'destructive', title: 'Horário inválido', description: 'Confira a data e a hora do timer.' });
@@ -142,7 +144,7 @@ export default function EventListsPage() {
         }
         setIsCreating(true);
         try {
-            const colRef = collection(firestore, 'nightclubProfiles', user.uid, 'agenda', eventId as string, 'guestLists');
+            const colRef = collection(firestore, 'nightclubProfiles', clubId!, 'agenda', eventId as string, 'guestLists');
             await addDocument(colRef, {
                 title: newListTitle.trim(),
                 isActive: true,
@@ -259,7 +261,7 @@ export default function EventListsPage() {
     };
 
     const handleDeleteList = async (listId: string) => {
-        if (!firestore || !user?.uid || !eventId) return;
+        if (!firestore || !clubId || !eventId) return;
         if (!(await confirmAction({
             title: 'Remover esta lista e todos os nomes dela?',
             description: 'O link e os QR codes deixarão de funcionar.',
@@ -267,7 +269,7 @@ export default function EventListsPage() {
             destructive: true,
         }))) return;
         try {
-            await deleteGuestList(firestore, user.uid, eventId as string, listId);
+            await deleteGuestList(firestore, clubId!, eventId as string, listId);
             toast({ title: 'Lista Removida' });
         } catch (e) {
             toast({ variant: 'destructive', title: 'Erro ao remover' });
@@ -284,10 +286,10 @@ export default function EventListsPage() {
     };
 
     const exportGuests = async (list: GuestList) => {
-        if (!firestore || !user?.uid || !eventId) return;
+        if (!firestore || !clubId || !eventId) return;
         setIsExporting(true);
         try {
-            const guestsRef = collection(firestore, 'nightclubProfiles', user.uid, 'agenda', eventId as string, 'guestLists', list.id, 'guests');
+            const guestsRef = collection(firestore, 'nightclubProfiles', clubId!, 'agenda', eventId as string, 'guestLists', list.id, 'guests');
             const q = query(guestsRef, orderBy('name', 'asc'));
             const snap = await getDocs(q);
 

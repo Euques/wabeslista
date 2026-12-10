@@ -15,32 +15,34 @@ import { getSafeDate, formatInBRT } from '@/lib/utils';
 import { Separator } from '@/components/ui/separator';
 import { StaffManager } from '@/components/club/staff-manager';
 import { Footer } from '@/components/footer';
+import { useManagedClub } from '@/hooks/use-managed-club';
 
 export default function AdminListManagerPage() {
-    const { user, isUserLoading } = useUser();
+    // Casa ativa do painel (a conta pode administrar mais de uma casa)
+    const { user, isLoading: isUserLoading, clubId } = useManagedClub();
     const firestore = useFirestore();
     const router = useRouter();
     const [searchTerm, setSearchTerm] = useState('');
 
     const clubProfileRef = useMemoFirebase(() => {
         if (!user || !firestore) return null;
-        return doc(firestore, 'nightclubProfiles', user.uid);
+        return doc(firestore, 'nightclubProfiles', clubId!);
     }, [user, firestore]);
 
     const { data: clubProfile, isLoading: isProfileLoading } = useDoc<NightclubProfile>(clubProfileRef);
     
     const agendaQuery = useMemoFirebase(() => {
-        if (!firestore || !user?.uid) return null;
+        if (!firestore || !clubId) return null;
         // Buscamos apenas eventos futuros ou recentes (últimos 3 dias) para gerenciar listas
         const threeDaysAgo = new Date();
         threeDaysAgo.setDate(threeDaysAgo.getDate() - 3);
         
         return query(
-            collection(firestore, 'nightclubProfiles', user.uid, 'agenda'), 
+            collection(firestore, 'nightclubProfiles', clubId!, 'agenda'), 
             where('date', '>=', Timestamp.fromDate(threeDaysAgo)),
             orderBy('date', 'asc')
         );
-    }, [firestore, user?.uid]);
+    }, [firestore, clubId]);
 
     const { data: events, isLoading: areEventsLoading } = useCollection<Event>(agendaQuery);
 
@@ -84,7 +86,7 @@ export default function AdminListManagerPage() {
                     </div>
                 </div>
 
-                <StaffManager clubId={user.uid} clubName={clubProfile.name} clubSlug={clubProfile.slug} />
+                <StaffManager clubId={clubId!} clubName={clubProfile.name} clubSlug={clubProfile.slug} adminUids={clubProfile.adminUids} />
 
                 <div className="relative max-w-md">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />

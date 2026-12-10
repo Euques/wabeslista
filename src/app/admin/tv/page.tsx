@@ -12,15 +12,17 @@ import { useToast } from '@/hooks/use-toast';
 import { cn, getClubUrl } from '@/lib/utils';
 import { TV_SECONDS_OPTIONS, TV_SLIDES, tvSeconds, tvSlideEnabled } from '@/lib/tv';
 import type { NightclubProfile, TvSettings, TvSlideKind } from '@/types';
+import { useManagedClub } from '@/hooks/use-managed-club';
 
 /** Aba "Configurar TV": link da TV da casa, slides ligados, tempo de cada slide e prévia. */
 export default function TvSettingsPage() {
-    const { user, isUserLoading } = useUser();
+    // Casa ativa do painel (a conta pode administrar mais de uma casa)
+    const { user, isLoading: isUserLoading, clubId } = useManagedClub();
     const firestore = useFirestore();
     const router = useRouter();
     const { toast } = useToast();
 
-    const profileRef = useMemoFirebase(() => (user && firestore ? doc(firestore, 'nightclubProfiles', user.uid) : null), [user, firestore]);
+    const profileRef = useMemoFirebase(() => (user && firestore ? doc(firestore, 'nightclubProfiles', clubId!) : null), [user, firestore]);
     const { data: club, isLoading } = useDoc<NightclubProfile>(profileRef);
 
     useEffect(() => {

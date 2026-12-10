@@ -99,7 +99,9 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
   const [isSlugManuallyEdited, setIsSlugManuallyEdited] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   
-  const profileFormSchema = createProfileFormSchema(firestore, user.uid, isEditing);
+  // Casa do formulário: a que está sendo editada, ou (cadastro novo) a da própria conta
+  const clubId = clubProfile?.id || user.uid;
+  const profileFormSchema = createProfileFormSchema(firestore, clubId, isEditing);
 
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileFormSchema),
@@ -159,13 +161,14 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
   const onSubmit = async (data: ProfileFormValues) => {
     setIsSubmitting(true);
     try {
-        const profileRef = doc(firestore, 'nightclubProfiles', user.uid);
+        const profileRef = doc(firestore, 'nightclubProfiles', clubId);
         const finalSlug = generateSlug(data.slug);
         const tagsArray = (data.tags || '').split(',').map(tag => tag.trim()).filter(Boolean);
 
         const profileData: Partial<NightclubProfile> = {
-            id: user.uid,
-            email: user.email,
+            id: clubId,
+            // E-mail de contato da casa: o de quem cadastrou (editar não troca pelo de outro administrador)
+            ...(isEditing ? {} : { email: user.email }),
             name: data.name || '',
             slug: finalSlug,
             bio: data.bio || '',
@@ -219,8 +222,8 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
   const removeHeaderLogo = async () => {
     try {
       const previousUrl = clubProfile?.headerLogoUrl;
-      await updateDocument(doc(firestore, 'nightclubProfiles', user.uid), { headerLogoUrl: '' });
-      deleteStoredImage(storage, previousUrl, user.uid);
+      await updateDocument(doc(firestore, 'nightclubProfiles', clubId), { headerLogoUrl: '' });
+      deleteStoredImage(storage, previousUrl, clubId);
       toast({ title: 'Logo do nome removida', description: 'O cabeçalho volta a mostrar o nome em texto.' });
     } catch {
       toast({ variant: 'destructive', title: 'Não foi possível remover a logo' });

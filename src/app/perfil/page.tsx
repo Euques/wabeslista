@@ -14,6 +14,7 @@ import { isPlatformSuperAdmin } from '@/lib/super-admin';
 import { getClubPagePath, getGuestQrPath } from '@/lib/guest-list';
 import { formatEventDateBRT, formatInBRT, getClubUrl, getSafeDate } from '@/lib/utils';
 import type { NightclubProfile } from '@/types';
+import { useManagedClub } from '@/hooks/use-managed-club';
 
 interface TicketRow {
     id: string;
@@ -37,6 +38,8 @@ type HouseRow = { club: NightclubProfile; relation: string; href: string };
  */
 export default function ProfileHomePage() {
     const { user, account, role, isLoading } = useAccount();
+    // Casas que a conta administra (a dela e as que o super admin passou para ela)
+    const { clubs: managedClubs, isLoading: isClubsLoading } = useManagedClub();
     const firestore = useFirestore();
     const auth = useAuth();
     const router = useRouter();
@@ -59,7 +62,7 @@ export default function ProfileHomePage() {
     const [ownClub, setOwnClub] = useState<NightclubProfile | null>(null);
     const [tickets, setTickets] = useState<TicketRow[]>([]);
     useEffect(() => {
-        if (!firestore || !user || !role || role === 'staff') return;
+        if (!firestore || !user || !role || role === 'staff' || isClubsLoading) return;
         let cancelled = false;
         (async () => {
             const getClub = async (id: string) => {
@@ -67,9 +70,10 @@ export default function ProfileHomePage() {
                 return snap?.exists() ? ({ ...(snap.data() as NightclubProfile), id: snap.id }) : null;
             };
             const rows: HouseRow[] = [];
-            const own = await getClub(user.uid);
-            if (own?.slug) rows.push({ club: own, relation: 'Sua casa', href: getClubUrl(own, hostname || undefined) });
-            if (!cancelled) setOwnClub(own);
+            managedClubs.forEach(c => {
+                if (c.slug) rows.push({ club: c, relation: 'Você administra', href: getClubUrl(c, hostname || undefined) });
+            });
+            if (!cancelled) setOwnClub(managedClubs[0] || null);
             if (role === 'promoter' && account?.clubId) {
                 const c = await getClub(account.clubId);
                 if (c?.slug) rows.push({ club: c, relation: 'Você é promoter', href: '/promoter' });
@@ -91,7 +95,7 @@ export default function ProfileHomePage() {
             if (!cancelled) { setHouses(rows); setTickets(list); }
         })();
         return () => { cancelled = true; };
-    }, [firestore, user, role, account?.clubId, hostname]);
+    }, [firestore, user, role, account?.clubId, hostname, managedClubs, isClubsLoading]);
 
     const upcoming = useMemo(() => {
         const since = Date.now() - 12 * 60 * 60 * 1000;
@@ -113,10 +117,10 @@ export default function ProfileHomePage() {
     }
 
     // Igual ao cartão do menu: sem foto/apelido próprios, usa os da casa (dono) ou os da conta
-    const photo = account?.photo || (role === 'owner' ? ownClub?.profilePictureUrl : undefined) || user.photoURL || undefined;
-    const name = account?.nickname || account?.name || (role === 'owner' ? ownClub?.name : '') || user.displayName || (user.email || '').split('@')[0];
+    const photo = account?.photo || ownClub?.profilePictureUrl || user.photoURL || undefined;
+    const name = account?.nickname || account?.name || ownClub?.name || user.displayName || (user.email || '').split('@')[0];
     const created = getSafeDate(account?.createdAt as never) || (user.metadata.creationTime ? new Date(user.metadata.creationTime) : null);
-    const status = isSuper ? 'Super admin' : ROLE_LABELS[role];
+    const status = isSuper ? 'Super admin' : managedClubs.length ? 'Dono de casa' : ROLE_LABELS[role];
 
     return shell(
         <>
@@ -203,8 +207,8 @@ export default function ProfileHomePage() {
                 <SectionTitle>Atalhos</SectionTitle>
                 {isSuper && <MenuButton label="Contas e papéis" icon={UsersRound} href="/super-admin/contas" />}
                 {isSuper && <MenuButton label="Gerenciar clubes" icon={ShieldCheck} href="/super-admin/painel" />}
-                {role === 'owner' && ownClub && <MenuButton label="Painel de controle" icon={LayoutDashboard} href="/admin/painel-de-controle" />}
-                {role === 'owner' && ownClub && <MenuButton label="Editar perfil da casa" icon={Store} href="/admin/profile" />}
+                {ownClub && <MenuButton label="Painel de controle" icon={LayoutDashboard} href="/admin/painel-de-controle" />}
+                {ownClub && <MenuButton label="Editar perfil da casa" icon={Store} href="/admin/profile" />}
                 {role === 'owner' && !ownClub && houses && !isSuper && <MenuButton label="Cadastrar minha casa" icon={Store} href="/admin/profile" />}
                 {role === 'promoter' && <MenuButton label="Meus números" icon={Megaphone} href="/promoter" />}
                 {role === 'client' && houses && houses[0] && (

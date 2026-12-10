@@ -25,6 +25,7 @@ import { PromotionsManager, type PromoDialogState } from './promotions-manager';
 import { cn, getClubUrl } from '@/lib/utils';
 import { confirmAction } from '@/components/confirm-dialog';
 import { deleteStoredImage } from '@/lib/storage-cleanup';
+import { useManagedClub } from '@/hooks/use-managed-club';
 
 type Draft = { id: string; name: string; category: string; price: string; description: string; photo: string; available: boolean; featured: boolean };
 
@@ -486,13 +487,14 @@ function MenuManager({ club }: { club: NightclubProfile }) {
 }
 
 export default function AdminMenuPage() {
-    const { user, isUserLoading } = useUser();
+    // Casa ativa do painel (a conta pode administrar mais de uma casa)
+    const { user, isLoading: isUserLoading, clubId } = useManagedClub();
     const firestore = useFirestore();
     const router = useRouter();
 
     const clubProfileRef = useMemoFirebase(() => {
         if (!user || !firestore) return null;
-        return doc(firestore, 'nightclubProfiles', user.uid);
+        return doc(firestore, 'nightclubProfiles', clubId!);
     }, [user, firestore]);
 
     const { data: clubProfile, isLoading: isProfileLoading } = useDoc<NightclubProfile>(clubProfileRef);
@@ -522,7 +524,7 @@ export default function AdminMenuPage() {
         <div className="flex min-h-screen flex-col bg-background text-white">
             <Header />
             <main className="container mx-auto max-w-3xl flex-1 p-4 lg:p-6">
-                <MenuManager club={{ ...clubProfile, id: clubProfile.id || user.uid }} />
+                <MenuManager club={{ ...clubProfile, id: clubProfile.id || clubId! }} />
             </main>
             <Footer />
         </div>
