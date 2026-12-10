@@ -24,6 +24,8 @@ export interface Account {
     /** Apelido e foto do perfil (topo do menu) */
     nickname?: string;
     photo?: string;
+    /** Casas em que é gerente (escolhido pelo dono) */
+    managerOf?: string[];
     /** Promoter: clube e código do promoter ao qual a conta está ligada */
     clubId?: string;
     promoterId?: string;

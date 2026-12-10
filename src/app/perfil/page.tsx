@@ -71,7 +71,7 @@ export default function ProfileHomePage() {
             };
             const rows: HouseRow[] = [];
             managedClubs.forEach(c => {
-                if (c.slug) rows.push({ club: c, relation: 'Você administra', href: getClubUrl(c, hostname || undefined) });
+                if (c.slug) rows.push({ club: c, relation: c.myRole === 'manager' ? 'Você é gerente' : 'Você é dono', href: getClubUrl(c, hostname || undefined) });
             });
             if (!cancelled) setOwnClub(managedClubs[0] || null);
             if (role === 'promoter' && account?.clubId) {
@@ -120,7 +120,10 @@ export default function ProfileHomePage() {
     const photo = account?.photo || ownClub?.profilePictureUrl || user.photoURL || undefined;
     const name = account?.nickname || account?.name || ownClub?.name || user.displayName || (user.email || '').split('@')[0];
     const created = getSafeDate(account?.createdAt as never) || (user.metadata.creationTime ? new Date(user.metadata.creationTime) : null);
-    const status = isSuper ? 'Super admin' : managedClubs.length ? 'Dono de casa' : ROLE_LABELS[role];
+    const status = isSuper ? 'Super admin'
+        : managedClubs.some(c => c.myRole === 'owner') ? 'Dono de casa'
+        : managedClubs.length ? 'Gerente'
+        : ROLE_LABELS[role];
 
     return shell(
         <>

@@ -34,6 +34,8 @@ interface Row {
     houses: ClubRow[];
     /** Promoter/hostess: casa a que está ligada */
     linkedClub?: string;
+    /** Casas em que é gerente */
+    managerOf?: string[];
 }
 
 type Filter = 'all' | 'admins' | 'staff' | 'promoter' | 'client';
@@ -87,7 +89,11 @@ export default function SuperAdminAccountsPage() {
         const byUid = new Map<string, Row>();
         accounts.forEach(d => {
             const a = d.data() as Omit<Account, 'id'>;
-            byUid.set(d.id, { uid: d.id, role: a.role, email: a.email || '', name: a.name, houses: housesOf(d.id), linkedClub: a.clubId ? clubName.get(a.clubId) : undefined });
+            byUid.set(d.id, {
+                uid: d.id, role: a.role, email: a.email || '', name: a.name, houses: housesOf(d.id),
+                linkedClub: a.clubId ? clubName.get(a.clubId) : undefined,
+                managerOf: (a.managerOf || []).map(id => clubName.get(id)).filter((n): n is string => !!n),
+            });
         });
         // Donos sem documento de conta (contas antigas): vêm das casas
         clubList.forEach(c => c.admins.forEach(uid => {
@@ -280,6 +286,7 @@ export default function SuperAdminAccountsPage() {
                                 <div className="min-w-0 flex-1">
                                     <div className="flex flex-wrap items-center gap-1.5">
                                         {r.houses.length > 0 && <span className="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.06em] text-black">Dono</span>}
+                                        {!!r.managerOf?.length && <span className="rounded-full bg-zinc-500 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.06em]">Gerente</span>}
                                         {(r.role === 'staff' || r.role === 'promoter') && (
                                             <span className="rounded-full bg-zinc-600 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.06em]">{ROLE_LABELS[r.role]}</span>
                                         )}
@@ -288,7 +295,7 @@ export default function SuperAdminAccountsPage() {
                                     </div>
                                     <p className="mt-1.5 truncate text-sm font-semibold">{r.name || r.email || (r.houses[0] ? `Dono de ${r.houses[0].name} (sem e-mail guardado)` : r.uid)}</p>
                                     <p className="truncate text-xs text-zinc-400">
-                                        {[r.name ? r.email : '', ...r.houses.map(h => h.name), r.linkedClub ? `${ROLE_LABELS[r.role]} em ${r.linkedClub}` : ''].filter(Boolean).join(' · ') || '—'}
+                                        {[r.name ? r.email : '', ...r.houses.map(h => h.name), ...(r.managerOf || []).map(n => `Gerente em ${n}`), r.linkedClub ? `${ROLE_LABELS[r.role]} em ${r.linkedClub}` : ''].filter(Boolean).join(' · ') || '—'}
                                     </p>
                                 </div>
                                 {r.role !== 'staff' && (

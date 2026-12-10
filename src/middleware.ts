@@ -10,6 +10,7 @@ const PROTECTED_PATHS = [
     '/promoter',
     '/redefinir-senha',
     '/perfil',
+    '/gerente',
     '/api',
 ];
 

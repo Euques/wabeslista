@@ -28,8 +28,14 @@ service cloud.firestore {
       return isSignedIn() && (admins == null ? request.auth.uid == clubId : request.auth.uid in admins);
     }
 
+    // Gerente: escolhido pelo dono (convite). Administra a casa no dia a dia, mas não mexe
+    // na equipe de gerentes nem nos campos do super admin.
+    function isClubManager(clubId) {
+      return isSignedIn() && exists(/databases/$(database)/documents/nightclubProfiles/$(clubId)/managers/$(request.auth.uid));
+    }
+
     function isClubAdmin(clubId) {
-      return isClubAdminAccount(clubId) || isSuperAdmin();
+      return isClubAdminAccount(clubId) || isClubManager(clubId) || isSuperAdmin();
     }
 
     // --- Papéis das contas (accounts/{uid}: owner, staff, client, promoter) ---
@@ -190,6 +196,7 @@ service cloud.firestore {
       allow read: if isSignedIn() && (
         resource.data.clubId == request.auth.uid
         || request.auth.uid in resource.data.get('adminUids', [])
+        || exists(/databases/$(database)/documents/nightclubProfiles/$(resource.data.clubId)/managers/$(request.auth.uid))
         || (request.auth.token.email_verified == true && resource.data.email == request.auth.token.email.lower())
         || isSuperAdmin()
         || resource.data.uid == request.auth.uid
@@ -218,7 +225,7 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time
         && request.resource.data.get('email', request.auth.token.get('email', '')) == request.auth.token.get('email', '')
         && (
-          (request.resource.data.keys().hasOnly(['role', 'createdAt', 'email', 'name'])
+          (request.resource.data.keys().hasOnly(['role', 'createdAt', 'email', 'name', 'managerOf'])
             && request.resource.data.role in ['owner', 'client']
             && !(request.resource.data.role == 'owner' && isStaffAccount()))
           || (request.resource.data.keys().hasOnly(['role', 'createdAt', 'email', 'name', 'clubId', 'promoterId', 'inviteCode'])
@@ -229,7 +236,7 @@ service cloud.firestore {
       allow update: if isSuperAdmin()
         // A própria pessoa completa o e-mail e o nome, e edita o perfil (apelido e foto)
         || (isOwner(uid)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['email', 'name', 'nickname', 'photo'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['email', 'name', 'nickname', 'photo', 'managerOf'])
           && request.resource.data.get('email', '') == request.auth.token.get('email', '')
           && request.resource.data.get('name', '') is string && request.resource.data.get('name', '').size() <= 60
           && request.resource.data.get('nickname', '') is string && request.resource.data.get('nickname', '').size() <= 30
@@ -266,11 +273,37 @@ service cloud.firestore {
             && request.resource.data.get('verified', false) == false);
       // Administrador edita a casa, menos os campos do super admin (dono, selo, super admin, ativa).
       allow update: if isSuperAdmin()
-        || (isClubAdminAccount(clubId)
+        || ((isClubAdminAccount(clubId) || isClubManager(clubId))
             && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['adminUids', 'isSuperAdmin', 'verified', 'isActive']));
       allow delete: if isSuperAdmin() || (isClubAdminAccount(clubId) && !('adminUids' in resource.data));
 
       // Promoters: só o dono vê e edita (o valor que cada um ganha não é público).
+      // Gerentes da casa (ID = conta). O dono (ou o super admin) tira; o próprio gerente pode sair.
+      // Entrar: só com um convite válido do dono, que é apagado no mesmo lote (vale uma vez).
+      match /managers/{uid} {
+        allow read: if isClubAdmin(clubId) || isOwner(uid);
+        allow delete: if isClubAdminAccount(clubId) || isSuperAdmin() || isOwner(uid);
+        allow create: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['uid', 'email', 'name', 'code', 'createdAt'])
+          && request.resource.data.uid == uid
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.code is string
+          && exists(/databases/$(database)/documents/nightclubProfiles/$(clubId)/managerInvites/$(request.resource.data.code))
+          && !existsAfter(/databases/$(database)/documents/nightclubProfiles/$(clubId)/managerInvites/$(request.resource.data.code));
+      }
+
+      // Convites de gerente (o ID é o código do link). Quem tem o link abre; só o dono cria.
+      match /managerInvites/{code} {
+        allow get: if isSignedIn();
+        allow list: if isClubAdmin(clubId);
+        allow create: if (isClubAdminAccount(clubId) || isSuperAdmin())
+          && code.size() >= 20
+          && request.resource.data.keys().hasOnly(['createdAt', 'createdBy'])
+          && request.resource.data.createdAt == request.time;
+        allow delete: if isClubAdminAccount(clubId) || isSuperAdmin()
+          || (isSignedIn() && existsAfter(/databases/$(database)/documents/nightclubProfiles/$(clubId)/managers/$(request.auth.uid)));
+      }
+
       // Aparelhos que ativaram os avisos do clube (ID = hash do endereço de notificação).
       // Qualquer pessoa inscreve o próprio aparelho; só o dono vê a lista e apaga.
       match /pushTokens/{tokenId} {

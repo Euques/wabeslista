@@ -13,7 +13,9 @@ service firebase.storage {
       function isClubAdmin() {
         let path = /databases/(default)/documents/nightclubProfiles/$(clubId);
         let admins = firestore.exists(path) ? firestore.get(path).data.get('adminUids', null) : null;
-        return admins == null ? request.auth.uid == clubId : request.auth.uid in admins;
+        return (admins == null ? request.auth.uid == clubId : request.auth.uid in admins)
+          // Gerente escolhido pelo dono
+          || firestore.exists(/databases/(default)/documents/nightclubProfiles/$(clubId)/managers/$(request.auth.uid));
       }
       function canManage() {
         return request.auth != null
