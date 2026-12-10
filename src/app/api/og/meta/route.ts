@@ -27,6 +27,6 @@ export async function GET(req: Request) {
     const image = typeof first === 'string' ? first : first instanceof URL ? first.href : (first as { url?: string | URL } | undefined)?.url?.toString();
     return NextResponse.json(
         { title: String(og?.title ?? meta.title ?? ''), description: String(og?.description ?? meta.description ?? ''), image: image || null },
-        { headers: { 'Cache-Control': 'private, max-age=60' } },
+        { headers: { 'Cache-Control': 'no-store' } },
     );
 }

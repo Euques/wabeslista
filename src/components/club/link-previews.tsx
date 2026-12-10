@@ -22,7 +22,7 @@ function PreviewCard({ item, slug }: { item: Item; slug: string }) {
     const [copied, setCopied] = useState(false);
     useEffect(() => {
         const qs = new URLSearchParams({ slug, ...item.params });
-        fetch(`/api/og/meta?${qs}`).then(r => (r.ok ? r.json() : null)).then(setPreview).catch(() => setPreview(null));
+        fetch(`/api/og/meta?${qs}`, { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).then(setPreview).catch(() => setPreview(null));
     }, [slug, item]);
 
     const copy = async () => {
