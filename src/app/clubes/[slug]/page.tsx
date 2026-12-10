@@ -226,7 +226,7 @@ export default async function ClubProfilePage({ params }: { params: Promise<{ sl
 
         {/* Um accordion aberto por vez (Agenda, Cardápio, Veja mais, Sobre) */}
         <ClubSectionsProvider defaultOpen={events.length > 0 ? 'agenda' : clubProfile.linksAccordionOpen ? 'links' : null}>
-        <div className="space-y-8 mt-8">
+        <div className="space-y-4 mt-8">
             {events.length > 0 && (
                 <section>
                     <EventSection 

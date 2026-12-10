@@ -460,7 +460,7 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
                     'data-[state=open]:bg-black data-[state=open]:rounded-none data-[state=open]:-mx-4 sm:data-[state=open]:mx-0',
                 )}
             >
-                <AccordionTrigger className="group min-h-[94px] p-4 hover:no-underline">
+                <AccordionTrigger className="group min-h-[80px] p-4 hover:no-underline">
                     <div className="flex min-w-0 flex-1 items-center justify-between gap-3 pr-2">
                         <SectionHeading icon={Wine} title="Cardápio" hint="Bebidas, porções e mais." />
                         {/* Quantidade de itens: só com o accordion fechado */}
