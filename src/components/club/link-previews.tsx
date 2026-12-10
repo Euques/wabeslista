@@ -38,8 +38,8 @@ function PreviewCard({ item, slug }: { item: Item; slug: string }) {
     try { host = new URL(item.url).hostname; } catch { /* */ }
 
     return (
-        <div className="space-y-2">
-            <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-400">{item.label}</p>
+        <div className="min-w-0 space-y-2">
+            <p className="truncate text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-400">{item.label}</p>
             <div className="overflow-hidden rounded-2xl bg-[#005c4b]/90 text-white shadow-lg">
                 {preview === undefined ? (
                     <div className="flex aspect-[1200/630] items-center justify-center bg-black/30"><Loader2 className="h-6 w-6 animate-spin text-white/60" /></div>
@@ -50,9 +50,9 @@ function PreviewCard({ item, slug }: { item: Item; slug: string }) {
                     <div className="flex aspect-[1200/630] items-center justify-center bg-black/30 text-xs text-white/60">Sem prévia</div>
                 )}
                 <div className="space-y-1 bg-black/20 px-3 py-2.5">
-                    <p className="line-clamp-2 text-sm font-bold">{preview?.title || ' '}</p>
-                    <p className="line-clamp-3 whitespace-pre-line text-xs text-white/70">{preview?.description?.replace(/ \n/g, '\n') || ' '}</p>
-                    <p className="flex items-center gap-1.5 pt-1 text-xs text-white/60"><LinkIcon className="h-3 w-3" /> {host}</p>
+                    <p className="line-clamp-2 break-words text-sm font-bold">{preview?.title || ' '}</p>
+                    <p className="line-clamp-3 whitespace-pre-line break-words text-xs text-white/70">{preview?.description?.replace(/ \n/g, '\n') || ' '}</p>
+                    <p className="flex min-w-0 items-center gap-1.5 pt-1 text-xs text-white/60"><LinkIcon className="h-3 w-3 shrink-0" /> <span className="truncate">{host}</span></p>
                 </div>
             </div>
             <button type="button" onClick={copy} className="flex h-10 w-full items-center gap-2 rounded-full bg-zinc-800 px-4 text-left text-xs text-zinc-200 hover:bg-zinc-700">
@@ -96,7 +96,7 @@ export function LinkPreviews({ club }: { club: NightclubProfile }) {
     }, [firestore, club]);
 
     return (
-        <section className="space-y-4 rounded-2xl bg-card p-4 lg:p-6">
+        <section className="min-w-0 space-y-4 overflow-hidden rounded-2xl bg-card p-4 lg:p-6">
             <div>
                 <h2 className="text-lg font-black uppercase tracking-tight">Como seus links chegam no WhatsApp</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
@@ -106,7 +106,7 @@ export function LinkPreviews({ club }: { club: NightclubProfile }) {
             {!items ? (
                 <div className="flex justify-center py-8"><Loader2 className="h-6 w-6 animate-spin text-zinc-500" /></div>
             ) : (
-                <div className="grid gap-6 md:grid-cols-2">
+                <div className="grid grid-cols-1 gap-6 md:grid-cols-2 [&>*]:min-w-0">
                     {items.map(item => <PreviewCard key={item.key} item={item} slug={club.slug} />)}
                 </div>
             )}
