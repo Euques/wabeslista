@@ -12,8 +12,8 @@ import type { Event, GuestList, NightclubProfile } from '@/types';
 type Preview = { title: string; description: string; image: string | null };
 type Item = { key: string; label: string; url: string; params: Record<string, string> };
 
-/** Quantos aniversariantes mostrar no painel (os das festas mais próximas). */
-const MAX_BIRTHDAYS = 8;
+/** Mostra só um aniversariante no painel (o da festa mais próxima), como exemplo. */
+const MAX_BIRTHDAYS = 1;
 
 /** Endereço completo para copiar (o domínio próprio quando a casa tem um). */
 const absolute = (path: string) => (path.startsWith('http') ? path : `${window.location.origin}${path}`);
@@ -131,8 +131,8 @@ export function LinkPreviews({ club }: { club: NightclubProfile }) {
             {birthdays.length > 0 && (
                 <div className="space-y-4 border-t border-white/10 pt-6">
                     <div>
-                        <h3 className="text-base font-black uppercase tracking-tight">Aniversariantes</h3>
-                        <p className="mt-1 text-sm text-muted-foreground">O link de cada aniversariante sai com a foto e o nome dele. Copie e mande para quem quiser divulgar.</p>
+                        <h3 className="text-base font-black uppercase tracking-tight">Link do aniversariante</h3>
+                        <p className="mt-1 text-sm text-muted-foreground">Cada aniversariante tem um link que sai com a foto e o nome dele. Este é o da festa mais próxima.</p>
                     </div>
                     <div className="grid grid-cols-1 gap-6 md:grid-cols-2 [&>*]:min-w-0">
                         {birthdays.map(item => <PreviewCard key={item.key} item={item} slug={club.slug} />)}

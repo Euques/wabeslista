@@ -287,7 +287,7 @@ export async function guestListMetadata(slug: string, eventId: string, listId: s
         const name = list.birthday.name;
         const origin = await siteOrigin();
         // Prévia composta: foto do aniversariante + nome + festa (a foto fica guardada no próprio documento)
-        const image = `${origin}/api/og/aniversario?c=${encodeURIComponent(club.id)}&e=${encodeURIComponent(eventId)}&l=${encodeURIComponent(listId)}&v=tv3`;
+        const image = `${origin}/api/og/aniversario?c=${encodeURIComponent(club.id)}&e=${encodeURIComponent(eventId)}&l=${encodeURIComponent(listId)}&v=tv4`;
         return buildMetadata({
             title: `Bday ${name} | ${ogDateUpper(event.date)}`,
             description: [
