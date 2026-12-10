@@ -11,6 +11,7 @@ import {
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useAuth } from '@/firebase';
 import { cn } from '@/lib/utils';
+import { PlatformLoginButton } from '@/components/platform-login-button';
 
 const inputClass = 'h-12 w-full rounded-xl border border-white/10 bg-zinc-900 px-4 text-sm text-white outline-none placeholder:text-zinc-500 focus:border-white/40';
 
@@ -93,6 +94,8 @@ export function AccountAuthBox({
 
     return (
         <form onSubmit={submit} className="space-y-3">
+            {/* Domínio próprio da casa: entrar com a conta da plataforma */}
+            {mode !== 'reset' && <PlatformLoginButton />}
             {mode !== 'reset' && (
                 <div className="flex rounded-full bg-zinc-900 p-1">
                     {tab('signup', 'Criar conta')}

@@ -26,6 +26,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { PlatformLoginButton } from '@/components/platform-login-button';
 
 const formSchema = z.object({
   email: z.string().email({ message: 'Endereço de e-mail inválido.' }),
@@ -142,6 +143,7 @@ export function AuthForm({ authType }: AuthFormProps) {
 
   return (
     <div className="mt-6">
+        {!resetMode && <PlatformLoginButton />}
         <Form {...form}>
             <form onSubmit={resetMode ? (e) => { e.preventDefault(); handleReset(); } : form.handleSubmit(isLogin ? handleSignIn : handleSignUp)} className="space-y-4 pt-4">
                 <FormField

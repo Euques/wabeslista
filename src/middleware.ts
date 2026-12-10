@@ -12,6 +12,7 @@ const PROTECTED_PATHS = [
     '/perfil',
     '/gerente',
     '/hostess',
+    '/sso',
     '/api',
 ];
 
