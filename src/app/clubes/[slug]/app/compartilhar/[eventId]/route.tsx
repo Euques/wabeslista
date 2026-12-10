@@ -1,4 +1,4 @@
-import { ogClub, ogDateParts, ogEvent, ogList } from '@/lib/og';
+import { ogClub, ogDateCard, ogDateParts, ogEvent, ogList } from '@/lib/og';
 import { loadClubLogo, loadImageBuffer } from '@/lib/club-app-images';
 import { jpegResponse, promoterNameFromCode, renderOgCard, type OgBadge } from '@/lib/og-card';
 import { PROMOTER_CODE_RE } from '@/lib/promoter';
@@ -24,9 +24,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
         listId ? ogList(club.id, eventId, listId) : Promise.resolve(null),
     ]);
 
-    const { weekday, day, month, time } = ogDateParts(event.date);
+    const { weekday } = ogDateParts(event.date);
     const badges: OgBadge[] = list
-        ? [{ text: list.title, strong: true }, { text: 'Coloque seu nome' }]
+        ? [{ text: 'Coloque seu nome na lista', strong: true }]
         : [
             ...(event.vipListEnabled ? [{ text: 'Lista VIP aberta', strong: true }] : []),
             ...(event.birthdaysEnabled !== false ? [{ text: 'Aniversários' }] : []),
@@ -37,10 +37,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
         image: flyer || logo,
         imageMode: flyer ? 'inside' : 'circle',
         background: cover || flyer || logo, // capa da casa: o mesmo tom em todos os links
-        kicker: weekday,
-        headline: day ? `${day} ${month}` : undefined,
+        // Lista: "LISTA VIP" em destaque (como o "BDAY" do aniversariante); festa: o dia da semana
+        kicker: list ? 'Lista aberta' : 'Na agenda',
+        headline: list ? list.title : weekday,
         title: event.title,
-        subtitle: time ? `A partir das ${time}` : undefined,
+        date: ogDateCard(event.date),
         badges,
         club: { logo, name: club.name, location: club.location },
     });

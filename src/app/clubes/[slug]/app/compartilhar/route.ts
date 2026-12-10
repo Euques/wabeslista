@@ -1,4 +1,4 @@
-import { ogClub, ogDateParts, ogUpcomingEvents } from '@/lib/og';
+import { ogClub, ogDateCard, ogUpcomingEvents } from '@/lib/og';
 import { loadClubLogo, loadImageBuffer } from '@/lib/club-app-images';
 import { jpegResponse, promoterNameFromCode, renderOgCard } from '@/lib/og-card';
 import { PROMOTER_CODE_RE } from '@/lib/promoter';
@@ -14,10 +14,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
     const promoter = (new URL(req.url).searchParams.get('p') || '').toLowerCase();
 
     const [logo, cover, next] = await Promise.all([loadClubLogo(club), loadImageBuffer(club.coverPhotoUrl), ogUpcomingEvents(club.id, 3)]);
-    const rows = next.map(ev => {
-        const { weekday, day, month } = ogDateParts(ev.date);
-        return { left: `${weekday.slice(0, 3)} ${day} ${month}`, right: ev.title };
-    });
+    const rows = next.map(ev => ({ date: { ...ogDateCard(ev.date), time: undefined }, right: ev.title }));
     const hasVip = next.some(ev => ev.vipListEnabled);
 
     const jpg = await renderOgCard({

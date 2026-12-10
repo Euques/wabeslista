@@ -1,7 +1,7 @@
 import { doc, getDoc, getFirestore } from 'firebase/firestore';
 import { getApps, initializeApp } from 'firebase/app';
 import { firebaseConfig } from '@/firebase/config';
-import { ogDateUpper, ogEvent, ogList } from '@/lib/og';
+import { ogDateCard, ogEvent, ogList } from '@/lib/og';
 import { loadClubLogo, loadImageBuffer } from '@/lib/club-app-images';
 import { jpegResponse, renderOgCard } from '@/lib/og-card';
 import type { NightclubProfile } from '@/types';
@@ -42,7 +42,8 @@ export async function GET(request: Request) {
         kicker: 'Aniversário',
         headline: 'Bday',
         title: list.birthday.name,
-        subtitle: `${event.title} · ${ogDateUpper(event.date)}`,
+        subtitle: event.title,
+        date: ogDateCard(event.date),
         badges: [{ text: 'Coloque seu nome na lista', strong: true }],
         ...(club ? { club: { logo, name: club.name, location: club.location } } : {}),
     });

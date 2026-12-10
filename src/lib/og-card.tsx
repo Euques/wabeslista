@@ -9,6 +9,19 @@ const PANEL_W = 470, PANEL_H = 534;
 const asDataUrl = (buf: Buffer, type = 'jpeg') => `data:image/${type};base64,${buf.toString('base64')}`;
 
 export type OgBadge = { text: string; strong?: boolean };
+/** Data no padrão das prévias: "QUI 10 DEZ 17H", com o dia em negrito. */
+export type OgDate = { weekday: string; day: string; time?: string };
+
+/** Linha de data em branco: QUI **10 DEZ** 17H */
+function DateLine({ date, size }: { date: OgDate; size: number }) {
+    return (
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: Math.round(size * 0.32), fontSize: size, letterSpacing: 2, color: '#fff' }}>
+            {date.weekday && <div style={{ display: 'flex', fontWeight: 500, color: '#e4e4e7' }}>{date.weekday.toUpperCase()}</div>}
+            <div style={{ display: 'flex', fontWeight: 800 }}>{date.day.toUpperCase()}</div>
+            {date.time && <div style={{ display: 'flex', fontWeight: 500, color: '#e4e4e7' }}>{date.time.toUpperCase()}</div>}
+        </div>
+    );
+}
 
 export interface OgCard {
     /** Imagem da esquerda (flyer, foto do aniversariante ou logo) */
@@ -19,12 +32,14 @@ export interface OgCard {
     background?: Buffer | null;
     /** Linha pequena acima do destaque (ex.: "SÁBADO") */
     kicker?: string;
-    /** Destaque em vermelho (ex.: "12 DEZ", "BDAY") */
+    /** Destaque em vermelho (ex.: "LISTA VIP", "BDAY") */
     headline?: string;
     title: string;
     subtitle?: string;
-    /** Linhas de agenda (ex.: "SÁB 12 DEZ" · "RAFFA AUGUSTO") */
-    rows?: { left: string; right: string }[];
+    /** Data em branco abaixo do título: QUI 10 DEZ 17H */
+    date?: OgDate;
+    /** Linhas de agenda (data · "RAFFA AUGUSTO") */
+    rows?: { date: OgDate; right: string }[];
     badges?: OgBadge[];
     /** Rodapé com a casa */
     club?: { logo?: Buffer | null; name: string; location?: string };
@@ -55,7 +70,9 @@ export async function renderOgCard(card: OgCard): Promise<Buffer> {
         // imagem ilegível: segue sem ela
     }
 
-    const bold = await loadOgFont(800);
+    const [bold, medium] = await Promise.all([loadOgFont(800), loadOgFont(500)]);
+    const headline = card.headline?.toUpperCase() ?? '';
+    const headlineSize = headline.length > 14 ? 54 : headline.length > 10 ? 66 : 84;
     const title = card.title.toUpperCase();
     const titleSize = title.length > 34 ? 46 : title.length > 20 ? 56 : title.length > 11 ? 64 : 76;
     const radius = mode === 'circle' ? 999 : mode === 'square' ? 36 : 28;
@@ -80,15 +97,16 @@ export async function renderOgCard(card: OgCard): Promise<Buffer> {
                     <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0, height: PANEL_H, justifyContent: card.club ? 'space-between' : 'center' }}>
                         <div style={{ display: 'flex', flexDirection: 'column' }}>
                             {card.kicker && <div style={{ display: 'flex', fontSize: 30, fontWeight: 800, letterSpacing: 6, color: '#d4d4d8' }}>{card.kicker.toUpperCase()}</div>}
-                            {card.headline && <div style={{ display: 'flex', fontSize: 84, fontWeight: 800, lineHeight: 1, color: RED, letterSpacing: 2, marginTop: 4 }}>{card.headline.toUpperCase()}</div>}
+                            {headline && <div style={{ display: 'flex', fontSize: headlineSize, fontWeight: 800, lineHeight: 1, color: RED, letterSpacing: 2, marginTop: 4 }}>{headline}</div>}
                             {(card.kicker || card.headline) && <div style={{ display: 'flex', height: 3, width: 96, background: 'rgba(255,255,255,0.35)', marginTop: 24, marginBottom: 24 }} />}
                             <div style={{ display: 'flex', fontSize: titleSize, fontWeight: 800, lineHeight: 1.02, letterSpacing: -1 }}>{title}</div>
                             {card.subtitle && <div style={{ display: 'flex', fontSize: 28, fontWeight: 800, color: '#e4e4e7', letterSpacing: 3, marginTop: 16 }}>{card.subtitle.toUpperCase()}</div>}
+                            {card.date?.day && <div style={{ display: 'flex', marginTop: 16 }}><DateLine date={card.date} size={34} /></div>}
                             {!!card.rows?.length && (
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 24 }}>
                                     {card.rows.map((r, i) => (
-                                        <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 16, fontSize: 26, fontWeight: 800, letterSpacing: 2 }}>
-                                            <div style={{ display: 'flex', color: RED, width: 200, flexShrink: 0 }}>{r.left.toUpperCase()}</div>
+                                        <div key={i} style={{ display: 'flex', alignItems: 'baseline', gap: 16, fontSize: 26, fontWeight: 800, letterSpacing: 2 }}>
+                                            <div style={{ display: 'flex', width: 200, flexShrink: 0 }}><DateLine date={r.date} size={26} /></div>
                                             <div style={{ display: 'flex', color: '#f4f4f5', overflow: 'hidden', whiteSpace: 'nowrap', maxWidth: 360 }}>{r.right.toUpperCase()}</div>
                                         </div>
                                     ))}
@@ -119,7 +137,13 @@ export async function renderOgCard(card: OgCard): Promise<Buffer> {
                 </div>
             </div>
         ),
-        { width: W, height: H, ...(bold ? { fonts: [{ name: 'Inter', data: bold, weight: 800 as const, style: 'normal' as const }] } : {}) },
+        {
+            width: W, height: H,
+            fonts: [
+                ...(bold ? [{ name: 'Inter', data: bold, weight: 800 as const, style: 'normal' as const }] : []),
+                ...(medium ? [{ name: 'Inter', data: medium, weight: 500 as const, style: 'normal' as const }] : []),
+            ],
+        },
     ).arrayBuffer();
 
     return sharp(Buffer.from(png)).jpeg({ quality: 84 }).toBuffer();

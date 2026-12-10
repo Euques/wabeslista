@@ -89,10 +89,16 @@ export function ogDateParts(date: Event['date']) {
     };
 }
 
-/** "SÁB, 12 DEZ · 17H" */
+/** "SÁB 12 DEZ 17H" (o padrão das prévias) */
 export function ogDateUpper(date: Event['date']): string {
     const { weekday, day, month, time } = ogDateParts(date);
-    return day ? `${weekday.slice(0, 3)}, ${day} ${month} · ${time}` : '';
+    return day ? `${weekday.slice(0, 3)} ${day} ${month} ${time}` : '';
+}
+
+/** Data para a imagem da prévia: { weekday: "SÁB", day: "12 DEZ", time: "17H" } */
+export function ogDateCard(date: Event['date']) {
+    const { weekday, day, month, time } = ogDateParts(date);
+    return { weekday: weekday.slice(0, 3), day: day ? `${day} ${month}` : '', time };
 }
 
 /** Data curta: "03/12" */
@@ -135,12 +141,12 @@ async function shareImage(club: NightclubProfile, event?: Event | null, extra: {
     const extraKey = `|${extra.listId || ''}|${extra.listTitle || ''}|${extra.promoter || ''}`;
     if (event?.id) {
         // Muda quando muda o flyer, o nome, a data, as listas ou a casa: o WhatsApp busca a prévia nova
-        const key = [event.flyerUrl, event.title, getSafeDate(event.date)?.getTime(), event.vipListEnabled, event.birthdaysEnabled, club.name, club.profilePictureUrl, club.coverPhotoUrl, club.location, 'tv3'].join('|') + extraKey;
+        const key = [event.flyerUrl, event.title, getSafeDate(event.date)?.getTime(), event.vipListEnabled, event.birthdaysEnabled, club.name, club.profilePictureUrl, club.coverPhotoUrl, club.location, 'tv4'].join('|') + extraKey;
         return `${origin}${clubAppFile(base, `compartilhar/${event.id}`)}?v=${textVersion(key)}${more}`;
     }
     // Perfil: muda com o logo, a capa e as próximas festas
     const next = await ogUpcomingEvents(club.id, 3);
-    const key = [club.profilePictureUrl, club.coverPhotoUrl, club.name, club.location, ...next.map(e => `${e.id}:${e.title}:${e.vipListEnabled}`), 'tv3'].join('|') + extraKey;
+    const key = [club.profilePictureUrl, club.coverPhotoUrl, club.name, club.location, ...next.map(e => `${e.id}:${e.title}:${e.vipListEnabled}`), 'tv4'].join('|') + extraKey;
     return `${origin}${clubAppFile(base, 'compartilhar')}?v=${textVersion(key)}${more}`;
 }
 
@@ -287,7 +293,7 @@ export async function guestListMetadata(slug: string, eventId: string, listId: s
         const name = list.birthday.name;
         const origin = await siteOrigin();
         // Prévia composta: foto do aniversariante + nome + festa (a foto fica guardada no próprio documento)
-        const image = `${origin}/api/og/aniversario?c=${encodeURIComponent(club.id)}&e=${encodeURIComponent(eventId)}&l=${encodeURIComponent(listId)}&v=tv4`;
+        const image = `${origin}/api/og/aniversario?c=${encodeURIComponent(club.id)}&e=${encodeURIComponent(eventId)}&l=${encodeURIComponent(listId)}&v=tv5`;
         return buildMetadata({
             title: `Bday ${name} | ${ogDateUpper(event.date)}`,
             description: [
