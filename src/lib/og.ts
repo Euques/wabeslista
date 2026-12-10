@@ -124,15 +124,24 @@ export async function siteOrigin(): Promise<string> {
  * Prévia de link gerada no tamanho certo (1200×630): o flyer da festa inteiro (ou o logo do
  * clube sobre a capa), sem sair cortado no WhatsApp, Instagram e Facebook.
  */
-async function shareImage(club: NightclubProfile, event?: Event | null): Promise<string> {
+async function shareImage(club: NightclubProfile, event?: Event | null, extra: { listId?: string; listTitle?: string; promoter?: string } = {}): Promise<string> {
     const origin = await siteOrigin();
     const base = clubAppBase(club.slug, new URL(origin).hostname);
+    // Lista (nome em destaque) e convite do promoter
+    const more = [
+        extra.listId ? `&l=${encodeURIComponent(extra.listId)}` : '',
+        extra.promoter ? `&p=${encodeURIComponent(extra.promoter)}` : '',
+    ].join('');
+    const extraKey = `|${extra.listId || ''}|${extra.listTitle || ''}|${extra.promoter || ''}`;
     if (event?.id) {
         // Muda quando muda o flyer, o nome, a data, as listas ou a casa: o WhatsApp busca a prévia nova
-        const key = [event.flyerUrl, event.title, getSafeDate(event.date)?.getTime(), event.vipListEnabled, event.birthdaysEnabled, club.name, club.profilePictureUrl, 'tv1'].join('|');
-        return `${origin}${clubAppFile(base, `compartilhar/${event.id}`)}?v=${textVersion(key)}`;
+        const key = [event.flyerUrl, event.title, getSafeDate(event.date)?.getTime(), event.vipListEnabled, event.birthdaysEnabled, club.name, club.profilePictureUrl, club.location, 'tv2'].join('|') + extraKey;
+        return `${origin}${clubAppFile(base, `compartilhar/${event.id}`)}?v=${textVersion(key)}${more}`;
     }
-    return `${origin}${clubAppFile(base, 'compartilhar')}?v=${textVersion(`${club.profilePictureUrl}|${club.coverPhotoUrl}`)}`;
+    // Perfil: muda com o logo, a capa e as próximas festas
+    const next = await ogUpcomingEvents(club.id, 3);
+    const key = [club.profilePictureUrl, club.coverPhotoUrl, club.name, club.location, ...next.map(e => `${e.id}:${e.title}:${e.vipListEnabled}`), 'tv2'].join('|') + extraKey;
+    return `${origin}${clubAppFile(base, 'compartilhar')}?v=${textVersion(key)}${more}`;
 }
 
 /** Fotos guardadas como data URL não servem de prévia: só URLs http(s). */
@@ -207,17 +216,22 @@ export function clubPlace(club: NightclubProfile): string {
 
 // ---------- Metadados prontos por tipo de página ----------
 
-export async function clubProfileMetadata(slug: string): Promise<Metadata> {
+export async function clubProfileMetadata(slug: string, promoterCode?: string): Promise<Metadata> {
     const club = await ogClub(slug);
     if (!club) return notFoundMetadata;
     const next = await ogUpcomingEvents(club.id, 3);
-    const agenda = next.length
-        ? `Próximas festas: ${next.map(e => `${e.title} (${ogShortDate(e.date)})`).join(', ')}.`
-        : '';
+    const promoter = promoterCode && /^[a-z0-9-]{2,30}$/.test(promoterCode) ? promoterCode : undefined;
+    const promoterName = promoter ? promoter.replace(/-+/g, ' ').toUpperCase() : '';
+    // Uma informação por linha (o espaço antes da quebra evita palavras grudadas onde a quebra some)
     return buildMetadata({
-        title: club.name,
-        description: clip([sentence(clip(club.bio, 110)), agenda || `Agenda, listas e aniversários${club.location ? ` · ${club.location}` : ''}.`].filter(Boolean).join(' ')),
-        image: await shareImage(club),
+        title: promoter ? `${club.name} | Convite de ${promoterName}` : `${club.name}${club.location ? ` | ${club.location.toUpperCase()}` : ''}`,
+        description: [
+            promoter ? `🎟️ Coloque seu nome na lista pelo convite de ${promoterName}` : '',
+            ...next.map(e => `📅 ${ogDateUpper(e.date)} · ${e.title}`),
+            next.length ? '' : `📅 Agenda, listas e aniversários`,
+            clip(club.bio, 90),
+        ].filter(Boolean).join(' \n'),
+        image: await shareImage(club, null, { promoter }),
         siteName: club.name,
         club,
     });
@@ -268,7 +282,6 @@ export async function guestListMetadata(slug: string, eventId: string, listId: s
     if (!club) return notFoundMetadata;
     const [event, list] = await Promise.all([ogEvent(club.id, eventId), ogList(club.id, eventId, listId)]);
     if (!event || !list) return notFoundMetadata;
-    const when = ogDate(event.date);
 
     if (list.type === 'birthday' && list.birthday?.name) {
         const name = list.birthday.name;
@@ -276,8 +289,12 @@ export async function guestListMetadata(slug: string, eventId: string, listId: s
         // Prévia composta: foto do aniversariante + nome + festa (a foto fica guardada no próprio documento)
         const image = `${origin}/api/og/aniversario?c=${encodeURIComponent(club.id)}&e=${encodeURIComponent(eventId)}&l=${encodeURIComponent(listId)}`;
         return buildMetadata({
-            title: `Bday ${name} 🎂 · ${event.title}`,
-            description: clip(`${name} vai comemorar no ${club.name} — ${when}. Coloque seu nome na lista de aniversário!${event.birthdayRules ? ` ${event.birthdayRules}` : ''}`),
+            title: `🎂 Bday ${name} | ${ogDateUpper(event.date)}`,
+            description: [
+                `🎉 ${event.title} · ${club.name}`,
+                '✍️ Coloque seu nome na lista de aniversário',
+                event.birthdayRules ? clip(event.birthdayRules, 110) : '',
+            ].filter(Boolean).join(' \n'),
             image,
             imageAlt: `Bday ${name}`,
             siteName: club.name,
@@ -286,10 +303,15 @@ export async function guestListMetadata(slug: string, eventId: string, listId: s
     }
 
     const rules = list.rules || (list.autoVip ? event.vipListRules : undefined);
+    const listName = list.title.toLowerCase().startsWith('lista') ? list.title : `Lista ${list.title}`;
     return buildMetadata({
-        title: `${list.title} · ${event.title}`,
-        description: clip(`Coloque seu nome na ${list.title.toLowerCase().startsWith('lista') ? list.title : `lista ${list.title}`} — ${event.title}, ${when} no ${club.name}.${rules ? ` ${rules}` : ''}`),
-        image: await shareImage(club, event),
+        title: `${listName} · ${event.title} | ${ogDateUpper(event.date)}`,
+        description: [
+            `📍 ${clubPlace(club)}`,
+            `✍️ Coloque seu nome na ${listName}`,
+            rules ? clip(rules, 110) : '',
+        ].filter(Boolean).join(' \n'),
+        image: await shareImage(club, event, { listId: list.id, listTitle: list.title }),
         imageAlt: event.title,
         siteName: club.name,
         club,

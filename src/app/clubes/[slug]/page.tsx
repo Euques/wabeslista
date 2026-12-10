@@ -73,9 +73,11 @@ async function getClubProfile(identifier: string): Promise<NightclubProfile | nu
   }
 }
 
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ p?: string | string[] }> }): Promise<Metadata> {
     const p = await params;
-    return clubProfileMetadata(p.slug);
+    // Link do promoter ("?p=<código>"): a prévia mostra o convite dele
+    const code = (await searchParams).p;
+    return clubProfileMetadata(p.slug, typeof code === 'string' ? code.toLowerCase() : undefined);
 }
 
 async function getClubEvents(clubId: string): Promise<Event[]> {
