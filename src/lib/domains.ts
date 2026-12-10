@@ -8,7 +8,7 @@
  */
 export const RESERVED_SLUGS = [
   'admin', 'super-admin', 'login', 'signup', 'portaria', 'api', 'clubes', 'eventos',
-  'listas', 'aniversario', 'aniversariantes', 'cardapio', 'promoter', '_next',
+  'listas', 'aniversario', 'aniversariantes', 'cardapio', 'promoter', 'redefinir-senha', '_next',
 ];
 
 /** Endereço principal da plataforma (cadastro de casas, painel). */
