@@ -19,6 +19,7 @@ import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Footer } from '@/components/footer';
 import { useManagedClub } from '@/hooks/use-managed-club';
+import { LinkPreviews } from '@/components/club/link-previews';
 
 const linkSchema = z.object({
     title: z.string().min(1, 'O título é obrigatório.').max(50, 'Título muito longo.'),
@@ -234,6 +235,7 @@ export default function AdminLinksPage() {
             <Header />
             <main className="flex-1 container mx-auto p-4 lg:p-6 space-y-8">
                  <LinkManagerForm clubProfile={clubProfile} />
+                 <LinkPreviews club={clubProfile} />
             </main>
              <Footer />
         </div>
