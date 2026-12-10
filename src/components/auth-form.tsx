@@ -20,10 +20,8 @@ import {
   type AuthError,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
-  GoogleAuthProvider,
-  signInWithPopup,
+  sendPasswordResetEmail,
 } from 'firebase/auth';
-import { Separator } from './ui/separator';
 import Link from 'next/link';
 import { useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
@@ -35,35 +33,6 @@ const formSchema = z.object({
     .string()
     .min(6, { message: 'A senha deve ter pelo menos 6 caracteres.' }),
 });
-
-function GoogleIcon(props: React.SVGProps<SVGSVGElement>) {
-    return (
-      <svg
-        {...props}
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 48 48"
-        width="24px"
-        height="24px"
-      >
-        <path
-          fill="#FFC107"
-          d="M43.611,20.083H42V20H24v8h11.303c-1.649,4.657-6.08,8-11.303,8c-6.627,0-12-5.373-12-12s5.373-12,12-12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C12.955,4,4,12.955,4,24s8.955,20,20,20s20-8.955,20-20C44,22.659,43.862,21.35,43.611,20.083z"
-        />
-        <path
-          fill="#FF3D00"
-          d="M6.306,14.691l6.571,4.819C14.655,15.108,18.961,12,24,12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C16.318,4,9.656,8.337,6.306,14.691z"
-        />
-        <path
-          fill="#4CAF50"
-          d="M24,44c5.166,0,9.86-1.977,13.409-5.192l-6.19-5.238C29.211,35.091,26.715,36,24,36c-5.222,0-9.619-3.317-11.283-7.946l-6.522,5.025C9.505,39.556,16.227,44,24,44z"
-        />
-        <path
-          fill="#1976D2"
-          d="M43.611,20.083H42V20H24v8h11.303c-0.792,2.237-2.231,4.166-4.087,5.574l6.19,5.238C39.99,34.551,44,28.717,44,20C44,22.659,43.862,21.35,43.611,20.083z"
-        />
-      </svg>
-    );
-}
 
 interface AuthFormProps {
   authType: 'login' | 'signup';
@@ -79,6 +48,10 @@ export function AuthForm({ authType }: AuthFormProps) {
   const router = useRouter();
   const { toast } = useToast();
   const [showPassword, setShowPassword] = useState(false);
+  // "Esqueci minha senha": manda o link para criar ou trocar a senha (serve também para quem só entrava com o Google)
+  const [resetMode, setResetMode] = useState(false);
+  const [resetSent, setResetSent] = useState('');
+  const [resetBusy, setResetBusy] = useState(false);
 
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -100,16 +73,10 @@ export function AuthForm({ authType }: AuthFormProps) {
       case 'auth/user-not-found':
       case 'auth/wrong-password':
       case 'auth/invalid-credential':
-        description = 'E-mail ou senha incorretos.';
+        description = 'E-mail ou senha incorretos. Se você entrava com o Google ou esqueceu a senha, toque em "Esqueci minha senha".';
         break;
-      case 'auth/operation-not-allowed':
-        description = 'O login com Google não está ativado no Console do Firebase.';
-        break;
-      case 'auth/unauthorized-domain':
-        description = 'Este domínio não está autorizado para autenticação no Console do Firebase.';
-        break;
-      case 'auth/popup-closed-by-user':
-        description = 'A janela de login foi fechada antes de completar a autenticação.';
+      case 'auth/too-many-requests':
+        description = 'Muitas tentativas. Espere alguns minutos e tente de novo.';
         break;
       default:
         description = error.message || description;
@@ -150,18 +117,21 @@ export function AuthForm({ authType }: AuthFormProps) {
     }
   };
   
-  const handleGoogleSignIn = async () => {
-    const provider = new GoogleAuthProvider();
+  const handleReset = async () => {
+    const email = form.getValues('email').trim();
+    if (!z.string().email().safeParse(email).success) {
+      form.setError('email', { message: 'Digite o seu e-mail para receber o link.' });
+      return;
+    }
+    setResetBusy(true);
     try {
-      const cred = await signInWithPopup(auth, provider);
-      markOwner(cred.user.uid, cred.user.email);
-      toast({
-        title: 'Login com Google realizado com sucesso!',
-        description: 'Bem-vindo(a)!',
-      });
-       router.push('/admin/painel-de-controle');
+      auth.languageCode = 'pt-BR';
+      await sendPasswordResetEmail(auth, email);
+      setResetSent(email);
     } catch (error) {
       handleAuthError(error as AuthError);
+    } finally {
+      setResetBusy(false);
     }
   };
 
@@ -169,19 +139,8 @@ export function AuthForm({ authType }: AuthFormProps) {
 
   return (
     <div className="mt-6">
-       <Button variant="outline" className="w-full bg-white text-black hover:bg-neutral-200 hover:text-black" onClick={handleGoogleSignIn}>
-            <GoogleIcon className="mr-2 h-4 w-4" />
-            Continuar com Google
-        </Button>
-
-        <div className="my-4 flex items-center">
-            <div className="flex-grow border-t border-muted" />
-            <span className="mx-4 text-xs text-muted-foreground">OU</span>
-            <div className="flex-grow border-t border-muted" />
-        </div>
-
         <Form {...form}>
-            <form onSubmit={form.handleSubmit(isLogin ? handleSignIn : handleSignUp)} className="space-y-4 pt-4">
+            <form onSubmit={resetMode ? (e) => { e.preventDefault(); handleReset(); } : form.handleSubmit(isLogin ? handleSignIn : handleSignUp)} className="space-y-4 pt-4">
                 <FormField
                     control={form.control}
                     name="email"
@@ -195,6 +154,17 @@ export function AuthForm({ authType }: AuthFormProps) {
                         </FormItem>
                     )}
                     />
+                {resetMode ? (
+                    resetSent ? (
+                        <p className="rounded-lg bg-white/10 p-3 text-sm leading-relaxed">
+                            Se existir uma conta com <strong>{resetSent}</strong>, enviamos um link para criar uma nova senha. Veja a caixa de entrada e o spam.
+                        </p>
+                    ) : (
+                        <p className="text-sm text-muted-foreground">
+                            Digite o seu e-mail e enviaremos um link para criar uma nova senha. Serve também para quem entrava com o Google.
+                        </p>
+                    )
+                ) : (
                 <FormField
                     control={form.control}
                     name="password"
@@ -219,7 +189,20 @@ export function AuthForm({ authType }: AuthFormProps) {
                         </FormItem>
                     )}
                     />
-                <Button type="submit" className="w-full">{isLogin ? 'Entrar' : 'Criar Conta'}</Button>
+                )}
+                {isLogin && !resetMode && (
+                    <button type="button" onClick={() => setResetMode(true)} className="-mt-2 text-sm text-muted-foreground underline">
+                        Esqueci minha senha
+                    </button>
+                )}
+                <Button type="submit" className="w-full" disabled={resetBusy}>
+                    {resetMode ? (resetSent ? 'Enviar de novo' : 'Enviar link') : isLogin ? 'Entrar' : 'Criar Conta'}
+                </Button>
+                {resetMode && (
+                    <button type="button" onClick={() => { setResetMode(false); setResetSent(''); }} className="w-full text-sm text-muted-foreground underline">
+                        Voltar para o login
+                    </button>
+                )}
             </form>
         </Form>
         <div className="mt-4 text-center text-sm">
