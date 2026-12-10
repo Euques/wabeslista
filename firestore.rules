@@ -66,13 +66,16 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/nightclubProfiles/$(d.clubId)/promoters/$(d.promoterId)).data.get('inviteCode', '') == d.inviteCode;
     }
 
-    // Promoter logado vendo os nomes dele: conta de promoter deste clube, ainda ligada pelo dono.
+    // Promoter logado vendo os nomes dele: o código dele nesta casa (uma conta pode ser promoter
+    // de várias casas: promoterOf = { clubId: código }), ainda ligado pelo dono.
+    // (contas antigas: role "promoter" com clubId e promoterId)
     function myPromoterId(clubId) {
       let accPath = /databases/$(database)/documents/accounts/$(request.auth.uid);
-      let acc = get(accPath).data;
-      return acc.get('role', '') == 'promoter' && acc.get('clubId', '') == clubId
-        && get(/databases/$(database)/documents/nightclubProfiles/$(clubId)/promoters/$(acc.get('promoterId', '-'))).data.get('linkedUid', '') == request.auth.uid
-        ? acc.promoterId : '-';
+      let acc = exists(accPath) ? get(accPath).data : {};
+      let legacy = acc.get('role', '') == 'promoter' && acc.get('clubId', '') == clubId ? acc.get('promoterId', '-') : '-';
+      let pid = acc.get('promoterOf', {}).get(clubId, legacy);
+      let path = /databases/$(database)/documents/nightclubProfiles/$(clubId)/promoters/$(pid);
+      return pid is string && pid != '-' && exists(path) && get(path).data.get('linkedUid', '') == request.auth.uid ? pid : '-';
     }
 
     // Lista aceitando nomes: ativa e, se tiver timer (closesAt), antes do encerramento.
@@ -261,7 +264,18 @@ service cloud.firestore {
               || (request.resource.data.photo is string
                   && request.resource.data.photo.size() <= 100000
                   && request.resource.data.photo.matches('^data:image/(webp|jpeg|png);base64,.*'))))
-        // Cliente (ou promoter) aceitando o convite de promoter
+        // Aceitando o convite de promoter de mais uma casa: o papel da conta não muda
+        || (isOwner(uid)
+          && !isStaffAccount()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['promoterOf', 'promoterInvite', 'email', 'name'])
+          && request.resource.data.get('email', '') == request.auth.token.get('email', '')
+          && request.resource.data.promoterInvite is map
+          && request.resource.data.promoterInvite.keys().hasOnly(['clubId', 'promoterId', 'inviteCode'])
+          && isValidPromoterInvite(request.resource.data.promoterInvite)
+          && request.resource.data.promoterOf is map
+          && request.resource.data.promoterOf.diff(resource.data.get('promoterOf', {})).affectedKeys().hasOnly([request.resource.data.promoterInvite.clubId])
+          && request.resource.data.promoterOf[request.resource.data.promoterInvite.clubId] == request.resource.data.promoterInvite.promoterId)
+        // (antigo) Cliente aceitando o convite de promoter
         || (isOwner(uid)
           && resource.data.role in ['client', 'promoter']
           && request.resource.data.role == 'promoter'
@@ -363,7 +377,8 @@ service cloud.firestore {
           && request.resource.data.linkedUid == request.auth.uid
           && request.resource.data.get('linkedEmail', '') == request.auth.token.get('email', '')
           && !('inviteCode' in request.resource.data)
-          && getAfter(/databases/$(database)/documents/accounts/$(request.auth.uid)).data.get('inviteCode', '') == resource.data.inviteCode;
+          && (getAfter(/databases/$(database)/documents/accounts/$(request.auth.uid)).data.get('inviteCode', '') == resource.data.inviteCode
+              || getAfter(/databases/$(database)/documents/accounts/$(request.auth.uid)).data.get('promoterInvite', {}).get('inviteCode', '') == resource.data.inviteCode);
       }
 
       match /agenda/{eventId} {

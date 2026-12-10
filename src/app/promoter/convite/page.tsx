@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { deleteField, doc, getDoc, serverTimestamp, writeBatch } from 'firebase/firestore';
+import { deleteField, doc, getDoc, writeBatch } from 'firebase/firestore';
 import type { User } from 'firebase/auth';
 import { Loader2, Megaphone } from 'lucide-react';
 import { useAuth, useFirestore, useUser } from '@/firebase';
@@ -11,6 +11,7 @@ import { Footer } from '@/components/footer';
 import { AccountAuthBox } from '@/components/account-auth-box';
 import { isHostessAccount } from '@/lib/staff';
 import { PROMOTER_CODE_RE } from '@/lib/promoter';
+import { ensureAccountRole } from '@/lib/roles';
 import type { NightclubProfile } from '@/types';
 
 /**
@@ -48,29 +49,17 @@ function InviteContent() {
         if (isHostessAccount(u.email)) { setError('Essa é uma conta de hostess. Saia e crie uma conta com o seu e-mail.'); return; }
         setBusy(true);
         try {
+            // Toda conta pode ser promoter de várias casas, sem mudar o papel dela
+            // (conta antiga com casa própria continua como dono)
             const accountRef = doc(firestore, 'accounts', u.uid);
-            const [account, ownClub] = await Promise.all([
-                getDoc(accountRef),
-                getDoc(doc(firestore, 'nightclubProfiles', u.uid)),
-            ]);
-            const role = account.data()?.role as string | undefined;
-            // Dono de casa (com papel gravado ou conta antiga com casa) não vira promoter
-            if (role === 'owner' || role === 'staff' || (!account.exists() && ownClub.exists())) {
-                setError('Essa conta é de dono de casa. Saia e crie uma conta com outro e-mail para ser promoter.');
-                return;
-            }
-            const displayName = (name || account.data()?.name || u.displayName || '').trim().slice(0, 60);
-            const link = {
-                role: 'promoter',
-                clubId,
-                promoterId,
-                inviteCode,
-                ...(u.email ? { email: u.email } : {}),
-                ...(displayName.length >= 2 ? { name: displayName } : {}),
-            };
+            const ownsClub = (await getDoc(doc(firestore, 'nightclubProfiles', u.uid)).catch(() => null))?.exists();
+            const account = await ensureAccountRole(firestore, u.uid, ownsClub ? 'owner' : 'client', { email: u.email, name: name || u.displayName || undefined });
+            if (!account) throw Object.assign(new Error('conta'), { code: 'permission-denied' });
             const batch = writeBatch(firestore);
-            if (account.exists()) batch.update(accountRef, link);
-            else batch.set(accountRef, { ...link, createdAt: serverTimestamp() });
+            batch.update(accountRef, {
+                promoterOf: { ...(account.promoterOf || {}), [clubId]: promoterId },
+                promoterInvite: { clubId, promoterId, inviteCode },
+            });
             batch.update(doc(firestore, 'nightclubProfiles', clubId, 'promoters', promoterId), {
                 linkedUid: u.uid,
                 ...(u.email ? { linkedEmail: u.email } : {}),

@@ -12,7 +12,7 @@ import { EditorPanel } from '@/components/editor-panel';
 import { useToast } from '@/hooks/use-toast';
 import { confirmAction } from '@/components/confirm-dialog';
 import { cn, generateSlug } from '@/lib/utils';
-import { ROLE_LABELS, type Account, type AccountRole } from '@/lib/roles';
+import { promoterLinks, ROLE_LABELS, type Account, type AccountRole } from '@/lib/roles';
 import { isPlatformSuperAdmin } from '@/lib/super-admin';
 
 interface ClubRow {
@@ -38,6 +38,8 @@ interface Row {
     managerOf?: string[];
     /** Casas em que faz a portaria com a própria conta */
     hostessAt?: string[];
+    /** Casas em que é promoter */
+    promoterAt?: string[];
 }
 
 type Filter = 'all' | 'admins' | 'staff' | 'promoter' | 'client';
@@ -95,6 +97,7 @@ export default function SuperAdminAccountsPage() {
                 uid: d.id, role: a.role, email: a.email || '', name: a.name, houses: housesOf(d.id),
                 linkedClub: a.clubId ? clubName.get(a.clubId) : undefined,
                 managerOf: (a.managerOf || []).map(id => clubName.get(id)).filter((n): n is string => !!n),
+                promoterAt: promoterLinks({ ...a, id: d.id }).map(l => clubName.get(l.clubId)).filter((n): n is string => !!n),
             });
         });
         // Donos sem documento de conta (contas antigas): vêm das casas
@@ -126,7 +129,7 @@ export default function SuperAdminAccountsPage() {
     const [filter, setFilter] = useState<Filter>('all');
     const [search, setSearch] = useState('');
     const matches = (r: Row, f: Filter) =>
-        f === 'all' || (f === 'admins' ? r.houses.length > 0 : f === 'staff' ? r.role === 'staff' || !!r.hostessAt?.length : r.role === f && (f !== 'client' || r.houses.length === 0));
+        f === 'all' || (f === 'admins' ? r.houses.length > 0 : f === 'staff' ? r.role === 'staff' || !!r.hostessAt?.length : f === 'promoter' ? !!r.promoterAt?.length : r.role === f || (f === 'client' && r.role === 'promoter')) && (f !== 'client' || r.houses.length === 0);
     const visible = useMemo(() => {
         const term = search.trim().toLowerCase();
         return (rows || []).filter(r => matches(r, filter)
@@ -295,7 +298,8 @@ export default function SuperAdminAccountsPage() {
                                         {r.houses.length > 0 && <span className="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.06em] text-black">Dono</span>}
                                         {!!r.hostessAt?.length && <span className="rounded-full bg-zinc-600 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.06em]">Hostess</span>}
                                         {!!r.managerOf?.length && <span className="rounded-full bg-zinc-500 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.06em]">Gerente</span>}
-                                        {(r.role === 'staff' || r.role === 'promoter') && (
+                                        {!!r.promoterAt?.length && <span className="rounded-full bg-zinc-600 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.06em]">Promoter</span>}
+                                        {r.role === 'staff' && (
                                             <span className="rounded-full bg-zinc-600 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.06em]">{ROLE_LABELS[r.role]}</span>
                                         )}
                                         {r.role !== 'staff' && <span className="rounded-full bg-zinc-800 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.06em] text-zinc-300">Cliente</span>}
@@ -303,7 +307,7 @@ export default function SuperAdminAccountsPage() {
                                     </div>
                                     <p className="mt-1.5 truncate text-sm font-semibold">{r.name || r.email || (r.houses[0] ? `Dono de ${r.houses[0].name} (sem e-mail guardado)` : r.uid)}</p>
                                     <p className="truncate text-xs text-zinc-400">
-                                        {[r.name ? r.email : '', ...r.houses.map(h => h.name), ...(r.managerOf || []).map(n => `Gerente em ${n}`), ...(r.hostessAt || []).map(n => `Hostess em ${n}`), r.linkedClub ? `${ROLE_LABELS[r.role]} em ${r.linkedClub}` : ''].filter(Boolean).join(' · ') || '—'}
+                                        {[r.name ? r.email : '', ...r.houses.map(h => h.name), ...(r.managerOf || []).map(n => `Gerente em ${n}`), ...(r.hostessAt || []).map(n => `Hostess em ${n}`), ...(r.promoterAt || []).map(n => `Promoter em ${n}`), r.role === 'staff' && r.linkedClub ? `Hostess em ${r.linkedClub}` : ''].filter(Boolean).join(' · ') || '—'}
                                     </p>
                                 </div>
                                 {r.role !== 'staff' && (

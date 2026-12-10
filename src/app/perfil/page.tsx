@@ -9,7 +9,7 @@ import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { MenuButton, SectionTitle } from '@/components/club/menu-button';
-import { ROLE_LABELS, useAccount } from '@/lib/roles';
+import { ROLE_LABELS, useAccount, promoterLinks } from '@/lib/roles';
 import { isPlatformSuperAdmin } from '@/lib/super-admin';
 import { getClubPagePath, getGuestQrPath } from '@/lib/guest-list';
 import { formatEventDateBRT, formatInBRT, getClubUrl, getSafeDate } from '@/lib/utils';
@@ -74,9 +74,9 @@ export default function ProfileHomePage() {
                 if (c.slug) rows.push({ club: c, relation: c.myRole === 'manager' ? 'Você é gerente' : 'Você é dono', href: getClubUrl(c, hostname || undefined) });
             });
             if (!cancelled) setOwnClub(managedClubs[0] || null);
-            if (role === 'promoter' && account?.clubId) {
-                const c = await getClub(account.clubId);
-                if (c?.slug) rows.push({ club: c, relation: 'Você é promoter', href: '/promoter' });
+            for (const link of promoterLinks(account)) {
+                const c = await getClub(link.clubId);
+                if (c?.slug && !rows.some(r => r.club.id === c.id)) rows.push({ club: c, relation: 'Você é promoter', href: '/promoter' });
             }
             let list: TicketRow[] = [];
             if (role === 'client') {
@@ -95,7 +95,7 @@ export default function ProfileHomePage() {
             if (!cancelled) { setHouses(rows); setTickets(list); }
         })();
         return () => { cancelled = true; };
-    }, [firestore, user, role, account?.clubId, hostname, managedClubs, isClubsLoading]);
+    }, [firestore, user, role, account, hostname, managedClubs, isClubsLoading]);
 
     const upcoming = useMemo(() => {
         const since = Date.now() - 12 * 60 * 60 * 1000;
@@ -213,7 +213,7 @@ export default function ProfileHomePage() {
                 {ownClub && <MenuButton label="Painel de controle" icon={LayoutDashboard} href="/admin/painel-de-controle" />}
                 {ownClub && <MenuButton label="Editar perfil da casa" icon={Store} href="/admin/profile" />}
                 {role === 'owner' && !ownClub && houses && !isSuper && <MenuButton label="Cadastrar minha casa" icon={Store} href="/admin/profile" />}
-                {role === 'promoter' && <MenuButton label="Meus números" icon={Megaphone} href="/promoter" />}
+                {promoterLinks(account).length > 0 && <MenuButton label="Meus números" icon={Megaphone} href="/promoter" />}
                 {role === 'client' && houses && houses[0] && (
                     <MenuButton label="Minhas listas" icon={Ticket} href={getClubPagePath(houses[0].club.slug, '/conta', hostname)} />
                 )}

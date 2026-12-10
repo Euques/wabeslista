@@ -17,7 +17,7 @@ import type { NightclubProfile } from '@/types';
 import { DashedDivider, MenuButton, SectionTitle } from '@/components/club/menu-button';
 import { ClubFooterInfo, WabesSignature } from '@/components/club/club-footer';
 import { InstallAppMenuButton, PushMenuButton } from '@/components/club/club-app';
-import { useAccount } from '@/lib/roles';
+import { promoterLinks, useAccount } from '@/lib/roles';
 import { useManagedClub } from '@/hooks/use-managed-club';
 
 const SUPER_ADMIN_EMAIL = 'euques@gmail.com';
@@ -40,7 +40,7 @@ export function ClubMenu({ clubSlug }: { clubSlug?: string }) {
     const { club: managedClub, clubs: managedClubs, hasClub, setActiveClub } = useManagedClub();
     const isAdmin = !!user && !isHostess && (hasClub || role === 'owner');
     const isClient = role === 'client';
-    const isPromoter = role === 'promoter';
+    const isPromoter = promoterLinks(account).length > 0;
 
     // Casa ativa que a conta administra: foto e links do administrador
     const ownClub = isAdmin ? managedClub : null;

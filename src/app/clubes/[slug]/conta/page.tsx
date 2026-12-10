@@ -10,7 +10,7 @@ import { Header } from '@/components/header';
 import { ClubFooter } from '@/components/club/club-footer';
 import { AccountAuthBox } from '@/components/account-auth-box';
 import { useClubBySlug } from '@/hooks/use-club-by-slug';
-import { ensureAccountRole, homeForRole, useAccount } from '@/lib/roles';
+import { ensureAccountRole, homeForRole, useAccount, promoterLinks } from '@/lib/roles';
 import { getGuestListPath, getGuestQrPath } from '@/lib/guest-list';
 import { isPlatformSuperAdmin } from '@/lib/super-admin';
 import { MenuButton } from '@/components/club/menu-button';
@@ -139,7 +139,7 @@ export default function ClientAccountPage() {
                                 {isSuper && <MenuButton label="Contas e papéis" icon={UsersRound} href="/super-admin/contas" />}
                                 {isSuper && <MenuButton label="Gerenciar clubes" icon={ShieldCheck} href="/super-admin/painel" />}
                                 {role === 'owner' && <MenuButton label="Painel de controle" icon={LayoutDashboard} href="/admin/painel-de-controle" />}
-                                {role === 'promoter' && <MenuButton label="Meus números" icon={Megaphone} href="/promoter" />}
+                                {promoterLinks(account).length > 0 && <MenuButton label="Meus números" icon={Megaphone} href="/promoter" />}
                                 {role === 'staff' && <MenuButton label="Portaria" icon={ScanLine} href="/portaria" />}
                                 <MenuButton label="Sair" icon={LogOut} onClick={() => auth?.signOut()} variant="outline" />
                             </div>

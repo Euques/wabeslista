@@ -26,10 +26,20 @@ export interface Account {
     photo?: string;
     /** Casas em que é gerente (escolhido pelo dono) */
     managerOf?: string[];
-    /** Promoter: clube e código do promoter ao qual a conta está ligada */
+    /** Promoter em várias casas: { clubId: código do promoter } */
+    promoterOf?: Record<string, string>;
+    /** (antigo) Promoter de uma casa só: clube e código */
     clubId?: string;
     promoterId?: string;
     createdAt?: unknown;
+}
+
+/** Casas em que a conta é promoter (as novas, por casa, e a antiga de conta "promoter"). */
+export function promoterLinks(account?: Account | null): { clubId: string; promoterId: string }[] {
+    if (!account) return [];
+    const map = new Map(Object.entries(account.promoterOf || {}));
+    if (account.role === 'promoter' && account.clubId && account.promoterId && !map.has(account.clubId)) map.set(account.clubId, account.promoterId);
+    return [...map.entries()].map(([clubId, promoterId]) => ({ clubId, promoterId }));
 }
 
 export const ROLE_LABELS: Record<AccountRole, string> = {

@@ -8,7 +8,7 @@ import { useFirestore } from '@/firebase';
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
 import { useToast } from '@/hooks/use-toast';
-import { useAccount } from '@/lib/roles';
+import { promoterLinks, useAccount } from '@/lib/roles';
 import { formatPrice } from '@/lib/menu';
 import { promoterEarnings, promoterLink } from '@/lib/promoter';
 import { cn, formatEventDateBRT, getClubUrl, getSafeDate } from '@/lib/utils';
@@ -21,7 +21,7 @@ type GuestRow = { id: string; name: string; checkedIn: boolean; list: string };
  * os nomes que ele trouxe, quem entrou e quanto ganhou. Só vê os nomes dele.
  */
 export default function PromoterHomePage() {
-    const { user, account, role, isLoading } = useAccount();
+    const { user, account, isLoading } = useAccount();
     const firestore = useFirestore();
     const router = useRouter();
     const { toast } = useToast();
@@ -31,8 +31,32 @@ export default function PromoterHomePage() {
         if (!user) router.push('/login');
     }, [user, isLoading, router]);
 
-    const clubId = account?.clubId;
-    const promoterId = account?.promoterId;
+    // Casas em que a conta é promoter: escolhe qual ver (a última fica guardada)
+    const links = useMemo(() => promoterLinks(account), [account]);
+    const [activeClub, setActiveClub] = useState('');
+    useEffect(() => {
+        if (!links.length) return;
+        let saved = '';
+        try { saved = localStorage.getItem('promoter:active') || ''; } catch { /* */ }
+        setActiveClub(prev => (links.some(l => l.clubId === prev) ? prev : links.some(l => l.clubId === saved) ? saved : links[0].clubId));
+    }, [links]);
+    const pick = (id: string) => {
+        setActiveClub(id);
+        setPromoter(undefined);
+        setGuests(null);
+        try { localStorage.setItem('promoter:active', id); } catch { /* */ }
+    };
+    const clubId = links.find(l => l.clubId === activeClub)?.clubId;
+    const promoterId = links.find(l => l.clubId === activeClub)?.promoterId;
+    const isPromoter = links.length > 0;
+
+    // Nomes das casas (para o seletor)
+    const [clubNames, setClubNames] = useState<Record<string, string>>({});
+    useEffect(() => {
+        if (!firestore || links.length < 2) return;
+        Promise.all(links.map(l => getDoc(doc(firestore, 'nightclubProfiles', l.clubId)).then(s => [l.clubId, String(s.data()?.name || 'Casa')] as const).catch(() => [l.clubId, 'Casa'] as const)))
+            .then(entries => setClubNames(Object.fromEntries(entries)));
+    }, [firestore, links]);
 
     const [club, setClub] = useState<NightclubProfile | null>(null);
     const [promoter, setPromoter] = useState<Promoter | null | undefined>(undefined);
@@ -40,7 +64,7 @@ export default function PromoterHomePage() {
     const [eventId, setEventId] = useState('');
 
     useEffect(() => {
-        if (!firestore || role !== 'promoter' || !clubId || !promoterId) return;
+        if (!firestore || !clubId || !promoterId) return;
         (async () => {
             const [c, p] = await Promise.all([
                 getDoc(doc(firestore, 'nightclubProfiles', clubId)),
@@ -56,7 +80,7 @@ export default function PromoterHomePage() {
             const upcoming = [...list].reverse().find(ev => (getSafeDate(ev.date)?.getTime() ?? 0) >= now);
             setEventId((upcoming || list[0])?.id || '');
         })().catch(() => setPromoter(null));
-    }, [firestore, role, clubId, promoterId]);
+    }, [firestore, clubId, promoterId]);
 
     // Nomes que este promoter trouxe na festa escolhida
     const [guests, setGuests] = useState<GuestRow[] | null>(null);
@@ -110,16 +134,16 @@ export default function PromoterHomePage() {
         </div>
     );
 
-    if (isLoading || !user || (role === 'promoter' && promoter === undefined)) {
+    if (isLoading || !user || (isPromoter && promoter === undefined)) {
         return shell(<div className="flex justify-center py-16"><Loader2 className="h-8 w-8 animate-spin text-zinc-500" /></div>);
     }
-    if (role !== 'promoter' || !promoter) {
+    if (!isPromoter || !promoter) {
         return shell(
             <div className="space-y-3 py-10 text-center">
                 <Megaphone className="mx-auto h-8 w-8 text-zinc-500" strokeWidth={1.75} />
                 <h1 className="text-xl font-black uppercase tracking-tight">Área do promoter</h1>
                 <p className="text-sm text-zinc-400">
-                    {role === 'promoter'
+                    {isPromoter
                         ? 'O clube desligou o seu acesso de promoter. Fale com eles para receber um convite novo.'
                         : 'Esta conta não é de promoter. Para ter acesso, abra o link de convite que o clube mandou.'}
                 </p>
@@ -133,6 +157,20 @@ export default function PromoterHomePage() {
 
     return shell(
         <>
+            {links.length > 1 && (
+                <div className="flex flex-wrap gap-2">
+                    {links.map(l => (
+                        <button
+                            key={l.clubId}
+                            type="button"
+                            onClick={() => l.clubId !== clubId && pick(l.clubId)}
+                            className={cn('h-9 rounded-full px-4 text-[11px] font-bold uppercase tracking-[0.06em]', l.clubId === clubId ? 'bg-white text-black' : 'bg-zinc-800 text-zinc-300')}
+                        >
+                            {clubNames[l.clubId] || '…'}
+                        </button>
+                    ))}
+                </div>
+            )}
             <div className="flex items-center gap-3">
                 <Megaphone className="h-6 w-6" strokeWidth={1.75} />
                 <div>
