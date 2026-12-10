@@ -141,12 +141,12 @@ async function shareImage(club: NightclubProfile, event?: Event | null, extra: {
     const extraKey = `|${extra.listId || ''}|${extra.listTitle || ''}|${extra.promoter || ''}`;
     if (event?.id) {
         // Muda quando muda o flyer, o nome, a data, as listas ou a casa: o WhatsApp busca a prévia nova
-        const key = [event.flyerUrl, event.title, getSafeDate(event.date)?.getTime(), event.vipListEnabled, event.birthdaysEnabled, club.name, club.profilePictureUrl, club.coverPhotoUrl, club.location, 'tv5'].join('|') + extraKey;
+        const key = [event.flyerUrl, event.title, getSafeDate(event.date)?.getTime(), event.vipListEnabled, event.birthdaysEnabled, club.name, club.profilePictureUrl, club.coverPhotoUrl, club.location, 'tv6'].join('|') + extraKey;
         return `${origin}${clubAppFile(base, `compartilhar/${event.id}`)}?v=${textVersion(key)}${more}`;
     }
     // Perfil: muda com o logo, a capa e as próximas festas
     const next = await ogUpcomingEvents(club.id, 3);
-    const key = [club.profilePictureUrl, club.coverPhotoUrl, club.name, club.location, ...next.map(e => `${e.id}:${e.title}:${e.vipListEnabled}`), 'tv5'].join('|') + extraKey;
+    const key = [club.profilePictureUrl, club.coverPhotoUrl, club.name, club.location, ...next.map(e => `${e.id}:${e.title}:${e.vipListEnabled}`), 'tv6'].join('|') + extraKey;
     return `${origin}${clubAppFile(base, 'compartilhar')}?v=${textVersion(key)}${more}`;
 }
 
@@ -293,7 +293,7 @@ export async function guestListMetadata(slug: string, eventId: string, listId: s
         const name = list.birthday.name;
         const origin = await siteOrigin();
         // Prévia composta: foto do aniversariante + nome + festa (a foto fica guardada no próprio documento)
-        const image = `${origin}/api/og/aniversario?c=${encodeURIComponent(club.id)}&e=${encodeURIComponent(eventId)}&l=${encodeURIComponent(listId)}&v=tv6`;
+        const image = `${origin}/api/og/aniversario?c=${encodeURIComponent(club.id)}&e=${encodeURIComponent(eventId)}&l=${encodeURIComponent(listId)}&v=tv7`;
         return buildMetadata({
             title: `Bday ${name} | ${ogDateUpper(event.date)}`,
             description: [

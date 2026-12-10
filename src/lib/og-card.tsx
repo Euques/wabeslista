@@ -97,13 +97,10 @@ export async function renderOgCard(card: OgCard): Promise<Buffer> {
                     <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0, height: PANEL_H, justifyContent: card.club ? 'space-between' : 'center' }}>
                         <div style={{ display: 'flex', flexDirection: 'column' }}>
                             {card.date?.day ? (
-                                // Com data: a data bem grande, o que é o link (LISTA VIP, BDAY), o dia da semana e a hora
+                                // Com data: QUI 10 DEZ 17H grande (o dia em negrito) e o que é o link (LISTA VIP, BDAY)
                                 <div style={{ display: 'flex', flexDirection: 'column' }}>
-                                    <div style={{ display: 'flex', fontSize: 112, fontWeight: 800, lineHeight: 0.92, letterSpacing: -2 }}>{card.date.day.toUpperCase()}</div>
-                                    {headline && <div style={{ display: 'flex', fontSize: Math.min(headlineSize, 56), fontWeight: 800, lineHeight: 1, color: RED, letterSpacing: 2, marginTop: 12 }}>{headline}</div>}
-                                    <div style={{ display: 'flex', fontSize: 28, fontWeight: 500, color: '#d4d4d8', letterSpacing: 5, marginTop: 10 }}>
-                                        {[card.date.weekdayLong || card.date.weekday, card.date.time].filter(Boolean).join(' · ').toUpperCase()}
-                                    </div>
+                                    <DateLine date={card.date} size={64} />
+                                    {headline && <div style={{ display: 'flex', fontSize: Math.min(headlineSize, 56), fontWeight: 800, lineHeight: 1, color: RED, letterSpacing: 2, marginTop: 14 }}>{headline}</div>}
                                     <div style={{ display: 'flex', height: 3, width: 96, background: 'rgba(255,255,255,0.35)', marginTop: 18, marginBottom: 18 }} />
                                 </div>
                             ) : (
@@ -113,7 +110,7 @@ export async function renderOgCard(card: OgCard): Promise<Buffer> {
                                     {(card.kicker || card.headline) && <div style={{ display: 'flex', height: 3, width: 96, background: 'rgba(255,255,255,0.35)', marginTop: 24, marginBottom: 24 }} />}
                                 </div>
                             )}
-                            <div style={{ display: 'flex', fontSize: card.date?.day ? Math.min(titleSize, 52) : titleSize, fontWeight: 800, lineHeight: 1.02, letterSpacing: -1 }}>{title}</div>
+                            <div style={{ display: 'flex', fontSize: card.date?.day ? Math.min(titleSize, 60) : titleSize, fontWeight: 800, lineHeight: 1.02, letterSpacing: -1 }}>{title}</div>
                             {card.subtitle && <div style={{ display: 'flex', fontSize: 28, fontWeight: 800, color: '#e4e4e7', letterSpacing: 3, marginTop: 12 }}>{card.subtitle.toUpperCase()}</div>}
                             {!!card.rows?.length && (
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 24 }}>
