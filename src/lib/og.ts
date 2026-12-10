@@ -76,6 +76,25 @@ export function ogDate(date: Event['date']): string {
     return `${day} · ${time}`;
 }
 
+/** Partes da data em maiúsculas: { weekday: "SÁBADO", day: "12", month: "DEZ", time: "17H" } */
+export function ogDateParts(date: Event['date']) {
+    const d = getSafeDate(date);
+    if (!d) return { weekday: '', day: '', month: '', time: '' };
+    const clean = (s: string) => s.replace(/\./g, '').toUpperCase();
+    return {
+        weekday: clean(formatInBRT(d, { weekday: 'long' })).replace(/-FEIRA$/, ''),
+        day: formatInBRT(d, { day: '2-digit' }),
+        month: clean(formatInBRT(d, { month: 'short' })),
+        time: formatInBRT(d, { hour: '2-digit', minute: '2-digit', hour12: false }).replace(':00', 'H').replace(':', 'H'),
+    };
+}
+
+/** "SÁB, 12 DEZ · 17H" */
+export function ogDateUpper(date: Event['date']): string {
+    const { weekday, day, month, time } = ogDateParts(date);
+    return day ? `${weekday.slice(0, 3)}, ${day} ${month} · ${time}` : '';
+}
+
 /** Data curta: "03/12" */
 export function ogShortDate(date: Event['date']): string {
     const d = getSafeDate(date);
@@ -109,7 +128,9 @@ async function shareImage(club: NightclubProfile, event?: Event | null): Promise
     const origin = await siteOrigin();
     const base = clubAppBase(club.slug, new URL(origin).hostname);
     if (event?.id) {
-        return `${origin}${clubAppFile(base, `compartilhar/${event.id}`)}?v=${textVersion(event.flyerUrl || '')}`;
+        // Muda quando muda o flyer, o nome, a data, as listas ou a casa: o WhatsApp busca a prévia nova
+        const key = [event.flyerUrl, event.title, getSafeDate(event.date)?.getTime(), event.vipListEnabled, event.birthdaysEnabled, club.name, club.profilePictureUrl, 'tv1'].join('|');
+        return `${origin}${clubAppFile(base, `compartilhar/${event.id}`)}?v=${textVersion(key)}`;
     }
     return `${origin}${clubAppFile(base, 'compartilhar')}?v=${textVersion(`${club.profilePictureUrl}|${club.coverPhotoUrl}`)}`;
 }
@@ -223,16 +244,18 @@ export async function eventMetadata(slug: string, eventId: string): Promise<Meta
     const event = await ogEvent(club.id, eventId);
     if (!event) return notFoundMetadata;
     const extras = [
-        event.vipListEnabled ? 'Lista VIP aberta' : '',
-        event.birthdaysEnabled !== false ? 'Comemore seu aniversário' : '',
-    ].filter(Boolean).join(' · ');
+        event.vipListEnabled ? '✅ Lista VIP aberta' : '',
+        event.birthdaysEnabled !== false ? '🎂 Comemore seu aniversário' : '',
+    ].filter(Boolean).join('   ');
+    const place = [event.venue || club.name, event.city || club.location].filter(Boolean).join(' · ');
+    // Uma informação por linha (o espaço antes da quebra evita palavras grudadas onde a quebra some)
     return buildMetadata({
-        title: `${event.title} · ${club.name}`,
-        description: clip([
-            `${ogDate(event.date)} · ${[event.venue || club.name, event.city].filter(Boolean).join(', ')}.`,
-            extras && `${extras}.`,
-            clip(event.description, 90),
-        ].filter(Boolean).join(' ')),
+        title: `${event.title} | ${ogDateUpper(event.date)}`,
+        description: [
+            `📍 ${place}`,
+            extras,
+            clip(event.description, 110),
+        ].filter(Boolean).join(' \n'),
         image: await shareImage(club, event),
         imageAlt: event.title,
         siteName: club.name,
