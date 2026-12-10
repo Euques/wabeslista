@@ -4,7 +4,7 @@ import { Fragment, useEffect, useState } from 'react';
 import { doc } from 'firebase/firestore';
 import {
     BellRing, Cake, Calendar, Tv, CalendarDays, Home, LayoutDashboard, Link as LinkIcon, Lock, LogOut, Menu, MessageCircle,
-    Megaphone, PartyPopper, Pencil, ScanLine, ShieldCheck, Ticket, User as UserIcon, Users, UsersRound, Wine, X,
+    ChevronRight, Megaphone, PartyPopper, ScanLine, ShieldCheck, Ticket, User as UserIcon, Users, UsersRound, Wine, X,
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger, SheetClose } from '@/components/ui/sheet';
@@ -204,27 +204,18 @@ export function ClubMenu({ clubSlug }: { clubSlug?: string }) {
                     {/* Topo */}
                     <div className="sticky top-0 z-10 bg-black px-6 pt-6">
                         <div className="flex items-center justify-between gap-3 pb-5">
-                            {user ? (
-                                // Perfil: foto, apelido e e-mail (toque para editar)
-                                <div className="flex min-w-0 items-center gap-3">
-                                    <SheetTitle className="sr-only">Menu</SheetTitle>
-                                    <Avatar className="h-14 w-14 shrink-0">
-                                        <AvatarImage src={profilePhoto} alt={profileName} className="object-cover" />
-                                        <AvatarFallback className="bg-zinc-700 text-sm font-black">{(profileName || 'CL').substring(0, 2).toUpperCase()}</AvatarFallback>
-                                    </Avatar>
-                                    <div className="min-w-0">
-                                        <p className="truncate text-lg font-black uppercase leading-tight tracking-tight">{profileName}</p>
-                                        <p className="truncate text-xs text-zinc-400">{profileEmail}</p>
-                                        {!isHostess && (
-                                            <a href="/perfil" className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-[0.06em] text-zinc-300 hover:text-white">
-                                                <Pencil className="h-3 w-3" /> Editar perfil
-                                            </a>
-                                        )}
-                                    </div>
-                                </div>
-                            ) : (
-                                <SheetTitle className="truncate text-2xl font-black uppercase tracking-tight text-white">Menu</SheetTitle>
-                            )}
+                            {/* Marca: a da casa nas páginas de um clube; fora delas, a da plataforma */}
+                            <SheetTitle className="min-w-0 text-white">
+                                <span className="sr-only">Menu · </span>
+                                {clubSlug && club?.headerLogoUrl ? (
+                                    // eslint-disable-next-line @next/next/no-img-element
+                                    <img src={club.headerLogoUrl} alt={club.name} className="block h-8 w-auto max-w-[60vw] object-contain object-left" />
+                                ) : (
+                                    <span className="block truncate text-2xl font-bold tracking-wider">
+                                        {clubSlug && club?.name ? club.name.toUpperCase() : 'CLUB'}
+                                    </span>
+                                )}
+                            </SheetTitle>
                             <SheetClose asChild>
                                 <button
                                     type="button"
@@ -239,6 +230,26 @@ export function ClubMenu({ clubSlug }: { clubSlug?: string }) {
                     </div>
 
                     <nav className="flex-1 space-y-7 px-6 py-7">
+                        {/* Cartão do usuário: toque leva para a página dele */}
+                        {user && (
+                            <a
+                                href={isHostess ? '/portaria' : '/perfil'}
+                                onClick={() => setOpen(false)}
+                                className="flex items-center gap-3 rounded-2xl bg-card p-4 transition hover:bg-zinc-800 active:scale-[0.99]"
+                            >
+                                <Avatar className="h-12 w-12 shrink-0">
+                                    <AvatarImage src={profilePhoto} alt={profileName} className="object-cover" />
+                                    <AvatarFallback className="bg-zinc-700 text-sm font-black">{(profileName || 'CL').substring(0, 2).toUpperCase()}</AvatarFallback>
+                                </Avatar>
+                                <div className="min-w-0 flex-1">
+                                    <p className="truncate text-base font-bold uppercase leading-tight tracking-[0.02em]">{profileName}</p>
+                                    <p className="truncate text-xs text-zinc-400">{profileEmail}</p>
+                                </div>
+                                <ChevronRight className="h-4 w-4 shrink-0 text-zinc-400" />
+                            </a>
+                        )}
+                        {user && areas.length > 0 && <DashedDivider />}
+
                         {/* Áreas na ordem certa, com o divisor entre elas */}
                         {areas.map((area, i) => (
                             <Fragment key={i}>
