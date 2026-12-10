@@ -28,16 +28,17 @@ export async function GET(request: Request) {
         return new Response('Not found', { status: 404 });
     }
     const club = clubSnap?.exists() ? (clubSnap.data() as NightclubProfile) : null;
-    const [photo, flyer, logo] = await Promise.all([
+    const [photo, flyer, logo, cover] = await Promise.all([
         loadImageBuffer(list.birthday.photo),
         loadImageBuffer(event.flyerUrl),
         club ? loadClubLogo(club) : Promise.resolve(null),
+        loadImageBuffer(club?.coverPhotoUrl),
     ]);
 
     const jpg = await renderOgCard({
         image: photo || flyer,
         imageMode: photo ? 'square' : 'inside',
-        background: flyer || photo,
+        background: cover || flyer || photo, // capa da casa: o mesmo tom em todos os links
         kicker: 'Aniversário',
         headline: 'Bday',
         title: list.birthday.name,

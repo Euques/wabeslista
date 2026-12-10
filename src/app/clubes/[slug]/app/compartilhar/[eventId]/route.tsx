@@ -36,7 +36,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
     const jpg = await renderOgCard({
         image: flyer || logo,
         imageMode: flyer ? 'inside' : 'circle',
-        background: flyer || cover || logo,
+        background: cover || flyer || logo, // capa da casa: o mesmo tom em todos os links
         kicker: weekday,
         headline: day ? `${day} ${month}` : undefined,
         title: event.title,
