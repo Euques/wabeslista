@@ -173,6 +173,8 @@ export interface StaffAccess {
     /** Login que a hostess digita (sem o e-mail interno). */
     login?: string;
     uid?: string;
+    /** Hostess com a própria conta (convite): nome dela */
+    name?: string;
     email: string;
     createdAt: Timestamp | string;
 }

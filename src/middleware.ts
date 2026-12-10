@@ -11,6 +11,7 @@ const PROTECTED_PATHS = [
     '/redefinir-senha',
     '/perfil',
     '/gerente',
+    '/hostess',
     '/api',
 ];
 

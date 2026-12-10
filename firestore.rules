@@ -212,7 +212,22 @@ service cloud.firestore {
         && request.resource.data.login.matches('^[a-z0-9._-]{3,30}$')
         && request.resource.data.email is string
         && request.resource.data.email.size() <= 160;
-      allow delete: if isSignedIn() && (resource.data.clubId == request.auth.uid || isClubAdmin(resource.data.clubId));
+      // Hostess com a própria conta: aceita o convite do dono (vale uma vez: o convite é apagado no mesmo lote)
+      allow create: if isSignedIn()
+        && !isStaffAccount()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.clubId is string
+        && accessId == request.resource.data.clubId + '_' + request.auth.uid
+        && request.resource.data.keys().hasOnly(['clubId', 'clubName', 'clubSlug', 'uid', 'email', 'name', 'code', 'createdAt', 'adminUids'])
+        && request.resource.data.clubName is string && request.resource.data.clubName.size() <= 120
+        && request.resource.data.email is string && request.resource.data.email.size() <= 160
+        && (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name.size() <= 80))
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.code is string
+        && exists(/databases/$(database)/documents/nightclubProfiles/$(request.resource.data.clubId)/staffInvites/$(request.resource.data.code))
+        && !existsAfter(/databases/$(database)/documents/nightclubProfiles/$(request.resource.data.clubId)/staffInvites/$(request.resource.data.code))
+        && request.resource.data.get('adminUids', null) == get(/databases/$(database)/documents/nightclubProfiles/$(request.resource.data.clubId)).data.get('adminUids', null);
+      allow delete: if isSignedIn() && (resource.data.clubId == request.auth.uid || isClubAdmin(resource.data.clubId) || resource.data.get('uid', '') == request.auth.uid);
       // Super admin atualiza a cópia dos administradores quando troca o dono da casa
       allow update: if isSuperAdmin();
     }
@@ -302,6 +317,18 @@ service cloud.firestore {
           && request.resource.data.createdAt == request.time;
         allow delete: if isClubAdminAccount(clubId) || isSuperAdmin()
           || (isSignedIn() && existsAfter(/databases/$(database)/documents/nightclubProfiles/$(clubId)/managers/$(request.auth.uid)));
+      }
+
+      // Convites de hostess (ID = código do link): dono ou gerente cria; a pessoa aceita com a própria conta
+      match /staffInvites/{code} {
+        allow get: if isSignedIn();
+        allow list: if isClubAdmin(clubId);
+        allow create: if isClubAdmin(clubId)
+          && code.size() >= 20
+          && request.resource.data.keys().hasOnly(['createdAt', 'createdBy'])
+          && request.resource.data.createdAt == request.time;
+        allow delete: if isClubAdmin(clubId)
+          || (isSignedIn() && existsAfter(/databases/$(database)/documents/staffAccess/$(clubId + '_' + request.auth.uid)));
       }
 
       // Aparelhos que ativaram os avisos do clube (ID = hash do endereço de notificação).

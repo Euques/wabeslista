@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { collection, deleteDoc, doc, query, serverTimestamp, setDoc, where } from 'firebase/firestore';
-import { Eye, EyeOff, Loader2, ScanLine, Trash2, UserPlus } from 'lucide-react';
+import { Copy, Eye, EyeOff, KeyRound, Loader2, ScanLine, Trash2, UserPlus, X } from 'lucide-react';
 import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import type { StaffAccess } from '@/types';
 import { Button } from '@/components/ui/button';
@@ -32,6 +32,32 @@ export function StaffManager({ clubId, clubName, clubSlug, adminUids }: { clubId
         return query(collection(firestore, 'staffAccess'), where('clubId', '==', clubId));
     }, [firestore, clubId, adminUids, user]);
     const { data: staff, isLoading } = useCollection<StaffAccess>(staffQuery);
+
+    // Convite para a hostess usar a própria conta (vale uma vez)
+    const invitesQuery = useMemoFirebase(() => (firestore && clubId ? collection(firestore, 'nightclubProfiles', clubId, 'staffInvites') : null), [firestore, clubId]);
+    const { data: invites } = useCollection<{ id: string }>(invitesQuery);
+    const [isInviting, setIsInviting] = useState(false);
+    const copyInvite = async (code: string) => {
+        try {
+            await navigator.clipboard.writeText(`${window.location.origin}/hostess/convite?c=${encodeURIComponent(clubId)}&k=${code}`);
+            toast({ title: 'Convite copiado!', description: 'Mande só para a hostess: quem abrir primeiro ganha o acesso à portaria.' });
+        } catch { /* sem permissão */ }
+    };
+    const handleInvite = async () => {
+        if (!user) return;
+        setIsInviting(true);
+        try {
+            const code = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+            await setDoc(doc(firestore, 'nightclubProfiles', clubId, 'staffInvites', code), { createdAt: serverTimestamp(), createdBy: user.uid });
+            await copyInvite(code);
+        } catch (e: any) {
+            toast({ variant: 'destructive', title: 'Não foi possível criar o convite', description: e?.code === 'permission-denied' ? 'Confira se as regras do banco foram publicadas.' : 'Tente de novo.' });
+        } finally {
+            setIsInviting(false);
+        }
+    };
+    const cancelInvite = (code: string) => deleteDoc(doc(firestore, 'nightclubProfiles', clubId, 'staffInvites', code))
+        .catch(() => toast({ variant: 'destructive', title: 'Não foi possível cancelar' }));
 
     const handleAdd = async () => {
         const value = normalizeHostessLogin(login);
@@ -76,7 +102,7 @@ export function StaffManager({ clubId, clubName, clubSlug, adminUids }: { clubId
         const who = access.login || access.email;
         if (!(await confirmAction({
             title: `Remover o acesso de "${who}" à portaria?`,
-            description: 'Esse login deixa de funcionar.',
+            description: access.login ? 'Esse login deixa de funcionar.' : 'A conta dela continua existindo, mas sem acesso à portaria desta casa.',
             confirmText: 'Remover acesso',
             destructive: true,
         }))) return;
@@ -97,12 +123,28 @@ export function StaffManager({ clubId, clubName, clubSlug, adminUids }: { clubId
                         <ScanLine className="w-5 h-5 text-primary" /> Equipe da portaria
                     </h2>
                     <p className="text-sm text-muted-foreground mt-1">
-                        Crie um login e uma senha para cada hostess. Ela entra pelo menu da página do clube, em
-                        <span className="text-white font-bold"> Adm hostess</span>, escolhe a festa e faz o check-in de todas as listas.
-                        Ela não consegue editar listas, eventos nem o perfil.
+                        Convide a hostess para usar a conta dela (melhor: ela entra com o próprio e-mail e senha) ou crie um login e uma senha da casa.
+                        Na portaria ela escolhe a festa e faz o check-in de todas as listas. Ela não consegue editar listas, eventos nem o perfil.
                     </p>
                 </div>
 
+                <div className="space-y-2">
+                    {(invites || []).map(i => (
+                        <div key={i.id} className="flex items-center gap-2 rounded-xl border border-dashed border-white/20 px-3 py-2 text-xs text-zinc-300">
+                            <KeyRound className="h-3.5 w-3.5 shrink-0" />
+                            <button type="button" onClick={() => copyInvite(i.id)} className="min-w-0 flex-1 truncate text-left hover:text-white">Convite aberto (copiar link)</button>
+                            <Copy className="h-3.5 w-3.5 shrink-0" />
+                            <button type="button" onClick={() => cancelInvite(i.id)} aria-label="Cancelar convite" className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-white/10">
+                                <X className="h-3.5 w-3.5" />
+                            </button>
+                        </div>
+                    ))}
+                    <Button onClick={handleInvite} disabled={isInviting} className="h-12 w-full rounded-full font-black uppercase text-[10px] tracking-[0.06em]">
+                        {isInviting ? <Loader2 className="animate-spin" /> : <><KeyRound className="mr-2 h-4 w-4" /> Convidar hostess (conta dela)</>}
+                    </Button>
+                </div>
+
+                <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-500">Ou crie um login da casa</p>
                 <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
                     <div className="space-y-1.5">
                         <Label htmlFor="staff-login" className="text-xs uppercase tracking-[0.06em] text-muted-foreground">Login</Label>
@@ -151,8 +193,8 @@ export function StaffManager({ clubId, clubName, clubSlug, adminUids }: { clubId
                         {staff.map(s => (
                             <div key={s.id} className="flex items-center justify-between gap-3 px-4 py-3">
                                 <div className="min-w-0">
-                                    <p className="text-sm font-bold truncate">{s.login || s.email}</p>
-                                    <p className="text-[10px] uppercase tracking-[0.06em] text-zinc-500">{s.login ? 'Login e senha' : 'Conta Google (antigo)'}</p>
+                                    <p className="text-sm font-bold truncate">{s.login || s.name || s.email}</p>
+                                    <p className="text-[10px] uppercase tracking-[0.06em] text-zinc-500">{s.login ? 'Login da casa' : s.uid ? `Conta própria · ${s.email}` : 'Conta Google (antigo)'}</p>
                                 </div>
                                 <Button variant="ghost" size="icon" onClick={() => handleRemove(s)} className="text-destructive hover:bg-destructive/10 rounded-full h-9 w-9 shrink-0" aria-label={`Remover ${s.login || s.email}`}>
                                     <Trash2 className="h-4 w-4" />

@@ -1,7 +1,7 @@
 'use client';
 
 import { Fragment, useEffect, useState } from 'react';
-import { doc } from 'firebase/firestore';
+import { collection, doc, getDocs, query, where } from 'firebase/firestore';
 import {
     BellRing, Cake, Calendar, Tv, CalendarDays, Home, LayoutDashboard, Link as LinkIcon, Lock, LogOut, Menu, MessageCircle,
     ChevronRight, Megaphone, UserCog, PartyPopper, ScanLine, ShieldCheck, Ticket, User as UserIcon, Users, UsersRound, Wine, X,
@@ -107,11 +107,22 @@ export function ClubMenu({ clubSlug }: { clubSlug?: string }) {
         </section>
     ) : null;
 
+    // Hostess com a própria conta (convite do dono): casas em que faz a portaria
+    const [doorClubs, setDoorClubs] = useState<{ clubId: string; clubName: string }[]>([]);
+    useEffect(() => {
+        if (!open || !firestore || !user || isHostess) return;
+        let cancelled = false;
+        getDocs(query(collection(firestore, 'staffAccess'), where('uid', '==', user.uid)))
+            .then(snap => { if (!cancelled) setDoorClubs(snap.docs.map(d => d.data() as { clubId: string; clubName: string })); })
+            .catch(() => {});
+        return () => { cancelled = true; };
+    }, [open, firestore, user, isHostess]);
+
     // Hostess: logada vê a portaria; visitante vê o acesso com login do clube
-    const hostessArea = isHostess ? (
+    const hostessArea = isHostess || doorClubs.length > 0 ? (
         <section className="space-y-3">
             <SectionTitle>Área da hostess</SectionTitle>
-            <MenuButton label="Portaria" icon={ScanLine} href="/portaria" hint="Escolher a festa e fazer o check-in" />
+            <MenuButton label="Portaria" icon={ScanLine} href="/portaria" hint={isHostess ? 'Escolher a festa e fazer o check-in' : doorClubs.map(d => d.clubName).join(', ')} />
         </section>
     ) : !user && clubSlug ? (
         <section className="space-y-3">
