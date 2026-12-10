@@ -226,9 +226,9 @@ export async function clubProfileMetadata(slug: string, promoterCode?: string): 
     return buildMetadata({
         title: promoter ? `${club.name} | Convite de ${promoterName}` : `${club.name}${club.location ? ` | ${club.location.toUpperCase()}` : ''}`,
         description: [
-            promoter ? `🎟️ Coloque seu nome na lista pelo convite de ${promoterName}` : '',
-            ...next.map(e => `📅 ${ogDateUpper(e.date)} · ${e.title}`),
-            next.length ? '' : `📅 Agenda, listas e aniversários`,
+            promoter ? `Coloque seu nome na lista pelo convite de ${promoterName}` : '',
+            ...next.map(e => `${ogDateUpper(e.date)} · ${e.title}`),
+            next.length ? '' : `Agenda, listas e aniversários`,
             clip(club.bio, 90),
         ].filter(Boolean).join(' \n'),
         image: await shareImage(club, null, { promoter }),
@@ -258,15 +258,15 @@ export async function eventMetadata(slug: string, eventId: string): Promise<Meta
     const event = await ogEvent(club.id, eventId);
     if (!event) return notFoundMetadata;
     const extras = [
-        event.vipListEnabled ? '✅ Lista VIP aberta' : '',
-        event.birthdaysEnabled !== false ? '🎂 Comemore seu aniversário' : '',
-    ].filter(Boolean).join('   ');
+        event.vipListEnabled ? 'Lista VIP aberta' : '',
+        event.birthdaysEnabled !== false ? 'Comemore seu aniversário' : '',
+    ].filter(Boolean).join(' · ');
     const place = [event.venue || club.name, event.city || club.location].filter(Boolean).join(' · ');
     // Uma informação por linha (o espaço antes da quebra evita palavras grudadas onde a quebra some)
     return buildMetadata({
         title: `${event.title} | ${ogDateUpper(event.date)}`,
         description: [
-            `📍 ${place}`,
+            `${place}`,
             extras,
             clip(event.description, 110),
         ].filter(Boolean).join(' \n'),
@@ -289,10 +289,10 @@ export async function guestListMetadata(slug: string, eventId: string, listId: s
         // Prévia composta: foto do aniversariante + nome + festa (a foto fica guardada no próprio documento)
         const image = `${origin}/api/og/aniversario?c=${encodeURIComponent(club.id)}&e=${encodeURIComponent(eventId)}&l=${encodeURIComponent(listId)}&v=tv3`;
         return buildMetadata({
-            title: `🎂 Bday ${name} | ${ogDateUpper(event.date)}`,
+            title: `Bday ${name} | ${ogDateUpper(event.date)}`,
             description: [
-                `🎉 ${event.title} · ${club.name}`,
-                '✍️ Coloque seu nome na lista de aniversário',
+                `${event.title} · ${club.name}`,
+                'Coloque seu nome na lista de aniversário',
                 event.birthdayRules ? clip(event.birthdayRules, 110) : '',
             ].filter(Boolean).join(' \n'),
             image,
@@ -307,8 +307,8 @@ export async function guestListMetadata(slug: string, eventId: string, listId: s
     return buildMetadata({
         title: `${listName} · ${event.title} | ${ogDateUpper(event.date)}`,
         description: [
-            `📍 ${clubPlace(club)}`,
-            `✍️ Coloque seu nome na ${listName}`,
+            `${clubPlace(club)}`,
+            `Coloque seu nome na ${listName}`,
             rules ? clip(rules, 110) : '',
         ].filter(Boolean).join(' \n'),
         image: await shareImage(club, event, { listId: list.id, listTitle: list.title }),
@@ -334,7 +334,7 @@ export async function birthdayCreateMetadata(slug: string): Promise<Metadata> {
     const club = await ogClub(slug);
     if (!club) return notFoundMetadata;
     return buildMetadata({
-        title: `Comemore seu aniversário no ${club.name} 🎂`,
+        title: `Comemore seu aniversário no ${club.name}`,
         description: 'Escolha a festa, crie sua lista com foto e chame os amigos. É rápido e grátis.',
         image: await shareImage(club),
         siteName: club.name,
