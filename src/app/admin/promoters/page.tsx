@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { collection, deleteDoc, doc, getDocs, limit, onSnapshot, orderBy, query, serverTimestamp, setDoc, updateDoc, where } from 'firebase/firestore';
-import { Copy, Loader2, Megaphone, Trash2 } from 'lucide-react';
+import { collection, deleteDoc, deleteField, doc, getDocs, limit, onSnapshot, orderBy, query, serverTimestamp, setDoc, updateDoc, where } from 'firebase/firestore';
+import { Copy, KeyRound, Loader2, Megaphone, Trash2, UserCheck } from 'lucide-react';
 import { useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
@@ -159,6 +159,37 @@ export default function PromotersPage() {
         } catch { /* sem permissão */ }
     };
 
+    // Convite de acesso: link de uso único para o promoter criar a conta e ver os próprios números
+    const inviteLink = (p: Promoter) => p.inviteCode
+        ? `${window.location.origin}/promoter/convite?c=${encodeURIComponent(user.uid)}&p=${encodeURIComponent(p.id)}&k=${p.inviteCode}`
+        : '';
+    const createInvite = async (p: Promoter) => {
+        const bytes = crypto.getRandomValues(new Uint8Array(18));
+        const inviteCode = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+        try {
+            await updateDoc(ref(p), { inviteCode });
+            toast({ title: 'Convite criado!', description: 'Copie o link e mande só para o promoter. Ele vale uma vez.' });
+        } catch {
+            toast({ variant: 'destructive', title: 'Não foi possível criar o convite' });
+        }
+    };
+    const unlink = async (p: Promoter) => {
+        if (!(await confirmAction({
+            title: `Desligar o acesso de ${p.name}?`,
+            description: 'A conta dele deixa de ver os números. O link de divulgação continua funcionando.',
+            confirmText: 'Desligar',
+            destructive: true,
+        }))) return;
+        await updateDoc(ref(p), { linkedUid: deleteField(), linkedEmail: deleteField(), inviteCode: deleteField() })
+            .catch(() => toast({ variant: 'destructive', title: 'Não foi possível desligar' }));
+    };
+    const copyInvite = async (link: string) => {
+        try {
+            await navigator.clipboard.writeText(link);
+            toast({ title: 'Convite copiado!', description: 'Mande só para o promoter: quem abrir primeiro fica com o acesso.' });
+        } catch { /* sem permissão */ }
+    };
+
     const rewardLabel = (p: Promoter) => {
         const value = formatPrice(p.reward?.amount || 0);
         return p.reward?.type === 'name' ? `${value} por nome na lista` : `${value} por pessoa que entrou`;
@@ -236,6 +267,24 @@ export default function PromotersPage() {
                                                 <button type="button" onClick={() => copy(link)} className="flex w-full items-center gap-2 rounded-xl bg-zinc-900 px-3 py-2 text-left text-xs text-zinc-300 hover:bg-zinc-800">
                                                     <span className="min-w-0 flex-1 truncate">{link}</span>
                                                     <Copy className="h-3.5 w-3.5 shrink-0" />
+                                                </button>
+                                            )}
+                                            {/* Acesso do promoter (conta própria para ver os números) */}
+                                            {p.linkedUid ? (
+                                                <div className="flex items-center gap-2 text-xs text-zinc-400">
+                                                    <UserCheck className="h-3.5 w-3.5 shrink-0" />
+                                                    <span className="min-w-0 flex-1 truncate">Acesso: {p.linkedEmail || 'conta ligada'}</span>
+                                                    <button type="button" onClick={() => unlink(p)} className="shrink-0 underline hover:text-white">Desligar</button>
+                                                </div>
+                                            ) : p.inviteCode ? (
+                                                <button type="button" onClick={() => copyInvite(inviteLink(p))} className="flex w-full items-center gap-2 rounded-xl border border-dashed border-white/20 px-3 py-2 text-left text-xs text-zinc-300 hover:bg-zinc-900">
+                                                    <KeyRound className="h-3.5 w-3.5 shrink-0" />
+                                                    <span className="min-w-0 flex-1 truncate">Convite de acesso (copiar)</span>
+                                                    <Copy className="h-3.5 w-3.5 shrink-0" />
+                                                </button>
+                                            ) : (
+                                                <button type="button" onClick={() => createInvite(p)} className="flex items-center gap-2 text-xs text-zinc-400 underline hover:text-white">
+                                                    <KeyRound className="h-3.5 w-3.5" /> Dar acesso aos números (gerar convite)
                                                 </button>
                                             )}
                                         </li>

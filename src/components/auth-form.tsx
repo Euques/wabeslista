@@ -14,7 +14,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth, useFirestore } from '@/firebase';
-import { ensureAccountRole } from '@/lib/roles';
+import { ensureAccountRole, homeForRole } from '@/lib/roles';
 import { isHostessAccount } from '@/lib/staff';
 import {
   type AuthError,
@@ -42,8 +42,11 @@ export function AuthForm({ authType }: AuthFormProps) {
   const auth = useAuth();
   const firestore = useFirestore();
   // Esta é a porta dos donos de casa: a conta fica registrada como dono
-  const markOwner = (uid: string, email: string | null) => {
-    if (firestore && !isHostessAccount(email)) ensureAccountRole(firestore, uid, 'owner');
+  // (conta que já tem papel — cliente, promoter — continua com ele; devolve para onde ir)
+  const markOwner = async (uid: string, email: string | null) => {
+    if (isHostessAccount(email)) return homeForRole('staff');
+    const account = firestore ? await ensureAccountRole(firestore, uid, 'owner', { email }) : null;
+    return homeForRole(account?.role);
   };
   const router = useRouter();
   const { toast } = useToast();
@@ -106,12 +109,12 @@ export function AuthForm({ authType }: AuthFormProps) {
   const handleSignIn = async (values: z.infer<typeof formSchema>) => {
     try {
       const cred = await signInWithEmailAndPassword(auth, values.email, values.password);
-      markOwner(cred.user.uid, cred.user.email);
+      const home = await markOwner(cred.user.uid, cred.user.email);
       toast({
         title: 'Login realizado com sucesso',
         description: "Bem-vindo(a) de volta!",
       });
-      router.push('/admin/painel-de-controle');
+      router.push(home);
     } catch (error) {
       handleAuthError(error as AuthError);
     }

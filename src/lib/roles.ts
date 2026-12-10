@@ -1,26 +1,93 @@
 'use client';
 
-import { doc, getDoc, serverTimestamp, setDoc, type Firestore } from 'firebase/firestore';
+import { doc, getDoc, serverTimestamp, setDoc, updateDoc, type Firestore } from 'firebase/firestore';
+import { useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
+import { isHostessAccount } from '@/lib/staff';
 
 /**
- * Papéis das contas. Cada conta tem um só papel, guardado em "accounts/{uid}" e que só o
- * super admin pode mudar depois de criado (regras do banco):
- * - owner:    dono de casa (cadastro só pelo domínio da plataforma, "Cadastre sua casa");
+ * Papéis das contas. Cada conta tem um só papel, guardado em "accounts/{uid}":
+ * - owner:    dono de casa (cadastro pelo domínio da plataforma, "Cadastre sua casa");
  * - staff:    hostess da portaria (conta criada pelo dono, e-mail interno @hostess...);
- * - client:   cliente com conta (futuro: "Minhas listas", notificações pessoais);
- * - promoter: promoter com acesso aos próprios números (futuro).
+ * - client:   cliente com conta (criada na página da casa): vê as próprias listas;
+ * - promoter: promoter ligado a um clube pelo convite do dono: vê os próprios números.
  * Conta antiga sem documento é tratada como dono (era o único tipo de cadastro).
- * Cliente, hostess e promoter não conseguem criar perfil de clube.
+ * Quem muda o papel depois é o super admin (página "Contas"); o promoter entra pelo convite.
+ * Cliente, hostess e promoter não conseguem criar perfil de clube (regras do banco).
  */
 export type AccountRole = 'owner' | 'staff' | 'client' | 'promoter';
 
-/** Registra o papel da conta, se ainda não tiver (nunca troca um papel existente). */
-export async function ensureAccountRole(firestore: Firestore, uid: string, role: AccountRole): Promise<void> {
+export interface Account {
+    id: string;
+    role: AccountRole;
+    email?: string;
+    name?: string;
+    /** Promoter: clube e código do promoter ao qual a conta está ligada */
+    clubId?: string;
+    promoterId?: string;
+    createdAt?: unknown;
+}
+
+export const ROLE_LABELS: Record<AccountRole, string> = {
+    owner: 'Dono de casa',
+    staff: 'Hostess',
+    client: 'Cliente',
+    promoter: 'Promoter',
+};
+
+/**
+ * Registra o papel da conta, se ainda não tiver (nunca troca um papel existente).
+ * Conta que já existe sem e-mail guardado ganha o e-mail (aparece na página "Contas").
+ */
+export async function ensureAccountRole(
+    firestore: Firestore,
+    uid: string,
+    role: 'owner' | 'client',
+    info: { email?: string | null; name?: string } = {},
+): Promise<Account | null> {
     try {
         const ref = doc(firestore, 'accounts', uid);
-        if ((await getDoc(ref)).exists()) return;
-        await setDoc(ref, { role, createdAt: serverTimestamp() });
+        const snap = await getDoc(ref);
+        const email = info.email || undefined; // igual ao do login (as regras comparam)
+        if (snap.exists()) {
+            const data = snap.data() as Account;
+            if (email && !data.email) await updateDoc(ref, { email }).catch(() => {});
+            return { ...data, id: uid, email: data.email || email };
+        }
+        const name = info.name?.trim().slice(0, 60);
+        await setDoc(ref, {
+            role,
+            createdAt: serverTimestamp(),
+            ...(email ? { email } : {}),
+            ...(name && name.length >= 2 ? { name } : {}),
+        });
+        return { id: uid, role, email, name };
     } catch {
         // Sem permissão (regras ainda não publicadas) ou sem rede: tenta de novo no próximo login
+        return null;
     }
+}
+
+/** Papel da conta logada (conta antiga sem documento = dono; e-mail interno = hostess). */
+export function useAccount() {
+    const { user, isUserLoading } = useUser();
+    const firestore = useFirestore();
+    const ref = useMemoFirebase(
+        () => (firestore && user && !isHostessAccount(user.email) ? doc(firestore, 'accounts', user.uid) : null),
+        [firestore, user],
+    );
+    const { data, isLoading } = useDoc<Omit<Account, 'id'>>(ref);
+    const loading = isUserLoading || (!!ref && isLoading);
+    const role: AccountRole | null = !user ? null
+        : isHostessAccount(user.email) ? 'staff'
+        : loading ? null
+        : (data?.role as AccountRole) || 'owner';
+    return { user, account: data ? ({ ...data, id: user!.uid } as Account) : null, role, isLoading: loading };
+}
+
+/** Para onde a conta vai depois de entrar. */
+export function homeForRole(role: AccountRole | null | undefined): string {
+    if (role === 'promoter') return '/promoter';
+    if (role === 'client') return '/';
+    if (role === 'staff') return '/portaria';
+    return '/admin/painel-de-controle';
 }

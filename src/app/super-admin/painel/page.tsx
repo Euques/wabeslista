@@ -268,6 +268,9 @@ function SuperAdminDashboard({ currentUser }: { currentUser: any }) {
                 <p className="text-md text-muted-foreground mt-1">
                     Gerencie todos os clubes da plataforma.
                 </p>
+                <Link href="/super-admin/contas" className="mt-4 inline-flex h-10 items-center rounded-full bg-zinc-700 px-5 text-[11px] font-bold uppercase tracking-[0.06em] text-white hover:bg-zinc-600">
+                    Contas e papéis
+                </Link>
             </div>
             
             <div className="relative max-w-lg">

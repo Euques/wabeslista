@@ -1,0 +1,159 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+import { collection, getDocs, orderBy, query } from 'firebase/firestore';
+import type { User } from 'firebase/auth';
+import { ChevronRight, Loader2, LogOut, QrCode, Ticket } from 'lucide-react';
+import { useAuth, useFirestore } from '@/firebase';
+import { Header } from '@/components/header';
+import { ClubFooter } from '@/components/club/club-footer';
+import { AccountAuthBox } from '@/components/account-auth-box';
+import { useClubBySlug } from '@/hooks/use-club-by-slug';
+import { ensureAccountRole, homeForRole, useAccount } from '@/lib/roles';
+import { getGuestQrPath } from '@/lib/guest-list';
+import { formatEventDateBRT, getClubUrl, getSafeDate } from '@/lib/utils';
+
+interface TicketRow {
+    id: string;
+    clubSlug: string;
+    clubName: string;
+    eventId: string;
+    eventTitle: string;
+    eventDate: unknown;
+    listId: string;
+    listTitle?: string;
+    guestId: string;
+    name: string;
+}
+
+/**
+ * Conta do cliente na página da casa: entrar ou criar conta (e-mail e senha, funciona no
+ * navegador do Instagram) e "Minhas listas" com os ingressos (QR code) de cada nome enviado.
+ */
+export default function ClientAccountPage() {
+    const { slug } = useParams();
+    const router = useRouter();
+    const auth = useAuth();
+    const firestore = useFirestore();
+    const { club, isLoading: isClubLoading } = useClubBySlug(slug);
+    const { user, account, role, isLoading } = useAccount();
+    const [hostname, setHostname] = useState('');
+    useEffect(() => setHostname(window.location.hostname), []);
+
+    const onSignedIn = async (u: User, info: { isNew: boolean; name?: string }) => {
+        if (!firestore) return;
+        // Voltar para a lista de onde veio (só caminhos do próprio site)
+        const back = new URLSearchParams(window.location.search).get('volta');
+        const backPath = back && back.startsWith('/') && !back.startsWith('//') ? back : null;
+        const acc = await ensureAccountRole(firestore, u.uid, 'client', { email: u.email, name: info.name || u.displayName || undefined });
+        if (acc?.role === 'client' && backPath) router.push(backPath);
+        else if (acc && acc.role !== 'client') router.push(homeForRole(acc.role));
+    };
+
+    const [tickets, setTickets] = useState<TicketRow[] | null>(null);
+    useEffect(() => {
+        if (!firestore || !user || role !== 'client') return;
+        getDocs(query(collection(firestore, 'accounts', user.uid, 'tickets'), orderBy('createdAt', 'desc')))
+            .then(snap => setTickets(snap.docs.map(d => ({ ...(d.data() as TicketRow), id: d.id }))))
+            .catch(() => setTickets([]));
+    }, [firestore, user, role]);
+
+    const now = Date.now() - 12 * 60 * 60 * 1000;
+    const upcoming = (tickets || []).filter(t => (getSafeDate(t.eventDate as never)?.getTime() ?? 0) >= now);
+    const past = (tickets || []).filter(t => (getSafeDate(t.eventDate as never)?.getTime() ?? 0) < now);
+
+    if (isClubLoading || !club) {
+        return (
+            <div className="flex min-h-screen items-center justify-center bg-black">
+                {isClubLoading ? <Loader2 className="h-10 w-10 animate-spin text-zinc-500" /> : <p className="text-white">Clube não encontrado</p>}
+            </div>
+        );
+    }
+
+    const ticketItem = (t: TicketRow) => (
+        <li key={t.id}>
+            <a href={getGuestQrPath(t.clubSlug, t.eventId, t.listId, t.guestId, hostname)} className="flex items-center gap-3 rounded-2xl bg-card p-4 hover:bg-zinc-800">
+                <QrCode className="h-6 w-6 shrink-0" strokeWidth={1.75} />
+                <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-bold uppercase tracking-[0.04em]">{t.name}</p>
+                    <p className="truncate text-xs text-zinc-400">
+                        {[t.eventDate ? formatEventDateBRT(t.eventDate as never, false) : '', t.eventTitle, t.clubSlug !== club.slug ? t.clubName : ''].filter(Boolean).join(' · ')}
+                    </p>
+                </div>
+                <ChevronRight className="h-4 w-4 shrink-0 text-zinc-500" />
+            </a>
+        </li>
+    );
+
+    return (
+        <div className="flex min-h-screen flex-col bg-black text-white">
+            <Header
+                title={club.name.toUpperCase()}
+                titleImage={club.headerLogoUrl}
+                backUrl={getClubUrl({ slug: club.slug, customDomain: club.customDomain }, hostname)}
+                clubSlug={club.slug}
+                clubCustomDomain={club.customDomain}
+            />
+            <main className="flex flex-1 justify-center px-4 pb-10 pt-4">
+                <div className="w-full max-w-md space-y-6">
+                    {isLoading ? (
+                        <div className="flex justify-center py-16"><Loader2 className="h-8 w-8 animate-spin text-zinc-500" /></div>
+                    ) : !user ? (
+                        <>
+                            <div className="space-y-2 text-center">
+                                <Ticket className="mx-auto h-8 w-8" strokeWidth={1.75} />
+                                <h1 className="text-2xl font-black uppercase tracking-tight">Minha conta</h1>
+                                <p className="text-sm text-zinc-400">
+                                    Com a conta, os nomes que você coloca nas listas do {club.name} ficam guardados em Minhas listas, com o QR code de cada um.
+                                </p>
+                            </div>
+                            <AccountAuthBox onSignedIn={onSignedIn} />
+                        </>
+                    ) : role !== 'client' ? (
+                        <div className="space-y-4 py-8 text-center">
+                            <p className="text-sm text-zinc-300">
+                                Você entrou com uma conta de {role === 'owner' ? 'dono de casa' : role === 'promoter' ? 'promoter' : 'hostess'} ({user.email}).
+                                Minhas listas é para clientes: saia e entre com a sua conta de cliente.
+                            </p>
+                            <button type="button" onClick={() => auth?.signOut()} className="inline-flex h-11 items-center gap-2 rounded-full bg-zinc-800 px-5 text-xs font-bold uppercase tracking-[0.06em]">
+                                <LogOut className="h-4 w-4" /> Sair
+                            </button>
+                        </div>
+                    ) : (
+                        <>
+                            <div className="flex items-center justify-between gap-3">
+                                <div className="min-w-0">
+                                    <h1 className="truncate text-2xl font-black uppercase tracking-tight">Olá, {(account?.name || 'cliente').split(' ')[0]}</h1>
+                                    <p className="truncate text-xs text-zinc-400">{user.email}</p>
+                                </div>
+                                <button type="button" onClick={() => auth?.signOut()} aria-label="Sair" className="flex h-10 shrink-0 items-center gap-2 rounded-full bg-zinc-800 px-4 text-[11px] font-bold uppercase tracking-[0.06em]">
+                                    <LogOut className="h-4 w-4" /> Sair
+                                </button>
+                            </div>
+                            <section className="space-y-3">
+                                <h2 className="text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-400">Minhas listas</h2>
+                                {!tickets ? (
+                                    <div className="flex justify-center py-6"><Loader2 className="h-6 w-6 animate-spin text-zinc-500" /></div>
+                                ) : upcoming.length === 0 ? (
+                                    <p className="rounded-2xl bg-card p-5 text-center text-sm text-zinc-400">
+                                        Nenhum nome em lista ainda. Abra uma festa do {club.name} e coloque seu nome: o ingresso aparece aqui.
+                                    </p>
+                                ) : (
+                                    <ul className="space-y-2">{upcoming.map(ticketItem)}</ul>
+                                )}
+                            </section>
+                            {past.length > 0 && (
+                                <section className="space-y-3">
+                                    <h2 className="text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-500">Festas que já passaram</h2>
+                                    <ul className="space-y-2 opacity-60">{past.slice(0, 20).map(ticketItem)}</ul>
+                                </section>
+                            )}
+                        </>
+                    )}
+                </div>
+            </main>
+            <ClubFooter club={club} />
+        </div>
+    );
+}

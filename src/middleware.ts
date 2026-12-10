@@ -7,6 +7,7 @@ const PROTECTED_PATHS = [
     '/admin',
     '/super-admin',
     '/portaria',
+    '/promoter',
     '/api',
 ];
 

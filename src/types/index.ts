@@ -204,6 +204,11 @@ export interface Promoter {
     /** Quanto ganha: por pessoa que entrou (check-in) ou por nome colocado na lista. */
     reward?: { type: 'checkin' | 'name'; amount: number };
     createdAt?: Timestamp | string;
+    /** Convite de acesso em aberto (uso único; some quando o promoter aceita) */
+    inviteCode?: string;
+    /** Conta do promoter ligada pelo convite */
+    linkedUid?: string;
+    linkedEmail?: string;
 }
 
 /** Prefixo do conteúdo do QR code de um convidado. */

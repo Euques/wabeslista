@@ -9,7 +9,8 @@ import { Input } from '@/components/ui/input';
 import { Loader2, CheckCircle2, AlertCircle, Plus, X, Lock, Share2, Timer, Cake, Check, Crown, Gift, Send, ShieldCheck, UserRound } from 'lucide-react';
 import type { Event, GuestList } from '@/types';
 import { useClubBySlug } from '@/hooks/use-club-by-slug';
-import { formatCountdown, getBirthdayPath, getGuestQrPath, getListClosesAt, isListOpen, publicNameId, useNow } from '@/lib/guest-list';
+import { useAccount } from '@/lib/roles';
+import { formatCountdown, getBirthdayPath, getClubPagePath, getGuestQrPath, getListClosesAt, isListOpen, publicNameId, useNow } from '@/lib/guest-list';
 import { currentPromoterCode } from '@/lib/promoter';
 import { ExpandableFlyer } from '@/components/club/expandable-flyer';
 import { cn, getSafeDate, formatInBRT, getClubUrl, bdayLabel } from '@/lib/utils';
@@ -45,6 +46,13 @@ export default function PublicGuestListPage() {
     const [names, setNames] = useState<string[]>(['']);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [submitted, setSubmitted] = useState<SubmittedGuest[]>([]);
+
+    // Cliente logado: o primeiro nome do envio fica ligado à conta e todos vão para "Minhas listas"
+    const { user, role, account } = useAccount();
+    const clientUid = user && role === 'client' ? user.uid : null;
+    useEffect(() => {
+        if (account?.name && role === 'client') setNames(prev => (prev.length === 1 && !prev[0] ? [account.name!.toUpperCase()] : prev));
+    }, [account?.name, role]);
 
     // Clube pelo slug (ou domínio personalizado) para obter o UID real
     const { club, isLoading: isLoadingProfile } = useClubBySlug(slug);
@@ -212,6 +220,7 @@ export default function PublicGuestListPage() {
             const created: SubmittedGuest[] = [];
             // Veio pelo link de um promoter: os nomes contam para ele
             let promoterId = currentPromoterCode();
+            let linkUid = clientUid;
 
             // Cada lote grava os nomes + aumenta o contador da lista (as regras exigem os dois juntos).
             for (let i = 0; i < uniqueNames.length; i += NAMES_PER_BATCH) {
@@ -228,6 +237,8 @@ export default function PublicGuestListPage() {
                         checkedIn: false,
                         submissionId,
                         ...(promoterId ? { promoterId } : {}),
+                        // Só o primeiro nome (o do próprio cliente) fica ligado à conta
+                        ...(linkUid && i === 0 && name === chunk[0] ? { uid: linkUid } : {}),
                     });
                     // Lista de aniversário: cópia só com o nome, que a aniversariante acompanha
                     if (list?.type === 'birthday') {
@@ -242,9 +253,10 @@ export default function PublicGuestListPage() {
                 try {
                     await batch.commit();
                 } catch (err) {
-                    // Código de promoter inválido ou desativado: envia os nomes sem ele
-                    if (!promoterId || (err as { code?: string })?.code !== 'permission-denied') throw err;
+                    // Código de promoter inválido/desativado (ou regras antigas sem a conta): envia os nomes sem eles
+                    if ((!promoterId && !linkUid) || (err as { code?: string })?.code !== 'permission-denied') throw err;
                     promoterId = null;
+                    linkUid = null;
                     const retry = writeBatch(firestore);
                     for (const { ref, name } of chunkNames) {
                         retry.set(ref, { name, createdAt: serverTimestamp(), checkedIn: false, submissionId });
@@ -256,6 +268,27 @@ export default function PublicGuestListPage() {
                     await retry.commit();
                 }
                 created.push(...chunkCreated);
+            }
+
+            // Minhas listas: um ingresso por nome na conta do cliente (se falhar, os nomes já estão na lista)
+            if (clientUid && created.length) {
+                const tickets = writeBatch(firestore);
+                for (const g of created) {
+                    tickets.set(doc(firestore, 'accounts', clientUid, 'tickets', g.id), {
+                        clubId: club.id,
+                        clubSlug: club.slug,
+                        clubName: club.name,
+                        eventId: eventId as string,
+                        eventTitle: event?.title || '',
+                        eventDate: event?.date ?? null,
+                        listId: listId as string,
+                        listTitle: list?.title || '',
+                        guestId: g.id,
+                        name: g.name,
+                        createdAt: serverTimestamp(),
+                    });
+                }
+                await tickets.commit().catch(err => console.warn('Ingressos não salvos na conta:', err));
             }
 
             const all = [...submitted, ...created];
@@ -444,6 +477,19 @@ export default function PublicGuestListPage() {
                                         isSubmitting && '[&_svg]:animate-spin',
                                     )}
                                 />
+
+                                {/* Visitante: convite para guardar os ingressos na conta */}
+                                {!user && club?.slug && (
+                                    <a
+                                        href={`${getClubPagePath(club.slug, '/conta', hostname)}?volta=${encodeURIComponent(typeof window !== 'undefined' ? window.location.pathname : '')}`}
+                                        className="block text-center text-xs text-zinc-400 underline"
+                                    >
+                                        Entre ou crie sua conta para guardar seus ingressos em Minhas listas
+                                    </a>
+                                )}
+                                {clientUid && (
+                                    <p className="text-center text-xs text-zinc-500">Os ingressos ficam guardados em Minhas listas.</p>
+                                )}
 
                             </form>
                         )}

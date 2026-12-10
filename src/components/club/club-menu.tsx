@@ -4,7 +4,7 @@ import { Fragment, useEffect, useState } from 'react';
 import { doc } from 'firebase/firestore';
 import {
     BellRing, Cake, Calendar, Tv, CalendarDays, Home, LayoutDashboard, Link as LinkIcon, Lock, LogOut, Menu, MessageCircle,
-    Megaphone, PartyPopper, ScanLine, ShieldCheck, User as UserIcon, Users, Wine, X,
+    Megaphone, PartyPopper, ScanLine, ShieldCheck, Ticket, User as UserIcon, Users, UsersRound, Wine, X,
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger, SheetClose } from '@/components/ui/sheet';
@@ -17,6 +17,7 @@ import type { NightclubProfile } from '@/types';
 import { DashedDivider, MenuButton, SectionTitle } from '@/components/club/menu-button';
 import { ClubFooterInfo, WabesSignature } from '@/components/club/club-footer';
 import { InstallAppMenuButton, PushMenuButton } from '@/components/club/club-app';
+import { useAccount } from '@/lib/roles';
 
 const SUPER_ADMIN_EMAIL = 'euques@gmail.com';
 
@@ -33,7 +34,11 @@ export function ClubMenu({ clubSlug }: { clubSlug?: string }) {
     const firestore = useFirestore();
     const { user, isUserLoading } = useUser();
     const isHostess = isHostessAccount(user?.email);
-    const isAdmin = !!user && !isHostess;
+    // Papel da conta: só o dono vê a área do administrador
+    const { role, account } = useAccount();
+    const isAdmin = !!user && role === 'owner';
+    const isClient = role === 'client';
+    const isPromoter = role === 'promoter';
 
     // Perfil do próprio clube (dono logado): foto no botão e links do administrador
     const ownClubRef = useMemoFirebase(() => {
@@ -63,9 +68,10 @@ export function ClubMenu({ clubSlug }: { clubSlug?: string }) {
     const hostessLocal = isHostess ? user!.email!.split('@')[0] : '';
     const subtitle = !user ? undefined
         : isHostess ? `Hostess · login: ${hostessLocal.slice(0, hostessLocal.lastIndexOf('.'))}`
+        : (isClient || isPromoter) && account?.name ? `${account.name} · ${user.email ?? ''}`
         : user.email ?? undefined;
     const ownProfileUrl = ownClub?.slug ? getClubUrl(ownClub, hostname || undefined) : undefined;
-    const triggerName = isHostess ? 'Hostess' : ownClub?.name;
+    const triggerName = isHostess ? 'Hostess' : isPromoter ? 'Promoter' : isClient ? account?.name?.split(' ')[0] : ownClub?.name;
 
     const handleLogout = async () => {
         setOpen(false);
@@ -85,6 +91,15 @@ export function ClubMenu({ clubSlug }: { clubSlug?: string }) {
             <MenuButton label="Aniversariantes" icon={PartyPopper} href={getClubPagePath(clubSlug, '/aniversariantes', hostname)} />
             <MenuButton label="Comemorar aniversário" icon={Cake} href={getBirthdayPath(clubSlug, hostname)} />
             {whatsappUrl && <MenuButton label="Falar com o clube" icon={MessageCircle} href={whatsappUrl} external />}
+            {/* Conta do cliente: entrar/criar e Minhas listas (ingressos) */}
+            {(!user || isClient) && (
+                <MenuButton
+                    label={isClient ? 'Minhas listas' : 'Entrar ou criar conta'}
+                    icon={Ticket}
+                    href={getClubPagePath(clubSlug, '/conta', hostname)}
+                    hint={isClient ? undefined : 'Seus nomes nas listas, num lugar só'}
+                />
+            )}
             {club?.name && <InstallAppMenuButton clubName={club.name} />}
             {club?.id && club.name && <PushMenuButton clubId={club.id} clubName={club.name} />}
         </section>
@@ -125,17 +140,25 @@ export function ClubMenu({ clubSlug }: { clubSlug?: string }) {
         </section>
     ) : null;
 
+    const promoterArea = isPromoter ? (
+        <section className="space-y-3">
+            <SectionTitle>Área do promoter</SectionTitle>
+            <MenuButton label="Meus números" icon={Megaphone} href="/promoter" hint="Seu link, seus nomes e quanto você ganhou" />
+        </section>
+    ) : null;
+
     const superAdminArea = isSuperAdmin ? (
         <section className="space-y-3">
             <SectionTitle>Super admin</SectionTitle>
             <MenuButton label="Gerenciar clubes" icon={ShieldCheck} href="/super-admin/painel" />
+            <MenuButton label="Contas e papéis" icon={UsersRound} href="/super-admin/contas" />
         </section>
     ) : null;
 
     // Logado: administrador primeiro, depois hostess e por último o cliente.
     // Visitante: cliente, hostess e o acesso do administrador.
     const areas = (user
-        ? [adminArea, superAdminArea, hostessArea, clientArea]
+        ? [adminArea, superAdminArea, promoterArea, hostessArea, clientArea]
         : [clientArea, hostessArea, adminArea]
     ).filter(Boolean);
 
