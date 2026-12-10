@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { arrayRemove, collection, doc, getDocs, limit, query, serverTimestamp, setDoc, updateDoc, where, writeBatch } from 'firebase/firestore';
+import { collection, getDocs } from 'firebase/firestore';
 import { Loader2, Plus, Search, Store, UsersRound, X } from 'lucide-react';
 import { useFirestore, useUser } from '@/firebase';
 import { Header } from '@/components/header';
@@ -11,7 +11,8 @@ import { Footer } from '@/components/footer';
 import { EditorPanel } from '@/components/editor-panel';
 import { useToast } from '@/hooks/use-toast';
 import { confirmAction } from '@/components/confirm-dialog';
-import { cn, generateSlug } from '@/lib/utils';
+import { cn } from '@/lib/utils';
+import { createClub, setClubOwners } from '@/lib/club-admin';
 import { promoterLinks, ROLE_LABELS, type Account, type AccountRole } from '@/lib/roles';
 import { isPlatformSuperAdmin } from '@/lib/super-admin';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -99,7 +100,7 @@ export default function SuperAdminAccountsPage() {
         accounts.forEach(d => {
             const a = d.data() as Omit<Account, 'id'>;
             byUid.set(d.id, {
-                uid: d.id, role: a.role, email: a.email || '', name: a.nickname || a.name, houses: housesOf(d.id),
+                uid: d.id, role: a.role, email: a.email || String(clubSnap.docs.find(c => c.id === d.id)?.data().email || ''), name: a.nickname || a.name, houses: housesOf(d.id),
                 photo: a.photo || logo.get(d.id),
                 linkedClub: a.clubId ? clubName.get(a.clubId) : undefined,
                 managerOf: (a.managerOf || []).map(id => clubName.get(id)).filter((n): n is string => !!n),
@@ -151,25 +152,6 @@ export default function SuperAdminAccountsPage() {
     const [busy, setBusy] = useState(false);
     const who = (r: Row) => r.name || r.email || 'esta conta';
 
-    const syncStaffAdmins = async (clubId: string, admins: string[]) => {
-        if (!firestore) return;
-        const snap = await getDocs(query(collection(firestore, 'staffAccess'), where('clubId', '==', clubId))).catch(() => null);
-        if (!snap || snap.empty) return;
-        const batch = writeBatch(firestore);
-        snap.forEach(d => batch.update(d.ref, { adminUids: admins }));
-        await batch.commit().catch(() => {});
-    };
-
-    const uniqueSlug = async (base: string) => {
-        let slug = base || 'casa';
-        for (let i = 2; i < 50; i++) {
-            const taken = await getDocs(query(collection(firestore!, 'nightclubProfiles'), where('slug', '==', slug), limit(1)));
-            if (taken.empty) return slug;
-            slug = `${base}-${i}`;
-        }
-        return `${base}-${Date.now()}`;
-    };
-
     const giveHouse = async () => {
         if (!firestore || !panelRow) return;
         const row = panelRow;
@@ -190,29 +172,8 @@ export default function SuperAdminAccountsPage() {
         if (!ok) return;
         setBusy(true);
         try {
-            if (creating) {
-                const name = newName.trim();
-                const slug = await uniqueSlug(generateSlug(name));
-                const ref = doc(collection(firestore, 'nightclubProfiles'));
-                await setDoc(ref, {
-                    id: ref.id,
-                    name,
-                    slug,
-                    email: row.email.includes('@') ? row.email : null,
-                    adminUids: [row.uid],
-                    bio: '', address: '', location: '', tags: [], whatsapp: '', customDomain: '',
-                    socials: {},
-                    profilePictureUrl: `https://avatar.vercel.sh/${slug}.png`,
-                    coverPhotoUrl: `https://picsum.photos/seed/${slug}/1200/400`,
-                    createdAt: serverTimestamp(),
-                    verified: false,
-                    isSuperAdmin: false,
-                    isActive: true,
-                });
-            } else {
-                await updateDoc(doc(firestore, 'nightclubProfiles', club!.id), { adminUids: [row.uid] });
-                await syncStaffAdmins(club!.id, [row.uid]);
-            }
+            if (creating) await createClub(firestore, newName.trim(), { uid: row.uid, email: row.email });
+            else await setClubOwners(firestore, club!.id, [row.uid]);
             toast({ title: creating ? 'Casa criada!' : 'Casa passada!', description: `${who(row)} já administra pelo painel.` });
             setPanelRow(null);
             await load();
@@ -237,10 +198,7 @@ export default function SuperAdminAccountsPage() {
         if (!ok) return;
         setBusy(true);
         try {
-            const admins = club.admins.filter(u => u !== row.uid);
-            if (club.explicit) await updateDoc(doc(firestore, 'nightclubProfiles', club.id), { adminUids: arrayRemove(row.uid) });
-            else await updateDoc(doc(firestore, 'nightclubProfiles', club.id), { adminUids: admins });
-            await syncStaffAdmins(club.id, admins);
+            await setClubOwners(firestore, club.id, club.admins.filter(u => u !== row.uid));
             toast({ title: 'Pronto', description: `${who(row)} não administra mais ${club.name}.` });
             setPanelRow(null);
             await load();
@@ -372,7 +330,7 @@ export default function SuperAdminAccountsPage() {
                                 <option value="">Escolha…</option>
                                 <option value="new">+ Criar uma casa nova</option>
                                 {clubs.filter(c => !panelRow.houses.some(h => h.id === c.id)).map(c => (
-                                    <option key={c.id} value={c.id}>{c.name}</option>
+                                    <option key={c.id} value={c.id}>{c.name}{c.admins.length === 0 ? ' (sem dono)' : ''}</option>
                                 ))}
                             </select>
                             {pick === 'new' && (
