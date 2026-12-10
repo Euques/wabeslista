@@ -9,6 +9,7 @@ const PROTECTED_PATHS = [
     '/portaria',
     '/promoter',
     '/redefinir-senha',
+    '/perfil',
     '/api',
 ];
 

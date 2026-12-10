@@ -21,6 +21,9 @@ export interface Account {
     role: AccountRole;
     email?: string;
     name?: string;
+    /** Apelido e foto do perfil (topo do menu) */
+    nickname?: string;
+    photo?: string;
     /** Promoter: clube e código do promoter ao qual a conta está ligada */
     clubId?: string;
     promoterId?: string;

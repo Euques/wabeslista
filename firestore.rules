@@ -215,11 +215,16 @@ service cloud.firestore {
             && isValidPromoterInvite(request.resource.data))
         ));
       allow update: if isSuperAdmin()
-        // A própria pessoa completa o e-mail e o nome
+        // A própria pessoa completa o e-mail e o nome, e edita o perfil (apelido e foto)
         || (isOwner(uid)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['email', 'name'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['email', 'name', 'nickname', 'photo'])
           && request.resource.data.get('email', '') == request.auth.token.get('email', '')
-          && request.resource.data.get('name', '') is string && request.resource.data.get('name', '').size() <= 60)
+          && request.resource.data.get('name', '') is string && request.resource.data.get('name', '').size() <= 60
+          && request.resource.data.get('nickname', '') is string && request.resource.data.get('nickname', '').size() <= 30
+          && (!('photo' in request.resource.data)
+              || (request.resource.data.photo is string
+                  && request.resource.data.photo.size() <= 100000
+                  && request.resource.data.photo.matches('^data:image/(webp|jpeg|png);base64,.*'))))
         // Cliente (ou promoter) aceitando o convite de promoter
         || (isOwner(uid)
           && resource.data.role in ['client', 'promoter']

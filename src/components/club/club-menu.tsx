@@ -4,7 +4,7 @@ import { Fragment, useEffect, useState } from 'react';
 import { doc } from 'firebase/firestore';
 import {
     BellRing, Cake, Calendar, Tv, CalendarDays, Home, LayoutDashboard, Link as LinkIcon, Lock, LogOut, Menu, MessageCircle,
-    Megaphone, PartyPopper, ScanLine, ShieldCheck, Ticket, User as UserIcon, Users, UsersRound, Wine, X,
+    Megaphone, PartyPopper, Pencil, ScanLine, ShieldCheck, Ticket, User as UserIcon, Users, UsersRound, Wine, X,
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger, SheetClose } from '@/components/ui/sheet';
@@ -66,12 +66,16 @@ export function ClubMenu({ clubSlug }: { clubSlug?: string }) {
 
     // E-mail interno da hostess: <login>.<clubId>@... → mostra só o login
     const hostessLocal = isHostess ? user!.email!.split('@')[0] : '';
-    const subtitle = !user ? undefined
-        : isHostess ? `Hostess · login: ${hostessLocal.slice(0, hostessLocal.lastIndexOf('.'))}`
-        : (isClient || isPromoter) && account?.name ? `${account.name} · ${user.email ?? ''}`
-        : user.email ?? undefined;
+    const hostessLogin = hostessLocal.slice(0, hostessLocal.lastIndexOf('.'));
     const ownProfileUrl = ownClub?.slug ? getClubUrl(ownClub, hostname || undefined) : undefined;
-    const triggerName = isHostess ? 'Hostess' : isPromoter ? 'Promoter' : isClient ? account?.name?.split(' ')[0] : ownClub?.name;
+
+    // Perfil (topo do menu): foto, apelido e e-mail. Sem foto/apelido próprios, usa os da casa (dono) ou o nome.
+    const profilePhoto = isHostess ? undefined : account?.photo || (isAdmin ? ownClub?.profilePictureUrl : undefined) || user?.photoURL || undefined;
+    const profileName = !user ? ''
+        : isHostess ? `Hostess ${hostessLogin}`
+        : account?.nickname || account?.name || (isAdmin ? ownClub?.name : '') || user.displayName || (user.email || '').split('@')[0];
+    const profileEmail = isHostess ? `Login: ${hostessLogin}` : user?.email || '';
+    const triggerName = profileName;
 
     const handleLogout = async () => {
         setOpen(false);
@@ -129,7 +133,7 @@ export function ClubMenu({ clubSlug }: { clubSlug?: string }) {
             <MenuButton label="Configurar TV" icon={Tv} href="/admin/tv" />
             <MenuButton label="Promoters" icon={Megaphone} href="/admin/promoters" />
             <MenuButton label="Notificações" icon={BellRing} href="/admin/notificacoes" />
-            <MenuButton label="Editar perfil" icon={UserIcon} href="/admin/profile" />
+            <MenuButton label="Editar perfil da casa" icon={UserIcon} href="/admin/profile" />
             <MenuButton label="Check-in da portaria" icon={ScanLine} href="/portaria" />
             {ownProfileUrl && <MenuButton label="Ver minha página" href={ownProfileUrl} variant="outline" />}
         </section>
@@ -172,7 +176,7 @@ export function ClubMenu({ clubSlug }: { clubSlug?: string }) {
                         className="flex h-11 items-center gap-2 rounded-full bg-card py-1.5 pl-1.5 pr-3 text-white transition hover:bg-zinc-800 active:scale-95"
                     >
                         <Avatar className="h-8 w-8">
-                            <AvatarImage src={isHostess ? undefined : ownClub?.profilePictureUrl} alt={triggerName} className="object-cover" />
+                            <AvatarImage src={profilePhoto} alt={triggerName} className="object-cover" />
                             <AvatarFallback className="bg-zinc-700 text-[10px] font-black">
                                 {(triggerName || 'CL').substring(0, 2).toUpperCase()}
                             </AvatarFallback>
@@ -200,10 +204,27 @@ export function ClubMenu({ clubSlug }: { clubSlug?: string }) {
                     {/* Topo */}
                     <div className="sticky top-0 z-10 bg-black px-6 pt-6">
                         <div className="flex items-center justify-between gap-3 pb-5">
-                            <div className="min-w-0">
+                            {user ? (
+                                // Perfil: foto, apelido e e-mail (toque para editar)
+                                <div className="flex min-w-0 items-center gap-3">
+                                    <SheetTitle className="sr-only">Menu</SheetTitle>
+                                    <Avatar className="h-14 w-14 shrink-0">
+                                        <AvatarImage src={profilePhoto} alt={profileName} className="object-cover" />
+                                        <AvatarFallback className="bg-zinc-700 text-sm font-black">{(profileName || 'CL').substring(0, 2).toUpperCase()}</AvatarFallback>
+                                    </Avatar>
+                                    <div className="min-w-0">
+                                        <p className="truncate text-lg font-black uppercase leading-tight tracking-tight">{profileName}</p>
+                                        <p className="truncate text-xs text-zinc-400">{profileEmail}</p>
+                                        {!isHostess && (
+                                            <a href="/perfil" className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-[0.06em] text-zinc-300 hover:text-white">
+                                                <Pencil className="h-3 w-3" /> Editar perfil
+                                            </a>
+                                        )}
+                                    </div>
+                                </div>
+                            ) : (
                                 <SheetTitle className="truncate text-2xl font-black uppercase tracking-tight text-white">Menu</SheetTitle>
-                                {subtitle && <p className="truncate text-xs text-zinc-400">{subtitle}</p>}
-                            </div>
+                            )}
                             <SheetClose asChild>
                                 <button
                                     type="button"
