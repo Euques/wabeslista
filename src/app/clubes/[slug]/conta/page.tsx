@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { collection, getDocs, orderBy, query } from 'firebase/firestore';
 import type { User } from 'firebase/auth';
-import { ChevronRight, Loader2, LogOut, QrCode, Ticket } from 'lucide-react';
+import { ChevronRight, LayoutDashboard, Loader2, LogOut, Megaphone, QrCode, ScanLine, ShieldCheck, Ticket, UsersRound } from 'lucide-react';
 import { useAuth, useFirestore } from '@/firebase';
 import { Header } from '@/components/header';
 import { ClubFooter } from '@/components/club/club-footer';
@@ -12,6 +12,8 @@ import { AccountAuthBox } from '@/components/account-auth-box';
 import { useClubBySlug } from '@/hooks/use-club-by-slug';
 import { ensureAccountRole, homeForRole, useAccount } from '@/lib/roles';
 import { getGuestQrPath } from '@/lib/guest-list';
+import { isPlatformSuperAdmin } from '@/lib/super-admin';
+import { MenuButton } from '@/components/club/menu-button';
 import { formatEventDateBRT, getClubUrl, getSafeDate } from '@/lib/utils';
 
 interface TicketRow {
@@ -50,6 +52,13 @@ export default function ClientAccountPage() {
         if (acc?.role === 'client' && backPath) router.push(backPath);
         else if (acc && acc.role !== 'client') router.push(homeForRole(acc.role));
     };
+
+    // Super admin (e-mail da plataforma ou marca): mostra os atalhos dele em vez do aviso de "não é cliente"
+    const [isSuper, setIsSuper] = useState(false);
+    useEffect(() => {
+        if (!firestore || !user) { setIsSuper(false); return; }
+        isPlatformSuperAdmin(firestore, user).then(setIsSuper);
+    }, [firestore, user]);
 
     const [tickets, setTickets] = useState<TicketRow[] | null>(null);
     useEffect(() => {
@@ -111,14 +120,25 @@ export default function ClientAccountPage() {
                             <AccountAuthBox onSignedIn={onSignedIn} />
                         </>
                     ) : role !== 'client' ? (
-                        <div className="space-y-4 py-8 text-center">
-                            <p className="text-sm text-zinc-300">
-                                Você entrou com uma conta de {role === 'owner' ? 'dono de casa' : role === 'promoter' ? 'promoter' : 'hostess'} ({user.email}).
-                                Minhas listas é para clientes: saia e entre com a sua conta de cliente.
+                        <div className="space-y-5 py-6">
+                            <div className="space-y-1 text-center">
+                                <h1 className="text-2xl font-black uppercase tracking-tight">
+                                    {isSuper ? 'Super admin' : role === 'owner' ? 'Dono de casa' : role === 'promoter' ? 'Promoter' : 'Hostess'}
+                                </h1>
+                                <p className="text-xs text-zinc-400">{user.email}</p>
+                            </div>
+                            <p className="text-center text-sm text-zinc-400">
+                                Esta é a página que os clientes do {club.name} usam para entrar e ver Minhas listas.
+                                {isSuper ? ' Você pode testar com uma conta de cliente: saia e crie uma aqui.' : ''}
                             </p>
-                            <button type="button" onClick={() => auth?.signOut()} className="inline-flex h-11 items-center gap-2 rounded-full bg-zinc-800 px-5 text-xs font-bold uppercase tracking-[0.06em]">
-                                <LogOut className="h-4 w-4" /> Sair
-                            </button>
+                            <div className="space-y-3">
+                                {isSuper && <MenuButton label="Contas e papéis" icon={UsersRound} href="/super-admin/contas" />}
+                                {isSuper && <MenuButton label="Gerenciar clubes" icon={ShieldCheck} href="/super-admin/painel" />}
+                                {role === 'owner' && <MenuButton label="Painel de controle" icon={LayoutDashboard} href="/admin/painel-de-controle" />}
+                                {role === 'promoter' && <MenuButton label="Meus números" icon={Megaphone} href="/promoter" />}
+                                {role === 'staff' && <MenuButton label="Portaria" icon={ScanLine} href="/portaria" />}
+                                <MenuButton label="Sair" icon={LogOut} onClick={() => auth?.signOut()} variant="outline" />
+                            </div>
                         </div>
                     ) : (
                         <>
