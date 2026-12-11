@@ -302,7 +302,7 @@ type MenuView = 'fotos' | 'tradicional';
  * No celular, uma linha só: quantidade numa bolinha, Fotos (ícone), Tradicional ("T") e o botão de categorias,
  * que abre a lista embaixo como um accordion (de ponta a ponta, antes do cardápio).
  */
-function MenuViewToggle({ view, onChange, count, categories, category, onCategory, onJump }: {
+function MenuViewToggle({ view, onChange, count, categories, category, onCategory, onJump, counts }: {
     view: MenuView;
     onChange: (v: MenuView) => void;
     count: number;
@@ -311,6 +311,8 @@ function MenuViewToggle({ view, onChange, count, categories, category, onCategor
     onCategory: (c: string | null) => void;
     /** Celular: em vez de filtrar, rola até a categoria */
     onJump?: (c: string) => void;
+    /** Quantidade de produtos de cada categoria (chave em minúsculas) */
+    counts?: Record<string, number>;
 }) {
     const options: { value: MenuView; label: string; icon: typeof ImageIcon; mobileIcon: typeof ImageIcon }[] = [
         { value: 'fotos', label: 'Fotos', icon: ImageIcon, mobileIcon: ImageIcon },
@@ -385,7 +387,11 @@ function MenuViewToggle({ view, onChange, count, categories, category, onCategor
                                         className={cn('flex min-h-12 w-full items-center justify-between gap-3 px-3 py-3 text-left text-[13px] font-bold uppercase tracking-[0.06em]', active ? 'text-white' : 'text-zinc-300')}
                                     >
                                         <span className="flex min-w-0 items-center gap-2">{c === FEATURED_CATEGORY && <Star className="h-4 w-4 shrink-0" strokeWidth={1.75} />}<span className="truncate">{c === null ? 'Todas' : categoryLabel(c)}</span></span>
-                                        {active && <Check className="h-4 w-4 shrink-0" />}
+                                        {/* Na outra ponta: a quantidade de produtos (e o ✓ da última escolhida) */}
+                                        <span className="flex shrink-0 items-center gap-2">
+                                            {active && <Check className="h-4 w-4" />}
+                                            {c !== null && counts?.[c.toLowerCase()] != null && <span className="text-[13px] font-black tabular-nums text-white">{counts[c.toLowerCase()]}</span>}
+                                        </span>
                                     </button>
                                 </li>
                             );
@@ -436,6 +442,13 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
     useEffect(() => setHostname(window.location.hostname), []);
 
     const filtered = useMemo(() => filterMenu(items, search, category), [items, search, category]);
+    // Quantidade de produtos por categoria (lista de categorias do celular)
+    const categoryCounts = useMemo(() => {
+        const out: Record<string, number> = {};
+        for (const i of items) out[i.category.toLowerCase()] = (out[i.category.toLowerCase()] || 0) + 1;
+        out[FEATURED_CATEGORY.toLowerCase()] = featuredItems(items).length;
+        return out;
+    }, [items]);
     // Grupos na ordem do cardápio; "Destaques" no topo (só sem busca e sem categoria escolhida)
     const groups = useMemo(() => {
         // "Destaques" escolhido no menu: um grupo só, com os itens marcados
@@ -587,6 +600,7 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
                         category={category}
                         onCategory={setCategory}
                         onJump={jumpToCategory}
+                        counts={categoryCounts}
                     />
 
                     {filtered.length === 0 ? (
