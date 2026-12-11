@@ -401,13 +401,8 @@ export default function BirthdayPage() {
                                 <div className="flex justify-center py-10"><Loader2 className="h-6 w-6 animate-spin text-zinc-500" /></div>
                             ) : (
                             <section className="space-y-5">
-                                {/* Progresso e o título do passo */}
-                                <div className="space-y-3">
-                                    {steps.length > 1 && (
-                                        <div className="flex gap-1.5 px-1">
-                                            {steps.map((id, i) => <span key={id} className={cn('h-1 flex-1 rounded-full transition-colors', i <= step ? 'bg-white' : 'bg-zinc-800')} />)}
-                                        </div>
-                                    )}
+                                {/* Título do passo (o progresso fica pequeno, embaixo) */}
+                                <div>
                                     <div className="relative flex items-center justify-center">
                                         {step > 0 && (
                                             <button type="button" onClick={goBack} aria-label="Voltar" className="absolute left-0 flex h-9 w-9 items-center justify-center rounded-full text-zinc-400 hover:bg-white/10 hover:text-white">
@@ -603,6 +598,15 @@ export default function BirthdayPage() {
                                         disabled={!stepReady(stepId)}
                                         label={(stepId === 'apelido' && !nickname.trim()) || (stepId === 'whatsapp' && !phone) ? 'Pular' : 'Continuar'}
                                     />
+                                )}
+
+                                {/* Progresso discreto: bolinhas, a do passo atual esticada */}
+                                {steps.length > 1 && (
+                                    <div className="flex items-center justify-center gap-1.5" aria-label={`Passo ${step + 1} de ${steps.length}`}>
+                                        {steps.map((id, i) => (
+                                            <span key={id} className={cn('h-1.5 rounded-full transition-all duration-300', i === step ? 'w-4 bg-white' : i < step ? 'w-1.5 bg-zinc-400' : 'w-1.5 bg-zinc-700')} />
+                                        ))}
+                                    </div>
                                 )}
 
                                 {stepId === 'conta' && (
