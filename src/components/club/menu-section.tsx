@@ -302,13 +302,15 @@ type MenuView = 'fotos' | 'tradicional';
  * No celular, uma linha só: quantidade numa bolinha, Fotos (ícone), Tradicional ("T") e o botão de categorias,
  * que abre a lista embaixo como um accordion (de ponta a ponta, antes do cardápio).
  */
-function MenuViewToggle({ view, onChange, count, categories, category, onCategory }: {
+function MenuViewToggle({ view, onChange, count, categories, category, onCategory, onJump }: {
     view: MenuView;
     onChange: (v: MenuView) => void;
     count: number;
     categories: string[];
     category: string | null;
     onCategory: (c: string | null) => void;
+    /** Celular: em vez de filtrar, rola até a categoria */
+    onJump?: (c: string) => void;
 }) {
     const options: { value: MenuView; label: string; icon: typeof ImageIcon; mobileIcon: typeof ImageIcon }[] = [
         { value: 'fotos', label: 'Fotos', icon: ImageIcon, mobileIcon: ImageIcon },
@@ -369,14 +371,14 @@ function MenuViewToggle({ view, onChange, count, categories, category, onCategor
             <div className={cn('grid transition-[grid-template-rows] duration-300 ease-in-out', catsOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]')}>
                 <div className="overflow-hidden">
                     <ul className="mt-3 divide-y divide-white/10 rounded-2xl bg-card px-2" aria-hidden={!catsOpen}>
-                        {[null, ...categories].map(c => {
-                            const active = c === null ? category === null : category?.toLowerCase() === c.toLowerCase();
+                        {(onJump ? categories : [null, ...categories]).map(c => {
+                            const active = !onJump && (c === null ? category === null : category?.toLowerCase() === c.toLowerCase());
                             return (
                                 <li key={c ?? 'todos'}>
                                     <button
                                         type="button"
                                         tabIndex={catsOpen ? 0 : -1}
-                                        onClick={() => { onCategory(c); setCatsOpen(false); }}
+                                        onClick={() => { setCatsOpen(false); if (onJump && c) onJump(c); else onCategory(c); }}
                                         className={cn('flex min-h-12 w-full items-center justify-between gap-3 px-3 py-3 text-left text-[13px] font-bold uppercase tracking-[0.06em]', active ? 'text-white' : 'text-zinc-300')}
                                     >
                                         <span className="flex min-w-0 items-center gap-2">{c === FEATURED_CATEGORY && <Star className="h-4 w-4 shrink-0" strokeWidth={1.75} />}<span className="truncate">{c === null ? 'Todas' : categoryLabel(c)}</span></span>
@@ -461,6 +463,17 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
     const searchRef = useRef<HTMLInputElement>(null);
     const isOpen = section.accordionProps.value === 'cardapio';
     const scrollSectionToTop = () => scrollToTop(section.ref.current);
+    // Celular: escolher uma categoria rola até ela (o cardápio continua inteiro)
+    const jumpToCategory = (c: string) => {
+        setSearch('');
+        setCategory(null);
+        const key = (c === FEATURED_CATEGORY ? '__destaques' : c).toLowerCase();
+        // Espera a lista de categorias fechar (e o cardápio voltar inteiro) antes de medir
+        window.setTimeout(() => {
+            const el = Array.from(section.ref.current?.querySelectorAll<HTMLElement>('[data-menu-cat]') || []).find(x => x.dataset.menuCat === key);
+            if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 16, behavior: 'smooth' });
+        }, 320);
+    };
     // Botão de subir: vai direto ao título do cardápio
     const scrollSectionToTopNow = () => {
         const el = section.ref.current;
@@ -570,6 +583,7 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
                         categories={categories}
                         category={category}
                         onCategory={setCategory}
+                        onJump={jumpToCategory}
                     />
 
                     {filtered.length === 0 ? (
@@ -617,7 +631,7 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
                             {/* Itens separados por categoria, na ordem do cardápio */}
                             {groups.map(({ key, name: c, valuePrefix, items: groupItems }) => {
                                 return (
-                                    <section key={key} className="space-y-3">
+                                    <section key={key} data-menu-cat={key.toLowerCase()} className="space-y-3">
                                         {view === 'fotos' ? (
                                             <>
                                                 {/* Mesmo tamanho do título das categorias no Tradicional */}
