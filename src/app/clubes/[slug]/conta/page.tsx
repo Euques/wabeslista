@@ -4,11 +4,11 @@ import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { collection, getDocs, orderBy, query } from 'firebase/firestore';
 import type { User } from 'firebase/auth';
-import { Cake, ChevronRight, LayoutDashboard, Loader2, LogOut, Megaphone, QrCode, ScanLine, ShieldCheck, Ticket, UsersRound } from 'lucide-react';
+import { Bell, Cake, ChevronRight, Zap, LayoutDashboard, Loader2, LogOut, Megaphone, QrCode, ScanLine, ShieldCheck, UsersRound } from 'lucide-react';
 import { useAuth, useFirestore } from '@/firebase';
 import { Header } from '@/components/header';
 import { ClubFooter } from '@/components/club/club-footer';
-import { AccountAuthBox } from '@/components/account-auth-box';
+import { SignupWizard } from '@/components/signup-wizard';
 import { useClubBySlug } from '@/hooks/use-club-by-slug';
 import { ensureAccountRole, homeForRole, managesAnyClub, useAccount, promoterLinks } from '@/lib/roles';
 import { useManagedClub } from '@/hooks/use-managed-club';
@@ -118,16 +118,18 @@ export default function ClientAccountPage() {
                     {isLoading ? (
                         <div className="flex justify-center py-16"><Loader2 className="h-8 w-8 animate-spin text-zinc-500" /></div>
                     ) : !user ? (
-                        <>
-                            <div className="space-y-2 text-center">
-                                <Ticket className="mx-auto h-8 w-8" strokeWidth={1.75} />
-                                <h1 className="text-2xl font-black uppercase tracking-tight">Minha conta</h1>
-                                <p className="text-sm text-zinc-400">
-                                    Com a conta, os nomes que você coloca nas listas do {club.name} ficam guardados em Minhas listas, com o QR code de cada um.
-                                </p>
-                            </div>
-                            <AccountAuthBox onSignedIn={onSignedIn} />
-                        </>
+                        // Cadastro passo a passo (igual ao do aniversário), abrindo com os motivos
+                        <SignupWizard
+                            title={`Sua conta no ${club.name}`}
+                            onSignedIn={onSignedIn}
+                            benefits={[
+                                { icon: Zap, text: 'Coloca seu nome na lista com um toque, sem digitar nada' },
+                                { icon: QrCode, text: 'Guarda seus QR codes em Minhas listas, em qualquer celular' },
+                                { icon: ScanLine, text: 'Entra mais rápido: a portaria te reconhece pela foto' },
+                                { icon: Cake, text: 'Cria a lista do seu aniversário e vê os convidados chegando em tempo real' },
+                                { icon: Bell, text: 'Fica sabendo das próximas festas da casa' },
+                            ]}
+                        />
                     ) : isSuper || hasClub || (role !== 'client' && role !== 'owner') ? (
                         <div className="space-y-5 py-6">
                             <div className="space-y-1 text-center">
