@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type Ref } from 'react';
 import Link from 'next/link';
 import { doc } from 'firebase/firestore';
 import { ArrowUp, BookOpen, Check, ChevronDown, Image as ImageIcon, List, Search, Star, Tag, Type, Wine, X } from 'lucide-react';
+import { ProductOptions, ProductOptionsCount } from '@/components/club/product-options';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { SectionCountBadge, SectionHeading } from '@/components/club/section-heading';
@@ -211,8 +212,8 @@ function MenuItemRow({ item, valuePrefix = '', promo, dayLabel }: { item: MenuIt
                         <h3 className="truncate text-[15px] font-bold uppercase leading-tight text-white">{item.name}</h3>
                         {/* Descrição discreta, em uma linha (mesma cor do subtítulo dos accordions) */}
                         {item.description && <p className="mt-0.5 truncate text-xs font-normal text-muted-foreground">{item.description}</p>}
-                        {/* Opções (ex.: sabores), abaixo da descrição, separadas por barra */}
-                        {item.options?.length ? <p className="mt-0.5 truncate text-xs font-normal text-zinc-300">{item.options.join(' / ')}</p> : null}
+                        {/* Opções (ex.: sabores): só a quantidade no card fechado */}
+                        <ProductOptionsCount options={item.options} className="mt-1" />
                         {/* Preço em destaque: só os reais em negrito ("R$" e os centavos finos) */}
                         {promo ? (
                             <>
@@ -233,9 +234,7 @@ function MenuItemRow({ item, valuePrefix = '', promo, dayLabel }: { item: MenuIt
                     {item.description && (
                         <p className="whitespace-pre-wrap text-sm leading-relaxed text-zinc-300">{item.description}</p>
                     )}
-                    {item.options?.length ? (
-                        <p className="text-sm leading-relaxed text-white"><span className="mr-2 text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-400">Opções</span>{item.options.join(' / ')}</p>
-                    ) : null}
+                    <ProductOptions options={item.options} />
                     {promo ? (
                         <div className="flex items-center justify-between gap-3">
                             <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-400">Promoção</span>

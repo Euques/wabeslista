@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { Wine } from 'lucide-react';
+import { ProductOptions } from '@/components/club/product-options';
 import { ManagedImage } from '@/components/managed-image';
 import { BackToClubCard } from '@/components/club/back-to-club-card';
 import { MenuCategoryTitle, MenuFilters, PriceText, useLiveMenu } from '@/components/club/menu-section';
@@ -150,9 +151,7 @@ export function ClubMenuClient({ club, hostname }: { club: NightclubProfile; hos
                                 {openItem.description && (
                                     <p className="whitespace-pre-wrap text-sm leading-relaxed text-zinc-300">{openItem.description}</p>
                                 )}
-                                {openItem.options?.length ? (
-                                    <p className="text-sm leading-relaxed text-white"><span className="mr-2 text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-400">Opções</span>{openItem.options.join(' / ')}</p>
-                                ) : null}
+                                <ProductOptions options={openItem.options} />
                                 {openPromo ? (
                                     <div className="space-y-2">
                                         <p><PromoPrice promo={openPromo} originalPrice={openItem.price} className="text-3xl" /></p>
