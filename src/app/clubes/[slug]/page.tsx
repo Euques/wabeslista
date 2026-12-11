@@ -227,7 +227,13 @@ export default async function ClubProfilePage({ params }: { params: Promise<{ sl
         <ClubAppBanner clubId={clubProfile.id} clubName={clubProfile.name} logo={clubProfile.profilePictureUrl} className="mt-4" />
 
         {/* Um accordion aberto por vez (Agenda, Cardápio, Veja mais, Sobre) */}
-        <ClubSectionsProvider defaultOpen={events.length > 0 ? 'agenda' : clubProfile.linksAccordionOpen ? 'links' : null}>
+        {/* Começa aberto (um por vez, nesta ordem): agenda, cardápio, links, conforme as opções do dono */}
+        <ClubSectionsProvider defaultOpen={
+            events.length > 0 && clubProfile.agendaAccordionOpen !== false ? 'agenda'
+            : !clubProfile.menuHidden && clubProfile.menuAccordionOpen && clubProfile.menu?.some(i => i.available !== false) ? 'cardapio'
+            : clubProfile.linksAccordionOpen ? 'links'
+            : null
+        }>
         <div className="space-y-4 mt-8">
             {events.length > 0 && (
                 <section>
@@ -241,7 +247,8 @@ export default async function ClubProfilePage({ params }: { params: Promise<{ sl
                     />
                 </section>
             )}
-            <section><MenuSection clubProfile={clubProfile} /></section>
+            {/* Cardápio escondido pelo dono (em ajuste): some da página */}
+            {!clubProfile.menuHidden && <section><MenuSection clubProfile={clubProfile} /></section>}
             {events.some(e => e.birthdaysEnabled !== false) && (
                 <section><BirthdayCta clubSlug={clubProfile.slug} /></section>
             )}

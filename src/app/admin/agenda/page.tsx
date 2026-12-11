@@ -26,6 +26,7 @@ import { Footer } from '@/components/footer';
 import { deleteStoredImage } from '@/lib/storage-cleanup';
 import { confirmAction } from '@/components/confirm-dialog';
 import { usePanelClub } from '@/hooks/use-panel-club';
+import { SectionSettingSwitch } from '@/components/club/section-setting-switch';
 
 function AdminEventFormWrapper({ 
     user, 
@@ -226,6 +227,18 @@ export default function AdminAgendaPage() {
                     </Sheet>
                 </div>
                 
+                {/* Casa: agenda começa aberta na página (o produtor não mexe nisso) */}
+                {!producer && (
+                    <SectionSettingSwitch
+                        clubId={clubProfile.id || clubId!}
+                        field="agendaAccordionOpen"
+                        value={clubProfile.agendaAccordionOpen !== false}
+                        label="Agenda começa aberta"
+                        description="A página da casa abre com a agenda aberta quando tem festa. Um por vez: desligada, abre o cardápio ou os links, se estiverem marcados para começar abertos."
+                        savedText={on => on ? 'A agenda começa aberta na página da casa.' : 'A agenda começa fechada.'}
+                    />
+                )}
+
                 <div className="space-y-4">
                      <div className="text-left">
                         <h2 className="text-2xl font-bold">Próximos Eventos</h2>

@@ -86,6 +86,12 @@ export interface NightclubProfile {
     eventCount?: number;
     links?: LinkItem[];
     linksAccordionOpen?: boolean;
+    /** Cardápio escondido da página pública (o dono está ajustando). Ausente = visível. */
+    menuHidden?: boolean;
+    /** Cardápio começa aberto na página da casa. */
+    menuAccordionOpen?: boolean;
+    /** Agenda começa aberta na página da casa. Ausente = aberta (padrão antigo). */
+    agendaAccordionOpen?: boolean;
     /** Cardápio da casa (ordem = ordem de exibição; categorias na ordem em que aparecem). */
     menu?: MenuItem[];
     /** Promoções do cardápio (aparecem acima dos destaques e nos eventos do dia). */

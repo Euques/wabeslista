@@ -26,6 +26,7 @@ import { cn, getClubUrl } from '@/lib/utils';
 import { confirmAction } from '@/components/confirm-dialog';
 import { deleteStoredImage } from '@/lib/storage-cleanup';
 import { useManagedClub } from '@/hooks/use-managed-club';
+import { SectionSettingSwitch } from '@/components/club/section-setting-switch';
 
 type Draft = { id: string; name: string; category: string; price: string; description: string; photo: string; available: boolean; featured: boolean };
 
@@ -523,7 +524,27 @@ export default function AdminMenuPage() {
     return (
         <div className="flex min-h-screen flex-col bg-background text-white">
             <Header />
-            <main className="container mx-auto max-w-3xl flex-1 p-4 lg:p-6">
+            <main className="container mx-auto max-w-3xl flex-1 space-y-4 p-4 lg:p-6">
+                {/* Opções do cardápio na página da casa */}
+                <div className="space-y-2">
+                    <SectionSettingSwitch
+                        clubId={clubProfile.id || clubId!}
+                        field="menuHidden"
+                        invert
+                        value={!!clubProfile.menuHidden}
+                        label="Mostrar o cardápio na página da casa"
+                        description="Desligue para fazer ajustes com calma: o cardápio some da página e do menu até você ligar de novo."
+                        savedText={on => on ? 'O cardápio voltou a aparecer na página da casa.' : 'O cardápio está escondido da página da casa.'}
+                    />
+                    <SectionSettingSwitch
+                        clubId={clubProfile.id || clubId!}
+                        field="menuAccordionOpen"
+                        value={!!clubProfile.menuAccordionOpen}
+                        label="Cardápio começa aberto"
+                        description="A página da casa abre com o cardápio aberto. Um por vez: se a agenda também começar aberta e tiver festa, a agenda vem primeiro."
+                        savedText={on => on ? 'O cardápio começa aberto na página da casa.' : 'O cardápio começa fechado.'}
+                    />
+                </div>
                 <MenuManager club={{ ...clubProfile, id: clubProfile.id || clubId! }} />
             </main>
             <Footer />

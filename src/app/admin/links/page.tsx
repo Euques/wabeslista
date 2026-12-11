@@ -121,7 +121,7 @@ function LinkManagerForm({ clubProfile }: { clubProfile: NightclubProfile }) {
                 <Label htmlFor="accordion-toggle" className="flex flex-col cursor-pointer">
                     <span>Manter links visíveis por padrão</span>
                     <span className="text-xs font-normal text-muted-foreground">
-                        Se ativado, o menu de links no seu perfil público começará aberto.
+                        Se ativado, os links começam abertos na página da casa. Um por vez: a agenda e o cardápio, se também marcados, vêm primeiro.
                     </span>
                 </Label>
                 {isToggleSubmitting && <Loader2 className="h-4 w-4 animate-spin ml-auto" />}
