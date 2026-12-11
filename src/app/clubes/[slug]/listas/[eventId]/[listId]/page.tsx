@@ -6,7 +6,8 @@ import { useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { doc, collection, getDocs, where, increment, onSnapshot, orderBy, query, serverTimestamp, writeBatch } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Loader2, CheckCircle2, AlertCircle, Plus, X, Lock, Share2, Timer, Cake, Check, Crown, Gift, Send, ShieldCheck, UserRound } from 'lucide-react';
+import { Loader2, CheckCircle2, AlertCircle, Plus, X, Lock, Share2, Timer, Cake, Check, Crown, Gift, Send, ShieldCheck, UserRound, QrCode, Ticket, UserPlus } from 'lucide-react';
+import { isHostessAccount } from '@/lib/staff';
 import type { Event, GuestList } from '@/types';
 import { useClubBySlug } from '@/hooks/use-club-by-slug';
 import { useAccount } from '@/lib/roles';
@@ -47,12 +48,16 @@ export default function PublicGuestListPage() {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [submitted, setSubmitted] = useState<SubmittedGuest[]>([]);
 
-    // Cliente logado: o primeiro nome do envio fica ligado à conta e todos vão para "Minhas listas"
+    // Logado (qualquer conta pessoal): o nome dele entra com um toque, ligado à conta; os outros nomes
+    // entram sem conta. Todos os ingressos vão para "Minhas listas".
     const { user, role, account } = useAccount();
-    const clientUid = user && role === 'client' ? user.uid : null;
-    useEffect(() => {
-        if (account?.name && role === 'client') setNames(prev => (prev.length === 1 && !prev[0] ? [account.name!.toUpperCase()] : prev));
-    }, [account?.name, role]);
+    const clientUid = user && role && role !== 'staff' && !isHostessAccount(user.email) ? user.uid : null;
+    // Nome do próprio cliente (nome e sobrenome da conta); sem nome na conta, ele digita
+    const accountName = normalizeName(account?.name || user?.displayName || '');
+    const [selfName, setSelfName] = useState('');
+    useEffect(() => { if (accountName) setSelfName(accountName); }, [accountName]);
+    // Nome dele que já está nesta lista (ligado à conta)
+    const [selfGuestId, setSelfGuestId] = useState<string | null>(null);
 
     // Clube pelo slug (ou domínio personalizado) para obter o UID real
     const { club, isLoading: isLoadingProfile } = useClubBySlug(slug);
@@ -144,16 +149,19 @@ export default function PublicGuestListPage() {
         const unsubs = submittedKey.split(',').map(id =>
             onSnapshot(
                 doc(listRef, 'guests', id),
-                snap => setCheckedInIds(prev => {
-                    const next = new Set(prev);
-                    if (snap.exists() && snap.data()?.checkedIn) next.add(id); else next.delete(id);
-                    return next;
-                }),
+                snap => {
+                    if (snap.exists() && clientUid && snap.data()?.uid === clientUid) setSelfGuestId(id);
+                    setCheckedInIds(prev => {
+                        const next = new Set(prev);
+                        if (snap.exists() && snap.data()?.checkedIn) next.add(id); else next.delete(id);
+                        return next;
+                    });
+                },
                 () => {},
             ),
         );
         return () => unsubs.forEach(u => u());
-    }, [listRef, submittedKey]);
+    }, [listRef, submittedKey, clientUid]);
 
     const guestCount = list?.guestCount || 0;
     const maxGuests = list?.maxGuests ?? null;
@@ -220,12 +228,26 @@ export default function PublicGuestListPage() {
         } catch {}
     };
 
-    const handleSubmit = async (e: React.FormEvent) => {
+    const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
+        submitNames(validNames, false);
+    };
+
+    // Logado: o próprio nome com um toque (fica ligado à conta)
+    const handleSelf = () => {
+        const name = normalizeName(selfName);
+        if (name.length < 2 || !name.includes(' ')) {
+            toast({ variant: 'destructive', title: 'Coloque nome e sobrenome' });
+            return;
+        }
+        submitNames([name], true);
+    };
+
+    const submitNames = async (input: string[], linkSelf: boolean) => {
         if (!firestore || !club?.id || !eventId || !listId || !listRef) return;
 
         // Remove nomes repetidos dentro do mesmo envio
-        const uniqueNames = Array.from(new Set(validNames));
+        const uniqueNames = Array.from(new Set(input));
         if (uniqueNames.length === 0) return;
 
         if (spotsLeft !== null && uniqueNames.length > spotsLeft) {
@@ -240,7 +262,8 @@ export default function PublicGuestListPage() {
             const created: SubmittedGuest[] = [];
             // Veio pelo link de um promoter: os nomes contam para ele
             let promoterId = currentPromoterCode();
-            let linkUid = clientUid;
+            // Só o nome do próprio cliente fica ligado à conta; os outros entram sem conta
+            let linkUid = linkSelf ? clientUid : null;
 
             // Cada lote grava os nomes + aumenta o contador da lista (as regras exigem os dois juntos).
             for (let i = 0; i < uniqueNames.length; i += NAMES_PER_BATCH) {
@@ -257,7 +280,6 @@ export default function PublicGuestListPage() {
                         checkedIn: false,
                         submissionId,
                         ...(promoterId ? { promoterId } : {}),
-                        // Só o primeiro nome (o do próprio cliente) fica ligado à conta
                         ...(linkUid && i === 0 && name === chunk[0] ? { uid: linkUid } : {}),
                     });
                     // Lista de aniversário: cópia só com o nome, que a aniversariante acompanha
@@ -311,13 +333,14 @@ export default function PublicGuestListPage() {
                 await tickets.commit().catch(err => console.warn('Ingressos não salvos na conta:', err));
             }
 
+            if (linkSelf && linkUid && created[0]) setSelfGuestId(created[0].id);
             const all = [...submitted, ...created];
             setSubmitted(all);
             try {
                 localStorage.setItem(storageKey(eventId as string, listId as string), JSON.stringify(all));
             } catch {}
-            setNames(['']);
-            toast({ title: uniqueNames.length > 1 ? 'Nomes enviados!' : 'Nome enviado!', description: 'Apresente o QR code na portaria.' });
+            if (!linkSelf) setNames(['']);
+            toast({ title: linkSelf ? 'Seu nome está na lista!' : uniqueNames.length > 1 ? 'Nomes enviados!' : 'Nome enviado!', description: 'Apresente o QR code na portaria.' });
         } catch (err) {
             console.error('Erro ao enviar nomes:', err);
             const code = (err as { code?: string })?.code;
@@ -448,13 +471,70 @@ export default function PublicGuestListPage() {
 
                     {/* Caixa da lista: o fundo cinza começa no campo de inserir nome */}
                     <section className="space-y-6 rounded-2xl bg-card p-5">
-                        {/* Formulário */}
+                        {/* Logado: o card dele, com o nome entrando por um toque */}
+                        {canSubmit && clientUid && (() => {
+                            const needsName = !accountName.includes(' ');
+                            const shownName = normalizeName(selfName) || 'Seu nome';
+                            const selfQr = selfGuestId ? getGuestQrPath(club.slug, eventId as string, listId as string, selfGuestId, hostname) : null;
+                            const selfIn = !!selfGuestId && checkedInIds.has(selfGuestId);
+                            return (
+                                <div className="space-y-3">
+                                    <div className="flex items-center gap-3 rounded-full bg-black/40 py-2 pl-2 pr-4">
+                                        {account?.photo ? (
+                                            // eslint-disable-next-line @next/next/no-img-element
+                                            <img src={account.photo} alt="" className="h-12 w-12 shrink-0 rounded-full object-cover" />
+                                        ) : (
+                                            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-zinc-800 text-zinc-300"><UserRound className="h-6 w-6" strokeWidth={1.75} /></span>
+                                        )}
+                                        <div className="min-w-0 flex-1">
+                                            <p className="text-[10px] uppercase tracking-[0.08em] text-zinc-500">Você</p>
+                                            <p className="truncate text-sm uppercase tracking-[0.08em]">{shownName}</p>
+                                        </div>
+                                        {selfGuestId && (
+                                            <span className={`flex h-8 shrink-0 items-center gap-1 rounded-full px-3 text-[10px] font-bold uppercase tracking-[0.06em] ${selfIn ? 'bg-green-500 text-white' : 'bg-white/10 text-zinc-200'}`}>
+                                                <Check className="h-3.5 w-3.5" strokeWidth={3} /> {selfIn ? 'Entrou' : 'Na lista'}
+                                            </span>
+                                        )}
+                                    </div>
+                                    {selfQr ? (
+                                        <MenuButton label="Abrir meu QR code" icon={QrCode} href={selfQr} variant="outline" />
+                                    ) : (
+                                        <>
+                                            {needsName && (
+                                                <Input
+                                                    placeholder="Seu nome e sobrenome"
+                                                    value={selfName}
+                                                    onChange={e => setSelfName(e.target.value)}
+                                                    maxLength={80}
+                                                    className="h-14 rounded-full px-6 text-base"
+                                                />
+                                            )}
+                                            <MenuButton
+                                                label="Colocar meu nome na lista"
+                                                icon={isSubmitting ? Loader2 : Ticket}
+                                                onClick={handleSelf}
+                                                disabled={isSubmitting}
+                                                variant="solid"
+                                                className={cn(isSubmitting && '[&_svg]:animate-spin')}
+                                            />
+                                        </>
+                                    )}
+                                    <DashedDivider />
+                                    <div className="space-y-1 pt-2 text-center">
+                                        <p className="text-sm uppercase tracking-[0.08em]">Colocar outros nomes</p>
+                                        <p className="text-xs text-zinc-500">Seus amigos entram sem precisar de conta. Os QR codes ficam com você em Minhas listas.</p>
+                                    </div>
+                                </div>
+                            );
+                        })()}
+
+                        {/* Formulário (logado: os nomes dos amigos) */}
                         {canSubmit && (
                             <form onSubmit={handleSubmit} className="space-y-3">
                                 {names.map((value, index) => (
                                     <div key={index} className="relative">
                                         <Input
-                                            placeholder={index === 0 ? 'Coloque nome e sobrenome' : `Nome ${index + 1}`}
+                                            placeholder={clientUid ? (index === 0 ? 'Nome e sobrenome do amigo' : `Amigo ${index + 1}`) : index === 0 ? 'Coloque nome e sobrenome' : `Nome ${index + 1}`}
                                             value={value}
                                             onChange={(e) => updateName(index, e.target.value)}
                                             maxLength={80}
@@ -498,18 +578,6 @@ export default function PublicGuestListPage() {
                                     )}
                                 />
 
-                                {/* Visitante: convite para guardar os ingressos na conta */}
-                                {!user && club?.slug && (
-                                    <a
-                                        href={`${getClubPagePath(club.slug, '/conta', hostname)}?volta=${encodeURIComponent(typeof window !== 'undefined' ? window.location.pathname : '')}`}
-                                        className="block text-center text-xs text-zinc-400 underline"
-                                    >
-                                        Entre ou crie sua conta para guardar seus ingressos em Minhas listas
-                                    </a>
-                                )}
-                                {clientUid && (
-                                    <p className="text-center text-xs text-zinc-500">Os ingressos ficam guardados em Minhas listas.</p>
-                                )}
 
                             </form>
                         )}
@@ -576,6 +644,18 @@ export default function PublicGuestListPage() {
                                     );
                                 })}
                             </div>
+                        </section>
+                    )}
+
+                    {/* Visitante (veio pelo link de alguém): convite para criar a conta e cuidar das listas */}
+                    {!user && club.slug && (
+                        <section className="space-y-3 rounded-2xl border border-white/10 p-5 text-center">
+                            <UserPlus className="mx-auto h-7 w-7 text-zinc-300" strokeWidth={1.75} />
+                            <p className="text-sm uppercase tracking-[0.08em]">{submitted.length > 0 ? 'Guarde seus QR codes' : 'Tenha a sua conta'}</p>
+                            <p className="text-xs leading-relaxed text-zinc-400">
+                                Com a conta você coloca seu nome com um toque, acompanha suas listas e QR codes em qualquer celular e cria a lista do seu aniversário.
+                            </p>
+                            <MenuButton label="Criar conta ou entrar" icon={UserPlus} href={`${getClubPagePath(club.slug, '/conta', hostname)}?volta=${encodeURIComponent(typeof window !== 'undefined' ? window.location.pathname : '')}`} variant="solid" />
                         </section>
                     )}
 
