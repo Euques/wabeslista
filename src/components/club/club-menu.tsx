@@ -18,7 +18,7 @@ import { DashedDivider, MenuButton, SectionTitle } from '@/components/club/menu-
 import { ClubFooterInfo, WabesSignature } from '@/components/club/club-footer';
 import { InstallAppMenuButton, PushMenuButton } from '@/components/club/club-app';
 import { promoterLinks, useAccount } from '@/lib/roles';
-import { useManagedClub } from '@/hooks/use-managed-club';
+import { leaveSuperAdminClub, useManagedClub } from '@/hooks/use-managed-club';
 import { useProducerClub } from '@/hooks/use-producer-club';
 
 const SUPER_ADMIN_EMAIL = 'euques@gmail.com';
@@ -127,6 +127,14 @@ export function ClubMenu({ clubSlug }: { clubSlug?: string }) {
     const adminArea = isAdmin ? (
         <section className="space-y-3">
             <SectionTitle>Área do administrador</SectionTitle>
+            {/* Super admin dentro do painel de uma casa que não é dele */}
+            {ownClub?.viaSuperAdmin && (
+                <div className="flex items-center gap-3 rounded-2xl border border-white/15 bg-zinc-900 px-4 py-3">
+                    <ShieldCheck className="h-4 w-4 shrink-0 text-white" />
+                    <p className="min-w-0 flex-1 text-xs text-zinc-300">Você está como <strong className="text-white">super admin</strong> no painel do {ownClub.name}.</p>
+                    <button type="button" onClick={leaveSuperAdminClub} className="h-8 shrink-0 rounded-full bg-white px-3 text-[10px] font-bold uppercase tracking-[0.06em] text-black">Sair</button>
+                </div>
+            )}
             {/* Mais de uma casa: escolhe qual administrar agora */}
             {managedClubs.length > 1 && (
                 <div className="flex flex-wrap gap-2">

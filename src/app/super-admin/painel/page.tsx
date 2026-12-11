@@ -5,7 +5,8 @@ import { useMemo } from 'react';
 import type { NightclubProfile } from '@/types';
 import { Header } from '@/components/header';
 import Image from 'next/image';
-import { Loader2, ShieldCheck, Edit, Calendar, Copy, Search, X, Trash2, Power, Plus, UserRound } from 'lucide-react';
+import { Loader2, ShieldCheck, Edit, Calendar, Copy, Search, X, Trash2, Power, Plus, UserRound, LayoutDashboard } from 'lucide-react';
+import { openClubAsSuperAdmin } from '@/hooks/use-managed-club';
 import { Card, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import Link from 'next/link';
@@ -186,6 +187,14 @@ function ClubAdminCard({ club, currentUser, onClubDeleted, owners, onPickOwner }
                         </Button>
                     </Link>
                 </div>
+                {/* Painel completo da casa (cardápio, agenda, listas, equipe...) como se fosse o dono */}
+                <button
+                    type="button"
+                    onClick={() => openClubAsSuperAdmin(club.id)}
+                    className="flex h-10 w-full items-center justify-center gap-2 rounded-full bg-white text-[11px] font-bold uppercase tracking-[0.06em] text-black hover:bg-zinc-200"
+                >
+                    <LayoutDashboard className="h-4 w-4" /> Abrir painel da casa
+                </button>
                 
                 {/* Status Toggles */}
                  <div className='flex flex-wrap gap-4 items-center justify-between w-full pt-2'>

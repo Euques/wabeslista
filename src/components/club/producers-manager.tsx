@@ -72,7 +72,7 @@ export function ProducersManager({ clubId, clubName, adminUids }: { clubId: stri
             await deleteDoc(doc(firestore, 'nightclubProfiles', clubId, 'producers', uid));
             // As hostess do produtor saem junto
             const col = collection(firestore, 'staffAccess');
-            const q = adminUids && user && clubId !== user.uid
+            const q = adminUids && user && clubId !== user.uid && adminUids.includes(user.uid)
                 ? query(col, where('clubId', '==', clubId), where('producerUid', '==', uid), where('adminUids', 'array-contains', user.uid))
                 : query(col, where('clubId', '==', clubId), where('producerUid', '==', uid));
             const snap = await getDocs(q).catch(() => null);

@@ -28,7 +28,7 @@ export function StaffManager({ clubId, clubName, clubSlug, adminUids, producerUi
         // Produtor: só as hostess dele
         if (producerUid) return query(collection(firestore, 'staffAccess'), where('clubId', '==', clubId), where('producerUid', '==', producerUid));
         // Casa com dono escolhido pelo super admin: as regras liberam pela cópia dos administradores
-        if (adminUids && user && clubId !== user.uid) {
+        if (adminUids && user && clubId !== user.uid && adminUids.includes(user.uid)) {
             return query(collection(firestore, 'staffAccess'), where('clubId', '==', clubId), where('adminUids', 'array-contains', user.uid));
         }
         return query(collection(firestore, 'staffAccess'), where('clubId', '==', clubId));

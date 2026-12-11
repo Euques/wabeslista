@@ -16,6 +16,7 @@ import { hostessEmail, normalizeHostessLogin } from '@/lib/staff';
 import { Header } from '@/components/header';
 import { ClubFooter, WabesSignature } from '@/components/club/club-footer';
 import { getClubPagePath } from '@/lib/guest-list';
+import { isPlatformSuperAdmin } from '@/lib/super-admin';
 
 /** producerUid: portaria só com os eventos desse produtor (o próprio produtor ou uma hostess dele) */
 type DoorClub = { id: string; name: string; role: 'owner' | 'staff' | 'producer'; producerUid?: string };
@@ -109,6 +110,14 @@ export default function DoorPage() {
         (async () => {
             const found: DoorClub[] = [];
             const add = (c: DoorClub) => { if (!found.some(x => x.id === c.id)) found.push(c); };
+            // Super admin com uma casa aberta pelo painel dele
+            try {
+                const supportId = localStorage.getItem('club-admin:super');
+                if (supportId && await isPlatformSuperAdmin(firestore, user)) {
+                    const c = await getDoc(doc(firestore, 'nightclubProfiles', supportId));
+                    if (c.exists()) add({ id: c.id, name: (c.data() as NightclubProfile).name, role: 'owner' });
+                }
+            } catch {}
             // Casas que a conta administra: a antiga (ID = conta) e as em que o super admin a pôs como dono
             try {
                 const own = await getDoc(doc(firestore, 'nightclubProfiles', user.uid));

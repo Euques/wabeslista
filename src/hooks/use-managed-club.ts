@@ -4,14 +4,37 @@ import { useCallback, useEffect, useState } from 'react';
 import { collection, doc, getDoc, getDocs, query, where } from 'firebase/firestore';
 import { useFirestore, useUser } from '@/firebase';
 import { isHostessAccount } from '@/lib/staff';
+import { isPlatformSuperAdmin } from '@/lib/super-admin';
 import type { NightclubProfile } from '@/types';
 
 const ACTIVE_KEY = 'club-admin:active';
+/** Casa que o super admin abriu pelo painel dele (entra como se fosse o dono) */
+const SUPPORT_KEY = 'club-admin:super';
 // Uma busca por conta, dividida entre cabeçalho, menu, rodapé e página
 const cache = new Map<string, Promise<ManagedClub[]>>();
 
 /** Casa administrada e como: dono (escolhido pelo super admin ou quem a criou) ou gerente (escolhido pelo dono). */
-export type ManagedClub = NightclubProfile & { myRole: 'owner' | 'manager' };
+export type ManagedClub = NightclubProfile & { myRole: 'owner' | 'manager'; viaSuperAdmin?: boolean };
+
+/** Super admin: abre o painel de qualquer casa como se fosse o dono (vale neste aparelho até sair). */
+export function openClubAsSuperAdmin(clubId: string) {
+    try {
+        localStorage.setItem(SUPPORT_KEY, clubId);
+        localStorage.setItem(ACTIVE_KEY, clubId);
+    } catch { /* */ }
+    cache.clear();
+    window.location.href = '/admin/painel-de-controle';
+}
+
+/** Super admin sai do painel da casa que tinha aberto. */
+export function leaveSuperAdminClub() {
+    try {
+        localStorage.removeItem(SUPPORT_KEY);
+        localStorage.removeItem(ACTIVE_KEY);
+    } catch { /* */ }
+    cache.clear();
+    window.location.href = '/super-admin/painel';
+}
 const CHANGED_EVENT = 'club-admin:active-changed';
 
 /**
@@ -60,6 +83,13 @@ export function useManagedClub() {
                 ]);
                 if (isManager && club?.exists()) map.set(id, { ...(club.data() as NightclubProfile), id, myRole: 'manager' });
             }));
+            // Super admin com uma casa aberta pelo painel dele: entra como dono
+            let supportId: string | null = null;
+            try { supportId = localStorage.getItem(SUPPORT_KEY); } catch { /* */ }
+            if (supportId && !map.has(supportId) && await isPlatformSuperAdmin(firestore, user)) {
+                const club = await getDoc(doc(firestore, 'nightclubProfiles', supportId)).catch(() => null);
+                if (club?.exists()) map.set(supportId, { ...(club.data() as NightclubProfile), id: supportId, myRole: 'owner', viaSuperAdmin: true });
+            }
             return [...map.values()].sort((a, b) => (a.name || '').localeCompare(b.name || ''));
         })());
         cache.get(user.uid)!.then(list => { if (!cancelled) setClubs(list); }).catch(() => { if (!cancelled) setClubs([]); });
