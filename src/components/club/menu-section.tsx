@@ -174,6 +174,8 @@ function MenuPriceLine({ item, promo, dayLabel }: { item: MenuItem; promo?: Prom
                     </span>
                 )}
             </div>
+            {/* Opções do produto, separadas por barra */}
+            {item.options?.length ? <p className="text-xs text-zinc-400">{item.options.join(' / ')}</p> : null}
             {/* Promoção: dias e horários, e o preço normal riscado */}
             {promo && (
                 <div className="flex items-center justify-between gap-2">
@@ -209,6 +211,8 @@ function MenuItemRow({ item, valuePrefix = '', promo, dayLabel }: { item: MenuIt
                         <h3 className="truncate text-[15px] font-bold uppercase leading-tight text-white">{item.name}</h3>
                         {/* Descrição discreta, em uma linha (mesma cor do subtítulo dos accordions) */}
                         {item.description && <p className="mt-0.5 truncate text-xs font-normal text-muted-foreground">{item.description}</p>}
+                        {/* Opções (ex.: sabores), abaixo da descrição, separadas por barra */}
+                        {item.options?.length ? <p className="mt-0.5 truncate text-xs font-normal text-zinc-300">{item.options.join(' / ')}</p> : null}
                         {/* Preço em destaque: só os reais em negrito ("R$" e os centavos finos) */}
                         {promo ? (
                             <>
@@ -229,6 +233,9 @@ function MenuItemRow({ item, valuePrefix = '', promo, dayLabel }: { item: MenuIt
                     {item.description && (
                         <p className="whitespace-pre-wrap text-sm leading-relaxed text-zinc-300">{item.description}</p>
                     )}
+                    {item.options?.length ? (
+                        <p className="text-sm leading-relaxed text-white"><span className="mr-2 text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-400">Opções</span>{item.options.join(' / ')}</p>
+                    ) : null}
                     {promo ? (
                         <div className="flex items-center justify-between gap-3">
                             <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-400">Promoção</span>

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { doc } from 'firebase/firestore';
 import { ref as storageRef, uploadString, getDownloadURL } from 'firebase/storage';
-import { BadgePercent, Camera, ExternalLink, Loader2, Plus, Package, Star, Wine } from 'lucide-react';
+import { BadgePercent, Camera, ExternalLink, Loader2, Plus, Package, Star, Wine, X } from 'lucide-react';
 import { useDoc, useFirestore, useMemoFirebase, useStorage, useUser, updateDocument } from '@/firebase';
 import type { MenuItem, NightclubProfile } from '@/types';
 import { Header } from '@/components/header';
@@ -28,9 +28,12 @@ import { deleteStoredImage } from '@/lib/storage-cleanup';
 import { useManagedClub } from '@/hooks/use-managed-club';
 import { SectionSettingSwitch } from '@/components/club/section-setting-switch';
 
-type Draft = { id: string; name: string; category: string; price: string; description: string; photo: string; available: boolean; featured: boolean };
+type Draft = { id: string; name: string; category: string; price: string; description: string; options: string[]; photo: string; available: boolean; featured: boolean };
 
-const emptyDraft = (): Draft => ({ id: '', name: '', category: '', price: '', description: '', photo: '', available: true, featured: false });
+/** Máximo de opções por produto */
+const MAX_OPTIONS = 20;
+
+const emptyDraft = (): Draft => ({ id: '', name: '', category: '', price: '', description: '', options: [], photo: '', available: true, featured: false });
 
 const newId = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`);
 
@@ -38,6 +41,7 @@ const newId = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? c
 function cleanItem(item: MenuItem): MenuItem {
     const out: MenuItem = { id: item.id, name: item.name, category: item.category, price: item.price ?? null, available: item.available !== false };
     if (item.description) out.description = item.description;
+    if (item.options?.length) out.options = item.options;
     if (item.photoUrl) out.photoUrl = item.photoUrl;
     if (item.featured) out.featured = true;
     if (item.featured && item.featuredOrder != null) out.featuredOrder = item.featuredOrder;
@@ -107,6 +111,7 @@ function MenuManager({ club }: { club: NightclubProfile }) {
         category: item.category,
         price: priceToInput(item.price),
         description: item.description || '',
+        options: item.options || [],
         photo: item.photoUrl || '',
         available: item.available !== false,
         featured: !!item.featured,
@@ -154,6 +159,8 @@ function MenuManager({ club }: { club: NightclubProfile }) {
                 category: existingCategory,
                 price,
                 description: draft.description.trim(),
+                // Opções preenchidas, sem repetir
+                options: Array.from(new Set(draft.options.map(o => o.trim()).filter(Boolean))).slice(0, MAX_OPTIONS),
                 photoUrl,
                 available: draft.available,
                 featured: draft.featured,
@@ -465,6 +472,36 @@ function MenuManager({ club }: { club: NightclubProfile }) {
                             <div className="space-y-2">
                                 <Label htmlFor="menu-description">Descrição (opcional)</Label>
                                 <Textarea id="menu-description" rows={3} maxLength={300} className="resize-none" placeholder="Ex: Gin, tônica, limão siciliano e alecrim." value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} />
+                            </div>
+                            {/* Opções do produto (ex.: sabores da caipirinha) */}
+                            <div className="space-y-2">
+                                <Label>Opções (opcional)</Label>
+                                {draft.options.map((opt, i) => (
+                                    <div key={i} className="relative">
+                                        <Input
+                                            className="h-12 pr-12"
+                                            maxLength={40}
+                                            autoFocus={i === draft.options.length - 1 && !opt}
+                                            placeholder={i === 0 ? 'Ex: Limão' : i === 1 ? 'Ex: Abacaxi' : 'Ex: Morango'}
+                                            value={opt}
+                                            onChange={(e) => setDraft({ ...draft, options: draft.options.map((o, j) => (j === i ? e.target.value : o)) })}
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={() => setDraft({ ...draft, options: draft.options.filter((_, j) => j !== i) })}
+                                            className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-zinc-400 hover:bg-white/10 hover:text-white"
+                                            aria-label="Remover opção"
+                                        >
+                                            <X className="h-4 w-4" />
+                                        </button>
+                                    </div>
+                                ))}
+                                {draft.options.length < MAX_OPTIONS && (
+                                    <Button type="button" variant="outline" size="sm" className="rounded-full" onClick={() => setDraft({ ...draft, options: [...draft.options, ''] })}>
+                                        <Plus className="mr-1.5 h-4 w-4" /> Adicionar opção
+                                    </Button>
+                                )}
+                                <p className="text-xs text-muted-foreground">Ex.: na caipirinha, os sabores (limão, abacaxi, morango). Aparecem no card do produto separados por barra.</p>
                             </div>
                             <div className="flex items-center justify-between gap-4 rounded-xl bg-zinc-800/50 p-3">
                                 <div>

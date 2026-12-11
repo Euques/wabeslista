@@ -24,6 +24,8 @@ export interface MenuItem {
     featured?: boolean;
     /** Posição dentro de "Destaques" (organizada no admin). Ausente = na ordem do cardápio. */
     featuredOrder?: number;
+    /** Opções do produto (ex.: caipirinha de limão, abacaxi, morango). */
+    options?: string[];
 }
 
 /**

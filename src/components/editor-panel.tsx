@@ -2,12 +2,12 @@
 
 import { useRef, type ReactNode } from 'react';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Drawer, DrawerContent, DrawerFooter, DrawerHeader, DrawerTitle } from '@/components/ui/drawer';
+import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from '@/components/ui/drawer';
 import { useIsMobile } from '@/hooks/use-mobile';
 
 /**
- * Painel de edição do admin: no celular sobe de baixo (arrasta para fechar), com o botão
- * principal sempre visível no rodapé; no computador abre como janela no meio da tela.
+ * Painel de edição do admin: no celular sobe de baixo (arrasta para fechar), com os botões
+ * no fim do formulário; no computador abre como janela no meio da tela.
  */
 export function EditorPanel({ open, onOpenChange, title, children, footer }: {
     open: boolean;
@@ -30,12 +30,11 @@ export function EditorPanel({ open, onOpenChange, title, children, footer }: {
                     <DrawerHeader className="px-5 pb-2 pt-3 text-left">
                         <DrawerTitle className="text-lg font-black uppercase tracking-tight">{title}</DrawerTitle>
                     </DrawerHeader>
-                    <div className="flex-1 overflow-y-auto overscroll-contain px-5 pb-4">{children}</div>
-                    {footer && (
-                        <DrawerFooter className="border-t border-white/10 px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
-                            {footer}
-                        </DrawerFooter>
-                    )}
+                    {/* Botões no fim do formulário, rolando junto (não ficam presos em cima do conteúdo) */}
+                    <div className="flex-1 overflow-y-auto overscroll-contain px-5 pb-[max(1rem,env(safe-area-inset-bottom))]">
+                        {children}
+                        {footer && <div className="flex flex-col gap-2 pt-6">{footer}</div>}
+                    </div>
                 </DrawerContent>
             </Drawer>
         );

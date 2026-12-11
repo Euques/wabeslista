@@ -64,7 +64,7 @@ export function filterMenu(items: MenuItem[], search: string, category: string |
     const term = normalizeSearch(search);
     return items.filter(item =>
         (!category || (category === FEATURED_CATEGORY ? !!item.featured : item.category.toLowerCase() === category.toLowerCase()))
-        && (!term || normalizeSearch(`${item.name} ${item.description || ''} ${item.category}`).includes(term)),
+        && (!term || normalizeSearch(`${item.name} ${item.description || ''} ${(item.options || []).join(' ')} ${item.category}`).includes(term)),
     );
 }
 
