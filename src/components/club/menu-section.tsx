@@ -318,6 +318,8 @@ function MenuViewToggle({ view, onChange, count, categories, category, onCategor
     ];
     // Celular: as categorias abrem como accordion, de ponta a ponta, entre a linha e o cardápio
     const [catsOpen, setCatsOpen] = useState(false);
+    // Última categoria para onde rolou (fica marcada na lista)
+    const [jumped, setJumped] = useState<string | null>(null);
     return (
         <>
         {/* Celular */}
@@ -372,13 +374,14 @@ function MenuViewToggle({ view, onChange, count, categories, category, onCategor
                 <div className="overflow-hidden">
                     <ul className="mt-3 divide-y divide-white/10 rounded-2xl bg-card px-2" aria-hidden={!catsOpen}>
                         {(onJump ? categories : [null, ...categories]).map(c => {
-                            const active = !onJump && (c === null ? category === null : category?.toLowerCase() === c.toLowerCase());
+                            const active = onJump ? jumped === c : (c === null ? category === null : category?.toLowerCase() === c.toLowerCase());
                             return (
                                 <li key={c ?? 'todos'}>
                                     <button
                                         type="button"
                                         tabIndex={catsOpen ? 0 : -1}
-                                        onClick={() => { setCatsOpen(false); if (onJump && c) onJump(c); else onCategory(c); }}
+                                        // Celular: rola até a categoria e a lista continua aberta (fecha só no botão Categorias)
+                                        onClick={() => { if (onJump && c) { setJumped(c); onJump(c); } else { setCatsOpen(false); onCategory(c); } }}
                                         className={cn('flex min-h-12 w-full items-center justify-between gap-3 px-3 py-3 text-left text-[13px] font-bold uppercase tracking-[0.06em]', active ? 'text-white' : 'text-zinc-300')}
                                     >
                                         <span className="flex min-w-0 items-center gap-2">{c === FEATURED_CATEGORY && <Star className="h-4 w-4 shrink-0" strokeWidth={1.75} />}<span className="truncate">{c === null ? 'Todas' : categoryLabel(c)}</span></span>
@@ -468,11 +471,11 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
         setSearch('');
         setCategory(null);
         const key = (c === FEATURED_CATEGORY ? '__destaques' : c).toLowerCase();
-        // Espera a lista de categorias fechar (e o cardápio voltar inteiro) antes de medir
+        // Espera o cardápio voltar inteiro (sem busca nem filtro) antes de medir
         window.setTimeout(() => {
             const el = Array.from(section.ref.current?.querySelectorAll<HTMLElement>('[data-menu-cat]') || []).find(x => x.dataset.menuCat === key);
             if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 16, behavior: 'smooth' });
-        }, 320);
+        }, 60);
     };
     // Botão de subir: vai direto ao título do cardápio
     const scrollSectionToTopNow = () => {
