@@ -168,10 +168,10 @@ export function SignupWizard({
                     ))}
                 </ul>
                 <div className="space-y-3">
+                    {/* Domínio próprio da casa: entrar com a conta da plataforma (vem primeiro, com o "ou" embaixo) */}
+                    <PlatformLoginButton />
                     <MenuButton label="Criar minha conta" icon={UserPlus} onClick={() => { setScreen('steps'); setStep(0); }} variant="solid" />
                     <MenuButton label="Já tenho conta · entrar" icon={ChevronRight} onClick={() => setScreen('login')} variant="outline" />
-                    {/* Domínio próprio da casa: entrar com a conta da plataforma */}
-                    <PlatformLoginButton />
                 </div>
             </div>
         );
