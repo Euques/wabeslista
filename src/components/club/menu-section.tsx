@@ -500,10 +500,45 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
         if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 16, behavior: 'smooth' });
     };
     // Botão de fechar: fecha o cardápio e deixa o card dele à vista
+    // Botão de fechar: sobe suave até o título do cardápio (igual ao botão de subir) e só
+    // depois recolhe o accordion, para parecer que o cardápio foi "enrolado" para cima
+    const closingRef = useRef(false);
     const closeMenu = () => {
         const el = section.ref.current;
-        if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 16 });
-        section.accordionProps.onValueChange('');
+        if (!el || closingRef.current) return;
+        closingRef.current = true;
+        // Topo do cardápio, medido de novo a cada quadro (a página pode mudar enquanto rola).
+        // Sem passar do fim que a página terá depois de fechar: senão o navegador corrige a
+        // rolagem de uma vez quando o conteúdo some (o "pulo" no fim)
+        const targetY = () => {
+            const content = el.querySelector<HTMLElement>('[role="region"]');
+            const maxAfterClose = document.documentElement.scrollHeight - (content?.offsetHeight || 0) - window.innerHeight;
+            return Math.max(0, Math.min(el.getBoundingClientRect().top + window.scrollY - 16, maxAfterClose));
+        };
+        const finish = () => {
+            closingRef.current = false;
+            section.accordionProps.onValueChange('');
+        };
+        if (Math.abs(window.scrollY - targetY()) < 2) { finish(); return; }
+        window.scrollTo({ top: targetY(), behavior: 'smooth' });
+        // Só fecha quando chegou ao topo do cardápio; se a rolagem parar antes, continua rolando
+        const started = performance.now();
+        let last = window.scrollY;
+        let still = 0;
+        const tick = () => {
+            const y = window.scrollY;
+            const target = targetY();
+            still = Math.abs(y - last) < 0.5 ? still + 1 : 0;
+            last = y;
+            if (Math.abs(y - target) < 2 || performance.now() - started > 2500) {
+                if (Math.abs(y - target) >= 2) window.scrollTo({ top: target });
+                finish();
+                return;
+            }
+            if (still > 4) { still = 0; window.scrollTo({ top: target, behavior: 'smooth' }); }
+            requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
     };
 
     // Botão flutuante de busca: aparece quando a busca já passou para cima e ainda estamos no meio do cardápio
