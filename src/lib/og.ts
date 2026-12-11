@@ -5,6 +5,7 @@ import { collection, doc, getDoc, getDocs, getFirestore, limit, orderBy, query, 
 import { firebaseConfig } from '@/firebase/config';
 import { EVENT_QUERY_LOOKBACK_MS, formatInBRT, getSafeDate, isEventOver } from '@/lib/utils';
 import type { Event, GuestList, NightclubProfile } from '@/types';
+import { isPlatformDomain } from '@/lib/domains';
 import { clubAppBase, clubAppFile, clubShortName, IOS_SPLASH_SIZES, logoVersion, textVersion } from '@/lib/club-app';
 
 /**
@@ -181,10 +182,19 @@ function clubAppMetadata(club: NightclubProfile, origin: string): Metadata {
     };
 }
 
+/** Endereço da página do clube no domínio em que o link foi aberto (o da plataforma ou o próprio). */
+async function clubPageUrl(club: NightclubProfile, sub: string): Promise<string> {
+    const origin = await siteOrigin();
+    const platform = isPlatformDomain(new URL(origin).hostname);
+    return `${origin}${platform ? `/${club.slug}${sub}` : sub || '/'}`;
+}
+
 export async function buildMetadata({
-    title, description, image, imageAlt, siteName, club,
+    title, description, image, imageAlt, siteName, club, url,
 }: {
     title: string; description: string; image?: string; imageAlt?: string; siteName?: string;
+    /** Endereço oficial da página (og:url): o WhatsApp e o Facebook agrupam a prévia por ele. */
+    url?: string;
     /** Página de um clube: ícone e app (PWA) do próprio clube. */
     club?: NightclubProfile;
 }): Promise<Metadata> {
@@ -195,14 +205,16 @@ export async function buildMetadata({
         title,
         ...(club?.slug ? clubAppMetadata(club, origin) : {}),
         description,
+        ...(url ? { alternates: { canonical: url } } : {}),
         openGraph: {
             title,
             description,
+            ...(url ? { url } : {}),
             siteName: siteName || 'Club',
             locale: 'pt_BR',
             type: 'website',
             // Imagens geradas pelo site já saem em 1200×630
-            images: [{ url: img, alt: imageAlt || title, ...(img.startsWith(origin) ? { width: 1200, height: 630 } : {}) }],
+            images: [{ url: img, alt: imageAlt || title, ...(img.startsWith(origin) ? { width: 1200, height: 630, type: 'image/jpeg' } : {}) }],
         },
         twitter: {
             card: 'summary_large_image',
@@ -305,6 +317,7 @@ export async function guestListMetadata(slug: string, eventId: string, listId: s
             imageAlt: `Bday ${name}`,
             siteName: club.name,
             club,
+            url: await clubPageUrl(club, `/listas/${eventId}/${listId}`),
         });
     }
 
@@ -321,6 +334,7 @@ export async function guestListMetadata(slug: string, eventId: string, listId: s
         imageAlt: event.title,
         siteName: club.name,
         club,
+        url: await clubPageUrl(club, `/listas/${eventId}/${listId}`),
     });
 }
 

@@ -19,7 +19,7 @@ import { Header } from '@/components/header';
 import { BackToClubCard } from '@/components/club/back-to-club-card';
 import { DashedDivider, MenuButton, SectionTitle } from '@/components/club/menu-button';
 import { useToast } from '@/hooks/use-toast';
-import { WabesSignature } from '@/components/club/club-footer';
+import { ClubFooter } from '@/components/club/club-footer';
 
 // Um lote do Firestore aceita até 500 gravações; separamos envios grandes em vários lotes.
 // Cada nome pode gerar 2 gravações (nome + cópia para a aniversariante): lote abaixo do limite de 500
@@ -366,7 +366,7 @@ export default function PublicGuestListPage() {
                 clubCustomDomain={club.customDomain}
             />
 
-            <main className="flex-1 flex justify-center px-4 pb-10">
+            <main className="flex-1 flex justify-center px-4 pb-4">
                 <div className="w-full max-w-md space-y-6 animate-in fade-in duration-500">
                     <BackToClubCard club={club} hostname={hostname} />
 
@@ -633,10 +633,10 @@ export default function PublicGuestListPage() {
                         </section>
                     )}
 
-                    <DashedDivider />
-                    <WabesSignature clubName={club?.name} />
                 </div>
             </main>
+            {/* Rodapé da casa (foto, nome, endereço e Como chegar), como nas outras páginas */}
+            <ClubFooter club={club} className="mt-4" />
         </div>
     );
 }
