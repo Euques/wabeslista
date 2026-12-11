@@ -8,7 +8,7 @@ import { Header } from '@/components/header';
 import { ClubFooter } from '@/components/club/club-footer';
 import { BirthdayCta } from '@/components/club/birthday-cta';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
-import { MapPin, ShieldCheck, Instagram, Facebook, Youtube, Twitter, Loader2 } from 'lucide-react';
+import { MapPin, ShieldCheck, Instagram, Facebook, Youtube, Twitter } from 'lucide-react';
 import { AboutSection } from '@/components/club/about-section';
 import { EventSection } from '@/components/club/event-section';
 import { LinkSection } from '@/components/club/link-section';
@@ -160,12 +160,12 @@ export default async function ClubProfilePage({ params }: { params: Promise<{ sl
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-card to-transparent" />
                 <div className="absolute inset-x-0 -bottom-16 flex justify-center">
-                    <Avatar className="h-32 w-32">
-                        {/* O filete faz parte da imagem: só aparece junto com a foto carregada */}
-                        <AvatarImage src={clubProfile.profilePictureUrl} className="object-cover rounded-full border-4 border-white/20 shadow-xl animate-in fade-in duration-300" />
-                        {/* Enquanto a foto carrega: círculo preto com o aro e o ícone de carregando; iniciais apenas se não houver foto */}
-                        <AvatarFallback className={clubProfile.profilePictureUrl ? 'bg-black border-4 border-white/20' : 'bg-zinc-800 text-2xl font-black border-4 border-white/20'}>
-                            {clubProfile.profilePictureUrl ? <Loader2 className="h-8 w-8 animate-spin text-zinc-500" aria-label="Carregando logo" /> : clubProfile.name.substring(0, 2).toUpperCase()}
+                    {/* O círculo preto com o aro fica sempre no lugar; a foto aparece por dentro, devagar
+                        (sem ícone girando nem troca brusca quando termina de carregar) */}
+                    <Avatar className="h-32 w-32 bg-black shadow-xl ring-4 ring-white/20">
+                        <AvatarImage src={clubProfile.profilePictureUrl} className="object-cover rounded-full animate-in fade-in zoom-in-95 duration-700 ease-out" />
+                        <AvatarFallback className={clubProfile.profilePictureUrl ? 'bg-black' : 'bg-zinc-800 text-2xl font-black'}>
+                            {clubProfile.profilePictureUrl ? null : clubProfile.name.substring(0, 2).toUpperCase()}
                         </AvatarFallback>
                     </Avatar>
                 </div>
