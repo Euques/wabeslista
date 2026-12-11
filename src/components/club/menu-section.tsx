@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type Ref } from 'react';
 import Link from 'next/link';
 import { doc } from 'firebase/firestore';
-import { BookOpen, Check, ChevronDown, Image as ImageIcon, List, Search, Star, Tag, Type, Wine, X } from 'lucide-react';
+import { ArrowUp, BookOpen, Check, ChevronDown, Image as ImageIcon, List, Search, Star, Tag, Type, Wine, X } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { SectionCountBadge, SectionHeading } from '@/components/club/section-heading';
@@ -410,6 +410,17 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
     const searchRef = useRef<HTMLInputElement>(null);
     const isOpen = section.accordionProps.value === 'cardapio';
     const scrollSectionToTop = () => scrollToTop(section.ref.current);
+    // Botão de subir: vai direto ao título do cardápio
+    const scrollSectionToTopNow = () => {
+        const el = section.ref.current;
+        if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 16, behavior: 'smooth' });
+    };
+    // Botão de fechar: fecha o cardápio e deixa o card dele à vista
+    const closeMenu = () => {
+        const el = section.ref.current;
+        if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 16 });
+        section.accordionProps.onValueChange('');
+    };
 
     // Botão flutuante de busca: aparece quando a busca já passou para cima e ainda estamos no meio do cardápio
     const [showSearchFab, setShowSearchFab] = useState(false);
@@ -440,16 +451,34 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
 
     return (
         <>
+        {/* Botões flutuantes no meio do cardápio: Buscar, voltar ao topo e fechar o cardápio */}
         {showSearchFab && (
-            <button
-                type="button"
-                // Foca a busca (abre o teclado); o onFocus leva o accordion ao topo
-                onClick={() => searchRef.current?.focus({ preventScroll: true })}
-                className="fixed bottom-6 right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-white text-black shadow-lg shadow-black/50 transition-transform animate-in fade-in zoom-in-90 duration-200 active:scale-95"
-                aria-label="Buscar no cardápio"
-            >
-                <Search className="h-6 w-6" strokeWidth={2.25} />
-            </button>
+            <div className="fixed bottom-5 right-4 z-40 flex items-center gap-2 animate-in fade-in zoom-in-90 duration-200">
+                <button
+                    type="button"
+                    // Foca a busca (abre o teclado); o onFocus leva o accordion ao topo
+                    onClick={() => searchRef.current?.focus({ preventScroll: true })}
+                    className="flex h-11 items-center gap-2 rounded-full bg-white pl-4 pr-5 text-[11px] font-bold uppercase tracking-[0.06em] text-black shadow-lg shadow-black/50 transition-transform active:scale-95"
+                >
+                    <Search className="h-4 w-4" strokeWidth={2.5} /> Buscar
+                </button>
+                <button
+                    type="button"
+                    onClick={scrollSectionToTopNow}
+                    className="flex h-11 w-11 items-center justify-center rounded-full bg-zinc-800 text-white shadow-lg shadow-black/50 ring-1 ring-white/10 transition-transform active:scale-95"
+                    aria-label="Voltar ao topo do cardápio"
+                >
+                    <ArrowUp className="h-5 w-5" strokeWidth={2.25} />
+                </button>
+                <button
+                    type="button"
+                    onClick={closeMenu}
+                    className="flex h-11 w-11 items-center justify-center rounded-full bg-zinc-800 text-white shadow-lg shadow-black/50 ring-1 ring-white/10 transition-transform active:scale-95"
+                    aria-label="Fechar o cardápio"
+                >
+                    <X className="h-5 w-5" strokeWidth={2.25} />
+                </button>
+            </div>
         )}
         <Accordion ref={section.ref} {...section.accordionProps} className="w-full scroll-mt-4">
             <AccordionItem
