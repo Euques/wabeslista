@@ -1,9 +1,11 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { MapPin } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { DashedDivider } from '@/components/club/menu-button';
 import type { NightclubProfile } from '@/types';
+import { getClubPagePath } from '@/lib/guest-list';
 
 /**
  * Linha de direitos no rodapé: sempre a assinatura da plataforma ("CLUB BY WABES", ano atual,
@@ -26,12 +28,17 @@ export function WabesSignature({ className = '', clubName }: { className?: strin
 }
 
 /** Bloco do clube: logo do topo (se a casa usa um; senão a foto redonda), nome, endereço e "Como chegar". */
-export function ClubFooterInfo({ club }: { club: Pick<NightclubProfile, 'name' | 'address' | 'location' | 'profilePictureUrl' | 'headerLogoUrl'> }) {
+export function ClubFooterInfo({ club }: { club: Pick<NightclubProfile, 'name' | 'address' | 'location' | 'profilePictureUrl' | 'headerLogoUrl'> & { slug?: string } }) {
+    // Logo leva ao perfil da casa (no domínio da plataforma "/slug"; no domínio próprio, "/")
+    const [hostname, setHostname] = useState<string>();
+    useEffect(() => setHostname(window.location.hostname), []);
+    const profileHref = club.slug ? getClubPagePath(club.slug, '', hostname) : undefined;
     const place = club.address || club.location;
     const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(club.address || `${club.name} ${club.location ?? ''}`)}`;
 
     return (
         <div className="flex flex-col items-center gap-3 text-center">
+            <a href={profileHref} aria-label={`Perfil do ${club.name}`} className={`inline-flex rounded-full transition-opacity hover:opacity-80 ${profileHref ? '' : 'pointer-events-none'}`}>
             {club.headerLogoUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={club.headerLogoUrl} alt={club.name} className="mb-3 h-8 w-auto max-w-[170px] object-contain animate-in fade-in duration-300" />
@@ -43,6 +50,7 @@ export function ClubFooterInfo({ club }: { club: Pick<NightclubProfile, 'name' |
                 </AvatarFallback>
             </Avatar>
             )}
+            </a>
             {/* Com o logo do topo, o logo já diz o nome */}
             {!club.headerLogoUrl && <p className="text-lg font-bold uppercase tracking-[0.06em] text-white">{club.name}</p>}
             {place && (
