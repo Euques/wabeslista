@@ -19,6 +19,7 @@ import { ClubFooterInfo, WabesSignature } from '@/components/club/club-footer';
 import { InstallAppMenuButton, PushMenuButton } from '@/components/club/club-app';
 import { promoterLinks, useAccount } from '@/lib/roles';
 import { useManagedClub } from '@/hooks/use-managed-club';
+import { useProducerClub } from '@/hooks/use-producer-club';
 
 const SUPER_ADMIN_EMAIL = 'euques@gmail.com';
 
@@ -39,6 +40,8 @@ export function ClubMenu({ clubSlug }: { clubSlug?: string }) {
     const { role, account } = useAccount();
     const { club: managedClub, clubs: managedClubs, hasClub, setActiveClub } = useManagedClub();
     const isAdmin = !!user && !isHostess && hasClub;
+    const producerClub = useProducerClub();
+    const isProducer = !!user && !isHostess && producerClub.isProducer;
     const isClient = role === 'client';
     const isPromoter = promoterLinks(account).length > 0;
 
@@ -146,11 +149,35 @@ export function ClubMenu({ clubSlug }: { clubSlug?: string }) {
             <MenuButton label="Cardápio" icon={Wine} href="/admin/cardapio" />
             <MenuButton label="Configurar TV" icon={Tv} href="/admin/tv" />
             <MenuButton label="Promoters" icon={Megaphone} href="/admin/promoters" />
-            <MenuButton label="Equipe (gerentes)" icon={UserCog} href="/admin/equipe" />
+            <MenuButton label="Equipe (gerentes e produtores)" icon={UserCog} href="/admin/equipe" />
             <MenuButton label="Notificações" icon={BellRing} href="/admin/notificacoes" />
             <MenuButton label="Editar perfil da casa" icon={UserIcon} href="/admin/profile" />
             <MenuButton label="Check-in da portaria" icon={ScanLine} href="/portaria" />
             {ownProfileUrl && <MenuButton label="Ver minha página" href={ownProfileUrl} variant="outline" />}
+        </section>
+    ) : null;
+
+    // Produtor: só os eventos dele (agenda, listas, hostess e portaria)
+    const producerArea = isProducer ? (
+        <section className="space-y-3">
+            <SectionTitle>Área do produtor</SectionTitle>
+            {producerClub.clubs.length > 1 && (
+                <div className="flex flex-wrap gap-2">
+                    {producerClub.clubs.map(c => (
+                        <button
+                            key={c.id}
+                            type="button"
+                            onClick={() => producerClub.setActiveClub(c.id)}
+                            className={`h-9 rounded-full px-4 text-[11px] font-bold uppercase tracking-[0.06em] ${c.id === producerClub.clubId ? 'bg-white text-black' : 'bg-zinc-800 text-zinc-300'}`}
+                        >
+                            {c.name}
+                        </button>
+                    ))}
+                </div>
+            )}
+            <MenuButton label="Meus eventos" icon={Calendar} href="/produtor/agenda" hint={producerClub.clubs.length === 1 ? producerClub.club?.name : undefined} />
+            <MenuButton label="Listas e hostess" icon={Users} href="/produtor/listas" />
+            <MenuButton label="Check-in da portaria" icon={ScanLine} href="/portaria" />
         </section>
     ) : null;
 
@@ -173,7 +200,7 @@ export function ClubMenu({ clubSlug }: { clubSlug?: string }) {
     // Logado: super admin primeiro, depois administrador, promoter, hostess e por último o cliente.
     // Visitante: só a área do cliente (o Entrar fica no topo; áreas de quem trabalha só com acesso).
     const areas = (user
-        ? [superAdminArea, adminArea, promoterArea, hostessArea, clientArea]
+        ? [superAdminArea, adminArea, producerArea, promoterArea, hostessArea, clientArea]
         : [clientArea]
     ).filter(Boolean);
     // Entrar: nas páginas de uma casa, a conta do cliente da casa; fora delas, o login da plataforma

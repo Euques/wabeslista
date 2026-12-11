@@ -15,19 +15,19 @@ import { getSafeDate, formatInBRT } from '@/lib/utils';
 import { Separator } from '@/components/ui/separator';
 import { StaffManager } from '@/components/club/staff-manager';
 import { Footer } from '@/components/footer';
-import { useManagedClub } from '@/hooks/use-managed-club';
+import { usePanelClub } from '@/hooks/use-panel-club';
 
 export default function AdminListManagerPage() {
     // Casa ativa do painel (a conta pode administrar mais de uma casa)
-    const { user, isLoading: isUserLoading, clubId } = useManagedClub();
+    const { user, isLoading: isUserLoading, clubId, base, producerUid } = usePanelClub();
     const firestore = useFirestore();
     const router = useRouter();
     const [searchTerm, setSearchTerm] = useState('');
 
     const clubProfileRef = useMemoFirebase(() => {
-        if (!user || !firestore) return null;
-        return doc(firestore, 'nightclubProfiles', clubId!);
-    }, [user, firestore]);
+        if (!user || !firestore || !clubId) return null;
+        return doc(firestore, 'nightclubProfiles', clubId);
+    }, [user, firestore, clubId]);
 
     const { data: clubProfile, isLoading: isProfileLoading } = useDoc<NightclubProfile>(clubProfileRef);
     
@@ -48,16 +48,21 @@ export default function AdminListManagerPage() {
 
     const filteredEvents = useMemo(() => {
         if (!events) return [];
-        if (!searchTerm) return events;
+        // Produtor: só os eventos dele
+        const mine = producerUid ? events.filter(e => e.producerUid === producerUid) : events;
+        if (!searchTerm) return mine;
         const term = searchTerm.toLowerCase();
-        return events.filter(e => e.title.toLowerCase().includes(term));
-    }, [events, searchTerm]);
+        return mine.filter(e => e.title.toLowerCase().includes(term));
+    }, [events, searchTerm, producerUid]);
 
     useEffect(() => {
         if (!isUserLoading && !user) {
             router.push('/login');
+        } else if (!isUserLoading && user && !clubId) {
+            // Produtor sem casa
+            router.push(base);
         }
-    }, [user, isUserLoading, router]);
+    }, [user, isUserLoading, router, clubId, base]);
 
     if (isUserLoading || isProfileLoading || !user || !clubProfile) {
         return (
@@ -86,7 +91,7 @@ export default function AdminListManagerPage() {
                     </div>
                 </div>
 
-                <StaffManager clubId={clubId!} clubName={clubProfile.name} clubSlug={clubProfile.slug} adminUids={clubProfile.adminUids} />
+                <StaffManager clubId={clubId!} clubName={clubProfile.name} clubSlug={clubProfile.slug} adminUids={clubProfile.adminUids} producerUid={producerUid} />
 
                 <div className="relative max-w-md">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
@@ -126,7 +131,7 @@ export default function AdminListManagerPage() {
                                         </div>
                                         <Button 
                                             variant="secondary" 
-                                            onClick={() => router.push(`/admin/listas/${event.id}`)}
+                                            onClick={() => router.push(`${base}/listas/${event.id}`)}
                                             className="shrink-0"
                                         >
                                             Gerenciar Listas
@@ -140,7 +145,7 @@ export default function AdminListManagerPage() {
                         <div className="text-center py-20 rounded-2xl bg-card">
                             <Calendar className="w-12 h-12 text-zinc-500 mx-auto mb-4" />
                             <p className="text-muted-foreground uppercase text-xs font-black tracking-[0.06em]">Nenhum evento futuro encontrado</p>
-                            <Button className="mt-4" variant="outline" onClick={() => router.push('/admin/agenda')}>
+                            <Button className="mt-4" variant="outline" onClick={() => router.push(`${base}/agenda`)}>
                                 Cadastrar novo evento
                             </Button>
                         </div>

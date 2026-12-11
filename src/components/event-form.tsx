@@ -17,13 +17,13 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/hooks/use-toast';
-import { setDocument, updateDocument, useStorage } from '@/firebase';
-import { collection, doc, Timestamp, getDoc, setDoc, updateDoc, Firestore, serverTimestamp } from 'firebase/firestore';
+import { setDocument, updateDocument, useStorage, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, doc, Timestamp, getDoc, setDoc, updateDoc, Firestore, serverTimestamp, deleteField } from 'firebase/firestore';
 import type { User } from 'firebase/auth';
-import type { NightclubProfile, Event } from '@/types';
+import type { NightclubProfile, Event, ClubProducer } from '@/types';
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import { ImageUploader } from './image-uploader';
-import { Loader2, Cake, ListPlus, BellRing } from 'lucide-react';
+import { Loader2, Cake, ListPlus, BellRing, Disc3 } from 'lucide-react';
 import { formatEventDateBRT, formatForInput, generateSlug, getEventEnd } from '@/lib/utils';
 import { clubSiteUrl, eventPushImage, eventPushUrl, pushResultText, sendClubPush } from '@/lib/push-send';
 import { format } from 'date-fns';
@@ -98,16 +98,26 @@ interface EventFormProps {
   onFinished?: () => void;
   /** Excluir o evento (aparece no fim do formulário, só ao editar) */
   onDelete?: () => void;
+  /** Área do produtor: o evento fica marcado como dele (sem notificação para os clientes da casa) */
+  producer?: { uid: string; name: string } | null;
 }
 
-export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinished, onDelete }: EventFormProps) {
+export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinished, onDelete, producer }: EventFormProps) {
   const { toast } = useToast();
   const storage = useStorage();
   // Casa do evento (a conta pode administrar outra casa que não a dela)
   const clubId = clubProfile?.id || user.uid;
   const isEditing = !!eventToEdit;
   // Festa nova: avisa quem ativou as notificações do clube (dá para desligar antes de salvar)
-  const [notifyClients, setNotifyClients] = useState(true);
+  const [notifyClients, setNotifyClients] = useState(!producer);
+
+  // Painel da casa: de qual produtor é o evento (vazio = da casa)
+  const producersQuery = useMemoFirebase(
+    () => (producer || !firestore ? null : collection(firestore, 'nightclubProfiles', clubId, 'producers')),
+    [producer, firestore, clubId],
+  );
+  const { data: producers } = useCollection<ClubProducer>(producersQuery);
+  const [assignedProducer, setAssignedProducer] = useState(eventToEdit?.producerUid || '');
 
   const [flyerUrl, setFlyerUrl] = useState(eventToEdit?.flyerUrl || '');
   const venueRequired = !clubProfile?.address?.trim();
@@ -240,6 +250,18 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
           clubAddress: (freshClubProfile.address || '').trim(),
           lastUpdatedAt: serverTimestamp(),
       };
+      // Dono do evento: o produtor que criou, ou o escolhido pela casa (vazio = evento da casa)
+      const owner = eventData as unknown as Record<string, unknown>;
+      if (producer) {
+          if (!isEditing) { owner.producerUid = producer.uid; owner.producerName = producer.name.slice(0, 60); }
+      } else if (assignedProducer) {
+          const p = producers?.find(x => x.uid === assignedProducer || x.id === assignedProducer);
+          owner.producerUid = assignedProducer;
+          owner.producerName = (p?.name || p?.email || eventToEdit?.producerName || 'Produtor').slice(0, 60);
+      } else if (eventToEdit?.producerUid) {
+          owner.producerUid = deleteField();
+          owner.producerName = deleteField();
+      }
 
       await setDocument(eventRef, eventData, { merge: true });
 
@@ -277,7 +299,7 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
       await updateDocument(profileRef, { lastEventUpdate: serverTimestamp() });
 
       // Notificação automática da festa nova (não segura o formulário: o resultado vem num aviso)
-      if (!isEditing && notifyClients) {
+      if (!isEditing && notifyClients && !producer) {
           const club = { ...freshClubProfile, id: clubId };
           const site = clubSiteUrl(club);
           sendClubPush(firestore, user, club, {
@@ -565,8 +587,32 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
           )}
         </div>
 
+        {/* Painel da casa: passar o evento para um produtor (ou de volta para a casa) */}
+        {!producer && ((producers && producers.length > 0) || eventToEdit?.producerUid) && (
+          <div className="space-y-2 rounded-2xl bg-card p-4">
+            <label htmlFor="event-producer" className="flex items-center gap-2 text-base font-medium">
+              <Disc3 className="h-4 w-4 text-white" /> Produtor do evento
+            </label>
+            <select
+              id="event-producer"
+              value={assignedProducer}
+              onChange={e => setAssignedProducer(e.target.value)}
+              className="h-12 w-full rounded-xl border border-white/10 bg-black px-3 text-sm text-white"
+            >
+              <option value="">Da casa (sem produtor)</option>
+              {(producers || []).map(p => (
+                <option key={p.id} value={p.uid || p.id}>{p.name || p.email || 'Produtor'}</option>
+              ))}
+              {eventToEdit?.producerUid && !(producers || []).some(p => (p.uid || p.id) === eventToEdit.producerUid) && (
+                <option value={eventToEdit.producerUid}>{eventToEdit.producerName || 'Produtor'} (saiu da casa)</option>
+              )}
+            </select>
+            <p className="text-sm text-muted-foreground">O produtor vê e edita este evento, as listas e a portaria dele.</p>
+          </div>
+        )}
+
         {/* Festa nova: notificação para os clientes */}
-        {!isEditing && (
+        {!isEditing && !producer && (
           <div className="flex items-start justify-between gap-4 rounded-2xl bg-card p-4">
             <div className="space-y-1">
               <p className="flex items-center gap-2 text-base font-medium">

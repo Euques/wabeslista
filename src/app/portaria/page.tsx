@@ -17,7 +17,8 @@ import { Header } from '@/components/header';
 import { ClubFooter, WabesSignature } from '@/components/club/club-footer';
 import { getClubPagePath } from '@/lib/guest-list';
 
-type DoorClub = { id: string; name: string; role: 'owner' | 'staff' };
+/** producerUid: portaria só com os eventos desse produtor (o próprio produtor ou uma hostess dele) */
+type DoorClub = { id: string; name: string; role: 'owner' | 'staff' | 'producer'; producerUid?: string };
 
 // Festas que aparecem para escolher: começaram há até 14h ou ainda vão acontecer
 const SINCE_MS = 14 * 60 * 60 * 1000;
@@ -120,8 +121,20 @@ export default function DoorPage() {
             } catch {}
             try {
                 const snap = await getDocs(query(collection(firestore, 'staffAccess'), where('uid', '==', user.uid)));
-                snap.docs.forEach(d => { const a = d.data() as StaffAccess; add({ id: a.clubId, name: a.clubName, role: 'staff' }); });
+                snap.docs.forEach(d => { const a = d.data() as StaffAccess; add({ id: a.clubId, name: a.clubName, role: 'staff', ...(a.producerUid ? { producerUid: a.producerUid } : {}) }); });
             } catch (e) { console.error('Erro ao buscar acessos:', e); }
+            // Casas em que a conta é produtora: só os eventos dela
+            try {
+                const acc = await getDoc(doc(firestore, 'accounts', user.uid));
+                const producerOf = (acc.data()?.producerOf as string[] | undefined) || [];
+                await Promise.all(producerOf.filter(id => !found.some(x => x.id === id)).map(async id => {
+                    const [p, c] = await Promise.all([
+                        getDoc(doc(firestore, 'nightclubProfiles', id, 'producers', user.uid)),
+                        getDoc(doc(firestore, 'nightclubProfiles', id)),
+                    ]);
+                    if (p.exists() && c.exists()) add({ id, name: (c.data() as NightclubProfile).name, role: 'producer', producerUid: user.uid });
+                }));
+            } catch {}
             const email = user.email?.toLowerCase();
             if (email && user.emailVerified) {
                 try {
@@ -137,6 +150,7 @@ export default function DoorPage() {
         return () => { cancelled = true; };
     }, [firestore, user, loginClub?.id]);
 
+    const producerFilter = clubs?.find(c => c.id === clubId)?.producerUid;
     const loadEvents = useCallback(async () => {
         if (!firestore || !clubId) return;
         setEvents(null);
@@ -145,14 +159,15 @@ export default function DoorPage() {
                 collection(firestore, 'nightclubProfiles', clubId, 'agenda'),
                 where('date', '>=', Timestamp.fromMillis(Date.now() - SINCE_MS)),
                 orderBy('date', 'asc'),
-                limit(20),
+                limit(producerFilter ? 60 : 20),
             ));
-            setEvents(snap.docs.map(d => ({ ...(d.data() as Event), id: d.id })));
+            const all = snap.docs.map(d => ({ ...(d.data() as Event), id: d.id }));
+            setEvents(producerFilter ? all.filter(ev => ev.producerUid === producerFilter) : all);
         } catch (e) {
             console.error('Erro ao carregar festas:', e);
             setEvents([]);
         }
-    }, [firestore, clubId]);
+    }, [firestore, clubId, producerFilter]);
 
     useEffect(() => {
         setSelectedEvent(null);
@@ -287,7 +302,7 @@ export default function DoorPage() {
                             </button>
                         )}
                         <div className="min-w-0">
-                            <p className="text-[10px] uppercase tracking-[0.06em] text-zinc-500">Portaria · {club.role === 'owner' ? 'Dono do clube' : 'Hostess'}</p>
+                            <p className="text-[10px] uppercase tracking-[0.06em] text-zinc-500">Portaria · {club.role === 'owner' ? 'Dono do clube' : club.role === 'producer' ? 'Produtor' : 'Hostess'}</p>
                             <p className="truncate text-base font-semibold uppercase tracking-[0.08em]">
                                 {selectedEvent ? selectedEvent.title : 'Escolha a festa'}
                             </p>

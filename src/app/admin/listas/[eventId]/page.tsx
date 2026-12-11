@@ -25,7 +25,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { confirmAction } from '@/components/confirm-dialog';
-import { useManagedClub } from '@/hooks/use-managed-club';
+import { usePanelClub } from '@/hooks/use-panel-club';
 
 function parseLimit(value: string): number | null {
     const n = parseInt(value.trim(), 10);
@@ -74,7 +74,7 @@ function ClosesAtField({ id, value, onChange, eventDate }: { id: string; value: 
 
 export default function EventListsPage() {
     // Casa ativa do painel (a conta pode administrar mais de uma casa)
-    const { user, isLoading: isUserLoading, clubId } = useManagedClub();
+    const { user, isLoading: isUserLoading, clubId, base, producerUid } = usePanelClub();
     const firestore = useFirestore();
     const router = useRouter();
     const { eventId } = useParams();
@@ -99,18 +99,22 @@ export default function EventListsPage() {
     const now = useNow(1000);
 
     const clubProfileRef = useMemoFirebase(() => {
-        if (!user || !firestore) return null;
+        if (!user || !firestore || !clubId) return null;
         return doc(firestore, 'nightclubProfiles', clubId!);
-    }, [user, firestore]);
+    }, [user, firestore, clubId]);
 
     const { data: clubProfile } = useDoc<NightclubProfile>(clubProfileRef);
 
     const eventRef = useMemoFirebase(() => {
-        if (!user || !firestore || !eventId) return null;
+        if (!user || !firestore || !eventId || !clubId) return null;
         return doc(firestore, 'nightclubProfiles', clubId!, 'agenda', eventId as string);
-    }, [user, firestore, eventId]);
+    }, [user, firestore, eventId, clubId]);
 
     const { data: event, isLoading: isEventLoading } = useDoc<Event>(eventRef);
+    // Produtor: só os eventos dele
+    useEffect(() => {
+        if (producerUid && event && event.producerUid !== producerUid) router.replace(`${base}/listas`);
+    }, [producerUid, event, base, router]);
 
     const listsQuery = useMemoFirebase(() => {
         if (!firestore || !clubId || !eventId) return null;
@@ -324,7 +328,7 @@ export default function EventListsPage() {
             <Header />
             <main className="flex-1 container mx-auto p-4 lg:p-6 space-y-8">
                 <div className="space-y-4">
-                    <Button variant="ghost" onClick={() => router.push('/admin/listas')} className="mb-2">
+                    <Button variant="ghost" onClick={() => router.push(`${base}/listas`)} className="mb-2">
                         <ArrowLeft className="mr-2 h-4 w-4" /> Voltar
                     </Button>
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
@@ -335,7 +339,7 @@ export default function EventListsPage() {
                         <div className="flex flex-wrap gap-2">
                             <Button
                                 variant="outline"
-                                onClick={() => router.push(`/admin/listas/${eventId}/portaria`)}
+                                onClick={() => router.push(`${base}/listas/${eventId}/portaria`)}
                                 className="h-12 rounded-full px-6 font-black uppercase text-xs tracking-[0.06em]"
                             >
                                 <ScanLine className="mr-2 h-5 w-5" /> Portaria / Check-in
@@ -450,7 +454,7 @@ export default function EventListsPage() {
                                         </div>
 
                                         <div className="flex flex-wrap items-center gap-2">
-                                            <Button size="sm" onClick={() => router.push(`/admin/listas/${eventId}/${list.id}`)} className="rounded-full text-[10px] uppercase font-black tracking-[0.06em] h-10 px-4">
+                                            <Button size="sm" onClick={() => router.push(`${base}/listas/${eventId}/${list.id}`)} className="rounded-full text-[10px] uppercase font-black tracking-[0.06em] h-10 px-4">
                                                 <ListChecks className="mr-2 h-3.5 w-3.5" /> Ver nomes
                                             </Button>
                                             <Button variant="outline" size="sm" onClick={() => copyListUrl(list.id)} className="rounded-full text-[10px] uppercase font-black tracking-[0.06em] h-10 px-4">

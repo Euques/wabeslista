@@ -28,5 +28,20 @@ service firebase.storage {
         && request.resource.contentType.matches('image/.*');
       allow delete: if canManage();
     }
+
+    // Flyer do evento de um produtor: o produtor da casa envia o do evento novo (ainda sem documento)
+    // ou o de um evento dele.
+    match /clubes/{clubId}/events/{eventId}/{file} {
+      function isEventProducer() {
+        let event = /databases/(default)/documents/nightclubProfiles/$(clubId)/agenda/$(eventId);
+        return request.auth != null
+          && firestore.exists(/databases/(default)/documents/nightclubProfiles/$(clubId)/producers/$(request.auth.uid))
+          && (!firestore.exists(event) || firestore.get(event).data.get('producerUid', '') == request.auth.uid);
+      }
+      allow create, update: if isEventProducer()
+        && request.resource.size < 10 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+      allow delete: if isEventProducer();
+    }
   }
 }

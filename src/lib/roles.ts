@@ -28,6 +28,8 @@ export interface Account {
     whatsapp?: string;
     /** Casas em que é gerente (escolhido pelo dono) */
     managerOf?: string[];
+    /** Casas em que a conta é produtora (a confirmação fica em nightclubProfiles/{id}/producers/{uid}) */
+    producerOf?: string[];
     /** Promoter em várias casas: { clubId: código do promoter } */
     promoterOf?: Record<string, string>;
     /** (antigo) Promoter de uma casa só: clube e código */

@@ -1,12 +1,12 @@
 'use client';
 
 import { useMemoFirebase, useCollection, deleteDocument, useUser, useFirestore, useDoc, useStorage } from '@/firebase';
-import { doc, collection, query, orderBy } from 'firebase/firestore';
+import { doc, collection, query, orderBy, where } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useMemo } from 'react';
 import { Loader2, PlusCircle } from 'lucide-react';
 import { Header } from '@/components/header';
-import type { NightclubProfile, Event } from '@/types';
+import type { NightclubProfile, Event, ClubProducer } from '@/types';
 import { EventForm } from '@/components/event-form';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -25,20 +25,22 @@ import { Separator } from '@/components/ui/separator';
 import { Footer } from '@/components/footer';
 import { deleteStoredImage } from '@/lib/storage-cleanup';
 import { confirmAction } from '@/components/confirm-dialog';
-import { useManagedClub } from '@/hooks/use-managed-club';
+import { usePanelClub } from '@/hooks/use-panel-club';
 
 function AdminEventFormWrapper({ 
     user, 
     clubProfile, 
     eventToEdit,
     onFinished,
-    onDelete
+    onDelete,
+    producer
 }: { 
     user: User, 
     clubProfile: NightclubProfile, 
     eventToEdit: Event | null,
     onFinished: () => void,
-    onDelete?: () => void
+    onDelete?: () => void,
+    producer?: { uid: string; name: string } | null
 }) {
     const firestore = useFirestore();
 
@@ -52,13 +54,14 @@ function AdminEventFormWrapper({
             eventToEdit={eventToEdit}
             onFinished={onFinished}
             onDelete={onDelete}
+            producer={producer}
         />
     )
 }
 
 export default function AdminAgendaPage() {
-    // Casa ativa do painel (a conta pode administrar mais de uma casa)
-    const { user, isLoading: isUserLoading, clubId } = useManagedClub();
+    // Casa ativa do painel (a conta pode administrar mais de uma casa). Na área do produtor: só os eventos dele.
+    const { user, isLoading: isUserLoading, clubId, producerUid } = usePanelClub();
     const firestore = useFirestore();
     const router = useRouter();
     const { toast } = useToast();
@@ -68,8 +71,14 @@ export default function AdminAgendaPage() {
 
     const clubProfileRef = useMemoFirebase(() => {
         if (!user || !firestore) return null;
-        return doc(firestore, 'nightclubProfiles', clubId!);
-    }, [user, firestore]);
+        if (!user || !firestore || !clubId) return null;
+        return doc(firestore, 'nightclubProfiles', clubId);
+    }, [user, firestore, clubId]);
+
+    // Produtor: o nome dele vai junto no evento (etiqueta na agenda da casa)
+    const producerRef = useMemoFirebase(() => (firestore && clubId && producerUid ? doc(firestore, 'nightclubProfiles', clubId, 'producers', producerUid) : null), [firestore, clubId, producerUid]);
+    const { data: producerDoc } = useDoc<ClubProducer>(producerRef);
+    const producer = producerUid && user ? { uid: producerUid, name: producerDoc?.name || user.displayName || user.email?.split('@')[0] || 'Produtor' } : null;
 
     const { data: clubProfile, isLoading: isProfileLoading } = useDoc<NightclubProfile>(clubProfileRef);
     
@@ -83,14 +92,16 @@ export default function AdminAgendaPage() {
         // 2. Filtro para Novos Usuários: Só redireciona se o carregamento do perfil terminou 
         // e o documento realmente não existe (null).
         if (!isUserLoading && user && !isProfileLoading && !clubProfile) {
-            router.push('/admin/profile');
+            router.push(producerUid ? '/produtor' : '/admin/profile');
         }
-    }, [user, isUserLoading, clubProfile, isProfileLoading, router]);
+    }, [user, isUserLoading, clubProfile, isProfileLoading, router, producerUid]);
 
     const agendaQuery = useMemoFirebase(() => {
         if (!firestore || !clubId) return null;
-        return query(collection(firestore, 'nightclubProfiles', clubId!, 'agenda'), orderBy('date', 'desc'));
-    }, [firestore, clubId]);
+        const agenda = collection(firestore, 'nightclubProfiles', clubId!, 'agenda');
+        // Produtor: só os eventos dele (ordenados aqui, sem índice composto)
+        return producerUid ? query(agenda, where('producerUid', '==', producerUid)) : query(agenda, orderBy('date', 'desc'));
+    }, [firestore, clubId, producerUid]);
 
     const {data: allEvents, isLoading: areEventsLoading} = useCollection<Event>(agendaQuery);
 
@@ -110,7 +121,10 @@ export default function AdminAgendaPage() {
                 }
             }
         });
-        return { upcomingEvents: upcoming.sort((a,b) => getSafeDate(a.date)!.getTime() - getSafeDate(b.date)!.getTime()), pastEvents: past };
+        return {
+            upcomingEvents: upcoming.sort((a,b) => getSafeDate(a.date)!.getTime() - getSafeDate(b.date)!.getTime()),
+            pastEvents: past.sort((a,b) => getSafeDate(b.date)!.getTime() - getSafeDate(a.date)!.getTime()),
+        };
     }, [allEvents]);
 
     const handleAddNew = () => {
@@ -179,9 +193,9 @@ export default function AdminAgendaPage() {
             <main className="flex-1 container mx-auto p-4 lg:p-6 space-y-8">
                  <div className="flex justify-between items-center">
                     <div className="text-left">
-                        <h1 className="text-3xl font-bold">Gerenciar Agenda</h1>
+                        <h1 className="text-3xl font-bold">{producer ? 'Meus eventos' : 'Gerenciar Agenda'}</h1>
                         <p className="text-muted-foreground mt-2">
-                            Adicione, visualize e remova seus eventos.
+                            {producer ? `Seus eventos no ${clubProfile.name}.` : 'Adicione, visualize e remova seus eventos.'}
                         </p>
                     </div>
                     <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
@@ -205,6 +219,7 @@ export default function AdminAgendaPage() {
                                     eventToEdit={editingEvent}
                                     onFinished={handleSheetClose}
                                     onDelete={editingEvent?.id ? () => confirmDelete(editingEvent) : undefined}
+                                    producer={producer}
                                 />
                             </div>
                         </SheetContent>
@@ -228,6 +243,7 @@ export default function AdminAgendaPage() {
                                     key={event?.id || index}
                                     event={event}
                                     onEdit={handleEdit}
+                                    showProducer={!producer}
                                 />
                             ))}
                         </div>
@@ -255,6 +271,7 @@ export default function AdminAgendaPage() {
                                     key={event?.id || index}
                                     event={event}
                                     onEdit={handleEdit}
+                                    showProducer={!producer}
                                 />
                             ))}
                         </div>

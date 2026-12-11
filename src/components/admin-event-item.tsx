@@ -3,17 +3,19 @@ import type { Event } from "@/types";
 import { eventDayStatus, getSafeDate, formatInBRT, formatTimeBRT } from "@/lib/utils";
 import { useNow } from "@/hooks/use-now";
 
-import { Calendar, MapPin } from "lucide-react";
+import { Calendar, Disc3, MapPin } from "lucide-react";
 import { EditButton } from "./card-controls";
 import { ManagedImage } from "./managed-image";
 
 interface AdminEventItemProps {
     event: Event;
     onEdit: (event: Event) => void;
+    /** Agenda da casa: etiqueta do produtor dono do evento */
+    showProducer?: boolean;
 }
 
 /** Cartão do evento na agenda do admin (excluir fica dentro do painel de edição). */
-export function AdminEventItem({ event, onEdit }: AdminEventItemProps) {
+export function AdminEventItem({ event, onEdit, showProducer }: AdminEventItemProps) {
     // Atualiza a cada minuto: "HOJE" vira "AGORA" no início e sai no término sem recarregar
     const now = useNow();
     const mounted = !!now;
@@ -69,6 +71,12 @@ export function AdminEventItem({ event, onEdit }: AdminEventItemProps) {
                            {getDateLabel()}
                         </span>
                     </div>
+                    {showProducer && event.producerUid && (
+                        <span className="mt-1.5 inline-flex max-w-full items-center gap-1 rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.06em] text-zinc-200">
+                            <Disc3 className="h-3 w-3 shrink-0" />
+                            <span className="truncate">Produtor: {event.producerName || '—'}</span>
+                        </span>
+                    )}
                 </div>
 
                 <div className="flex items-center justify-end w-full sm:w-auto mt-2 sm:mt-0 sm:ml-2">

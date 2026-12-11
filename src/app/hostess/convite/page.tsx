@@ -51,6 +51,10 @@ function InviteContent() {
             if (!account) throw Object.assign(new Error('conta'), { code: 'permission-denied' });
             const adminUids = (club as NightclubProfile & { adminUids?: string[] }).adminUids;
             const who = account.nickname || account.name || name;
+            // Convite de um produtor: a hostess fica só com os eventos dele
+            const invite = await getDoc(doc(firestore, 'nightclubProfiles', clubId, 'staffInvites', code));
+            if (!invite.exists()) throw Object.assign(new Error('convite'), { code: 'permission-denied' });
+            const producerUid = invite.data()?.producerUid as string | undefined;
             const batch = writeBatch(firestore);
             batch.set(doc(firestore, 'staffAccess', `${clubId}_${u.uid}`), {
                 clubId,
@@ -61,6 +65,7 @@ function InviteContent() {
                 ...(who ? { name: who.slice(0, 80) } : {}),
                 code,
                 ...(adminUids ? { adminUids } : {}),
+                ...(producerUid ? { producerUid } : {}),
                 createdAt: serverTimestamp(),
             });
             batch.delete(doc(firestore, 'nightclubProfiles', clubId, 'staffInvites', code));

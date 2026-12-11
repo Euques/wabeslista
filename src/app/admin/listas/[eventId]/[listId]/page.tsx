@@ -14,11 +14,11 @@ import { useToast } from '@/hooks/use-toast';
 import { getSafeDate, formatInBRT, listDisplayTitle } from '@/lib/utils';
 import { normalizeForSearch, publicNameId, removeGuest, setGuestCheckIn } from '@/lib/guest-list';
 import { confirmAction } from '@/components/confirm-dialog';
-import { useManagedClub } from '@/hooks/use-managed-club';
+import { usePanelClub } from '@/hooks/use-panel-club';
 
 export default function GuestListNamesPage() {
     // Casa ativa do painel (a conta pode administrar mais de uma casa)
-    const { user, isLoading: isUserLoading, clubId } = useManagedClub();
+    const { user, isLoading: isUserLoading, clubId, base, producerUid } = usePanelClub();
     const firestore = useFirestore();
     const router = useRouter();
     const { eventId, listId } = useParams();
@@ -32,13 +32,17 @@ export default function GuestListNamesPage() {
     }, [user, isUserLoading, router]);
 
     const eventRef = useMemoFirebase(() => {
-        if (!user || !firestore || !eventId) return null;
+        if (!user || !firestore || !eventId || !clubId) return null;
         return doc(firestore, 'nightclubProfiles', clubId!, 'agenda', eventId as string);
-    }, [user, firestore, eventId]);
+    }, [user, firestore, eventId, clubId]);
     const { data: event } = useDoc<Event>(eventRef);
+    // Produtor: só os eventos dele
+    useEffect(() => {
+        if (producerUid && event && event.producerUid !== producerUid) router.replace(`${base}/listas`);
+    }, [producerUid, event, base, router]);
 
     const listRef = useMemoFirebase(() => {
-        if (!user || !firestore || !eventId || !listId) return null;
+        if (!user || !firestore || !eventId || !listId || !clubId) return null;
         return doc(firestore, 'nightclubProfiles', clubId!, 'agenda', eventId as string, 'guestLists', listId as string);
     }, [user, firestore, eventId, listId]);
     const { data: list, isLoading: isListLoading } = useDoc<GuestList>(listRef);
@@ -132,7 +136,7 @@ export default function GuestListNamesPage() {
                 <Header />
                 <div className="flex-1 flex flex-col gap-4 justify-center items-center">
                     <p className="text-muted-foreground">Lista não encontrada.</p>
-                    <Button variant="outline" onClick={() => router.push(`/admin/listas/${eventId}`)}>Voltar</Button>
+                    <Button variant="outline" onClick={() => router.push(`${base}/listas/${eventId}`)}>Voltar</Button>
                 </div>
             </div>
         );
@@ -142,7 +146,7 @@ export default function GuestListNamesPage() {
         <div className="flex flex-col min-h-screen bg-background text-white">
             <Header />
             <main className="flex-1 container mx-auto p-4 lg:p-6 space-y-6 max-w-3xl">
-                <Button variant="ghost" onClick={() => router.push(`/admin/listas/${eventId}`)}>
+                <Button variant="ghost" onClick={() => router.push(`${base}/listas/${eventId}`)}>
                     <ArrowLeft className="mr-2 h-4 w-4" /> Voltar para as listas
                 </Button>
 
@@ -156,7 +160,7 @@ export default function GuestListNamesPage() {
                     </div>
                     <Button
                         variant="outline"
-                        onClick={() => router.push(`/admin/listas/${eventId}/portaria`)}
+                        onClick={() => router.push(`${base}/listas/${eventId}/portaria`)}
                         className="rounded-full font-black uppercase text-xs tracking-[0.06em]"
                     >
                         <ScanLine className="mr-2 h-4 w-4" /> Abrir portaria

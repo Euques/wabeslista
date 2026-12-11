@@ -38,6 +38,19 @@ service cloud.firestore {
       return isClubAdminAccount(clubId) || isClubManager(clubId) || isSuperAdmin();
     }
 
+    // Produtor: convidado pela casa. Cria e cuida só dos eventos dele (producerUid = conta dele).
+    function isClubProducer(clubId) {
+      return isSignedIn() && exists(/databases/$(database)/documents/nightclubProfiles/$(clubId)/producers/$(request.auth.uid));
+    }
+    function isEventProducer(clubId, eventId) {
+      return isClubProducer(clubId)
+        && get(/databases/$(database)/documents/nightclubProfiles/$(clubId)/agenda/$(eventId)).data.get('producerUid', '') == request.auth.uid;
+    }
+    // Casa (dono, gerente, super admin) ou o produtor do evento
+    function canManageEvent(clubId, eventId) {
+      return isClubAdmin(clubId) || isEventProducer(clubId, eventId);
+    }
+
     // --- Papéis das contas (accounts/{uid}: owner, staff, client, promoter) ---
     // Hostess: conta interna criada pelo dono (e-mail @hostess.club.wabes.com.br).
     function isStaffAccount() {
@@ -181,6 +194,19 @@ service cloud.firestore {
       );
     }
 
+    // Hostess na portaria de um evento: a da casa faz todos; a de um produtor (producerUid no acesso)
+    // só os eventos desse produtor.
+    function isStaffForEvent(clubId, eventId) {
+      let byUid = /databases/$(database)/documents/staffAccess/$(clubId + '_' + request.auth.uid);
+      return isSignedIn() && (
+        (exists(byUid)
+          && (get(byUid).data.get('producerUid', '') == ''
+              || get(byUid).data.get('producerUid', '') == get(/databases/$(database)/documents/nightclubProfiles/$(clubId)/agenda/$(eventId)).data.get('producerUid', '-')))
+        || (request.auth.token.email_verified == true
+            && exists(/databases/$(database)/documents/staffAccess/$(clubId + '_' + request.auth.token.email.lower())))
+      );
+    }
+
     // --- Regras de Leitura Pública ---
     match /nightclubProfiles/{clubId} {
       allow read: if true;
@@ -204,15 +230,19 @@ service cloud.firestore {
         || exists(/databases/$(database)/documents/nightclubProfiles/$(resource.data.clubId)/managers/$(request.auth.uid))
         || (request.auth.token.email_verified == true && resource.data.email == request.auth.token.email.lower())
         || isSuperAdmin()
+        // Produtor vê as hostess dele
+        || resource.data.get('producerUid', '') == request.auth.uid
         || resource.data.uid == request.auth.uid
       );
       // O dono cria o acesso da conta (login e senha) que ele mesmo acabou de criar.
       allow create: if isSignedIn()
         && request.resource.data.clubId is string
-        && isClubAdmin(request.resource.data.clubId)
+        // Casa, ou o produtor criando a hostess dele (marcada com a conta dele)
+        && (isClubAdmin(request.resource.data.clubId)
+            || (isClubProducer(request.resource.data.clubId) && request.resource.data.get('producerUid', '') == request.auth.uid))
         && request.resource.data.uid is string
         && accessId == request.resource.data.clubId + '_' + request.resource.data.uid
-        && request.resource.data.keys().hasOnly(['clubId', 'clubName', 'clubSlug', 'login', 'uid', 'email', 'createdAt', 'adminUids'])
+        && request.resource.data.keys().hasOnly(['clubId', 'clubName', 'clubSlug', 'login', 'uid', 'email', 'createdAt', 'adminUids', 'producerUid'])
         && request.resource.data.login is string
         && request.resource.data.login.matches('^[a-z0-9._-]{3,30}$')
         && request.resource.data.email is string
@@ -223,7 +253,9 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.clubId is string
         && accessId == request.resource.data.clubId + '_' + request.auth.uid
-        && request.resource.data.keys().hasOnly(['clubId', 'clubName', 'clubSlug', 'uid', 'email', 'name', 'code', 'createdAt', 'adminUids'])
+        && request.resource.data.keys().hasOnly(['clubId', 'clubName', 'clubSlug', 'uid', 'email', 'name', 'code', 'createdAt', 'adminUids', 'producerUid'])
+        // Convite de um produtor: a hostess fica com o mesmo produtor do convite
+        && request.resource.data.get('producerUid', '') == get(/databases/$(database)/documents/nightclubProfiles/$(request.resource.data.clubId)/staffInvites/$(request.resource.data.code)).data.get('producerUid', '')
         && request.resource.data.clubName is string && request.resource.data.clubName.size() <= 120
         && request.resource.data.email is string && request.resource.data.email.size() <= 160
         && (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name.size() <= 80))
@@ -232,7 +264,8 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/nightclubProfiles/$(request.resource.data.clubId)/staffInvites/$(request.resource.data.code))
         && !existsAfter(/databases/$(database)/documents/nightclubProfiles/$(request.resource.data.clubId)/staffInvites/$(request.resource.data.code))
         && request.resource.data.get('adminUids', null) == get(/databases/$(database)/documents/nightclubProfiles/$(request.resource.data.clubId)).data.get('adminUids', null);
-      allow delete: if isSignedIn() && (resource.data.clubId == request.auth.uid || isClubAdmin(resource.data.clubId) || resource.data.get('uid', '') == request.auth.uid);
+      allow delete: if isSignedIn() && (resource.data.clubId == request.auth.uid || isClubAdmin(resource.data.clubId) || resource.data.get('uid', '') == request.auth.uid
+        || resource.data.get('producerUid', '') == request.auth.uid);
       // Super admin atualiza a cópia dos administradores quando troca o dono da casa
       allow update: if isSuperAdmin();
     }
@@ -272,7 +305,7 @@ service cloud.firestore {
       allow update: if isSuperAdmin()
         // A própria pessoa completa o e-mail e o nome, e edita o perfil (apelido, foto e WhatsApp)
         || (isOwner(uid)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['email', 'name', 'nickname', 'photo', 'whatsapp', 'managerOf'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['email', 'name', 'nickname', 'photo', 'whatsapp', 'managerOf', 'producerOf'])
           // WhatsApp: só números, 55 + DDD + número
           && (!('whatsapp' in request.resource.data) || (request.resource.data.whatsapp is string && request.resource.data.whatsapp.matches('^55[1-9][1-9][0-9]{8,9}$')))
           && request.resource.data.get('email', '') == request.auth.token.get('email', '')
@@ -319,7 +352,9 @@ service cloud.firestore {
       // Administrador edita a casa, menos os campos do super admin (dono, selo, super admin, ativa).
       allow update: if isSuperAdmin()
         || ((isClubAdminAccount(clubId) || isClubManager(clubId))
-            && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['adminUids', 'isSuperAdmin', 'verified', 'isActive']));
+            && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['adminUids', 'isSuperAdmin', 'verified', 'isActive']))
+        // Produtor: só marca que a agenda mudou
+        || (isClubProducer(clubId) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastEventUpdate']));
       allow delete: if isSuperAdmin() || (isClubAdminAccount(clubId) && !('adminUids' in resource.data));
 
       // Promoters: só o dono vê e edita (o valor que cada um ganha não é público).
@@ -349,8 +384,23 @@ service cloud.firestore {
           || (isSignedIn() && existsAfter(/databases/$(database)/documents/nightclubProfiles/$(clubId)/managers/$(request.auth.uid)));
       }
 
-      // Convites de hostess (ID = código do link): dono ou gerente cria; a pessoa aceita com a própria conta
-      match /staffInvites/{code} {
+      // Produtores da casa (ID = conta). Dono ou gerente tira; o próprio produtor pode sair.
+      // Entrar: só com um convite válido da casa, que é apagado no mesmo lote (vale uma vez).
+      match /producers/{uid} {
+        allow read: if isClubAdmin(clubId) || isOwner(uid);
+        allow delete: if isClubAdmin(clubId) || isOwner(uid);
+        allow create: if isOwner(uid)
+          && !isStaffAccount()
+          && request.resource.data.keys().hasOnly(['uid', 'email', 'name', 'code', 'createdAt'])
+          && request.resource.data.uid == uid
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.code is string
+          && exists(/databases/$(database)/documents/nightclubProfiles/$(clubId)/producerInvites/$(request.resource.data.code))
+          && !existsAfter(/databases/$(database)/documents/nightclubProfiles/$(clubId)/producerInvites/$(request.resource.data.code));
+      }
+
+      // Convites de produtor (ID = código do link). Quem tem o link abre; dono ou gerente cria.
+      match /producerInvites/{code} {
         allow get: if isSignedIn();
         allow list: if isClubAdmin(clubId);
         allow create: if isClubAdmin(clubId)
@@ -358,6 +408,22 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['createdAt', 'createdBy'])
           && request.resource.data.createdAt == request.time;
         allow delete: if isClubAdmin(clubId)
+          || (isSignedIn() && existsAfter(/databases/$(database)/documents/nightclubProfiles/$(clubId)/producers/$(request.auth.uid)));
+      }
+
+      // Convites de hostess (ID = código do link): dono, gerente ou produtor (hostess só dos eventos dele) cria;
+      // a pessoa aceita com a própria conta
+      match /staffInvites/{code} {
+        allow get: if isSignedIn();
+        allow list: if isClubAdmin(clubId)
+          || (isClubProducer(clubId) && resource.data.get('producerUid', '') == request.auth.uid);
+        allow create: if (isClubAdmin(clubId)
+            || (isClubProducer(clubId) && request.resource.data.get('producerUid', '') == request.auth.uid))
+          && code.size() >= 20
+          && request.resource.data.keys().hasOnly(['createdAt', 'createdBy', 'producerUid'])
+          && request.resource.data.createdAt == request.time;
+        allow delete: if isClubAdmin(clubId)
+          || (isClubProducer(clubId) && resource.data.get('producerUid', '') == request.auth.uid)
           || (isSignedIn() && existsAfter(/databases/$(database)/documents/staffAccess/$(clubId + '_' + request.auth.uid)));
       }
 
@@ -397,37 +463,48 @@ service cloud.firestore {
 
       match /agenda/{eventId} {
         allow write: if isClubAdmin(clubId);
+        // Produtor: cria eventos marcados com a conta dele e só mexe nos dele (não passa para outra pessoa)
+        allow create: if isClubProducer(clubId)
+          && request.resource.data.get('producerUid', '') == request.auth.uid
+          && request.resource.data.get('producerName', '') is string
+          && request.resource.data.get('producerName', '').size() <= 60;
+        allow update: if isClubProducer(clubId)
+          && resource.data.get('producerUid', '') == request.auth.uid
+          && request.resource.data.get('producerUid', '') == request.auth.uid
+          && request.resource.data.get('producerName', '') is string
+          && request.resource.data.get('producerName', '').size() <= 60;
+        allow delete: if isClubProducer(clubId) && resource.data.get('producerUid', '') == request.auth.uid;
 
         match /guestLists/{listId} {
-          allow create: if isClubAdmin(clubId) || isValidPublicBirthdayList(clubId, eventId);
-          allow delete: if isClubAdmin(clubId);
-          allow update: if isClubAdmin(clubId) || isPublicGuestCountIncrement();
+          allow create: if canManageEvent(clubId, eventId) || isValidPublicBirthdayList(clubId, eventId);
+          allow delete: if canManageEvent(clubId, eventId);
+          allow update: if canManageEvent(clubId, eventId) || isPublicGuestCountIncrement();
 
           match /guests/{guestId} {
             // Qualquer pessoa pode adicionar nomes a uma lista aberta (respeitando o limite)
-            allow create: if isClubAdmin(clubId) || isValidNewGuest(clubId, eventId, listId);
+            allow create: if canManageEvent(clubId, eventId) || isValidNewGuest(clubId, eventId, listId);
             // Quem tem o link do QR (que contém o ID do nome) pode abrir aquele nome.
             allow get: if true;
             // Listar os nomes: dono, hostess da portaria, ou o promoter (só os nomes que ele trouxe).
-            allow list: if isClubAdmin(clubId) || isStaff(clubId)
+            allow list: if canManageEvent(clubId, eventId) || isStaffForEvent(clubId, eventId)
               || (isSignedIn() && resource.data.get('promoterId', '') == myPromoterId(clubId));
             // Check-in: dono, ou hostess (só os campos de entrada).
-            allow update: if isClubAdmin(clubId)
-              || (isStaff(clubId)
+            allow update: if canManageEvent(clubId, eventId)
+              || (isStaffForEvent(clubId, eventId)
                   && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['checkedIn', 'checkedInAt']));
-            allow delete: if isClubAdmin(clubId);
+            allow delete: if canManageEvent(clubId, eventId);
           }
 
           // Convidados do aniversariante (só nome e check-in), que ele acompanha em tempo real.
           // Documento separado (ID = hash do convidado) para não expor o ID usado no QR code.
           match /guestNames/{nameId} {
             allow read: if get(/databases/$(database)/documents/nightclubProfiles/$(clubId)/agenda/$(eventId)/guestLists/$(listId)).data.get('type', 'standard') == 'birthday';
-            allow create: if isClubAdmin(clubId) || isValidPublicName(clubId, eventId, listId);
+            allow create: if canManageEvent(clubId, eventId) || isValidPublicName(clubId, eventId, listId);
             // Check-in: dono, ou hostess (só os campos de entrada), igual ao nome de verdade.
-            allow update: if isClubAdmin(clubId)
-              || (isStaff(clubId)
+            allow update: if canManageEvent(clubId, eventId)
+              || (isStaffForEvent(clubId, eventId)
                   && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['checkedIn', 'checkedInAt']));
-            allow delete: if isClubAdmin(clubId);
+            allow delete: if canManageEvent(clubId, eventId);
           }
         }
       }

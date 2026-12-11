@@ -133,6 +133,19 @@ export interface Event {
     vipListRules?: string;
     /** ID da lista VIP automática dentro de guestLists. */
     vipListId?: string | null;
+    /** Produtor dono do evento (conta). Ausente = evento da casa. */
+    producerUid?: string;
+    /** Nome do produtor (etiqueta na agenda da casa). */
+    producerName?: string;
+}
+
+/** Produtor da casa (nightclubProfiles/{clubId}/producers/{uid}): cria e cuida só dos eventos dele. */
+export interface ClubProducer {
+    id: string;
+    uid: string;
+    email?: string;
+    name?: string;
+    createdAt?: Timestamp | string;
 }
 
 export interface GuestList {
@@ -177,6 +190,8 @@ export interface StaffAccess {
     uid?: string;
     /** Hostess com a própria conta (convite): nome dela */
     name?: string;
+    /** Hostess de um produtor: só faz check-in nos eventos dele. Ausente = hostess da casa. */
+    producerUid?: string;
     email: string;
     createdAt: Timestamp | string;
 }

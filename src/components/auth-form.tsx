@@ -52,7 +52,9 @@ export function AuthForm({ authType }: AuthFormProps) {
     const account = await ensureAccountRole(firestore, uid, ownsClub ? 'owner' : 'client', { email });
     if (account?.role === 'promoter') return '/promoter';
     const manages = ownsClub || await managesAnyClub(firestore, uid, account?.managerOf);
-    return manages ? '/admin/painel-de-controle' : '/';
+    if (manages) return '/admin/painel-de-controle';
+    // Produtor de alguma casa: vai para a área dele
+    return account?.producerOf?.length ? '/produtor' : '/';
   };
   const router = useRouter();
   const { toast } = useToast();

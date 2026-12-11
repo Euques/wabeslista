@@ -10,6 +10,7 @@ import { Footer } from '@/components/footer';
 import { useToast } from '@/hooks/use-toast';
 import { confirmAction } from '@/components/confirm-dialog';
 import { useManagedClub } from '@/hooks/use-managed-club';
+import { ProducersManager } from '@/components/club/producers-manager';
 
 type Manager = { id: string; uid: string; email?: string; name?: string };
 type Invite = { id: string };
@@ -111,7 +112,7 @@ export default function TeamPage() {
                 </div>
                 <p className="text-sm text-zinc-400">
                     Gerentes administram o {club.name} no dia a dia: agenda, listas, cardápio, promoters, notificações e portaria.
-                    Só o dono escolhe e tira gerentes. A hostess da portaria você cria em Lista de convidados.
+                    Só o dono escolhe e tira gerentes. Produtores cuidam só dos eventos deles. A hostess da portaria você cria em Lista de convidados.
                 </p>
 
                 <section className="space-y-3 rounded-2xl bg-card p-4">
@@ -160,6 +161,8 @@ export default function TeamPage() {
                         <p className="text-xs text-zinc-500">Você é gerente. Só o dono convida e tira gerentes.</p>
                     )}
                 </section>
+
+                <ProducersManager clubId={clubId!} clubName={club.name} adminUids={(club as { adminUids?: string[] }).adminUids} />
             </main>
             <Footer />
         </div>

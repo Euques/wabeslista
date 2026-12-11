@@ -14,7 +14,7 @@ import { createHostessAccount, hostessEmail, HOSTESS_LOGIN_RE, normalizeHostessL
 import { confirmAction } from '@/components/confirm-dialog';
 
 /** Dono do clube cria o login e a senha das hostess da portaria. */
-export function StaffManager({ clubId, clubName, clubSlug, adminUids }: { clubId: string; clubName: string; clubSlug: string; adminUids?: string[] }) {
+export function StaffManager({ clubId, clubName, clubSlug, adminUids, producerUid }: { clubId: string; clubName: string; clubSlug: string; adminUids?: string[]; producerUid?: string | null }) {
     const firestore = useFirestore();
     const { user } = useUser();
     const { toast } = useToast();
@@ -25,16 +25,22 @@ export function StaffManager({ clubId, clubName, clubSlug, adminUids }: { clubId
 
     const staffQuery = useMemoFirebase(() => {
         if (!firestore || !clubId) return null;
+        // Produtor: só as hostess dele
+        if (producerUid) return query(collection(firestore, 'staffAccess'), where('clubId', '==', clubId), where('producerUid', '==', producerUid));
         // Casa com dono escolhido pelo super admin: as regras liberam pela cópia dos administradores
         if (adminUids && user && clubId !== user.uid) {
             return query(collection(firestore, 'staffAccess'), where('clubId', '==', clubId), where('adminUids', 'array-contains', user.uid));
         }
         return query(collection(firestore, 'staffAccess'), where('clubId', '==', clubId));
-    }, [firestore, clubId, adminUids, user]);
+    }, [firestore, clubId, adminUids, user, producerUid]);
     const { data: staff, isLoading } = useCollection<StaffAccess>(staffQuery);
 
     // Convite para a hostess usar a própria conta (vale uma vez)
-    const invitesQuery = useMemoFirebase(() => (firestore && clubId ? collection(firestore, 'nightclubProfiles', clubId, 'staffInvites') : null), [firestore, clubId]);
+    const invitesQuery = useMemoFirebase(() => {
+        if (!firestore || !clubId) return null;
+        const col = collection(firestore, 'nightclubProfiles', clubId, 'staffInvites');
+        return producerUid ? query(col, where('producerUid', '==', producerUid)) : col;
+    }, [firestore, clubId, producerUid]);
     const { data: invites } = useCollection<{ id: string }>(invitesQuery);
     const [isInviting, setIsInviting] = useState(false);
     const copyInvite = async (code: string) => {
@@ -48,7 +54,7 @@ export function StaffManager({ clubId, clubName, clubSlug, adminUids }: { clubId
         setIsInviting(true);
         try {
             const code = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
-            await setDoc(doc(firestore, 'nightclubProfiles', clubId, 'staffInvites', code), { createdAt: serverTimestamp(), createdBy: user.uid });
+            await setDoc(doc(firestore, 'nightclubProfiles', clubId, 'staffInvites', code), { createdAt: serverTimestamp(), createdBy: user.uid, ...(producerUid ? { producerUid } : {}) });
             await copyInvite(code);
         } catch (e: any) {
             toast({ variant: 'destructive', title: 'Não foi possível criar o convite', description: e?.code === 'permission-denied' ? 'Confira se as regras do banco foram publicadas.' : 'Tente de novo.' });
@@ -80,6 +86,7 @@ export function StaffManager({ clubId, clubName, clubSlug, adminUids }: { clubId
                 uid,
                 email: hostessEmail(value, clubId),
                 ...(adminUids ? { adminUids } : {}),
+                ...(producerUid ? { producerUid } : {}),
                 createdAt: serverTimestamp(),
             });
             toast({ title: 'Hostess criada', description: `Login "${value}". Anote a senha: ela não aparece de novo.` });
@@ -124,7 +131,9 @@ export function StaffManager({ clubId, clubName, clubSlug, adminUids }: { clubId
                     </h2>
                     <p className="text-sm text-muted-foreground mt-1">
                         Convide a hostess para usar a conta dela (melhor: ela entra com o próprio e-mail e senha) ou crie um login e uma senha da casa.
-                        Na portaria ela escolhe a festa e faz o check-in de todas as listas. Ela não consegue editar listas, eventos nem o perfil.
+                        {producerUid
+                            ? 'Na portaria ela vê só os seus eventos e faz o check-in das listas deles. Ela não consegue editar listas, eventos nem o perfil.'
+                            : 'Na portaria ela escolhe a festa e faz o check-in de todas as listas. Ela não consegue editar listas, eventos nem o perfil.'}
                     </p>
                 </div>
 
@@ -194,7 +203,7 @@ export function StaffManager({ clubId, clubName, clubSlug, adminUids }: { clubId
                             <div key={s.id} className="flex items-center justify-between gap-3 px-4 py-3">
                                 <div className="min-w-0">
                                     <p className="text-sm font-bold truncate">{s.login || s.name || s.email}</p>
-                                    <p className="text-[10px] uppercase tracking-[0.06em] text-zinc-500">{s.login ? 'Login da casa' : s.uid ? `Conta própria · ${s.email}` : 'Conta Google (antigo)'}</p>
+                                    <p className="text-[10px] uppercase tracking-[0.06em] text-zinc-500">{s.login ? (producerUid ? 'Login' : 'Login da casa') : s.uid ? `Conta própria · ${s.email}` : 'Conta Google (antigo)'}{!producerUid && s.producerUid ? ' · Hostess de produtor' : ''}</p>
                                 </div>
                                 <Button variant="ghost" size="icon" onClick={() => handleRemove(s)} className="text-destructive hover:bg-destructive/10 rounded-full h-9 w-9 shrink-0" aria-label={`Remover ${s.login || s.email}`}>
                                     <Trash2 className="h-4 w-4" />
