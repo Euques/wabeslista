@@ -299,7 +299,8 @@ type MenuView = 'fotos' | 'tradicional';
 
 /**
  * Botões para alternar entre os cards com foto e a lista tradicional (nome ..... preço).
- * No celular, uma linha só: quantidade numa bolinha, Fotos (ícone), Tradicional ("T") e as categorias num menu suspenso.
+ * No celular, uma linha só: quantidade numa bolinha, Fotos (ícone), Tradicional ("T") e o botão de categorias,
+ * que abre a lista embaixo como um accordion (de ponta a ponta, antes do cardápio).
  */
 function MenuViewToggle({ view, onChange, count, categories, category, onCategory }: {
     view: MenuView;
@@ -313,11 +314,14 @@ function MenuViewToggle({ view, onChange, count, categories, category, onCategor
         { value: 'fotos', label: 'Fotos', icon: ImageIcon, mobileIcon: ImageIcon },
         { value: 'tradicional', label: 'Tradicional', icon: List, mobileIcon: Type },
     ];
+    // Celular: as categorias abrem como accordion, de ponta a ponta, entre a linha e o cardápio
+    const [catsOpen, setCatsOpen] = useState(false);
     return (
         <>
         {/* Celular */}
+        <div className="sm:hidden">
         {/* Sem card de fundo: os elementos soltos, com cinza para destacar */}
-        <div className="flex items-center gap-2 sm:hidden">
+        <div className="flex items-center gap-2">
             <span
                 className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-zinc-800 px-3 text-sm font-black text-white"
                 aria-label={`${count} ${count === 1 ? 'item' : 'itens'}`}
@@ -342,8 +346,49 @@ function MenuViewToggle({ view, onChange, count, categories, category, onCategor
                 </button>
             ))}
             {categories.length > 1 && (
-                <MenuCategoryDropdown categories={categories} category={category} onCategory={onCategory} />
+                <button
+                    type="button"
+                    onClick={() => setCatsOpen(o => !o)}
+                    aria-expanded={catsOpen}
+                    className={cn(
+                        'flex h-10 min-w-0 flex-1 items-center justify-between gap-2 rounded-full px-4 text-[11px] font-bold uppercase tracking-[0.08em] transition-colors',
+                        // Branco enquanto as categorias estão abertas
+                        catsOpen ? 'bg-white text-black' : 'bg-zinc-800 text-white',
+                    )}
+                >
+                    <span className="flex min-w-0 items-center gap-2">
+                        <BookOpen className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                        <span className="truncate">{category ? categoryLabel(category) : 'Categorias'}</span>
+                    </span>
+                    <ChevronDown className={cn('h-4 w-4 shrink-0 transition-transform duration-200', catsOpen && 'rotate-180')} />
+                </button>
             )}
+        </div>
+        {/* Categorias abertas: lista de ponta a ponta (anima a altura, como os accordions) */}
+        {categories.length > 1 && (
+            <div className={cn('grid transition-[grid-template-rows] duration-300 ease-in-out', catsOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]')}>
+                <div className="overflow-hidden">
+                    <ul className="mt-3 divide-y divide-white/10 rounded-2xl bg-card px-2" aria-hidden={!catsOpen}>
+                        {[null, ...categories].map(c => {
+                            const active = c === null ? category === null : category?.toLowerCase() === c.toLowerCase();
+                            return (
+                                <li key={c ?? 'todos'}>
+                                    <button
+                                        type="button"
+                                        tabIndex={catsOpen ? 0 : -1}
+                                        onClick={() => { onCategory(c); setCatsOpen(false); }}
+                                        className={cn('flex min-h-12 w-full items-center justify-between gap-3 px-3 py-3 text-left text-[13px] font-bold uppercase tracking-[0.06em]', active ? 'text-white' : 'text-zinc-300')}
+                                    >
+                                        <span className="flex min-w-0 items-center gap-2">{c === FEATURED_CATEGORY && <Star className="h-4 w-4 shrink-0" strokeWidth={1.75} />}<span className="truncate">{c === null ? 'Todas' : categoryLabel(c)}</span></span>
+                                        {active && <Check className="h-4 w-4 shrink-0" />}
+                                    </button>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                </div>
+            </div>
+        )}
         </div>
 
         {/* Computador: quantidade e os botões na mesma linha, num card cinza (categorias em botões acima) */}
