@@ -21,6 +21,7 @@ import { ClubFooter } from '@/components/club/club-footer';
 import { SharePageButton } from '@/components/club/share-page-button';
 import { EventDateLine } from '@/components/club/event-date-line';
 import { formatBrPhone } from '@/lib/phone';
+import { todayIso } from '@/lib/birth-date';
 import { useAccount } from '@/lib/roles';
 
 function normalizeName(name: string) {
@@ -333,30 +334,38 @@ export default function BirthdayPage() {
                                     />
                                 </div>
 
-                                <div className="grid grid-cols-2 gap-3">
-                                    <div className="space-y-2">
-                                        <Label htmlFor="bd-date" className="block px-5 text-[11px] uppercase tracking-[0.06em] text-zinc-400">Nascimento</Label>
-                                        <Input
-                                            id="bd-date"
-                                            type="date"
-                                            value={birthDate}
-                                            onChange={(e) => setBirthDate(e.target.value)}
-                                            className="h-12 rounded-full px-5"
-                                        />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label htmlFor="bd-phone" className="block px-5 text-[11px] uppercase tracking-[0.06em] text-zinc-400">WhatsApp</Label>
-                                        <Input
-                                            id="bd-phone"
-                                            type="tel"
-                                            inputMode="tel"
-                                            value={phone}
-                                            onChange={(e) => setPhone(e.target.value)}
-                                            maxLength={20}
-                                            placeholder="(11) 99999-9999"
-                                            className="h-12 rounded-full px-5"
-                                        />
-                                    </div>
+                                {/* Um embaixo do outro, no mesmo estilo do nome */}
+                                <div className="space-y-2">
+                                    <Label htmlFor="bd-date" className="block px-6 text-[11px] uppercase tracking-[0.06em] text-zinc-400">Data de nascimento</Label>
+                                    <Input
+                                        id="bd-date"
+                                        type="date"
+                                        value={birthDate}
+                                        onChange={(e) => setBirthDate(e.target.value)}
+                                        min="1920-01-01"
+                                        max={todayIso()}
+                                        autoComplete="bday"
+                                        className={cn(
+                                            'h-14 rounded-full px-6 text-base [color-scheme:dark]',
+                                            // Ícone do calendário discreto; vazio, a data fica cinza como os outros campos
+                                            '[&::-webkit-calendar-picker-indicator]:opacity-50',
+                                            !birthDate && 'text-muted-foreground',
+                                        )}
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="bd-phone" className="block px-6 text-[11px] uppercase tracking-[0.06em] text-zinc-400">WhatsApp com DDD</Label>
+                                    <Input
+                                        id="bd-phone"
+                                        type="tel"
+                                        inputMode="numeric"
+                                        autoComplete="tel-national"
+                                        value={phone}
+                                        onChange={(e) => setPhone(formatBrPhone(e.target.value))}
+                                        maxLength={20}
+                                        placeholder="(11) 91234-5678"
+                                        className="h-14 rounded-full px-6 text-base"
+                                    />
                                 </div>
                                 <p className="text-center text-[11px] text-zinc-500">
                                     Sua foto e seu nome aparecem na página de aniversariantes do clube.
