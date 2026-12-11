@@ -34,7 +34,7 @@ export function ClubFooterInfo({ club }: { club: Pick<NightclubProfile, 'name' |
         <div className="flex flex-col items-center gap-3 text-center">
             {club.headerLogoUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={club.headerLogoUrl} alt={club.name} className="h-10 w-auto max-w-[200px] object-contain animate-in fade-in duration-300" />
+                <img src={club.headerLogoUrl} alt={club.name} className="mb-3 h-8 w-auto max-w-[170px] object-contain animate-in fade-in duration-300" />
             ) : (
             <Avatar className="h-24 w-24">
                 <AvatarImage src={club.profilePictureUrl} className="object-cover rounded-full animate-in fade-in duration-300" />
