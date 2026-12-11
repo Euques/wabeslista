@@ -302,7 +302,7 @@ type MenuView = 'fotos' | 'tradicional';
  * No celular, uma linha só: quantidade numa bolinha, Fotos (ícone), Tradicional ("T") e o botão de categorias,
  * que abre a lista embaixo como um accordion (de ponta a ponta, antes do cardápio).
  */
-function MenuViewToggle({ view, onChange, count, categories, category, onCategory, onJump, counts }: {
+function MenuViewToggle({ view, onChange, count, categories, category, onCategory, onJump, counts, catsOpen, setCatsOpen }: {
     view: MenuView;
     onChange: (v: MenuView) => void;
     count: number;
@@ -313,13 +313,15 @@ function MenuViewToggle({ view, onChange, count, categories, category, onCategor
     onJump?: (c: string) => void;
     /** Quantidade de produtos de cada categoria (chave em minúsculas) */
     counts?: Record<string, number>;
+    /** Lista de categorias aberta (o cardápio fecha ao usar a busca) */
+    catsOpen: boolean;
+    setCatsOpen: (open: boolean | ((o: boolean) => boolean)) => void;
 }) {
     const options: { value: MenuView; label: string; icon: typeof ImageIcon; mobileIcon: typeof ImageIcon }[] = [
         { value: 'fotos', label: 'Fotos', icon: ImageIcon, mobileIcon: ImageIcon },
         { value: 'tradicional', label: 'Tradicional', icon: List, mobileIcon: Type },
     ];
     // Celular: as categorias abrem como accordion, de ponta a ponta, entre a linha e o cardápio
-    const [catsOpen, setCatsOpen] = useState(false);
     // Última categoria para onde rolou (fica marcada na lista)
     const [jumped, setJumped] = useState<string | null>(null);
     return (
@@ -479,6 +481,8 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
     const searchRef = useRef<HTMLInputElement>(null);
     const isOpen = section.accordionProps.value === 'cardapio';
     const scrollSectionToTop = () => scrollToTop(section.ref.current);
+    // Lista de categorias do celular: fecha quando a pessoa usa a busca
+    const [catsOpen, setCatsOpen] = useState(false);
     // Celular: escolher uma categoria rola até ela (o cardápio continua inteiro)
     const jumpToCategory = (c: string) => {
         setSearch('');
@@ -581,7 +585,7 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
                     <MenuFilters
                         className="pt-2"
                         search={search}
-                        onSearch={setSearch}
+                        onSearch={v => { setSearch(v); setCatsOpen(false); }}
                         categories={categories}
                         category={category}
                         onCategory={setCategory}
@@ -589,7 +593,7 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
                         showCount={false}
                         categoriesDesktopOnly
                         searchRef={searchRef}
-                        onSearchFocus={scrollSectionToTop}
+                        onSearchFocus={() => { setCatsOpen(false); scrollSectionToTop(); }}
                     />
 
                     <MenuViewToggle
@@ -601,6 +605,8 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
                         onCategory={setCategory}
                         onJump={jumpToCategory}
                         counts={categoryCounts}
+                        catsOpen={catsOpen}
+                        setCatsOpen={setCatsOpen}
                     />
 
                     {filtered.length === 0 ? (
