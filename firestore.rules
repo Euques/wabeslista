@@ -122,9 +122,11 @@ service cloud.firestore {
       return exists(listPath)
         && isListOpen(list)
         && getAfter(listPath).data.get('guestCount', 0) > list.get('guestCount', 0)
-        && data.keys().hasOnly(['name', 'createdAt', 'checkedIn', 'submissionId', 'isBirthdayPerson', 'phone', 'birthDate', 'promoterId', 'uid'])
+        && data.keys().hasOnly(['name', 'createdAt', 'checkedIn', 'submissionId', 'isBirthdayPerson', 'phone', 'birthDate', 'promoterId', 'uid', 'photo'])
         // Cliente logado: o nome fica ligado à conta dele (Minhas listas)
         && (!('uid' in data) || (isSignedIn() && data.uid == request.auth.uid))
+        // Foto do perfil: só no nome ligado à conta (a portaria reconhece a pessoa)
+        && (!('photo' in data) || ('uid' in data && data.photo is string && data.photo.size() <= 400000))
         && data.name is string
         && data.name.size() >= 2
         && data.name.size() <= 80
@@ -305,9 +307,10 @@ service cloud.firestore {
       allow update: if isSuperAdmin()
         // A própria pessoa completa o e-mail e o nome, e edita o perfil (apelido, foto e WhatsApp)
         || (isOwner(uid)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['email', 'name', 'nickname', 'photo', 'whatsapp', 'managerOf', 'producerOf'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['email', 'name', 'nickname', 'photo', 'whatsapp', 'birthDate', 'managerOf', 'producerOf'])
           // WhatsApp: só números, 55 + DDD + número
           && (!('whatsapp' in request.resource.data) || (request.resource.data.whatsapp is string && request.resource.data.whatsapp.matches('^55[1-9][1-9][0-9]{8,9}$')))
+          && (!('birthDate' in request.resource.data) || (request.resource.data.birthDate is string && request.resource.data.birthDate.matches('^(19|20)[0-9]{2}-[01][0-9]-[0-3][0-9]$')))
           && request.resource.data.get('email', '') == request.auth.token.get('email', '')
           && request.resource.data.get('name', '') is string && request.resource.data.get('name', '').size() <= 60
           && request.resource.data.get('nickname', '') is string && request.resource.data.get('nickname', '').size() <= 30

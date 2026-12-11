@@ -31,11 +31,16 @@ type ScanResult =
     | { kind: 'already'; guest: DoorGuest }
     | { kind: 'invalid'; message: string };
 
+/** Foto para reconhecer a pessoa: a do perfil (nome colocado logado) ou a do aniversariante. */
+function guestPhoto(guest: DoorGuest): string | undefined {
+    return guest.photo || (guest.isBirthdayPerson ? guest.list.birthday?.photo : undefined);
+}
+
 /** Selo da lista: "🎂 Bday" (o próprio aniversariante), "🎂 Bday Ana" ou o nome da lista. */
 function ListBadge({ guest, className }: { guest: DoorGuest; className?: string }) {
     const isBirthday = guest.list.type === 'birthday';
     if (!isBirthday) {
-        return <span className={cn('text-[10px] text-zinc-500 uppercase tracking-[0.06em]', className)}>{guest.list.title}</span>;
+        return <span className={cn('text-[10px] text-zinc-400 uppercase tracking-[0.06em]', className)}>Lista {guest.list.title}</span>;
     }
     return (
         <span className={cn('inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-[0.06em] text-pink-400', className)}>
@@ -194,8 +199,9 @@ export function DoorCheckIn({ clubId, events }: DoorCheckInProps) {
     }, [result]);
 
     // Linha de um nome (usada em "Digitar" e "Listar todos")
-    const renderGuestRow = (guest: DoorGuest) => {
-        const photo = guest.isBirthdayPerson ? guest.list.birthday?.photo : undefined;
+    // grouped: a linha está dentro do card da lista (o nome da lista já está no topo do card)
+    const renderGuestRow = (guest: DoorGuest, grouped = false) => {
+        const photo = guestPhoto(guest);
         const checkedAt = guest.checkedIn ? getSafeDate(guest.checkedInAt as any) : null;
         return (
             <div key={`${guest.eventId}-${guest.listId}-${guest.id}`} className="flex items-center gap-3 px-4 py-3">
@@ -205,7 +211,7 @@ export function DoorCheckIn({ clubId, events }: DoorCheckInProps) {
                 )}
                 <div className="flex-1 min-w-0">
                     <p className={cn('font-bold uppercase tracking-tight truncate', guest.checkedIn && 'text-green-400')}>{guest.name}</p>
-                    <ListBadge guest={guest} />
+                    {(!grouped || guest.isBirthdayPerson) && <ListBadge guest={guest} />}
                     {checkedAt && (
                         <p className="text-[10px] text-green-500/80 uppercase tracking-[0.06em]">
                             Entrou às {formatInBRT(checkedAt, { hour: '2-digit', minute: '2-digit' })}
@@ -228,8 +234,44 @@ export function DoorCheckIn({ clubId, events }: DoorCheckInProps) {
         );
     };
 
+    // Nomes agrupados por lista: um card por lista, com o nome da lista e quantos já entraram
+    const renderGroups = (guests: DoorGuest[]) => {
+        const groups = new Map<string, DoorGuest[]>();
+        for (const g of guests) {
+            const key = `${g.eventId}/${g.listId}`;
+            if (!groups.has(key)) groups.set(key, []);
+            groups.get(key)!.push(g);
+        }
+        return (
+            <div className="space-y-4">
+                {/* Na ordem das listas do evento */}
+                {[...groups.entries()].sort((a, b) => allLists.findIndex(l => `${l.eventId}/${l.id}` === a[0]) - allLists.findIndex(l => `${l.eventId}/${l.id}` === b[0])).map(([key, rows]) => {
+                    const list = rows[0].list;
+                    const all = guestsByList[key] || [];
+                    const inCount = all.filter(g => g.checkedIn).length;
+                    const isBirthday = list.type === 'birthday';
+                    return (
+                        <Card key={key} className="bg-card overflow-hidden">
+                            <div className="flex items-center justify-between gap-3 border-b border-zinc-800 px-4 py-3">
+                                <div className="min-w-0">
+                                    <p className={cn('flex items-center gap-1.5 truncate text-sm font-black uppercase tracking-tight', isBirthday && 'text-pink-400')}>
+                                        {isBirthday && <Cake className="h-4 w-4 shrink-0" />}
+                                        <span className="truncate">{isBirthday ? listDisplayTitle(list) : list.title}</span>
+                                    </p>
+                                    {events.length > 1 && <p className="truncate text-[10px] uppercase tracking-[0.06em] text-zinc-600">{rows[0].eventTitle}</p>}
+                                </div>
+                                <span className="shrink-0 text-[10px] font-black uppercase tracking-[0.06em] text-zinc-400">{inCount} de {all.length} entraram</span>
+                            </div>
+                            <CardContent className="p-0 divide-y divide-zinc-800">{rows.map(g => renderGuestRow(g, true))}</CardContent>
+                        </Card>
+                    );
+                })}
+            </div>
+        );
+    };
+
     const resultGuest = result && result.kind !== 'invalid' ? result.guest : null;
-    const resultPhoto = resultGuest?.isBirthdayPerson ? resultGuest.list.birthday?.photo : undefined;
+    const resultPhoto = resultGuest ? guestPhoto(resultGuest) : undefined;
     const resultCheckedAt = resultGuest ? getSafeDate(resultGuest.checkedInAt as any) : null;
 
     return (
@@ -328,7 +370,7 @@ export function DoorCheckIn({ clubId, events }: DoorCheckInProps) {
                                     ) : (
                                         <>
                                             <p className="text-2xl font-black uppercase tracking-tight">{result.guest.name}</p>
-                                            <ListBadge guest={result.guest} className="text-white text-sm" />
+                                            <ListBadge guest={result.guest} className="rounded-full bg-black/25 px-3 py-1 text-sm text-white" />
                                             {events.length > 1 && <p className="text-xs uppercase tracking-[0.06em] opacity-80">{result.guest.eventTitle}</p>}
                                             <p className="text-lg font-black uppercase">
                                                 {result.kind === 'ok'
@@ -368,9 +410,7 @@ export function DoorCheckIn({ clubId, events }: DoorCheckInProps) {
                     ) : filtered.length === 0 ? (
                         <p className="text-center text-sm text-muted-foreground py-6">Nenhum nome encontrado nas listas.</p>
                     ) : (
-                        <Card className="bg-card">
-                            <CardContent className="p-0 divide-y divide-zinc-800">{filtered.map(renderGuestRow)}</CardContent>
-                        </Card>
+                        renderGroups(filtered)
                     )}
 
                     <div className="flex justify-center">
@@ -409,9 +449,7 @@ export function DoorCheckIn({ clubId, events }: DoorCheckInProps) {
                                 : statusFilter === 'pending' ? 'Todo mundo já entrou! 🎉' : 'Ninguém entrou ainda.'}
                         </p>
                     ) : (
-                        <Card className="bg-card">
-                            <CardContent className="p-0 divide-y divide-zinc-800">{listed.map(renderGuestRow)}</CardContent>
-                        </Card>
+                        renderGroups(listed)
                     )}
                 </div>
             )}

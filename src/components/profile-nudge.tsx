@@ -3,13 +3,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { doc, updateDoc } from 'firebase/firestore';
-import { Camera, Check, Loader2, MessageCircle, Sparkles, X } from 'lucide-react';
+import { Cake, Camera, Check, Loader2, MessageCircle, Sparkles, X } from 'lucide-react';
 import { useFirestore } from '@/firebase';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { usePhotoCropper } from '@/components/photo-crop';
 import { useToast } from '@/hooks/use-toast';
 import { ensureAccountRole, useAccount } from '@/lib/roles';
 import { formatBrPhone, isValidBrPhone, phoneLocalDigits, toWhatsappE164 } from '@/lib/phone';
+import { isValidBirthDate, todayIso } from '@/lib/birth-date';
 
 /** Depois de "Agora não", volta a pedir em 3 dias. */
 const SNOOZE_MS = 3 * 24 * 60 * 60 * 1000;
@@ -20,7 +21,7 @@ const SKIP = [/^\/portaria/, /\/tv(\/|$)/, /^\/perfil\/editar/, /^\/sso/, /^\/re
 const inputClass = 'h-12 w-full rounded-xl border border-white/10 bg-zinc-900 px-4 text-sm text-white outline-none placeholder:text-zinc-500 focus:border-white/40';
 
 /**
- * Logo depois de entrar, pede o que falta no perfil: foto, apelido e WhatsApp.
+ * Logo depois de entrar, pede o que falta no perfil: foto, apelido, WhatsApp e data de nascimento.
  * Aparece por cima de qualquer página; "Agora não" adia por alguns dias.
  */
 export function ProfileNudge() {
@@ -35,6 +36,7 @@ export function ProfileNudge() {
     const [photo, setPhoto] = useState<string | null>(null);
     const [nickname, setNickname] = useState('');
     const [phone, setPhone] = useState('');
+    const [birthDate, setBirthDate] = useState('');
     const [touched, setTouched] = useState(false);
     const [saving, setSaving] = useState(false);
     const [done, setDone] = useState(false);
@@ -43,6 +45,7 @@ export function ProfileNudge() {
         photo: !account?.photo,
         nickname: !account?.nickname,
         whatsapp: !account?.whatsapp,
+        birthDate: !account?.birthDate,
     };
     const missingCount = Object.values(missing).filter(Boolean).length;
 
@@ -56,6 +59,7 @@ export function ProfileNudge() {
         setPhoto(account?.photo || null);
         setNickname(account?.nickname || (account?.name || user.displayName || '').trim().split(/\s+/)[0] || '');
         setPhone(account?.whatsapp ? formatBrPhone(account.whatsapp) : '');
+        setBirthDate(account?.birthDate || '');
         setOpen(true);
     }, [isLoading, user, role, account, missingCount, pathname, done]);
 
@@ -79,12 +83,13 @@ export function ProfileNudge() {
     };
 
     const phoneOk = !phone || isValidBrPhone(phone);
-    const filled = [!!photo, !!nickname.trim(), isValidBrPhone(phone)].filter(Boolean).length;
+    const birthOk = !birthDate || isValidBirthDate(birthDate);
+    const filled = [!!photo, !!nickname.trim(), isValidBrPhone(phone), isValidBirthDate(birthDate)].filter(Boolean).length;
 
     const save = async (e: React.FormEvent) => {
         e.preventDefault();
         setTouched(true);
-        if (!firestore || !phoneOk) return;
+        if (!firestore || !phoneOk || !birthOk) return;
         setSaving(true);
         try {
             if (!account) await ensureAccountRole(firestore, user.uid, 'client', { email: user.email });
@@ -95,12 +100,13 @@ export function ProfileNudge() {
                 ...(photo ? { photo } : {}),
                 ...(nick ? { nickname: nick } : {}),
                 ...(wa ? { whatsapp: wa } : {}),
+                ...(isValidBirthDate(birthDate) ? { birthDate } : {}),
             });
             setDone(true);
             setOpen(false);
             toast({ title: 'Perfil atualizado!' });
             // Ainda falta algo: pede de novo só daqui a uns dias
-            if (!photo || !nick || !wa) localStorage.setItem(snoozeKey(user.uid), String(Date.now()));
+            if (!photo || !nick || !wa || !isValidBirthDate(birthDate)) localStorage.setItem(snoozeKey(user.uid), String(Date.now()));
         } catch (err) {
             const code = (err as { code?: string })?.code;
             toast({ variant: 'destructive', title: 'Não foi possível salvar', description: code === 'permission-denied' ? 'Confira se as regras do banco foram publicadas.' : 'Tente de novo.' });
@@ -122,12 +128,12 @@ export function ProfileNudge() {
                 <div className="space-y-1 pr-8">
                     <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.1em] text-red-400"><Sparkles className="h-3.5 w-3.5" /> Complete seu perfil</p>
                     <h2 className="text-xl font-black uppercase leading-tight tracking-tight">Deixa a casa te reconhecer</h2>
-                    <p className="text-sm text-zinc-400">Com foto, apelido e WhatsApp, a portaria te acha rápido e você recebe os convites das festas.</p>
+                    <p className="text-sm text-zinc-400">Com foto, apelido, WhatsApp e aniversário, a portaria te acha rápido e você recebe os convites das festas.</p>
                 </div>
 
                 {/* Progresso */}
                 <div className="flex gap-1.5">
-                    {[0, 1, 2].map(i => <span key={i} className={`h-1.5 flex-1 rounded-full transition-colors ${i < filled ? 'bg-red-500' : 'bg-zinc-800'}`} />)}
+                    {[0, 1, 2, 3].map(i => <span key={i} className={`h-1.5 flex-1 rounded-full transition-colors ${i < filled ? 'bg-red-500' : 'bg-zinc-800'}`} />)}
                 </div>
 
                 {/* Foto */}
@@ -169,8 +175,14 @@ export function ProfileNudge() {
                         : <span className="block text-xs text-zinc-500">Só números: DDD + celular. O +55 a gente coloca.</span>}
                 </label>
 
+                <label className="block space-y-1.5">
+                    <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-400"><Cake className="h-3.5 w-3.5" /> Data de nascimento</span>
+                    <input type="date" className={`${inputClass} [color-scheme:dark] ${!birthOk ? 'border-red-500' : ''}`} value={birthDate} onChange={e => setBirthDate(e.target.value)} min="1920-01-01" max={todayIso()} autoComplete="bday" />
+                    <span className="block text-xs text-zinc-500">A casa lembra do seu aniversário.</span>
+                </label>
+
                 <div className="space-y-2 pt-1">
-                    <button type="submit" disabled={saving || !phoneOk || filled === 0} className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-white text-xs font-bold uppercase tracking-[0.06em] text-black active:scale-[0.98] disabled:opacity-50">
+                    <button type="submit" disabled={saving || !phoneOk || !birthOk || filled === 0} className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-white text-xs font-bold uppercase tracking-[0.06em] text-black active:scale-[0.98] disabled:opacity-50">
                         {saving && <Loader2 className="h-4 w-4 animate-spin" />} Salvar
                     </button>
                     <button type="button" onClick={later} className="h-10 w-full text-xs font-bold uppercase tracking-[0.06em] text-zinc-400 hover:text-white">Agora não</button>

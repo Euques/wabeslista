@@ -26,6 +26,8 @@ export interface Account {
     photo?: string;
     /** WhatsApp só com números, já com o 55: "5511912345678" */
     whatsapp?: string;
+    /** Data de nascimento "AAAA-MM-DD" */
+    birthDate?: string;
     /** Casas em que é gerente (escolhido pelo dono) */
     managerOf?: string[];
     /** Casas em que a conta é produtora (a confirmação fica em nightclubProfiles/{id}/producers/{uid}) */

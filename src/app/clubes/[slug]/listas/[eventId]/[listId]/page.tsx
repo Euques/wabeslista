@@ -280,7 +280,7 @@ export default function PublicGuestListPage() {
                         checkedIn: false,
                         submissionId,
                         ...(promoterId ? { promoterId } : {}),
-                        ...(linkUid && i === 0 && name === chunk[0] ? { uid: linkUid } : {}),
+                        ...(linkUid && i === 0 && name === chunk[0] ? { uid: linkUid, ...(account?.photo ? { photo: account.photo } : {}) } : {}),
                     });
                     // Lista de aniversário: cópia só com o nome, que a aniversariante acompanha
                     if (list?.type === 'birthday') {
@@ -469,10 +469,10 @@ export default function PublicGuestListPage() {
                         )}
                     </div>
 
-                    {/* Caixa da lista: o fundo cinza começa no campo de inserir nome */}
-                    <section className="space-y-6 rounded-2xl bg-card p-5">
-                        {/* Logado: o card dele, com o nome entrando por um toque */}
-                        {canSubmit && clientUid && (() => {
+                    {/* Logado: o card dele, separado do formulário dos outros nomes */}
+                    {canSubmit && clientUid && (
+                    <section className="rounded-2xl bg-card p-5">
+                        {(() => {
                             const needsName = !accountName.includes(' ');
                             const shownName = normalizeName(selfName) || 'Seu nome';
                             const selfQr = selfGuestId ? getGuestQrPath(club.slug, eventId as string, listId as string, selfGuestId, hostname) : null;
@@ -519,14 +519,20 @@ export default function PublicGuestListPage() {
                                             />
                                         </>
                                     )}
-                                    <DashedDivider />
-                                    <div className="space-y-1 pt-2 text-center">
-                                        <p className="text-sm uppercase tracking-[0.08em]">Colocar outros nomes</p>
-                                        <p className="text-xs text-zinc-500">Seus amigos entram sem precisar de conta. Os QR codes ficam com você em Minhas listas.</p>
-                                    </div>
                                 </div>
                             );
                         })()}
+                    </section>
+                    )}
+
+                    {/* Caixa da lista: o fundo cinza começa no campo de inserir nome */}
+                    <section className="space-y-6 rounded-2xl bg-card p-5">
+                        {canSubmit && clientUid && (
+                            <div className="space-y-1 text-center">
+                                <p className="text-sm uppercase tracking-[0.08em]">Colocar outros nomes</p>
+                                <p className="text-xs text-zinc-500">Seus amigos entram sem precisar de conta. Os QR codes ficam com você em Minhas listas.</p>
+                            </div>
+                        )}
 
                         {/* Formulário (logado: os nomes dos amigos) */}
                         {canSubmit && (
@@ -614,6 +620,8 @@ export default function PublicGuestListPage() {
                                 {submitted.map(g => {
                                     const qrPath = getGuestQrPath(club.slug, eventId as string, listId as string, g.id, hostname);
                                     const checked = checkedInIds.has(g.id);
+                                    // Nome ligado à conta: usa a foto do perfil
+                                    const gPhoto = g.id === selfGuestId ? account?.photo : undefined;
                                     return (
                                         <div key={g.id} className="flex items-center gap-3 rounded-full bg-card py-1.5 pl-1.5 pr-2">
                                             {/* Ícone da pessoa: fica verde quando a portaria faz o check-in */}
@@ -621,10 +629,14 @@ export default function PublicGuestListPage() {
                                                 href={qrPath}
                                                 target="_blank"
                                                 rel="noopener noreferrer"
-                                                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition ${checked ? 'bg-green-500 text-white' : 'bg-zinc-800 text-zinc-300'}`}
+                                                className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition ${checked ? 'bg-green-500 text-white' : 'bg-zinc-800 text-zinc-300'} ${gPhoto && checked ? 'ring-2 ring-green-500' : ''}`}
                                                 aria-label={`Abrir QR code de ${g.name}`}
                                             >
-                                                {checked ? <Check className="h-5 w-5" strokeWidth={3} /> : <UserRound className="h-5 w-5" strokeWidth={1.75} />}
+                                                {gPhoto ? (
+                                                    // eslint-disable-next-line @next/next/no-img-element
+                                                    <img src={gPhoto} alt="" className="h-10 w-10 rounded-full object-cover" />
+                                                ) : checked ? <Check className="h-5 w-5" strokeWidth={3} /> : <UserRound className="h-5 w-5" strokeWidth={1.75} />}
+                                                {gPhoto && checked && <span className="absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-green-500 text-white"><Check className="h-3 w-3" strokeWidth={3} /></span>}
                                             </a>
                                             <a href={qrPath} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1">
                                                 <p className="truncate text-sm uppercase tracking-[0.08em]">{g.name}</p>

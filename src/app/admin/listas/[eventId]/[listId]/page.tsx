@@ -195,6 +195,11 @@ export default function GuestListNamesPage() {
                                 return (
                                     <div key={guest.id} className="flex items-center gap-3 px-4 py-3">
                                         <span className="w-8 text-xs text-zinc-600 tabular-nums">{i + 1}</span>
+                                        {/* Foto do perfil de quem colocou o próprio nome logado */}
+                                        {guest.photo && (
+                                            // eslint-disable-next-line @next/next/no-img-element
+                                            <img src={guest.photo} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
+                                        )}
                                         <div className="flex-1 min-w-0">
                                             <p className={`font-bold uppercase tracking-tight truncate ${guest.checkedIn ? 'text-green-400' : ''}`}>{guest.name}</p>
                                             {guest.isBirthdayPerson && (

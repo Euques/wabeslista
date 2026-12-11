@@ -219,6 +219,9 @@ export interface Guest {
     birthDate?: string;
     /** Código do promoter que trouxe o convidado (link com ?p=<código>). */
     promoterId?: string;
+    /** Conta do cliente (o nome que ele mesmo colocou, logado) e a foto do perfil dele. */
+    uid?: string;
+    photo?: string;
 }
 
 /**

@@ -20,6 +20,7 @@ import { usePhotoCropper } from '@/components/photo-crop';
 import { ClubFooter } from '@/components/club/club-footer';
 import { SharePageButton } from '@/components/club/share-page-button';
 import { EventDateLine } from '@/components/club/event-date-line';
+import { formatBrPhone } from '@/lib/phone';
 import { useAccount } from '@/lib/roles';
 
 function normalizeName(name: string) {
@@ -50,10 +51,16 @@ export default function BirthdayPage() {
     const [name, setName] = useState('');
     const [birthDate, setBirthDate] = useState('');
     const [phone, setPhone] = useState('');
-    useEffect(() => {
-        if (personUid && account?.name) setName(prev => prev || account.name!.toUpperCase());
-    }, [personUid, account?.name]);
     const [photo, setPhoto] = useState<string | null>(null);
+    // Já cadastrado: começa com os dados da conta (nome, nascimento, WhatsApp e foto)
+    useEffect(() => {
+        if (!personUid || !account) return;
+        const fullName = account.name || user?.displayName || '';
+        if (fullName) setName(prev => prev || fullName.toUpperCase());
+        if (account.birthDate) setBirthDate(prev => prev || account.birthDate!);
+        if (account.whatsapp) setPhone(prev => prev || formatBrPhone(account.whatsapp!));
+        if (account.photo) setPhoto(prev => prev || account.photo!);
+    }, [personUid, account, user?.displayName]);
     const [isProcessingPhoto, setIsProcessingPhoto] = useState(false);
     const cropper = usePhotoCropper();
     const [isSubmitting, setIsSubmitting] = useState(false);
