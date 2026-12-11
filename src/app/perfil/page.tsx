@@ -123,6 +123,8 @@ export default function ProfileHomePage() {
     const status = isSuper ? 'Super admin'
         : managedClubs.some(c => c.myRole === 'owner') ? 'Dono de casa'
         : managedClubs.length ? 'Gerente'
+        // Cliente é o padrão de todo mundo: não aparece
+        : role === 'client' || role === 'owner' ? ''
         : ROLE_LABELS[role];
 
     return shell(
@@ -138,7 +140,7 @@ export default function ProfileHomePage() {
                     <p className="truncate text-sm text-zinc-400">{user.email}</p>
                 </div>
                 <div className="flex flex-wrap justify-center gap-2">
-                    <span className="rounded-full bg-zinc-300 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.06em] text-black">{status}</span>
+                    {status && <span className="rounded-full bg-zinc-300 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.06em] text-black">{status}</span>}
                     {created && (
                         <span className="rounded-full bg-zinc-800 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.06em] text-zinc-300">
                             Desde {formatInBRT(created, { month: 'short', year: 'numeric' })}
@@ -182,7 +184,7 @@ export default function ProfileHomePage() {
                     <p className="rounded-2xl bg-card p-5 text-center text-sm text-zinc-400">
                         {role === 'client'
                             ? 'Quando você colocar seu nome na lista de uma casa, ela aparece aqui.'
-                            : role === 'owner' && !isSuper ? 'Você ainda não cadastrou sua casa.' : 'Nenhuma casa ligada à sua conta.'}
+                            : 'Nenhuma casa ligada à sua conta.'}
                     </p>
                 ) : (
                     <ul className="space-y-2">
@@ -212,7 +214,7 @@ export default function ProfileHomePage() {
                 {isSuper && <MenuButton label="Gerenciar clubes" icon={ShieldCheck} href="/super-admin/painel" />}
                 {ownClub && <MenuButton label="Painel de controle" icon={LayoutDashboard} href="/admin/painel-de-controle" />}
                 {ownClub && <MenuButton label="Editar perfil da casa" icon={Store} href="/admin/profile" />}
-                {role === 'owner' && !ownClub && houses && !isSuper && <MenuButton label="Cadastrar minha casa" icon={Store} href="/admin/profile" />}
+                {!ownClub && !managedClubs.length && !isSuper && <MenuButton label="Quero minha casa na plataforma" icon={Store} href="/para-casas" />}
                 {promoterLinks(account).length > 0 && <MenuButton label="Meus números" icon={Megaphone} href="/promoter" />}
                 {role === 'client' && houses && houses[0] && (
                     <MenuButton label="Minhas listas" icon={Ticket} href={getClubPagePath(houses[0].club.slug, '/conta', hostname)} />

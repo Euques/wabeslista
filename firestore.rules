@@ -237,6 +237,22 @@ service cloud.firestore {
       allow update: if isSuperAdmin();
     }
 
+    // --- Pedidos de casa (/para-casas): qualquer pessoa pede; só o super admin vê e atende ---
+    match /clubRequests/{requestId} {
+      allow create: if request.resource.data.keys().hasOnly(['clubName', 'city', 'contactName', 'whatsapp', 'email', 'instagram', 'message', 'uid', 'status', 'createdAt'])
+        && request.resource.data.clubName is string && request.resource.data.clubName.size() >= 2 && request.resource.data.clubName.size() <= 80
+        && request.resource.data.city is string && request.resource.data.city.size() >= 2 && request.resource.data.city.size() <= 80
+        && request.resource.data.contactName is string && request.resource.data.contactName.size() >= 2 && request.resource.data.contactName.size() <= 80
+        && request.resource.data.whatsapp is string && request.resource.data.whatsapp.size() >= 10 && request.resource.data.whatsapp.size() <= 30
+        && (!('email' in request.resource.data) || (request.resource.data.email is string && request.resource.data.email.size() <= 120))
+        && (!('instagram' in request.resource.data) || (request.resource.data.instagram is string && request.resource.data.instagram.size() <= 60))
+        && (!('message' in request.resource.data) || (request.resource.data.message is string && request.resource.data.message.size() <= 1000))
+        && (!('uid' in request.resource.data) || (isSignedIn() && request.resource.data.uid == request.auth.uid))
+        && request.resource.data.status == 'new'
+        && request.resource.data.createdAt == request.time;
+      allow read, update, delete: if isSuperAdmin();
+    }
+
     // --- Papel da conta: a própria pessoa registra uma vez; só o super admin muda depois ---
     // (exceção: cliente que aceita o convite de promoter de um clube)
     match /accounts/{uid} {
@@ -296,12 +312,8 @@ service cloud.firestore {
 
     // --- Regras de Escrita ---
     match /nightclubProfiles/{clubId} {
-      // O dono cria a casa dele (ID = a conta); o super admin cria qualquer casa (e escolhe o dono).
-      allow create: if isSuperAdmin()
-        || (isOwner(clubId) && canOwnClub()
-            && !('adminUids' in request.resource.data)
-            && request.resource.data.get('isSuperAdmin', false) == false
-            && request.resource.data.get('verified', false) == false);
+      // Casa nova só o super admin cria (e escolhe o dono); quem quer uma casa faz o pedido em /para-casas.
+      allow create: if isSuperAdmin();
       // Administrador edita a casa, menos os campos do super admin (dono, selo, super admin, ativa).
       allow update: if isSuperAdmin()
         || ((isClubAdminAccount(clubId) || isClubManager(clubId))

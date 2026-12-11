@@ -32,8 +32,8 @@ export default function Home() {
                     <Link href="/login" className="w-full sm:w-auto">
                       <Button size="lg" className="w-full">Entrar</Button>
                     </Link>
-                    <Link href="/signup" className="w-full sm:w-auto">
-                        <Button variant="secondary" size="lg" className="w-full">Cadastrar meu Local</Button>
+                    <Link href="/para-casas" className="w-full sm:w-auto">
+                        <Button variant="secondary" size="lg" className="w-full">Quero minha casa na plataforma</Button>
                     </Link>
                   </>
                 ) : null}

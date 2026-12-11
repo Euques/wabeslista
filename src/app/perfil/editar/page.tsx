@@ -71,8 +71,8 @@ export default function EditProfilePage() {
         if (!firestore || !user) return;
         setSaving(true);
         try {
-            // Conta antiga sem documento: cria (como dono) antes de salvar o perfil
-            if (!account) await ensureAccountRole(firestore, user.uid, 'owner', { email: user.email });
+            // Conta sem documento: cria antes de salvar (dono só quem já tem a casa antiga; o resto, cliente)
+            if (!account) await ensureAccountRole(firestore, user.uid, club ? 'owner' : 'client', { email: user.email });
             const clean = nickname.trim().slice(0, 30);
             await updateDoc(doc(firestore, 'accounts', user.uid), {
                 ...(user.email ? { email: user.email } : {}),
@@ -152,7 +152,8 @@ export default function EditProfilePage() {
                     <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-400">E-mail</span>
                     <p className="flex h-12 items-center rounded-xl bg-zinc-900/60 px-4 text-sm text-zinc-400">{user.email}</p>
                 </div>
-                <p className="text-xs text-zinc-500">Tipo de conta: {isSuper ? 'Super admin' : role ? ROLE_LABELS[role] : '—'}</p>
+                {/* Cliente não vê o tipo da conta (é o padrão de todo mundo) */}
+                {(isSuper || (role && role !== 'client')) && <p className="text-xs text-zinc-500">Tipo de conta: {isSuper ? 'Super admin' : role ? ROLE_LABELS[role] : ''}</p>}
             </section>
 
             <button type="submit" disabled={saving} className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-white text-xs font-bold uppercase tracking-[0.06em] text-black active:scale-[0.98] disabled:opacity-50">

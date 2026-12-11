@@ -76,7 +76,18 @@ function AdminProfileFormWrapper() {
         );
     }
     
-    const isEditing = !!clubProfile;
+    // Casa nova só o super admin cria (Gerenciar clubes): sem casa, leva para o pedido
+    if (!clubProfile) {
+        return (
+            <div className="mx-auto max-w-md space-y-4 py-10 text-center">
+                <h1 className="text-2xl font-bold">Sua conta ainda não tem uma casa</h1>
+                <p className="text-sm text-muted-foreground">Peça para a equipe Club montar a sua casa na plataforma. Quando ela estiver pronta, o painel aparece aqui.</p>
+                <a href="/para-casas" className="inline-flex h-12 items-center justify-center rounded-full bg-white px-6 text-sm font-bold uppercase tracking-[0.04em] text-black">Quero minha casa na plataforma</a>
+            </div>
+        );
+    }
+
+    const isEditing = true;
 
     return (
         <div className="max-w-2xl mx-auto">

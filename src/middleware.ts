@@ -13,6 +13,7 @@ const PROTECTED_PATHS = [
     '/gerente',
     '/hostess',
     '/sso',
+    '/para-casas',
     '/api',
 ];
 
@@ -35,8 +36,8 @@ export function middleware(request: NextRequest) {
   if (!isMainDomain) {
     // "Cadastre sua casa" só existe no domínio da plataforma: no domínio de um clube,
     // quem chega no cadastro é levado para lá (o site do clube é dos clientes dele)
-    if (pathname.startsWith('/signup')) {
-        return NextResponse.redirect(`https://${PLATFORM_HOST}/signup`);
+    if (pathname.startsWith('/signup') || pathname.startsWith('/para-casas')) {
+        return NextResponse.redirect(`https://${PLATFORM_HOST}${pathname.startsWith('/signup') ? '/signup' : '/para-casas'}`);
     }
     // Se estiver acessando caminhos de sistema, deixa passar normalmente
     if (PROTECTED_PATHS.some(path => pathname.startsWith(path))) {

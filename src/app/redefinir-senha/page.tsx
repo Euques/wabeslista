@@ -9,6 +9,7 @@ import { useAuth, useFirestore } from '@/firebase';
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
 import { ensureAccountRole, homeForRole } from '@/lib/roles';
+import { doc, getDoc } from 'firebase/firestore';
 import { isHostessAccount } from '@/lib/staff';
 import { cn } from '@/lib/utils';
 
@@ -64,7 +65,7 @@ function ActionContent() {
             const cred = await signInWithEmailAndPassword(auth, email, password);
             const home = isHostessAccount(cred.user.email)
                 ? homeForRole('staff')
-                : homeForRole((firestore ? await ensureAccountRole(firestore, cred.user.uid, 'owner', { email: cred.user.email }) : null)?.role);
+                : homeForRole((firestore ? await ensureAccountRole(firestore, cred.user.uid, (await getDoc(doc(firestore, 'nightclubProfiles', cred.user.uid)).catch(() => null))?.exists() ? 'owner' : 'client', { email: cred.user.email }) : null)?.role);
             setTimeout(() => router.push(home), 1200);
         } catch (err) {
             const code = (err as { code?: string })?.code;

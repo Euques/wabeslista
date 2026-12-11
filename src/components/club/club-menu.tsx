@@ -3,7 +3,7 @@
 import { Fragment, useEffect, useState } from 'react';
 import { collection, doc, getDocs, query, where } from 'firebase/firestore';
 import {
-    BellRing, Cake, Calendar, Tv, CalendarDays, Home, LayoutDashboard, Link as LinkIcon, Lock, LogOut, Menu, MessageCircle,
+    BellRing, Cake, Calendar, Tv, CalendarDays, Home, LayoutDashboard, Inbox, Link as LinkIcon, LogIn, LogOut, Menu, MessageCircle,
     ChevronRight, Megaphone, UserCog, PartyPopper, ScanLine, ShieldCheck, Ticket, User as UserIcon, Users, UsersRound, Wine, X,
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -38,7 +38,7 @@ export function ClubMenu({ clubSlug }: { clubSlug?: string }) {
     // Papel da conta. Área do administrador: quem administra alguma casa (ou se cadastrou como dono)
     const { role, account } = useAccount();
     const { club: managedClub, clubs: managedClubs, hasClub, setActiveClub } = useManagedClub();
-    const isAdmin = !!user && !isHostess && (hasClub || role === 'owner');
+    const isAdmin = !!user && !isHostess && hasClub;
     const isClient = role === 'client';
     const isPromoter = promoterLinks(account).length > 0;
 
@@ -93,14 +93,9 @@ export function ClubMenu({ clubSlug }: { clubSlug?: string }) {
             <MenuButton label="Aniversariantes" icon={PartyPopper} href={getClubPagePath(clubSlug, '/aniversariantes', hostname)} />
             <MenuButton label="Comemorar aniversário" icon={Cake} href={getBirthdayPath(clubSlug, hostname)} />
             {whatsappUrl && <MenuButton label="Falar com o clube" icon={MessageCircle} href={whatsappUrl} external />}
-            {/* Conta do cliente: entrar/criar e Minhas listas (ingressos) */}
-            {(!user || isClient) && (
-                <MenuButton
-                    label={isClient ? 'Minhas listas' : 'Entrar ou criar conta'}
-                    icon={Ticket}
-                    href={getClubPagePath(clubSlug, '/conta', hostname)}
-                    hint={isClient ? undefined : 'Seus nomes nas listas, num lugar só'}
-                />
+            {/* Conta do cliente: Minhas listas (ingressos); quem não entrou usa o Entrar do topo */}
+            {user && isClient && (
+                <MenuButton label="Minhas listas" icon={Ticket} href={getClubPagePath(clubSlug, '/conta', hostname)} />
             )}
             {club?.name && <InstallAppMenuButton clubName={club.name} />}
             {club?.id && club.name && <PushMenuButton clubId={club.id} clubName={club.name} />}
@@ -123,11 +118,6 @@ export function ClubMenu({ clubSlug }: { clubSlug?: string }) {
         <section className="space-y-3">
             <SectionTitle>Área da hostess</SectionTitle>
             <MenuButton label="Portaria" icon={ScanLine} href="/portaria" hint={isHostess ? 'Escolher a festa e fazer o check-in' : doorClubs.map(d => d.clubName).join(', ')} />
-        </section>
-    ) : !user && clubSlug ? (
-        <section className="space-y-3">
-            <SectionTitle>Área da hostess</SectionTitle>
-            <MenuButton label="Adm hostess" icon={Lock} href={`/portaria?clube=${encodeURIComponent(clubSlug)}`} hint="Login e senha fornecidos pelo clube" />
         </section>
     ) : null;
 
@@ -162,11 +152,6 @@ export function ClubMenu({ clubSlug }: { clubSlug?: string }) {
             <MenuButton label="Check-in da portaria" icon={ScanLine} href="/portaria" />
             {ownProfileUrl && <MenuButton label="Ver minha página" href={ownProfileUrl} variant="outline" />}
         </section>
-    ) : !user ? (
-        <section className="space-y-3">
-            <SectionTitle>Área do administrador</SectionTitle>
-            <MenuButton label="Entrar" icon={Lock} href="/login" />
-        </section>
     ) : null;
 
     const promoterArea = isPromoter ? (
@@ -181,15 +166,18 @@ export function ClubMenu({ clubSlug }: { clubSlug?: string }) {
             <SectionTitle>Super admin</SectionTitle>
             <MenuButton label="Gerenciar clubes" icon={ShieldCheck} href="/super-admin/painel" />
             <MenuButton label="Contas e papéis" icon={UsersRound} href="/super-admin/contas" />
+            <MenuButton label="Pedidos de casa" icon={Inbox} href="/super-admin/pedidos" />
         </section>
     ) : null;
 
     // Logado: super admin primeiro, depois administrador, promoter, hostess e por último o cliente.
-    // Visitante: cliente, hostess e o acesso do administrador.
+    // Visitante: só a área do cliente (o Entrar fica no topo; áreas de quem trabalha só com acesso).
     const areas = (user
         ? [superAdminArea, adminArea, promoterArea, hostessArea, clientArea]
-        : [clientArea, hostessArea, adminArea]
+        : [clientArea]
     ).filter(Boolean);
+    // Entrar: nas páginas de uma casa, a conta do cliente da casa; fora delas, o login da plataforma
+    const loginHref = clubSlug ? getClubPagePath(clubSlug, '/conta', hostname) : '/login';
 
     return (
         <Sheet open={open} onOpenChange={setOpen}>
@@ -273,7 +261,22 @@ export function ClubMenu({ clubSlug }: { clubSlug?: string }) {
                                 <ChevronRight className="h-4 w-4 shrink-0 text-zinc-400" />
                             </a>
                         )}
-                        {user && areas.length > 0 && <DashedDivider />}
+                        {/* Visitante: Entrar no topo */}
+                        {!user && !isUserLoading && (
+                            <a
+                                href={loginHref}
+                                onClick={() => setOpen(false)}
+                                className="flex items-center gap-3 rounded-2xl bg-white p-4 text-black transition hover:bg-zinc-200 active:scale-[0.99]"
+                            >
+                                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-black text-white"><LogIn className="h-5 w-5" strokeWidth={1.75} /></span>
+                                <div className="min-w-0 flex-1">
+                                    <p className="text-base font-bold uppercase leading-tight tracking-[0.02em]">Entrar ou criar conta</p>
+                                    <p className="truncate text-xs text-zinc-600">Seus nomes nas listas, num lugar só</p>
+                                </div>
+                                <ChevronRight className="h-4 w-4 shrink-0 text-zinc-500" />
+                            </a>
+                        )}
+                        {areas.length > 0 && <DashedDivider />}
 
                         {/* Áreas na ordem certa, com o divisor entre elas */}
                         {areas.map((area, i) => (

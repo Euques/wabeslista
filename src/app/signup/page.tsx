@@ -11,9 +11,9 @@ export default function SignUpPage() {
       <main className="flex-1 flex items-center justify-center p-4">
         <Card className="w-full max-w-md bg-black">
             <CardHeader>
-                <CardTitle>Cadastre sua casa</CardTitle>
+                <CardTitle>Criar conta</CardTitle>
                 <CardDescription>
-                    Conta do dono da casa: crie e gerencie o perfil, a agenda, as listas e o cardápio do seu estabelecimento.
+                    Seus nomes nas listas e seus QR codes num lugar só. Tem uma casa? <a href="/para-casas" className="underline">Peça para montar a sua</a>.
                 </CardDescription>
             </CardHeader>
             <CardContent>

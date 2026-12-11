@@ -14,6 +14,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth, useFirestore } from '@/firebase';
+import { collection, doc, getDoc, getDocs, limit, query, where } from 'firebase/firestore';
 import { ensureAccountRole, homeForRole } from '@/lib/roles';
 import { isHostessAccount } from '@/lib/staff';
 import {
@@ -42,12 +43,17 @@ interface AuthFormProps {
 export function AuthForm({ authType }: AuthFormProps) {
   const auth = useAuth();
   const firestore = useFirestore();
-  // Esta é a porta dos donos de casa: a conta fica registrada como dono
-  // (conta que já tem papel — cliente, promoter — continua com ele; devolve para onde ir)
-  const markOwner = async (uid: string, email: string | null) => {
+  // Toda conta nova começa como cliente (casa nova só o super admin cria). Quem já administra
+  // uma casa vai para o painel; o resto, para o início. Devolve para onde ir.
+  const markAccount = async (uid: string, email: string | null) => {
     if (isHostessAccount(email)) return homeForRole('staff');
-    const account = firestore ? await ensureAccountRole(firestore, uid, 'owner', { email }) : null;
-    return homeForRole(account?.role);
+    if (!firestore) return '/';
+    const ownsClub = !!(await getDoc(doc(firestore, 'nightclubProfiles', uid)).catch(() => null))?.exists();
+    const account = await ensureAccountRole(firestore, uid, ownsClub ? 'owner' : 'client', { email });
+    if (account?.role === 'promoter') return '/promoter';
+    const manages = ownsClub || !!account?.managerOf?.length
+        || !(await getDocs(query(collection(firestore, 'nightclubProfiles'), where('adminUids', 'array-contains', uid), limit(1))).catch(() => null))?.empty;
+    return manages ? '/admin/painel-de-controle' : '/';
   };
   const router = useRouter();
   const { toast } = useToast();
@@ -96,12 +102,9 @@ export function AuthForm({ authType }: AuthFormProps) {
   const handleSignUp = async (values: z.infer<typeof formSchema>) => {
     try {
       const cred = await createUserWithEmailAndPassword(auth, values.email, values.password);
-      markOwner(cred.user.uid, cred.user.email);
-      toast({
-        title: 'Cadastro realizado com sucesso',
-        description: "Você será redirecionado para criar seu perfil.",
-      });
-      router.push('/admin/profile');
+      const home = await markAccount(cred.user.uid, cred.user.email);
+      toast({ title: 'Conta criada!', description: 'Bem-vindo(a)!' });
+      router.push(home);
     } catch (error) {
       handleAuthError(error as AuthError);
     }
@@ -110,7 +113,7 @@ export function AuthForm({ authType }: AuthFormProps) {
   const handleSignIn = async (values: z.infer<typeof formSchema>) => {
     try {
       const cred = await signInWithEmailAndPassword(auth, values.email, values.password);
-      const home = await markOwner(cred.user.uid, cred.user.email);
+      const home = await markAccount(cred.user.uid, cred.user.email);
       toast({
         title: 'Login realizado com sucesso',
         description: "Bem-vindo(a) de volta!",
