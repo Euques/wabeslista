@@ -25,19 +25,24 @@ export function WabesSignature({ className = '', clubName }: { className?: strin
     );
 }
 
-/** Bloco do clube: foto, nome, endereço e "Como chegar" (rodapé do perfil e do menu). */
-export function ClubFooterInfo({ club }: { club: Pick<NightclubProfile, 'name' | 'address' | 'location' | 'profilePictureUrl'> }) {
+/** Bloco do clube: logo do topo (se a casa usa um; senão a foto redonda), nome, endereço e "Como chegar". */
+export function ClubFooterInfo({ club }: { club: Pick<NightclubProfile, 'name' | 'address' | 'location' | 'profilePictureUrl' | 'headerLogoUrl'> }) {
     const place = club.address || club.location;
     const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(club.address || `${club.name} ${club.location ?? ''}`)}`;
 
     return (
         <div className="flex flex-col items-center gap-3 text-center">
+            {club.headerLogoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={club.headerLogoUrl} alt={club.name} className="h-14 w-auto max-w-[240px] object-contain animate-in fade-in duration-300" />
+            ) : (
             <Avatar className="h-24 w-24">
                 <AvatarImage src={club.profilePictureUrl} className="object-cover rounded-full animate-in fade-in duration-300" />
                 <AvatarFallback className={club.profilePictureUrl ? 'bg-transparent' : 'bg-zinc-800 text-xl font-black'}>
                     {club.profilePictureUrl ? null : club.name.substring(0, 2).toUpperCase()}
                 </AvatarFallback>
             </Avatar>
+            )}
             <p className="text-lg font-bold uppercase tracking-[0.06em] text-white">{club.name}</p>
             {place && (
                 <p className="max-w-xs text-xs uppercase leading-relaxed tracking-[0.06em] text-zinc-400">{place}</p>
