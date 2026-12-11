@@ -390,7 +390,7 @@ function MenuViewToggle({ view, onChange, count, categories, category, onCategor
                                         {/* Na outra ponta: a quantidade de produtos (e o ✓ da última escolhida) */}
                                         <span className="flex shrink-0 items-center gap-2">
                                             {active && <Check className="h-4 w-4" />}
-                                            {c !== null && counts?.[c.toLowerCase()] != null && <span className="text-[13px] font-black tabular-nums text-white">{counts[c.toLowerCase()]}</span>}
+                                            {c !== null && counts?.[c.toLowerCase()] != null && <span className="tabular-nums">{counts[c.toLowerCase()]}</span>}
                                         </span>
                                     </button>
                                 </li>
