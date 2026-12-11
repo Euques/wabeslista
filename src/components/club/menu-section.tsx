@@ -465,7 +465,7 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
                 <button
                     type="button"
                     onClick={scrollSectionToTopNow}
-                    className="flex h-11 w-11 items-center justify-center rounded-full bg-zinc-800 text-white shadow-lg shadow-black/50 ring-1 ring-white/10 transition-transform active:scale-95"
+                    className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-black shadow-lg shadow-black/50 transition-transform active:scale-95"
                     aria-label="Voltar ao topo do cardápio"
                 >
                     <ArrowUp className="h-5 w-5" strokeWidth={2.25} />
@@ -473,7 +473,7 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
                 <button
                     type="button"
                     onClick={closeMenu}
-                    className="flex h-11 w-11 items-center justify-center rounded-full bg-zinc-800 text-white shadow-lg shadow-black/50 ring-1 ring-white/10 transition-transform active:scale-95"
+                    className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-black shadow-lg shadow-black/50 transition-transform active:scale-95"
                     aria-label="Fechar o cardápio"
                 >
                     <X className="h-5 w-5" strokeWidth={2.25} />
