@@ -2,9 +2,10 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { collection, doc, getDocs, increment, limit, orderBy, query, serverTimestamp, setDoc, Timestamp, where, writeBatch } from 'firebase/firestore';
-import { AlertCircle, Cake, Calendar, Camera, ChevronRight, Gift, Loader2 } from 'lucide-react';
-import { useFirestore } from '@/firebase';
+import { collection, doc, getDocs, increment, updateDoc, limit, orderBy, query, serverTimestamp, setDoc, Timestamp, where, writeBatch } from 'firebase/firestore';
+import { AlertCircle, ArrowLeft, Cake, Calendar, Camera, Check, ChevronRight, Eye, EyeOff, Gift, Loader2 } from 'lucide-react';
+import { createUserWithEmailAndPassword, signInWithEmailAndPassword, type AuthError } from 'firebase/auth';
+import { useAuth, useFirestore } from '@/firebase';
 import { useClubBySlug } from '@/hooks/use-club-by-slug';
 import type { Event } from '@/types';
 import { Header } from '@/components/header';
@@ -20,9 +21,10 @@ import { usePhotoCropper } from '@/components/photo-crop';
 import { ClubFooter } from '@/components/club/club-footer';
 import { SharePageButton } from '@/components/club/share-page-button';
 import { EventDateLine } from '@/components/club/event-date-line';
-import { formatBrPhone } from '@/lib/phone';
-import { todayIso } from '@/lib/birth-date';
-import { useAccount } from '@/lib/roles';
+import { formatBrPhone, isValidBrPhone, phoneLocalDigits, toWhatsappE164 } from '@/lib/phone';
+import { isValidBirthDate, todayIso } from '@/lib/birth-date';
+import { isHostessAccount } from '@/lib/staff';
+import { ensureAccountRole, useAccount, type Account } from '@/lib/roles';
 
 function normalizeName(name: string) {
     return name.replace(/\s+/g, ' ').trim().toUpperCase();
@@ -33,6 +35,19 @@ function listStorageKey(eventId: string, listId: string) {
     return `vip-list:${eventId}:${listId}`;
 }
 
+/** Passos do cadastro, um campo por vez. */
+type StepId = 'foto' | 'nome' | 'apelido' | 'nascimento' | 'whatsapp' | 'conta' | 'confirmar';
+const DATA_STEPS: StepId[] = ['foto', 'nome', 'apelido', 'nascimento', 'whatsapp'];
+const STEP_TITLES: Record<StepId, string> = {
+    foto: 'Sua foto',
+    nome: 'Seu nome',
+    apelido: 'Como te chamam?',
+    nascimento: 'Quando você nasceu?',
+    whatsapp: 'Seu WhatsApp',
+    conta: 'Crie sua conta',
+    confirmar: 'Tudo certo?',
+};
+
 /** Cliente cria a própria lista de aniversário: escolhe o evento, preenche os dados e manda a foto. */
 export default function BirthdayPage() {
     const { slug } = useParams();
@@ -41,8 +56,9 @@ export default function BirthdayPage() {
     const { toast } = useToast();
     const { club, isLoading: isClubLoading } = useClubBySlug(slug);
     // Logado: a lista fica na conta (aparece em Minhas listas, em qualquer aparelho)
-    const { user, role, account } = useAccount();
+    const { user, role, account, isLoading: isAccountLoading } = useAccount();
     const personUid = user && role && role !== 'staff' ? user.uid : null;
+    const auth = useAuth();
 
     const [hostname, setHostname] = useState('');
     useEffect(() => setHostname(window.location.hostname), []);
@@ -53,15 +69,42 @@ export default function BirthdayPage() {
     const [birthDate, setBirthDate] = useState('');
     const [phone, setPhone] = useState('');
     const [photo, setPhoto] = useState<string | null>(null);
-    // Já cadastrado: começa com os dados da conta (nome, nascimento, WhatsApp e foto)
+    const [nickname, setNickname] = useState('');
+    // Conta no último passo (quem não está logado)
+    const [email, setEmail] = useState('');
+    const [password, setPassword] = useState('');
+    const [showPassword, setShowPassword] = useState(false);
+    const [hasAccount, setHasAccount] = useState(false);
+    // Já cadastrado: começa com os dados da conta (nome, apelido, nascimento, WhatsApp e foto)
     useEffect(() => {
         if (!personUid || !account) return;
         const fullName = account.name || user?.displayName || '';
         if (fullName) setName(prev => prev || fullName.toUpperCase());
+        if (account.nickname) setNickname(prev => prev || account.nickname!);
         if (account.birthDate) setBirthDate(prev => prev || account.birthDate!);
         if (account.whatsapp) setPhone(prev => prev || formatBrPhone(account.whatsapp!));
         if (account.photo) setPhoto(prev => prev || account.photo!);
     }, [personUid, account, user?.displayName]);
+
+    // Passos: sem conta, todos + e-mail e senha no fim; logado, só o que falta na conta + confirmar.
+    // Calculado uma vez ao escolher a festa (não muda enquanto a pessoa preenche).
+    const [steps, setSteps] = useState<StepId[] | null>(null);
+    const [step, setStep] = useState(0);
+    useEffect(() => {
+        if (!selected) { setSteps(null); setStep(0); return; }
+        if (steps || isAccountLoading) return;
+        if (!personUid) { setSteps([...DATA_STEPS, 'conta']); return; }
+        const a = account;
+        const fullName = (a?.name || user?.displayName || '').trim();
+        const missing = DATA_STEPS.filter(id => {
+            if (id === 'foto') return !a?.photo;
+            if (id === 'nome') return !fullName.includes(' ');
+            if (id === 'apelido') return !a?.nickname;
+            if (id === 'nascimento') return !isValidBirthDate(a?.birthDate);
+            return !a?.whatsapp;
+        });
+        setSteps([...missing, 'confirmar']);
+    }, [selected, steps, isAccountLoading, personUid, account, user?.displayName]);
     const [isProcessingPhoto, setIsProcessingPhoto] = useState(false);
     const cropper = usePhotoCropper();
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -101,12 +144,83 @@ export default function BirthdayPage() {
     };
 
     const cleanName = normalizeName(name);
-    const canSubmit = !!selected && cleanName.length >= 2 && !!photo && !isSubmitting && !isProcessingPhoto;
+    const phoneOk = !phone || isValidBrPhone(phone);
+    const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!firestore || !club || !selected || !photo || cleanName.length < 2) return;
+    // O passo atual pode seguir?
+    const stepId: StepId | undefined = steps?.[step];
+    const stepReady = (id?: StepId) => {
+        switch (id) {
+            case 'foto': return !!photo && !isProcessingPhoto;
+            case 'nome': return cleanName.length >= 2 && cleanName.includes(' ');
+            case 'apelido': return true;
+            case 'nascimento': return isValidBirthDate(birthDate);
+            case 'whatsapp': return phoneOk;
+            case 'conta': return emailOk && password.length >= 6;
+            default: return true;
+        }
+    };
+    const goNext = () => {
+        if (!steps || !stepReady(stepId)) return;
+        if (step < steps.length - 1) setStep(step + 1);
+    };
+    const goBack = () => setStep(s => Math.max(0, s - 1));
+
+    // Guarda na conta o que ela ainda não tinha (não troca o que a pessoa já cadastrou)
+    const fillAccount = async (uid: string, current: Account | null) => {
+        if (!firestore) return;
+        const nick = nickname.trim().slice(0, 30);
+        const wa = toWhatsappE164(phone);
+        const data: Record<string, string> = {};
+        if (!current?.name && cleanName.includes(' ')) data.name = cleanName.slice(0, 60);
+        if (!current?.nickname && nick) data.nickname = nick;
+        if (!current?.birthDate && isValidBirthDate(birthDate)) data.birthDate = birthDate;
+        if (!current?.whatsapp && wa) data.whatsapp = wa;
+        if (!current?.photo && photo) data.photo = photo;
+        if (Object.keys(data).length) await updateDoc(doc(firestore, 'accounts', uid), data).catch(err => console.warn('Perfil não atualizado:', err));
+    };
+
+    const authErrorText = (code?: string) => {
+        switch (code) {
+            case 'auth/email-already-in-use': return 'Este e-mail já tem conta. Toque em "Já tenho conta" e coloque sua senha.';
+            case 'auth/invalid-email': return 'Confira o e-mail.';
+            case 'auth/weak-password': return 'A senha precisa de pelo menos 6 caracteres.';
+            case 'auth/user-not-found':
+            case 'auth/wrong-password':
+            case 'auth/invalid-credential': return 'E-mail ou senha incorretos.';
+            case 'auth/too-many-requests': return 'Muitas tentativas. Espere alguns minutos.';
+            default: return 'Tente de novo em instantes.';
+        }
+    };
+
+    // Último passo: cria (ou entra na) conta, completa o perfil e cria a lista
+    const finish = async (withAccount: boolean) => {
+        if (!firestore || !club || !selected || !photo || cleanName.length < 2 || isSubmitting) return;
         setIsSubmitting(true);
+        let uid = personUid;
+        try {
+            if (!uid && withAccount) {
+                if (isHostessAccount(email.trim())) throw Object.assign(new Error('hostess'), { code: 'auth/invalid-credential' });
+                const cred = hasAccount
+                    ? await signInWithEmailAndPassword(auth, email.trim(), password)
+                    : await createUserWithEmailAndPassword(auth, email.trim(), password);
+                uid = cred.user.uid;
+                const acc = await ensureAccountRole(firestore, uid, 'client', { email: cred.user.email, name: cleanName });
+                await fillAccount(uid, acc);
+            } else if (uid) {
+                await fillAccount(uid, account);
+            }
+        } catch (err) {
+            const code = (err as AuthError)?.code;
+            toast({ variant: 'destructive', title: hasAccount ? 'Não foi possível entrar' : 'Não foi possível criar a conta', description: authErrorText(code) });
+            setIsSubmitting(false);
+            return;
+        }
+        await createList(uid);
+    };
+
+    const createList = async (personUid: string | null) => {
+        if (!firestore || !club || !selected || !photo) return;
         try {
             const listsCol = collection(firestore, 'nightclubProfiles', club.id, 'agenda', selected.id, 'guestLists');
             const listRef = doc(listsCol);
@@ -253,8 +367,8 @@ export default function BirthdayPage() {
                             )}
                         </section>
                     ) : (
-                        // Passo 2: dados e foto
-                        <form onSubmit={handleSubmit} className="space-y-6">
+                        // Passo 2: os dados, um campo por vez
+                        <form onSubmit={(e) => { e.preventDefault(); if (stepId === 'conta') finish(true); else if (stepId === 'confirmar') finish(false); else goNext(); }} className="space-y-6">
                             <section className="space-y-3">
                                 <SectionTitle>Festa escolhida</SectionTitle>
                                 <div className="flex items-center gap-4 rounded-2xl bg-card p-2.5 pr-3">
@@ -283,110 +397,212 @@ export default function BirthdayPage() {
 
                             <DashedDivider />
 
+                            {!steps || !stepId ? (
+                                <div className="flex justify-center py-10"><Loader2 className="h-6 w-6 animate-spin text-zinc-500" /></div>
+                            ) : (
                             <section className="space-y-5">
-                                <SectionTitle>2 · Seus dados</SectionTitle>
-
-                                {/* Foto */}
-                                <div className="flex flex-col items-center gap-3">
-                                    <button
-                                        type="button"
-                                        onClick={() => fileRef.current?.click()}
-                                        className={cn(
-                                            'relative flex h-36 w-36 items-center justify-center overflow-hidden rounded-full transition active:scale-95',
-                                            photo ? 'ring-4 ring-zinc-700' : 'border border-dashed border-white/25 bg-card hover:border-white/50',
+                                {/* Progresso e o título do passo */}
+                                <div className="space-y-3">
+                                    {steps.length > 1 && (
+                                        <div className="flex gap-1.5 px-1">
+                                            {steps.map((id, i) => <span key={id} className={cn('h-1 flex-1 rounded-full transition-colors', i <= step ? 'bg-white' : 'bg-zinc-800')} />)}
+                                        </div>
+                                    )}
+                                    <div className="relative flex items-center justify-center">
+                                        {step > 0 && (
+                                            <button type="button" onClick={goBack} aria-label="Voltar" className="absolute left-0 flex h-9 w-9 items-center justify-center rounded-full text-zinc-400 hover:bg-white/10 hover:text-white">
+                                                <ArrowLeft className="h-4 w-4" />
+                                            </button>
                                         )}
-                                        aria-label="Escolher foto"
-                                    >
-                                        {isProcessingPhoto ? (
-                                            <Loader2 className="h-6 w-6 animate-spin" />
-                                        ) : photo ? (
-                                            // eslint-disable-next-line @next/next/no-img-element
-                                            <img src={photo} alt="Sua foto" className="h-full w-full object-cover" />
-                                        ) : (
-                                            <span className="flex flex-col items-center gap-2 text-zinc-400">
-                                                <Camera className="h-7 w-7" strokeWidth={1.5} />
-                                                <span className="text-[10px] uppercase tracking-[0.06em]">Sua foto</span>
-                                            </span>
-                                        )}
-                                    </button>
-                                    <input
-                                        ref={fileRef}
-                                        type="file"
-                                        accept="image/*"
-                                        className="hidden"
-                                        onChange={(e) => { handlePhoto(e.target.files?.[0]); e.target.value = ''; }}
-                                    />
-                                    {cropper.dialog}
-                                    <p className="text-center text-[11px] uppercase tracking-[0.06em] text-zinc-500">
-                                        {photo ? 'Toque na foto para trocar' : 'Obrigatória · a portaria usa para te reconhecer'}
-                                    </p>
+                                        <h2 className="text-lg font-semibold uppercase tracking-[0.06em]">{STEP_TITLES[stepId]}</h2>
+                                    </div>
                                 </div>
 
-                                <div className="space-y-2">
-                                    <Label htmlFor="bd-name" className="block px-6 text-[11px] uppercase tracking-[0.06em] text-zinc-400">Nome do aniversariante</Label>
-                                    <Input
-                                        id="bd-name"
-                                        value={name}
-                                        onChange={(e) => setName(e.target.value)}
-                                        maxLength={80}
-                                        placeholder="Nome e sobrenome"
-                                        className="h-14 rounded-full px-6 text-base"
-                                    />
+                                {/* Um campo por vez */}
+                                <div key={stepId} className="animate-in fade-in slide-in-from-right-4 space-y-3 duration-300">
+                                    {stepId === 'foto' && (
+                                        <div className="flex flex-col items-center gap-3">
+                                            <button
+                                                type="button"
+                                                onClick={() => fileRef.current?.click()}
+                                                className={cn(
+                                                    'relative flex h-40 w-40 items-center justify-center overflow-hidden rounded-full transition active:scale-95',
+                                                    photo ? 'ring-4 ring-zinc-700' : 'border border-dashed border-white/25 bg-card hover:border-white/50',
+                                                )}
+                                                aria-label="Escolher foto"
+                                            >
+                                                {isProcessingPhoto ? (
+                                                    <Loader2 className="h-6 w-6 animate-spin" />
+                                                ) : photo ? (
+                                                    // eslint-disable-next-line @next/next/no-img-element
+                                                    <img src={photo} alt="Sua foto" className="h-full w-full object-cover" />
+                                                ) : (
+                                                    <span className="flex flex-col items-center gap-2 text-zinc-400">
+                                                        <Camera className="h-7 w-7" strokeWidth={1.5} />
+                                                        <span className="text-[10px] uppercase tracking-[0.06em]">Escolher foto</span>
+                                                    </span>
+                                                )}
+                                            </button>
+                                            <p className="text-center text-[11px] uppercase tracking-[0.06em] text-zinc-500">
+                                                {photo ? 'Toque na foto para trocar' : 'A portaria usa para te reconhecer'}
+                                            </p>
+                                        </div>
+                                    )}
+
+                                    {stepId === 'nome' && (
+                                        <>
+                                            <Input
+                                                autoFocus
+                                                value={name}
+                                                onChange={(e) => setName(e.target.value)}
+                                                maxLength={80}
+                                                autoComplete="name"
+                                                placeholder="Nome e sobrenome"
+                                                className="h-14 rounded-full px-6 text-base"
+                                            />
+                                            <p className="text-center text-[11px] text-zinc-500">É o nome que aparece na lista e na portaria.</p>
+                                        </>
+                                    )}
+
+                                    {stepId === 'apelido' && (
+                                        <>
+                                            <Input
+                                                autoFocus
+                                                value={nickname}
+                                                onChange={(e) => setNickname(e.target.value)}
+                                                maxLength={30}
+                                                autoComplete="nickname"
+                                                placeholder={cleanName ? `Ex.: ${cleanName.split(' ')[0].charAt(0) + cleanName.split(' ')[0].slice(1).toLowerCase()}` : 'Apelido'}
+                                                className="h-14 rounded-full px-6 text-base"
+                                            />
+                                            <p className="text-center text-[11px] text-zinc-500">Opcional. É como a casa vai te chamar.</p>
+                                        </>
+                                    )}
+
+                                    {stepId === 'nascimento' && (
+                                        <>
+                                            <Input
+                                                autoFocus
+                                                type="date"
+                                                value={birthDate}
+                                                onChange={(e) => setBirthDate(e.target.value)}
+                                                min="1920-01-01"
+                                                max={todayIso()}
+                                                autoComplete="bday"
+                                                className={cn(
+                                                    'h-14 rounded-full px-6 text-base [color-scheme:dark]',
+                                                    '[&::-webkit-calendar-picker-indicator]:opacity-50',
+                                                    !birthDate && 'text-muted-foreground',
+                                                )}
+                                            />
+                                            <p className="text-center text-[11px] text-zinc-500">Só a casa vê.</p>
+                                        </>
+                                    )}
+
+                                    {stepId === 'whatsapp' && (
+                                        <>
+                                            <Input
+                                                autoFocus
+                                                type="tel"
+                                                inputMode="numeric"
+                                                autoComplete="tel-national"
+                                                value={phone}
+                                                onChange={(e) => setPhone(formatBrPhone(e.target.value))}
+                                                maxLength={20}
+                                                placeholder="(11) 91234-5678"
+                                                className={cn('h-14 rounded-full px-6 text-base', !phoneOk && 'border-red-500')}
+                                            />
+                                            <p className={cn('text-center text-[11px]', phoneOk ? 'text-zinc-500' : 'text-red-400')}>
+                                                {phoneOk ? 'Opcional. Só a casa vê.' : `Coloque o DDD e o número (${phoneLocalDigits(phone).length} de 11).`}
+                                            </p>
+                                        </>
+                                    )}
+
+                                    {stepId === 'conta' && (
+                                        <>
+                                            <p className="text-center text-sm text-zinc-400">
+                                                {hasAccount ? 'Entre para guardar a lista na sua conta.' : 'Último passo! Com a conta você acompanha sua lista de qualquer celular.'}
+                                            </p>
+                                            <Input
+                                                autoFocus
+                                                type="email"
+                                                inputMode="email"
+                                                autoComplete="email"
+                                                value={email}
+                                                onChange={(e) => setEmail(e.target.value)}
+                                                placeholder="Seu e-mail"
+                                                className="h-14 rounded-full px-6 text-base"
+                                            />
+                                            <div className="relative">
+                                                <Input
+                                                    type={showPassword ? 'text' : 'password'}
+                                                    autoComplete={hasAccount ? 'current-password' : 'new-password'}
+                                                    value={password}
+                                                    onChange={(e) => setPassword(e.target.value)}
+                                                    placeholder={hasAccount ? 'Sua senha' : 'Crie uma senha (6 ou mais)'}
+                                                    className="h-14 rounded-full px-6 pr-14 text-base"
+                                                />
+                                                <button type="button" onClick={() => setShowPassword(v => !v)} aria-label={showPassword ? 'Esconder senha' : 'Mostrar senha'} className="absolute right-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-zinc-400 hover:bg-white/10">
+                                                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                                                </button>
+                                            </div>
+                                            <button type="button" onClick={() => setHasAccount(v => !v)} className="block w-full py-1 text-center text-[11px] uppercase tracking-[0.06em] text-zinc-400 hover:text-white">
+                                                {hasAccount ? 'Não tenho conta · criar agora' : 'Já tenho conta · entrar'}
+                                            </button>
+                                        </>
+                                    )}
+
+                                    {stepId === 'confirmar' && (
+                                        <div className="flex items-center gap-4 rounded-2xl bg-card p-4">
+                                            {photo && (
+                                                // eslint-disable-next-line @next/next/no-img-element
+                                                <img src={photo} alt="" className="h-16 w-16 shrink-0 rounded-full object-cover" />
+                                            )}
+                                            <div className="min-w-0 space-y-0.5">
+                                                <p className="truncate text-sm font-bold uppercase tracking-[0.06em]">{cleanName}</p>
+                                                {nickname.trim() && <p className="truncate text-xs text-zinc-400">{nickname.trim()}</p>}
+                                                {isValidBirthDate(birthDate) && <p className="text-xs text-zinc-400">Nasc. {birthDate.split('-').reverse().join('/')}</p>}
+                                                {phone && <p className="text-xs text-zinc-400">{phone}</p>}
+                                            </div>
+                                        </div>
+                                    )}
                                 </div>
 
-                                {/* Um embaixo do outro, no mesmo estilo do nome */}
-                                <div className="space-y-2">
-                                    <Label htmlFor="bd-date" className="block px-6 text-[11px] uppercase tracking-[0.06em] text-zinc-400">Data de nascimento</Label>
-                                    <Input
-                                        id="bd-date"
-                                        type="date"
-                                        value={birthDate}
-                                        onChange={(e) => setBirthDate(e.target.value)}
-                                        min="1920-01-01"
-                                        max={todayIso()}
-                                        autoComplete="bday"
-                                        className={cn(
-                                            'h-14 rounded-full px-6 text-base [color-scheme:dark]',
-                                            // Ícone do calendário discreto; vazio, a data fica cinza como os outros campos
-                                            '[&::-webkit-calendar-picker-indicator]:opacity-50',
-                                            !birthDate && 'text-muted-foreground',
-                                        )}
-                                    />
-                                </div>
-                                <div className="space-y-2">
-                                    <Label htmlFor="bd-phone" className="block px-6 text-[11px] uppercase tracking-[0.06em] text-zinc-400">WhatsApp com DDD</Label>
-                                    <Input
-                                        id="bd-phone"
-                                        type="tel"
-                                        inputMode="numeric"
-                                        autoComplete="tel-national"
-                                        value={phone}
-                                        onChange={(e) => setPhone(formatBrPhone(e.target.value))}
-                                        maxLength={20}
-                                        placeholder="(11) 91234-5678"
-                                        className="h-14 rounded-full px-6 text-base"
-                                    />
-                                </div>
-                                <p className="text-center text-[11px] text-zinc-500">
-                                    Sua foto e seu nome aparecem na página de aniversariantes do clube.
-                                    Nascimento e WhatsApp são opcionais e só o clube vê.
-                                </p>
-
-                                {!personUid && (
-                                    <p className="text-center text-[11px] text-zinc-500">
-                                        <a href={`${getClubPagePath(club.slug, '/conta', hostname)}?volta=${encodeURIComponent(typeof window !== 'undefined' ? window.location.pathname + window.location.search : '')}`} className="font-bold text-zinc-300 underline">Entre ou crie sua conta</a>
-                                        {' '}para acompanhar a lista de qualquer celular. Sem conta também funciona.
-                                    </p>
-                                )}
-                                <MenuButton
-                                    type="submit"
-                                    variant="solid"
-                                    icon={isSubmitting ? Loader2 : Cake}
-                                    disabled={!canSubmit}
-                                    label="Criar minha lista"
-                                    className={isSubmitting ? '[&_svg]:animate-spin' : undefined}
+                                <input
+                                    ref={fileRef}
+                                    type="file"
+                                    accept="image/*"
+                                    className="hidden"
+                                    onChange={(e) => { handlePhoto(e.target.files?.[0]); e.target.value = ''; }}
                                 />
+                                {cropper.dialog}
+
+                                {stepId === 'conta' || stepId === 'confirmar' ? (
+                                    <MenuButton
+                                        type="submit"
+                                        variant="solid"
+                                        icon={isSubmitting ? Loader2 : Cake}
+                                        disabled={isSubmitting || !stepReady(stepId)}
+                                        label={stepId === 'conta' ? (hasAccount ? 'Entrar e criar minha lista' : 'Cadastrar e criar minha lista') : 'Criar minha lista'}
+                                        className={isSubmitting ? '[&_svg]:animate-spin' : undefined}
+                                    />
+                                ) : (
+                                    <MenuButton
+                                        type="submit"
+                                        variant={stepReady(stepId) ? 'solid' : 'outline'}
+                                        icon={stepReady(stepId) && (stepId === 'apelido' || stepId === 'whatsapp') && !(stepId === 'apelido' ? nickname.trim() : phone) ? ChevronRight : Check}
+                                        disabled={!stepReady(stepId)}
+                                        label={(stepId === 'apelido' && !nickname.trim()) || (stepId === 'whatsapp' && !phone) ? 'Pular' : 'Continuar'}
+                                    />
+                                )}
+
+                                {stepId === 'conta' && (
+                                    <button type="button" onClick={() => finish(false)} disabled={isSubmitting} className="block w-full py-1 text-center text-[11px] uppercase tracking-[0.06em] text-zinc-500 hover:text-zinc-300">
+                                        Criar sem conta
+                                    </button>
+                                )}
                             </section>
+                            )}
                         </form>
                     )}
 
