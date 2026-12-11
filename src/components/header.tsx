@@ -72,7 +72,7 @@ export function Header({ title, titleImage, backUrl, clubSlug, clubCustomDomain 
           <Link href={brandHref} className="min-w-0">
             {brandImage ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={brandImage} alt={brandTitle} className="block h-8 w-auto max-w-[55vw] object-contain object-left transition-opacity hover:opacity-80" />
+              <img src={brandImage} alt={brandTitle} className="block h-6 w-auto max-w-[45vw] object-contain object-left transition-opacity hover:opacity-80" />
             ) : (
               <div className="truncate text-2xl font-bold tracking-wider text-white transition-opacity hover:opacity-80">
                 {brandTitle}

@@ -222,7 +222,7 @@ export function ClubMenu({ clubSlug }: { clubSlug?: string }) {
                                 <span className="sr-only">Menu · </span>
                                 {clubSlug && club?.headerLogoUrl ? (
                                     // eslint-disable-next-line @next/next/no-img-element
-                                    <img src={club.headerLogoUrl} alt={club.name} className="block h-8 w-auto max-w-[60vw] object-contain object-left" />
+                                    <img src={club.headerLogoUrl} alt={club.name} className="block h-6 w-auto max-w-[50vw] object-contain object-left" />
                                 ) : (
                                     <span className="block truncate text-2xl font-bold tracking-wider">
                                         {clubSlug && club?.name ? club.name.toUpperCase() : 'CLUB'}
