@@ -520,9 +520,18 @@ export default function BirthdayPage() {
 
                                     {stepId === 'conta' && (
                                         <>
-                                            <p className="text-center text-sm text-zinc-400">
-                                                {hasAccount ? 'Entre para guardar a lista na sua conta.' : 'Último passo! Com a conta você acompanha sua lista de qualquer celular.'}
-                                            </p>
+                                            {hasAccount ? (
+                                                <p className="text-center text-sm text-zinc-400">Entre para guardar a lista na sua conta.</p>
+                                            ) : (
+                                                <div className="space-y-2 text-center">
+                                                    <p className="text-sm text-zinc-300">Último passo! Com a sua conta você:</p>
+                                                    <ul className="mx-auto inline-block space-y-1.5 text-left text-[13px] text-zinc-400">
+                                                        <li className="flex items-start gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-green-400" strokeWidth={3} /> Vê seus convidados chegando em tempo real</li>
+                                                        <li className="flex items-start gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-green-400" strokeWidth={3} /> Acompanha sua lista de qualquer celular</li>
+                                                        <li className="flex items-start gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-green-400" strokeWidth={3} /> Coloca seu nome nas próximas listas com um toque</li>
+                                                    </ul>
+                                                </div>
+                                            )}
                                             <Input
                                                 autoFocus
                                                 type="email"
@@ -607,7 +616,8 @@ export default function BirthdayPage() {
                     )}
 
                     <DashedDivider />
-                    <SharePageButton title={`Comemore seu aniversário no ${club.name}`} text="Crie sua lista de aniversário e chame os amigos." />
+                    <SectionTitle className="pt-3">Conhece alguém que vai comemorar aniversário?</SectionTitle>
+                    <SharePageButton label="Mostrar para um amigo" title={`Comemore seu aniversário no ${club.name}`} text="Crie sua lista de aniversário e chame os amigos." />
                 </div>
             </main>
             <ClubFooter club={club} />
