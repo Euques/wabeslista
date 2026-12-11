@@ -199,11 +199,14 @@ export default function PublicGuestListPage() {
     const shareListLink = async () => {
         const url = window.location.href.split('?')[0];
         const bdName = list?.birthday?.name ?? '';
+        const isMine = isBirthdayOwner || isOwnerAccount;
         try {
             if (navigator.share) {
                 await navigator.share({
                     title: bdayLabel(bdName),
-                    text: `Coloque seu nome na lista do meu aniversário em ${event?.title ?? 'o evento'}! 🎂`,
+                    text: isMine
+                        ? `Coloque seu nome na lista do meu aniversário em ${event?.title ?? 'o evento'}!`
+                        : `Coloque seu nome na lista do aniversário de ${bdName} em ${event?.title ?? 'o evento'}!`,
                     url,
                 });
                 return;
@@ -607,12 +610,12 @@ export default function PublicGuestListPage() {
                         );
                     })()}
 
-                    {/* Aniversariante dono da lista: chamar os amigos */}
-                    {birthday && (isBirthdayOwner || isOwnerAccount) && (
+                    {/* Lista de aniversário: o aniversariante e os convidados chamam os amigos pelo link dele */}
+                    {birthday && (
                         <section className="space-y-3">
                             <DashedDivider />
-                            <SectionTitle className="pt-3">Não esqueça de chamar os amigos</SectionTitle>
-                            <MenuButton label="Convidar seus amigos" icon={Share2} onClick={shareListLink} variant="solid" />
+                            <SectionTitle className="pt-3">{isBirthdayOwner || isOwnerAccount ? 'Não esqueça de chamar os amigos' : `Chame mais gente para o aniversário de ${birthday.name}`}</SectionTitle>
+                            <MenuButton label={isBirthdayOwner || isOwnerAccount ? 'Convidar seus amigos' : 'Convidar amigos'} icon={Share2} onClick={shareListLink} variant="solid" />
                         </section>
                     )}
 
