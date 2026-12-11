@@ -14,8 +14,8 @@ import {
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth, useFirestore } from '@/firebase';
-import { collection, doc, getDoc, getDocs, limit, query, where } from 'firebase/firestore';
-import { ensureAccountRole, homeForRole } from '@/lib/roles';
+import { doc, getDoc } from 'firebase/firestore';
+import { ensureAccountRole, homeForRole, managesAnyClub } from '@/lib/roles';
 import { isHostessAccount } from '@/lib/staff';
 import {
   type AuthError,
@@ -51,8 +51,7 @@ export function AuthForm({ authType }: AuthFormProps) {
     const ownsClub = !!(await getDoc(doc(firestore, 'nightclubProfiles', uid)).catch(() => null))?.exists();
     const account = await ensureAccountRole(firestore, uid, ownsClub ? 'owner' : 'client', { email });
     if (account?.role === 'promoter') return '/promoter';
-    const manages = ownsClub || !!account?.managerOf?.length
-        || !(await getDocs(query(collection(firestore, 'nightclubProfiles'), where('adminUids', 'array-contains', uid), limit(1))).catch(() => null))?.empty;
+    const manages = ownsClub || await managesAnyClub(firestore, uid, account?.managerOf);
     return manages ? '/admin/painel-de-controle' : '/';
   };
   const router = useRouter();

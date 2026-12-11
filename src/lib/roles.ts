@@ -1,6 +1,6 @@
 'use client';
 
-import { doc, getDoc, serverTimestamp, setDoc, updateDoc, type Firestore } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, limit, query, serverTimestamp, setDoc, updateDoc, where, type Firestore } from 'firebase/firestore';
 import { useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { isHostessAccount } from '@/lib/staff';
 
@@ -82,7 +82,8 @@ export async function ensureAccountRole(
     }
 }
 
-/** Papel da conta logada (conta antiga sem documento = dono; e-mail interno = hostess). */
+/** Papel da conta logada (sem documento = cliente, o padrão de todo mundo; e-mail interno = hostess).
+ *  Quem administra casa sai de useManagedClub, não deste papel. */
 export function useAccount() {
     const { user, isUserLoading } = useUser();
     const firestore = useFirestore();
@@ -95,8 +96,19 @@ export function useAccount() {
     const role: AccountRole | null = !user ? null
         : isHostessAccount(user.email) ? 'staff'
         : loading ? null
-        : (data?.role as AccountRole) || 'owner';
+        : (data?.role as AccountRole) || 'client';
     return { user, account: data ? ({ ...data, id: user!.uid } as Account) : null, role, isLoading: loading };
+}
+
+/** A conta administra alguma casa (a casa antiga com o ID dela, dona por adminUids ou gerente)? */
+export async function managesAnyClub(firestore: Firestore, uid: string, managerOf?: string[]): Promise<boolean> {
+    if (managerOf?.length) return true;
+    try {
+        if ((await getDoc(doc(firestore, 'nightclubProfiles', uid))).exists()) return true;
+        return !(await getDocs(query(collection(firestore, 'nightclubProfiles'), where('adminUids', 'array-contains', uid), limit(1)))).empty;
+    } catch {
+        return false;
+    }
 }
 
 /** Para onde a conta vai depois de entrar. */

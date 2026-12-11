@@ -33,7 +33,7 @@ export default function EditProfilePage() {
     }, [isLoading, user, router]);
 
     // Dono: sem foto própria, mostra a foto da casa (como no menu)
-    const clubRef = useMemoFirebase(() => (firestore && user && role === 'owner' ? doc(firestore, 'nightclubProfiles', user.uid) : null), [firestore, user, role]);
+    const clubRef = useMemoFirebase(() => (firestore && user ? doc(firestore, 'nightclubProfiles', user.uid) : null), [firestore, user]);
     const { data: club } = useDoc<NightclubProfile>(clubRef);
 
     const [nickname, setNickname] = useState('');

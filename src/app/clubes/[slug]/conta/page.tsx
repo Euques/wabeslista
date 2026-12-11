@@ -10,7 +10,8 @@ import { Header } from '@/components/header';
 import { ClubFooter } from '@/components/club/club-footer';
 import { AccountAuthBox } from '@/components/account-auth-box';
 import { useClubBySlug } from '@/hooks/use-club-by-slug';
-import { ensureAccountRole, homeForRole, useAccount, promoterLinks } from '@/lib/roles';
+import { ensureAccountRole, homeForRole, managesAnyClub, useAccount, promoterLinks } from '@/lib/roles';
+import { useManagedClub } from '@/hooks/use-managed-club';
 import { getGuestListPath, getGuestQrPath } from '@/lib/guest-list';
 import { isPlatformSuperAdmin } from '@/lib/super-admin';
 import { MenuButton } from '@/components/club/menu-button';
@@ -41,6 +42,8 @@ export default function ClientAccountPage() {
     const firestore = useFirestore();
     const { club, isLoading: isClubLoading } = useClubBySlug(slug);
     const { user, account, role, isLoading } = useAccount();
+    // Administra alguma casa (dono ou gerente): o lugar dela é o painel
+    const { hasClub } = useManagedClub();
     const [hostname, setHostname] = useState('');
     useEffect(() => setHostname(window.location.hostname), []);
 
@@ -50,8 +53,10 @@ export default function ClientAccountPage() {
         const back = new URLSearchParams(window.location.search).get('volta');
         const backPath = back && back.startsWith('/') && !back.startsWith('//') ? back : null;
         const acc = await ensureAccountRole(firestore, u.uid, 'client', { email: u.email, name: info.name || u.displayName || undefined });
-        if (acc?.role === 'client' && backPath) router.push(backPath);
-        else if (acc && acc.role !== 'client') router.push(homeForRole(acc.role));
+        const manages = await managesAnyClub(firestore, u.uid, acc?.managerOf);
+        if (manages) router.push('/admin/painel-de-controle');
+        else if (acc?.role === 'client' && backPath) router.push(backPath);
+        else if (acc && acc.role !== 'client' && acc.role !== 'owner') router.push(homeForRole(acc.role));
     };
 
     // Super admin (e-mail da plataforma ou marca): mostra os atalhos dele em vez do aviso de "não é cliente"
@@ -63,7 +68,7 @@ export default function ClientAccountPage() {
 
     const [tickets, setTickets] = useState<TicketRow[] | null>(null);
     useEffect(() => {
-        if (!firestore || !user || role !== 'client') return;
+        if (!firestore || !user || (role !== 'client' && role !== 'owner')) return;
         getDocs(query(collection(firestore, 'accounts', user.uid, 'tickets'), orderBy('createdAt', 'desc')))
             .then(snap => setTickets(snap.docs.map(d => ({ ...(d.data() as TicketRow), id: d.id }))))
             .catch(() => setTickets([]));
@@ -123,11 +128,11 @@ export default function ClientAccountPage() {
                             </div>
                             <AccountAuthBox onSignedIn={onSignedIn} />
                         </>
-                    ) : role !== 'client' ? (
+                    ) : isSuper || hasClub || (role !== 'client' && role !== 'owner') ? (
                         <div className="space-y-5 py-6">
                             <div className="space-y-1 text-center">
                                 <h1 className="text-2xl font-black uppercase tracking-tight">
-                                    {isSuper ? 'Super admin' : role === 'owner' ? 'Dono de casa' : role === 'promoter' ? 'Promoter' : 'Hostess'}
+                                    {isSuper ? 'Super admin' : hasClub ? 'Sua casa' : role === 'promoter' ? 'Promoter' : 'Hostess'}
                                 </h1>
                                 <p className="text-xs text-zinc-400">{user.email}</p>
                             </div>
@@ -138,7 +143,7 @@ export default function ClientAccountPage() {
                             <div className="space-y-3">
                                 {isSuper && <MenuButton label="Contas e papéis" icon={UsersRound} href="/super-admin/contas" />}
                                 {isSuper && <MenuButton label="Gerenciar clubes" icon={ShieldCheck} href="/super-admin/painel" />}
-                                {role === 'owner' && <MenuButton label="Painel de controle" icon={LayoutDashboard} href="/admin/painel-de-controle" />}
+                                {hasClub && <MenuButton label="Painel de controle" icon={LayoutDashboard} href="/admin/painel-de-controle" />}
                                 {promoterLinks(account).length > 0 && <MenuButton label="Meus números" icon={Megaphone} href="/promoter" />}
                                 {role === 'staff' && <MenuButton label="Portaria" icon={ScanLine} href="/portaria" />}
                                 <MenuButton label="Sair" icon={LogOut} onClick={() => auth?.signOut()} variant="outline" />
@@ -148,7 +153,7 @@ export default function ClientAccountPage() {
                         <>
                             <div className="flex items-center justify-between gap-3">
                                 <div className="min-w-0">
-                                    <h1 className="truncate text-2xl font-black uppercase tracking-tight">Olá, {(account?.name || 'cliente').split(' ')[0]}</h1>
+                                    <h1 className="truncate text-2xl font-black uppercase tracking-tight">Olá, {(account?.nickname || account?.name || user.displayName || (user.email || '').split('@')[0]).split(' ')[0]}</h1>
                                     <p className="truncate text-xs text-zinc-400">{user.email}</p>
                                 </div>
                                 <button type="button" onClick={() => auth?.signOut()} aria-label="Sair" className="flex h-10 shrink-0 items-center gap-2 rounded-full bg-zinc-800 px-4 text-[11px] font-bold uppercase tracking-[0.06em]">
