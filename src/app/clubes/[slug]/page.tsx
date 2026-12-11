@@ -7,7 +7,7 @@ import type { NightclubProfile, Event } from '@/types';
 import { Header } from '@/components/header';
 import { ClubFooter } from '@/components/club/club-footer';
 import { BirthdayCta } from '@/components/club/birthday-cta';
-import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import { ClubLogo } from '@/components/club/club-logo';
 import { MapPin, ShieldCheck, Instagram, Facebook, Youtube, Twitter } from 'lucide-react';
 import { AboutSection } from '@/components/club/about-section';
 import { EventSection } from '@/components/club/event-section';
@@ -160,14 +160,8 @@ export default async function ClubProfilePage({ params }: { params: Promise<{ sl
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-card to-transparent" />
                 <div className="absolute inset-x-0 -bottom-16 flex justify-center">
-                    {/* O círculo preto com o aro fica sempre no lugar; a foto aparece por dentro, devagar
-                        (sem ícone girando nem troca brusca quando termina de carregar) */}
-                    <Avatar className="h-32 w-32 bg-black shadow-xl ring-4 ring-white/20">
-                        <AvatarImage src={clubProfile.profilePictureUrl} className="object-cover rounded-full animate-in fade-in zoom-in-95 duration-700 ease-out" />
-                        <AvatarFallback className={clubProfile.profilePictureUrl ? 'bg-black' : 'bg-zinc-800 text-2xl font-black'}>
-                            {clubProfile.profilePictureUrl ? null : clubProfile.name.substring(0, 2).toUpperCase()}
-                        </AvatarFallback>
-                    </Avatar>
+                    {/* Aparece inteiro (aro + foto) quando a foto termina de carregar */}
+                    <ClubLogo src={clubProfile.profilePictureUrl} name={clubProfile.name} />
                 </div>
             </div>
             
