@@ -24,6 +24,8 @@ export interface Account {
     /** Apelido e foto do perfil (topo do menu) */
     nickname?: string;
     photo?: string;
+    /** WhatsApp só com números, já com o 55: "5511912345678" */
+    whatsapp?: string;
     /** Casas em que é gerente (escolhido pelo dono) */
     managerOf?: string[];
     /** Promoter em várias casas: { clubId: código do promoter } */

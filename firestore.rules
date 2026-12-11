@@ -270,9 +270,171 @@ service cloud.firestore {
             && isValidPromoterInvite(request.resource.data))
         ));
       allow update: if isSuperAdmin()
-        // A própria pessoa completa o e-mail e o nome, e edita o perfil (apelido e foto)
+        // A própria pessoa completa o e-mail e o nome, e edita o perfil (apelido, foto e WhatsApp)
         || (isOwner(uid)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['email', 'name', 'nickname', 'photo', 'managerOf'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['email', 'name', 'nickname', 'photo', 'whatsapp', 'managerOf'])
+          // WhatsApp: só números, 55 + DDD + número
+          && (!('whatsapp' in request.resource.data) || (request.resource.data.whatsapp is string && request.resource.data.whatsapp.matches('^55[1-9][1-9][0-9]{8,9}
+          && request.resource.data.get('email', '') == request.auth.token.get('email', '')
+          && request.resource.data.get('name', '') is string && request.resource.data.get('name', '').size() <= 60
+          && request.resource.data.get('nickname', '') is string && request.resource.data.get('nickname', '').size() <= 30
+          && (!('photo' in request.resource.data)
+              || (request.resource.data.photo is string
+                  && request.resource.data.photo.size() <= 100000
+                  && request.resource.data.photo.matches('^data:image/(webp|jpeg|png);base64,.*'))))
+        // Aceitando o convite de promoter de mais uma casa: o papel da conta não muda
+        || (isOwner(uid)
+          && !isStaffAccount()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['promoterOf', 'promoterInvite', 'email', 'name'])
+          && request.resource.data.get('email', '') == request.auth.token.get('email', '')
+          && request.resource.data.promoterInvite is map
+          && request.resource.data.promoterInvite.keys().hasOnly(['clubId', 'promoterId', 'inviteCode'])
+          && isValidPromoterInvite(request.resource.data.promoterInvite)
+          && request.resource.data.promoterOf is map
+          && request.resource.data.promoterOf.diff(resource.data.get('promoterOf', {})).affectedKeys().hasOnly([request.resource.data.promoterInvite.clubId])
+          && request.resource.data.promoterOf[request.resource.data.promoterInvite.clubId] == request.resource.data.promoterInvite.promoterId)
+        // (antigo) Cliente aceitando o convite de promoter
+        || (isOwner(uid)
+          && resource.data.role in ['client', 'promoter']
+          && request.resource.data.role == 'promoter'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'clubId', 'promoterId', 'inviteCode', 'email', 'name'])
+          && isValidPromoterInvite(request.resource.data));
+      allow delete: if isSuperAdmin();
+
+      // Ingressos do cliente (Minhas listas): cópia de onde está cada nome que ele colocou.
+      match /tickets/{ticketId} {
+        allow read, delete: if isOwner(uid);
+        allow create: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['clubId', 'clubSlug', 'clubName', 'eventId', 'eventTitle', 'eventDate', 'listId', 'listTitle', 'guestId', 'name', 'createdAt', 'isBirthdayPerson'])
+          && request.resource.data.guestId == ticketId
+          && request.resource.data.name is string && request.resource.data.name.size() <= 80
+          && request.resource.data.createdAt == request.time;
+      }
+    }
+
+    // --- Regras de Escrita ---
+    match /nightclubProfiles/{clubId} {
+      // Casa nova só o super admin cria (e escolhe o dono); quem quer uma casa faz o pedido em /para-casas.
+      allow create: if isSuperAdmin();
+      // Administrador edita a casa, menos os campos do super admin (dono, selo, super admin, ativa).
+      allow update: if isSuperAdmin()
+        || ((isClubAdminAccount(clubId) || isClubManager(clubId))
+            && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['adminUids', 'isSuperAdmin', 'verified', 'isActive']));
+      allow delete: if isSuperAdmin() || (isClubAdminAccount(clubId) && !('adminUids' in resource.data));
+
+      // Promoters: só o dono vê e edita (o valor que cada um ganha não é público).
+      // Gerentes da casa (ID = conta). O dono (ou o super admin) tira; o próprio gerente pode sair.
+      // Entrar: só com um convite válido do dono, que é apagado no mesmo lote (vale uma vez).
+      match /managers/{uid} {
+        allow read: if isClubAdmin(clubId) || isOwner(uid);
+        allow delete: if isClubAdminAccount(clubId) || isSuperAdmin() || isOwner(uid);
+        allow create: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['uid', 'email', 'name', 'code', 'createdAt'])
+          && request.resource.data.uid == uid
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.code is string
+          && exists(/databases/$(database)/documents/nightclubProfiles/$(clubId)/managerInvites/$(request.resource.data.code))
+          && !existsAfter(/databases/$(database)/documents/nightclubProfiles/$(clubId)/managerInvites/$(request.resource.data.code));
+      }
+
+      // Convites de gerente (o ID é o código do link). Quem tem o link abre; só o dono cria.
+      match /managerInvites/{code} {
+        allow get: if isSignedIn();
+        allow list: if isClubAdmin(clubId);
+        allow create: if (isClubAdminAccount(clubId) || isSuperAdmin())
+          && code.size() >= 20
+          && request.resource.data.keys().hasOnly(['createdAt', 'createdBy'])
+          && request.resource.data.createdAt == request.time;
+        allow delete: if isClubAdminAccount(clubId) || isSuperAdmin()
+          || (isSignedIn() && existsAfter(/databases/$(database)/documents/nightclubProfiles/$(clubId)/managers/$(request.auth.uid)));
+      }
+
+      // Convites de hostess (ID = código do link): dono ou gerente cria; a pessoa aceita com a própria conta
+      match /staffInvites/{code} {
+        allow get: if isSignedIn();
+        allow list: if isClubAdmin(clubId);
+        allow create: if isClubAdmin(clubId)
+          && code.size() >= 20
+          && request.resource.data.keys().hasOnly(['createdAt', 'createdBy'])
+          && request.resource.data.createdAt == request.time;
+        allow delete: if isClubAdmin(clubId)
+          || (isSignedIn() && existsAfter(/databases/$(database)/documents/staffAccess/$(clubId + '_' + request.auth.uid)));
+      }
+
+      // Aparelhos que ativaram os avisos do clube (ID = hash do endereço de notificação).
+      // Qualquer pessoa inscreve o próprio aparelho; só o dono vê a lista e apaga.
+      match /pushTokens/{tokenId} {
+        allow read, delete: if isClubAdmin(clubId);
+        allow create, update: if tokenId.matches('^[a-f0-9]{64}$')
+          && request.resource.data.keys().hasOnly(['token', 'platform', 'createdAt'])
+          && request.resource.data.token is string
+          && request.resource.data.token.size() > 20 && request.resource.data.token.size() < 4096
+          && request.resource.data.platform in ['android', 'ios', 'desktop']
+          && request.resource.data.createdAt == request.time;
+      }
+
+      match /promoters/{promoterId} {
+        // O dono vê todos; o promoter ligado vê o próprio (nome, link e quanto ganha).
+        allow read: if isClubAdmin(clubId) || (isSignedIn() && resource.data.get('linkedUid', '') == request.auth.uid);
+        allow delete: if isClubAdmin(clubId);
+        allow create, update: if isClubAdmin(clubId)
+          && promoterId.matches('^[a-z0-9-]{2,30}$')
+          && request.resource.data.name is string
+          && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 60
+          && request.resource.data.active is bool;
+        // Promoter aceitando o convite: liga a conta e apaga o código (só vale uma vez).
+        // Vai junto (mesmo lote) com a conta dele virando promoter com o mesmo código.
+        allow update: if isSignedIn()
+          && resource.data.get('inviteCode', '') is string
+          && resource.data.get('inviteCode', '').size() >= 16
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['linkedUid', 'linkedEmail', 'inviteCode'])
+          && request.resource.data.linkedUid == request.auth.uid
+          && request.resource.data.get('linkedEmail', '') == request.auth.token.get('email', '')
+          && !('inviteCode' in request.resource.data)
+          && (getAfter(/databases/$(database)/documents/accounts/$(request.auth.uid)).data.get('inviteCode', '') == resource.data.inviteCode
+              || getAfter(/databases/$(database)/documents/accounts/$(request.auth.uid)).data.get('promoterInvite', {}).get('inviteCode', '') == resource.data.inviteCode);
+      }
+
+      match /agenda/{eventId} {
+        allow write: if isClubAdmin(clubId);
+
+        match /guestLists/{listId} {
+          allow create: if isClubAdmin(clubId) || isValidPublicBirthdayList(clubId, eventId);
+          allow delete: if isClubAdmin(clubId);
+          allow update: if isClubAdmin(clubId) || isPublicGuestCountIncrement();
+
+          match /guests/{guestId} {
+            // Qualquer pessoa pode adicionar nomes a uma lista aberta (respeitando o limite)
+            allow create: if isClubAdmin(clubId) || isValidNewGuest(clubId, eventId, listId);
+            // Quem tem o link do QR (que contém o ID do nome) pode abrir aquele nome.
+            allow get: if true;
+            // Listar os nomes: dono, hostess da portaria, ou o promoter (só os nomes que ele trouxe).
+            allow list: if isClubAdmin(clubId) || isStaff(clubId)
+              || (isSignedIn() && resource.data.get('promoterId', '') == myPromoterId(clubId));
+            // Check-in: dono, ou hostess (só os campos de entrada).
+            allow update: if isClubAdmin(clubId)
+              || (isStaff(clubId)
+                  && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['checkedIn', 'checkedInAt']));
+            allow delete: if isClubAdmin(clubId);
+          }
+
+          // Convidados do aniversariante (só nome e check-in), que ele acompanha em tempo real.
+          // Documento separado (ID = hash do convidado) para não expor o ID usado no QR code.
+          match /guestNames/{nameId} {
+            allow read: if get(/databases/$(database)/documents/nightclubProfiles/$(clubId)/agenda/$(eventId)/guestLists/$(listId)).data.get('type', 'standard') == 'birthday';
+            allow create: if isClubAdmin(clubId) || isValidPublicName(clubId, eventId, listId);
+            // Check-in: dono, ou hostess (só os campos de entrada), igual ao nome de verdade.
+            allow update: if isClubAdmin(clubId)
+              || (isStaff(clubId)
+                  && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['checkedIn', 'checkedInAt']));
+            allow delete: if isClubAdmin(clubId);
+          }
+        }
+      }
+    }
+  }
+}
+)))
           && request.resource.data.get('email', '') == request.auth.token.get('email', '')
           && request.resource.data.get('name', '') is string && request.resource.data.get('name', '').size() <= 60
           && request.resource.data.get('nickname', '') is string && request.resource.data.get('nickname', '').size() <= 30

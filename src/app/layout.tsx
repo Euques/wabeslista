@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
+import { ProfileNudge } from '@/components/profile-nudge';
 import { ConfirmDialogHost } from '@/components/confirm-dialog';
 import { FirebaseClientProvider } from '@/firebase/client-provider';
 
@@ -53,6 +54,8 @@ export default function RootLayout({
         <div className="container max-w-7xl mx-auto">
           <FirebaseClientProvider>
             {children}
+            {/* Depois de entrar: pede foto, apelido e WhatsApp que faltam */}
+            <ProfileNudge />
           </FirebaseClientProvider>
           <Toaster />
           <ConfirmDialogHost />

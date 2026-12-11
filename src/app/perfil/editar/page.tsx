@@ -12,6 +12,7 @@ import { usePhotoCropper } from '@/components/photo-crop';
 import { useToast } from '@/hooks/use-toast';
 import { ensureAccountRole, ROLE_LABELS, useAccount } from '@/lib/roles';
 import { isPlatformSuperAdmin } from '@/lib/super-admin';
+import { formatBrPhone, isValidBrPhone, phoneLocalDigits, toWhatsappE164 } from '@/lib/phone';
 import type { NightclubProfile } from '@/types';
 
 const inputClass = 'h-12 w-full rounded-xl border border-white/10 bg-zinc-900 px-4 text-sm text-white outline-none placeholder:text-zinc-500 focus:border-white/40';
@@ -38,11 +39,13 @@ export default function EditProfilePage() {
 
     const [nickname, setNickname] = useState('');
     const [photo, setPhoto] = useState<string | null>(null);
+    const [phone, setPhone] = useState('');
     const [loaded, setLoaded] = useState(false);
     useEffect(() => {
         if (loaded || isLoading || !user) return;
         setNickname(account?.nickname || '');
         setPhoto(account?.photo || null);
+        setPhone(account?.whatsapp ? formatBrPhone(account.whatsapp) : '');
         setLoaded(true);
     }, [account, isLoading, user, loaded]);
 
@@ -69,6 +72,10 @@ export default function EditProfilePage() {
     const save = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!firestore || !user) return;
+        if (phone && !isValidBrPhone(phone)) {
+            toast({ variant: 'destructive', title: 'WhatsApp incompleto', description: 'Coloque o DDD e o número do celular.' });
+            return;
+        }
         setSaving(true);
         try {
             // Conta sem documento: cria antes de salvar (dono só quem já tem a casa antiga; o resto, cliente)
@@ -78,6 +85,7 @@ export default function EditProfilePage() {
                 ...(user.email ? { email: user.email } : {}),
                 nickname: clean ? clean : deleteField(),
                 photo: photo ? photo : deleteField(),
+                whatsapp: phone ? toWhatsappE164(phone) : deleteField(),
             });
             toast({ title: 'Perfil salvo!' });
             router.push('/perfil');
@@ -147,6 +155,13 @@ export default function EditProfilePage() {
                 <label className="block space-y-1.5">
                     <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-400">Apelido</span>
                     <input className={inputClass} value={nickname} onChange={e => setNickname(e.target.value)} maxLength={30} placeholder={fallbackName || 'Como quer ser chamado'} />
+                </label>
+                <label className="block space-y-1.5">
+                    <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-400">WhatsApp com DDD</span>
+                    <input className={`${inputClass} ${phone && !isValidBrPhone(phone) ? 'border-red-500' : ''}`} value={phone} onChange={e => setPhone(formatBrPhone(e.target.value))} inputMode="numeric" autoComplete="tel-national" placeholder="(11) 91234-5678" />
+                    <span className="block text-xs text-zinc-500">
+                        {phone && !isValidBrPhone(phone) ? `Faltam números: ${phoneLocalDigits(phone).length} de 11.` : 'Só números: DDD + celular. O +55 a gente coloca.'}
+                    </span>
                 </label>
                 <div className="space-y-1.5">
                     <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-400">E-mail</span>
