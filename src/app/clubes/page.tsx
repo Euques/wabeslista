@@ -54,16 +54,19 @@ function ClubCard({ club, hostname }: { club: NightclubProfile, hostname: string
     
     return (
         <Link href={clubUrl} className="block group">
-            <Card className="overflow-hidden bg-card h-full transition-all duration-300 hover:bg-zinc-800/50">
+            {/* Fundo do card fixo no hover (o degradê da capa depende dele); o hover é só um zoom suave na capa */}
+            <Card className="overflow-hidden bg-card h-full">
                 <div className="relative aspect-[2/1]">
-                    <ManagedImage
-                        src={club.coverPhotoUrl || 'https://picsum.photos/seed/placeholder-lg/800/800'}
-                        alt={club.name || 'Capa do Clube'}
-                        fill
-                        className="object-top object-contain"
-                        data-ai-hint="club banner"
-                    />
-                         <div className="absolute inset-0 bg-gradient-to-t from-card to-transparent" />
+                    <div className="absolute inset-0 overflow-hidden">
+                        <ManagedImage
+                            src={club.coverPhotoUrl || 'https://picsum.photos/seed/placeholder-lg/800/800'}
+                            alt={club.name || 'Capa do Clube'}
+                            fill
+                            className="object-top object-contain transition-transform duration-700 ease-out group-hover:scale-105"
+                            data-ai-hint="club banner"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-card to-transparent" />
+                    </div>
                         <div className="absolute top-3 left-3 flex items-center gap-2">
                              {eventCount > 0 && (
                                 <div className="flex items-center gap-1.5 bg-red-600/90 backdrop-blur-sm text-white font-bold text-xs px-2 py-1 rounded-full">
@@ -78,8 +81,9 @@ function ClubCard({ club, hostname }: { club: NightclubProfile, hostname: string
                             )}
                         </div>
                     <div className="absolute inset-x-0 -bottom-14 flex justify-center">
-                        <Avatar className="h-28 w-28 border-4 border-card shadow-lg transition-transform duration-300 group-hover:scale-105">
-                            <AvatarImage src={club.profilePictureUrl} data-ai-hint="club logo" />
+                        {/* Aro branco transparente: separa o logo do fundo (muitas vezes da mesma cor) */}
+                        <Avatar className="h-28 w-28 border-4 border-white/30 shadow-lg">
+                            <AvatarImage src={club.profilePictureUrl} alt={club.name} className="object-cover" />
                             <AvatarFallback>{club.name ? club.name.substring(0, 2) : 'CL'}</AvatarFallback>
                         </Avatar>
                     </div>
