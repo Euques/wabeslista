@@ -11,8 +11,8 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { MenuButton, SectionTitle } from '@/components/club/menu-button';
 import { ROLE_LABELS, useAccount, promoterLinks } from '@/lib/roles';
 import { isPlatformSuperAdmin } from '@/lib/super-admin';
-import { getClubPagePath, getGuestQrPath } from '@/lib/guest-list';
-import { EVENT_QUERY_LOOKBACK_MS, formatEventDateBRT, formatInBRT, getClubUrl, getSafeDate, isEventOver } from '@/lib/utils';
+import { crossClubHref, getClubPagePath } from '@/lib/guest-list';
+import { EVENT_QUERY_LOOKBACK_MS, formatEventDateBRT, formatInBRT, getSafeDate, isEventOver } from '@/lib/utils';
 import type { Event, NightclubProfile } from '@/types';
 import { useManagedClub } from '@/hooks/use-managed-club';
 
@@ -71,7 +71,7 @@ export default function ProfileHomePage() {
             };
             const rows: HouseRow[] = [];
             managedClubs.forEach(c => {
-                if (c.slug) rows.push({ club: c, relation: c.myRole === 'manager' ? 'Você é gerente' : 'Você é dono', href: getClubUrl(c, hostname || undefined) });
+                if (c.slug) rows.push({ club: c, relation: c.myRole === 'manager' ? 'Você é gerente' : 'Você é dono', href: crossClubHref(c, '', hostname || undefined) });
             });
             if (!cancelled) setOwnClub(managedClubs[0] || null);
             for (const link of promoterLinks(account)) {
@@ -97,7 +97,7 @@ export default function ProfileHomePage() {
                 clubs.forEach(x => {
                     if (!x?.c.slug) return;
                     const { c, n } = x;
-                    rows.push({ club: c, relation: n ? `${n} ${n === 1 ? 'evento' : 'eventos'} na agenda` : 'Nenhum evento na agenda', href: getClubUrl(c, hostname || undefined) });
+                    rows.push({ club: c, relation: n ? `${n} ${n === 1 ? 'evento' : 'eventos'} na agenda` : 'Nenhum evento na agenda', href: crossClubHref(c, '', hostname || undefined) });
                 });
             }
             if (!cancelled) { setHouses(rows); setTickets(list); }
@@ -122,6 +122,12 @@ export default function ProfileHomePage() {
         });
         return groups;
     }, [upcoming]);
+    // Domínio próprio de cada casa: links de ingresso e da casa vão para o endereço certo
+    const clubDomains = useMemo(() => {
+        const map: Record<string, string> = {};
+        (houses || []).forEach(h => { if (h.club.customDomain) map[h.club.id] = h.club.customDomain; });
+        return map;
+    }, [houses]);
     const clubLogos = useMemo(() => {
         const map: Record<string, string> = {};
         (houses || []).forEach(h => { if (h.club.profilePictureUrl) map[h.club.id] = h.club.profilePictureUrl; });
@@ -183,7 +189,7 @@ export default function ProfileHomePage() {
                     {/* Separados por casa: logo e nome da casa, quantos nomes na outra ponta */}
                     {upcomingByClub.map(g => (
                     <div key={g.clubId || g.clubSlug} className="space-y-2">
-                        <a href={getClubUrl({ slug: g.clubSlug }, hostname)} className="flex items-center gap-2.5 px-1">
+                        <a href={crossClubHref({ slug: g.clubSlug, customDomain: clubDomains[g.clubId] }, '', hostname)} className="flex items-center gap-2.5 px-1">
                             {clubLogos[g.clubId] ? (
                                 // eslint-disable-next-line @next/next/no-img-element
                                 <img src={clubLogos[g.clubId]} alt="" className="h-7 w-7 rounded-full object-cover ring-1 ring-white/15" />
@@ -196,7 +202,7 @@ export default function ProfileHomePage() {
                     <ul className="space-y-2">
                         {g.rows.map(t => (
                             <li key={t.id}>
-                                <a href={getGuestQrPath(t.clubSlug, t.eventId, t.listId, t.guestId, hostname)} className="flex items-center gap-3 rounded-2xl bg-card p-4 hover:bg-zinc-800">
+                                <a href={crossClubHref({ slug: t.clubSlug, customDomain: clubDomains[t.clubId] }, `/listas/${t.eventId}/${t.listId}/qr/${t.guestId}`, hostname)} className="flex items-center gap-3 rounded-2xl bg-card p-4 hover:bg-zinc-800">
                                     <QrCode className="h-6 w-6 shrink-0" strokeWidth={1.75} />
                                     <div className="min-w-0 flex-1">
                                         <p className="truncate text-sm font-bold uppercase tracking-[0.04em]">{t.eventTitle || t.name}</p>

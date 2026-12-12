@@ -12,7 +12,7 @@ import { SignupWizard } from '@/components/signup-wizard';
 import { useClubBySlug } from '@/hooks/use-club-by-slug';
 import { ensureAccountRole, homeForRole, managesAnyClub, useAccount, promoterLinks } from '@/lib/roles';
 import { useManagedClub } from '@/hooks/use-managed-club';
-import { getGuestListPath, getGuestQrPath } from '@/lib/guest-list';
+import { crossClubHref } from '@/lib/guest-list';
 import { isPlatformSuperAdmin } from '@/lib/super-admin';
 import { MenuButton } from '@/components/club/menu-button';
 import { formatEventDateBRT, getClubUrl, getSafeDate } from '@/lib/utils';
@@ -81,13 +81,19 @@ export default function ClientAccountPage() {
 
     // Logo de cada casa das listas (para separar por local)
     const [clubLogos, setClubLogos] = useState<Record<string, string>>({});
+    // Domínio próprio de cada casa: o link do ingresso vai para o endereço certo
+    const [clubDomains, setClubDomains] = useState<Record<string, string>>({});
     const ticketClubIds = Array.from(new Set((tickets || []).map(t => t.clubId).filter((id): id is string => !!id))).sort().join(',');
     useEffect(() => {
         if (!firestore || !ticketClubIds) return;
         let cancelled = false;
         Promise.all(ticketClubIds.split(',').map(id =>
-            getDoc(doc(firestore, 'nightclubProfiles', id)).then(snap => [id, String(snap.data()?.profilePictureUrl || '')] as const).catch(() => [id, ''] as const),
-        )).then(pairs => { if (!cancelled) setClubLogos(Object.fromEntries(pairs.filter(([, url]) => url))); });
+            getDoc(doc(firestore, 'nightclubProfiles', id)).then(snap => [id, String(snap.data()?.profilePictureUrl || ''), String(snap.data()?.customDomain || '')] as const).catch(() => [id, '', ''] as const),
+        )).then(rows => {
+            if (cancelled) return;
+            setClubLogos(Object.fromEntries(rows.filter(([, url]) => url).map(([id, url]) => [id, url])));
+            setClubDomains(Object.fromEntries(rows.filter(([, , d]) => d).map(([id, , d]) => [id, d])));
+        });
         return () => { cancelled = true; };
     }, [firestore, ticketClubIds]);
 
@@ -113,7 +119,11 @@ export default function ClientAccountPage() {
     const ticketItem = (t: TicketRow) => (
         <li key={t.id}>
             <a
-                href={t.isBirthdayPerson ? getGuestListPath(t.clubSlug, t.eventId, t.listId, hostname) : getGuestQrPath(t.clubSlug, t.eventId, t.listId, t.guestId, hostname)}
+                href={crossClubHref(
+                    { slug: t.clubSlug, customDomain: t.clubId === club.id ? club.customDomain : t.clubId ? clubDomains[t.clubId] : undefined },
+                    t.isBirthdayPerson ? `/listas/${t.eventId}/${t.listId}` : `/listas/${t.eventId}/${t.listId}/qr/${t.guestId}`,
+                    hostname,
+                )}
                 className="flex items-center gap-3 rounded-2xl bg-card p-4 hover:bg-zinc-800"
             >
                 {t.isBirthdayPerson ? <Cake className="h-6 w-6 shrink-0" strokeWidth={1.75} /> : <QrCode className="h-6 w-6 shrink-0" strokeWidth={1.75} />}
@@ -135,7 +145,7 @@ export default function ClientAccountPage() {
         const logo = g.slug === club.slug ? club.profilePictureUrl : g.clubId ? clubLogos[g.clubId] : undefined;
         return (
             <div key={g.slug || g.name} className="space-y-2">
-                <a href={getClubUrl({ slug: g.slug }, hostname)} className="flex items-center gap-2.5 px-1">
+                <a href={crossClubHref({ slug: g.slug, customDomain: g.slug === club.slug ? club.customDomain : g.clubId ? clubDomains[g.clubId] : undefined }, '', hostname)} className="flex items-center gap-2.5 px-1">
                     {logo ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={logo} alt="" className="h-7 w-7 rounded-full object-cover ring-1 ring-white/15" />

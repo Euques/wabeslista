@@ -3,6 +3,7 @@
 import { collection, deleteDoc, doc, getDocs, increment, serverTimestamp, updateDoc, writeBatch, type Firestore } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 import { getSafeDate, isPlatformDomain } from '@/lib/utils';
+import { PLATFORM_HOST } from '@/lib/domains';
 import type { GuestList } from '@/types';
 
 /**
@@ -26,6 +27,21 @@ export function getClubPagePath(clubSlug: string, sub: string, hostname?: string
 export function getBirthdayPath(clubSlug: string, hostname?: string) {
     const isPlatform = !hostname || isPlatformDomain(hostname);
     return `${isPlatform ? `/${clubSlug}` : ''}/aniversario`;
+}
+
+/**
+ * Endereço de uma página de QUALQUER casa (ex.: ingressos de várias casas em Minhas listas).
+ * Na plataforma: /<slug>/... . No domínio próprio de uma casa: caminho curto só se for a
+ * mesma casa; outra casa vai para o domínio dela (ou para a plataforma), senão o link quebra.
+ */
+export function crossClubHref(club: { slug: string; customDomain?: string | null }, sub: string, hostname?: string): string {
+    const path = sub.startsWith('/') || !sub ? sub : `/${sub}`;
+    if (!hostname || isPlatformDomain(hostname)) return `/${club.slug}${path}`;
+    const host = hostname.replace(/^www\./, '').toLowerCase();
+    const domain = club.customDomain?.replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/.*$/, '').toLowerCase();
+    if (domain && domain === host) return path || '/';
+    if (domain) return `https://${domain}${path}`;
+    return `https://${PLATFORM_HOST}/${club.slug}${path}`;
 }
 
 /** Caminho da página com o QR code de um nome. */
