@@ -34,12 +34,11 @@ function ClubGenres({ tags, className }: { tags?: string[]; className?: string }
     );
 }
 
-/** Prévia de carregamento com a mesma forma do card da casa (capa, foto sobreposta, nome e cidade dentro do card). */
+/** Prévia de carregamento com a forma do card da casa: fundo único (sem a divisão da capa), foto, nome e cidade. */
 export function ClubCardSkeleton() {
     return (
         <Card className="overflow-hidden bg-card">
             <div className="relative aspect-[2/1]">
-                <Skeleton className="absolute inset-0 rounded-none bg-white/[0.06]" />
                 <div className="absolute inset-x-0 -bottom-14 flex justify-center">
                     <Skeleton className="h-28 w-28 rounded-full border-4 border-card bg-zinc-700" />
                 </div>
