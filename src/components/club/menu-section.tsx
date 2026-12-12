@@ -491,12 +491,16 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
     // Lista de categorias do celular: fecha quando a pessoa usa a busca
     const [catsOpen, setCatsOpen] = useState(false);
     // Cardápio fechado (botão de fechar ou o título): os accordions de dentro também fecham,
-    // para ele reabrir do começo (sem produto, promoções dos outros dias ou categorias abertos)
+    // para ele reabrir do começo (sem produto, promoções dos outros dias ou categorias abertos).
+    // Só depois que ele terminou de recolher: mexer nos itens durante a animação deixa o fechar pesado
     const resetItems = itemsAccordion.onValueChange;
     useEffect(() => {
         if (isOpen) return;
-        resetItems('');
-        setCatsOpen(false);
+        const t = window.setTimeout(() => {
+            resetItems('');
+            setCatsOpen(false);
+        }, 600);
+        return () => window.clearTimeout(t);
     }, [isOpen, resetItems]);
     // Celular: escolher uma categoria rola até ela (o cardápio continua inteiro)
     const jumpToCategory = (c: string) => {
