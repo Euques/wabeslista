@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { doc } from 'firebase/firestore';
 import { ref as storageRef, uploadString, getDownloadURL } from 'firebase/storage';
-import { BadgePercent, Camera, ExternalLink, Loader2, Plus, Package, Star, Wine, X } from 'lucide-react';
+import { BadgePercent, Camera, ExternalLink, ListOrdered, Loader2, Plus, Package, Star, Wine, X } from 'lucide-react';
 import { useDoc, useFirestore, useMemoFirebase, useStorage, useUser, updateDocument } from '@/firebase';
 import type { MenuItem, NightclubProfile } from '@/types';
 import { Header } from '@/components/header';
@@ -191,6 +191,20 @@ function MenuManager({ club }: { club: NightclubProfile }) {
         return -1;
     };
 
+    // Ordem das categorias = ordem em que aparecem no cardápio salvo: mover uma categoria
+    // reagrupa os itens na nova ordem (a ordem dos itens dentro de cada uma não muda)
+    const [orderingCats, setOrderingCats] = useState(false);
+    const moveCategory = (index: number, delta: number) => {
+        const target = index + delta;
+        if (target < 0 || target >= categories.length) return;
+        const order = [...categories];
+        [order[index], order[target]] = [order[target], order[index]];
+        const next = order.flatMap(c => items.filter(i => i.category.trim().toLowerCase() === c.toLowerCase()));
+        // Itens sem categoria (não deveria haver) ficam no fim, sem se perder
+        const rest = items.filter(i => !next.includes(i));
+        saveMenu([...next, ...rest]);
+    };
+
     const move = (index: number, delta: number) => {
         const target = neighborIndex(index, delta);
         if (target < 0) return;
@@ -308,6 +322,11 @@ function MenuManager({ club }: { club: NightclubProfile }) {
                     <Button onClick={openNew} className="rounded-full bg-white text-black hover:bg-zinc-200">
                         <Plus className="mr-2 h-4 w-4" /> Adicionar item
                     </Button>
+                    {categories.length > 1 && (
+                        <Button onClick={() => setOrderingCats(true)} className="rounded-full bg-zinc-800 text-white hover:bg-zinc-700">
+                            <ListOrdered className="mr-2 h-4 w-4" /> Organizar categorias
+                        </Button>
+                    )}
                     {items.length > 0 && (
                         <Button onClick={() => setPromoDialog({ id: '' })} className="rounded-full bg-zinc-800 text-white hover:bg-zinc-700">
                             <BadgePercent className="mr-2 h-4 w-4" /> Criar promoção
@@ -393,10 +412,31 @@ function MenuManager({ club }: { club: NightclubProfile }) {
                         </>
                     )}
                     <p className="px-1 text-xs text-muted-foreground">
-                        Dica: a chave da caixa (estoque) desligada esconde só aquele item do cardápio, sem apagar (ex.: acabou). A da estrela (destaque) coloca o item também no topo do cardápio, acima de todas as categorias: organize a ordem pelas setas do grupo Destaques. As setas das categorias mudam a ordem dentro da categoria.
+                        Dica: a chave da caixa (estoque) desligada esconde só aquele item do cardápio, sem apagar (ex.: acabou). A da estrela (destaque) coloca o item também no topo do cardápio, acima de todas as categorias: organize a ordem pelas setas do grupo Destaques. As setas das categorias mudam a ordem dentro da categoria; a ordem das categorias fica em "Organizar categorias".
                     </p>
                 </div>
             )}
+
+            {/* Ordem das categorias no cardápio e na lista de categorias (Promoções e Destaques ficam sempre no topo) */}
+            <EditorPanel open={orderingCats} onOpenChange={setOrderingCats} title="Organizar categorias">
+                <div className="space-y-3">
+                    <p className="text-xs text-zinc-400">Use as setas para escolher a ordem das categorias no cardápio e no menu de categorias. Promoções e Destaques continuam sempre no topo.</p>
+                    <ul className="space-y-2">
+                        {categories.map((c, i) => (
+                            <li key={c} className="flex items-center gap-3 rounded-2xl bg-card py-2 pl-4 pr-2">
+                                <span className="w-5 shrink-0 text-xs font-bold tabular-nums text-zinc-500">{i + 1}</span>
+                                <span className="min-w-0 flex-1 truncate text-sm font-bold uppercase tracking-[0.04em]">{c}</span>
+                                <span className="shrink-0 text-xs font-bold tabular-nums text-zinc-400">{items.filter(it => it.category.trim().toLowerCase() === c.toLowerCase()).length}</span>
+                                <ReorderArrows
+                                    onUp={() => moveCategory(i, -1)} onDown={() => moveCategory(i, 1)}
+                                    canUp={i > 0 && !isSaving} canDown={i < categories.length - 1 && !isSaving}
+                                    label={`categoria ${c}`}
+                                />
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            </EditorPanel>
 
             <EditorPanel
                     open={!!draft}
