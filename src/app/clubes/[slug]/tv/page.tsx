@@ -154,7 +154,7 @@ function TvSlideshow({ club }: { club: NightclubProfile }) {
     const menuUrl = !hostname ? '' : club.menuHidden ? profileUrl : absolute(getClubPagePath(club.slug, '/cardapio', hostname));
     const menuLabel = club.menuHidden ? 'Agenda e novidades' : 'Veja o cardápio completo';
 
-    const { tonight, upcoming, todayPromos, menuItems, menuFeatured, loaded, ...content } = useTvContent(club, now);
+    const { tonight, upcoming, todayPromos, featured, loaded, ...content } = useTvContent(club, now);
     const vipEvents = content.vipEvents.slice(0, tvItemCount(settings, 'vip'));
     const birthdays = content.birthdays.slice(0, tvItemCount(settings, 'birthdays'));
 
@@ -188,8 +188,8 @@ function TvSlideshow({ club }: { club: NightclubProfile }) {
         upcoming.slice(0, tvItemCount(settings, 'upcoming')).forEach(ev => slides.push({ key: `event-${ev.id}`, section: 'Próximos eventos', url: profileUrl, node: <EventSlide event={ev} qrUrl={profileUrl} /> }));
     }
     if (tvSlideEnabled(settings, 'menu')) {
-        menuItems.slice(0, tvItemCount(settings, 'menu')).forEach(item => slides.push({
-            key: `menu-${item.id}`, section: menuFeatured ? 'Cardápio · Destaques' : 'Cardápio', url: menuUrl,
+        featured.slice(0, tvItemCount(settings, 'menu')).forEach(item => slides.push({
+            key: `menu-${item.id}`, section: 'Cardápio · Destaques', url: menuUrl,
             node: (
                 <MediaSlide image={item.photoUrl} fallback={<Wine />}>
                     <Meta className="text-zinc-400">{item.category}</Meta>

@@ -59,20 +59,15 @@ export function useTvContent(club: NightclubProfile | null | undefined, now: Dat
 
     const promotions = useClubPromotions(clubId, club);
     const todayPromos = useMemo(() => splitPromotionsByToday(promotions, now).today, [promotions, now]);
-    // Cardápio: os destaques; sem nenhum marcado, o cardápio inteiro
-    const { menuItems, menuFeatured } = useMemo(() => {
-        const all = visibleMenuItems(club?.menu);
-        const featured = featuredItems(all);
-        return { menuItems: featured.length ? featured : all, menuFeatured: featured.length > 0 };
-    }, [club?.menu]);
+    const featured = useMemo(() => featuredItems(visibleMenuItems(club?.menu)), [club?.menu]);
 
     const totals: Record<TvSlideKind, number> = {
         tonight: tonight.length,
         promotions: todayPromos.length,
         upcoming: upcoming.length,
-        menu: menuItems.length,
+        menu: featured.length,
         vip: vipEvents.length,
         birthdays: birthdays.length,
     };
-    return { tonight, upcoming, vipEvents, birthdays, todayPromos, menuItems, menuFeatured, totals, loaded: !!now && !!clubId && !eventsLoading && vipLoaded && birthdaysLoaded };
+    return { tonight, upcoming, vipEvents, birthdays, todayPromos, featured, totals, loaded: !!now && !!clubId && !eventsLoading && vipLoaded && birthdaysLoaded };
 }

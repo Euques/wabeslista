@@ -5,7 +5,7 @@ export const TV_SLIDES: { kind: TvSlideKind; label: string }[] = [
     { kind: 'tonight', label: 'Festa de hoje' },
     { kind: 'promotions', label: 'Promoções' },
     { kind: 'upcoming', label: 'Próximos eventos' },
-    { kind: 'menu', label: 'Cardápio' },
+    { kind: 'menu', label: 'Destaques do cardápio' },
     { kind: 'vip', label: 'Lista VIP' },
     { kind: 'birthdays', label: 'Aniversariantes' },
 ];

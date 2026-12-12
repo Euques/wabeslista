@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useState, type ReactNode } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { doc } from 'firebase/firestore';
-import { Copy, ExternalLink, Loader2, Minus, Plus, Tv } from 'lucide-react';
+import { Copy, ExternalLink, Loader2, Minus, Plus, Star, Tv } from 'lucide-react';
 import { useDoc, useFirestore, useMemoFirebase, useUser, updateDocument } from '@/firebase';
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
@@ -71,7 +72,7 @@ export default function TvSettingsPage() {
 
     // Quantos itens cada categoria tem agora (o mesmo que a TV usa)
     const now = useNow(30_000);
-    const { totals, menuFeatured } = useTvContent(club && clubId ? { ...club, id: clubId } : null, now);
+    const { totals } = useTvContent(club && clubId ? { ...club, id: clubId } : null, now);
 
     if (isUserLoading || isLoading || !club) {
         return (
@@ -142,17 +143,21 @@ export default function TvSettingsPage() {
                         {TV_SLIDES.map(({ kind, label }) => {
                             const on = tvSlideEnabled(settings, kind);
                             const total = totals[kind];
-                            const unit = kind === 'menu' && menuFeatured ? ['destaque', 'destaques'] : ['item', 'itens'];
                             const shown = total ? Math.min(tvItemCount(settings, kind), total) : tvItemCount(settings, kind);
                             return (
-                                <TvCard key={kind} title={label} off={!on} aside={`${total} ${total === 1 ? unit[0] : unit[1]}`}>
+                                <TvCard key={kind} title={label} off={!on} aside={`${total} ${total === 1 ? 'item' : 'itens'}`}>
                                     <Switch
                                         checked={on}
                                         onCheckedChange={v => toggleSlide(kind, v)}
                                         className="data-[state=checked]:bg-white data-[state=unchecked]:bg-zinc-700"
                                         aria-label={label}
                                     />
-                                    {on && (
+                                    {/* Sem destaque marcado, o caminho para marcar */}
+                                    {on && kind === 'menu' && total === 0 ? (
+                                        <Link href="/admin/cardapio" className="inline-flex h-9 items-center gap-2 rounded-full bg-zinc-700 px-4 text-[11px] font-bold uppercase tracking-[0.06em] text-white hover:bg-zinc-600">
+                                            <Star className="h-3.5 w-3.5" /> Escolher destaques
+                                        </Link>
+                                    ) : on && (
                                         <div className="flex items-center gap-3">
                                             <span className="text-xs text-zinc-400">na TV</span>
                                             <Stepper
