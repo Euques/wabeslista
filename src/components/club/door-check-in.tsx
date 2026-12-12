@@ -33,7 +33,7 @@ type ScanResult =
 
 /** Foto para reconhecer a pessoa: a do perfil (nome colocado logado) ou a do aniversariante. */
 function guestPhoto(guest: DoorGuest): string | undefined {
-    return guest.photo || (guest.isBirthdayPerson ? guest.list.birthday?.photo : undefined);
+    return guest.photo || guest.addedByPhoto || (guest.isBirthdayPerson ? guest.list.birthday?.photo : undefined);
 }
 
 /** Selo da lista: "🎂 Bday" (o próprio aniversariante), "🎂 Bday Ana" ou o nome da lista. */

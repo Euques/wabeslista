@@ -51,7 +51,16 @@ export default function PublicGuestListPage() {
 
     // Logado (qualquer conta pessoal): o nome dele entra com um toque, ligado à conta; os outros nomes
     // entram sem conta. Todos os ingressos vão para "Minhas listas".
-    const { user, role, account } = useAccount();
+    const { user, role, account, isLoading: isAccountLoading } = useAccount();
+    // Foto da conta guardada no aparelho: os nomes enviados já aparecem com a foto antes de a conta carregar
+    const [savedPhoto, setSavedPhoto] = useState<string | null>(null);
+    useEffect(() => {
+        try {
+            if (account?.photo) { localStorage.setItem('club-account-photo', account.photo); setSavedPhoto(account.photo); }
+            else if (!isAccountLoading && !user) { localStorage.removeItem('club-account-photo'); setSavedPhoto(null); }
+            else setSavedPhoto(localStorage.getItem('club-account-photo'));
+        } catch { /* sem localStorage */ }
+    }, [account?.photo, user, isAccountLoading]);
     const clientUid = user && role && role !== 'staff' && !isHostessAccount(user.email) ? user.uid : null;
     // Nome do próprio cliente (nome e sobrenome da conta); sem nome na conta, ele digita
     const accountName = normalizeName(account?.name || user?.displayName || '');
@@ -642,7 +651,8 @@ export default function PublicGuestListPage() {
                                     // Nome ligado à conta: usa a foto do perfil
                                     // Logado: o nome dele e os amigos que ele colocou levam a foto dele; nos amigos, "Adicionado por"
                                     const isSelf = g.id === selfGuestId;
-                                    const gPhoto = clientUid ? account?.photo : promoterCard?.photo;
+                                    const ownPhoto = account?.photo || savedPhoto || undefined;
+                                    const gPhoto = clientUid || (isAccountLoading && savedPhoto) ? ownPhoto : promoterCard?.photo;
                                     const addedBy = clientUid ? (!isSelf && adderName ? adderName : '') : promoterCard?.name || '';
                                     return (
                                         <div key={g.id} className="flex items-center gap-3 rounded-full bg-card py-1.5 pl-1.5 pr-2">
