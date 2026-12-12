@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { ClubMenu } from '@/components/club/club-menu';
 import { Button } from './ui/button';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { doc } from 'firebase/firestore';
 import { isPlatformDomain, getClubUrl } from '@/lib/utils';
 import { useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
@@ -48,6 +48,28 @@ export function Header({ title, titleImage, backUrl, clubSlug, clubCustomDomain 
   const brandHref = backUrl || pageClubLink || (ownSlug ? ownClubLink : undefined) || '/';
   const menuSlug = clubSlug || ownSlug;
 
+  // Nome longo encostando no menu: usa só a primeira palavra (e mesmo assim corta com reticências)
+  const brandAreaRef = useRef<HTMLDivElement>(null);
+  const brandMeasureRef = useRef<HTMLSpanElement>(null);
+  const [shortBrand, setShortBrand] = useState(false);
+  const firstWord = brandTitle.trim().split(/\s+/)[0] || brandTitle;
+  useLayoutEffect(() => {
+    const area = brandAreaRef.current;
+    const measure = brandMeasureRef.current;
+    if (!area || !measure) return;
+    // Compara o nome inteiro (medido escondido) com o espaço que sobra até o menu
+    const check = () => {
+      const nav = area.querySelector('nav');
+      const navW = nav && nav.offsetWidth ? nav.offsetWidth + 24 : 0;
+      const room = area.clientWidth - 12 - navW;
+      setShortBrand(measure.offsetWidth > room);
+    };
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(area);
+    return () => ro.disconnect();
+  }, [brandTitle, brandImage]);
+
   // Determina para onde o link "Eventos" deve apontar
   const getEventsLink = () => {
     if (!mounted) return "/eventos";
@@ -68,14 +90,15 @@ export function Header({ title, titleImage, backUrl, clubSlug, clubCustomDomain 
   return (
     <header className="py-4 bg-background">
       <div className="container mx-auto flex items-center justify-between px-4">
-        <div className="flex items-center gap-6">
-          <Link href={brandHref} className="min-w-0">
+        <div ref={brandAreaRef} className="flex min-w-0 flex-1 items-center gap-6 pr-3">
+          <Link href={brandHref} className="relative min-w-0 max-w-full">
             {brandImage ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={brandImage} alt={brandTitle} className="block h-6 w-auto max-w-[45vw] object-contain object-left transition-opacity hover:opacity-80" />
             ) : (
-              <div className="truncate text-2xl font-bold tracking-wider text-white transition-opacity hover:opacity-80">
-                {brandTitle}
+              <div title={shortBrand ? brandTitle : undefined} className="truncate text-2xl font-bold tracking-wider text-white transition-opacity hover:opacity-80">
+                {shortBrand ? firstWord : brandTitle}
+                <span ref={brandMeasureRef} aria-hidden className="invisible absolute left-0 top-0 whitespace-nowrap">{brandTitle}</span>
               </div>
             )}
           </Link>
@@ -90,7 +113,7 @@ export function Header({ title, titleImage, backUrl, clubSlug, clubCustomDomain 
               )}
           </nav>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           {/* Menu único: cliente do clube, hostess, administrador e sair */}
           <ClubMenu clubSlug={menuSlug} />
         </div>
