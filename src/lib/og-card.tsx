@@ -88,10 +88,14 @@ export async function renderOgCard(card: OgCard): Promise<Buffer> {
 
                 <div style={{ display: 'flex', width: '100%', height: '100%', padding: 48, gap: 52, alignItems: 'center', position: 'relative' }}>
                     <div style={{ display: 'flex', width: PANEL_W, height: PANEL_H, alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                        {image && (
+                        {image && mode === 'circle' ? (
+                            // Bolinha (logo da casa, foto da pessoa): o mesmo aro branco transparente do rodapé
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={image.src} width={image.w} height={image.h} style={{ width: image.w, height: image.h, borderRadius: 999, border: '10px solid rgba(255,255,255,0.3)', boxShadow: '0 20px 60px rgba(0,0,0,0.6)' }} alt="" />
+                        ) : image ? (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img src={image.src} width={image.w} height={image.h} style={{ width: image.w, height: image.h, borderRadius: radius, boxShadow: '0 20px 60px rgba(0,0,0,0.6)' }} alt="" />
-                        )}
+                        ) : null}
                     </div>
 
                     <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0, height: PANEL_H, justifyContent: card.club ? 'space-between' : 'center' }}>

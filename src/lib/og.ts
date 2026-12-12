@@ -142,12 +142,12 @@ async function shareImage(club: NightclubProfile, event?: Event | null, extra: {
     const extraKey = `|${extra.listId || ''}|${extra.listTitle || ''}|${extra.promoter || ''}`;
     if (event?.id) {
         // Muda quando muda o flyer, o nome, a data, as listas ou a casa: o WhatsApp busca a prévia nova
-        const key = [event.flyerUrl, event.title, getSafeDate(event.date)?.getTime(), event.vipListEnabled, event.birthdaysEnabled, club.name, club.profilePictureUrl, club.coverPhotoUrl, club.location, 'tv7'].join('|') + extraKey;
+        const key = [event.flyerUrl, event.title, getSafeDate(event.date)?.getTime(), event.vipListEnabled, event.birthdaysEnabled, club.name, club.profilePictureUrl, club.coverPhotoUrl, club.location, 'tv8'].join('|') + extraKey;
         return `${origin}${clubAppFile(base, `compartilhar/${event.id}`)}?v=${textVersion(key)}${more}`;
     }
     // Perfil: muda com o logo, a capa e as próximas festas
     const next = await ogUpcomingEvents(club.id, 3);
-    const key = [club.profilePictureUrl, club.coverPhotoUrl, club.name, club.location, ...next.map(e => `${e.id}:${e.title}:${e.vipListEnabled}`), 'tv7'].join('|') + extraKey;
+    const key = [club.profilePictureUrl, club.coverPhotoUrl, club.name, club.location, ...next.map(e => `${e.id}:${e.title}:${e.vipListEnabled}`), 'tv8'].join('|') + extraKey;
     return `${origin}${clubAppFile(base, 'compartilhar')}?v=${textVersion(key)}${more}`;
 }
 
@@ -305,7 +305,7 @@ export async function guestListMetadata(slug: string, eventId: string, listId: s
         const name = list.birthday.name;
         const origin = await siteOrigin();
         // Prévia composta: foto do aniversariante + nome + festa (a foto fica guardada no próprio documento)
-        const image = `${origin}/api/og/aniversario?c=${encodeURIComponent(club.id)}&e=${encodeURIComponent(eventId)}&l=${encodeURIComponent(listId)}&v=tv8`;
+        const image = `${origin}/api/og/aniversario?c=${encodeURIComponent(club.id)}&e=${encodeURIComponent(eventId)}&l=${encodeURIComponent(listId)}&v=tv9`;
         return buildMetadata({
             title: `Bday ${name} | ${ogDateUpper(event.date)}`,
             description: [
@@ -350,7 +350,7 @@ export async function guestTicketMetadata(slug: string, eventId: string, listId:
     const guest = guestSnap?.exists() ? (guestSnap.data() as { name?: string; addedByName?: string; addedByPhoto?: string; photo?: string }) : null;
     if (!event || !list || !guest?.name) return guestListMetadata(slug, eventId, listId);
     const origin = await siteOrigin();
-    const v = textVersion([guest.name, guest.addedByName, !!(guest.photo || guest.addedByPhoto), event.title, getSafeDate(event.date)?.getTime(), event.flyerUrl, club.name, club.profilePictureUrl, 'tk2'].join('|'));
+    const v = textVersion([guest.name, guest.addedByName, !!(guest.photo || guest.addedByPhoto), event.title, getSafeDate(event.date)?.getTime(), event.flyerUrl, club.name, club.profilePictureUrl, 'tk3'].join('|'));
     const image = `${origin}/api/og/ingresso?c=${encodeURIComponent(club.id)}&e=${encodeURIComponent(eventId)}&l=${encodeURIComponent(listId)}&g=${encodeURIComponent(guestId)}&v=${v}`;
     const first = guest.name.trim().split(/\s+/)[0] || guest.name;
     return buildMetadata({
