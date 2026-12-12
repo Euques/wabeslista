@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { collection, doc, getDoc, getDocs, orderBy, query } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, limit, orderBy, query, Timestamp, where } from 'firebase/firestore';
 import { ChevronRight, LayoutDashboard, Loader2, LogOut, Megaphone, Pencil, QrCode, ShieldCheck, Store, Ticket, UsersRound } from 'lucide-react';
 import { useAuth, useFirestore } from '@/firebase';
 import { Header } from '@/components/header';
@@ -12,8 +12,8 @@ import { MenuButton, SectionTitle } from '@/components/club/menu-button';
 import { ROLE_LABELS, useAccount, promoterLinks } from '@/lib/roles';
 import { isPlatformSuperAdmin } from '@/lib/super-admin';
 import { getClubPagePath, getGuestQrPath } from '@/lib/guest-list';
-import { formatEventDateBRT, formatInBRT, getClubUrl, getSafeDate } from '@/lib/utils';
-import type { NightclubProfile } from '@/types';
+import { EVENT_QUERY_LOOKBACK_MS, formatEventDateBRT, formatInBRT, getClubUrl, getSafeDate, isEventOver } from '@/lib/utils';
+import type { Event, NightclubProfile } from '@/types';
 import { useManagedClub } from '@/hooks/use-managed-club';
 
 interface TicketRow {
@@ -82,14 +82,22 @@ export default function ProfileHomePage() {
             if (role === 'client') {
                 const snap = await getDocs(query(collection(firestore, 'accounts', user.uid, 'tickets'), orderBy('createdAt', 'desc'))).catch(() => null);
                 list = snap ? snap.docs.map(d => ({ ...(d.data() as TicketRow), id: d.id })) : [];
-                // Casas que o cliente frequenta (pelos nomes nas listas)
-                const count = new Map<string, number>();
-                list.forEach(t => count.set(t.clubId, (count.get(t.clubId) || 0) + 1));
-                const clubs = await Promise.all([...count.keys()].map(getClub));
-                clubs.forEach(c => {
-                    if (!c?.slug) return;
-                    const n = count.get(c.id) || 0;
-                    rows.push({ club: c, relation: `${n} ${n === 1 ? 'nome' : 'nomes'} em listas`, href: getClubPagePath(c.slug, '/conta', hostname) });
+                // Casas que o cliente frequenta (pelos nomes nas listas): quantas festas vêm por aí
+                // e o link leva ao perfil da casa
+                const ids = [...new Set(list.map(t => t.clubId))];
+                const since = Timestamp.fromMillis(Date.now() - EVENT_QUERY_LOOKBACK_MS);
+                const clubs = await Promise.all(ids.map(async id => {
+                    const [c, agenda] = await Promise.all([
+                        getClub(id),
+                        getDocs(query(collection(firestore, 'nightclubProfiles', id, 'agenda'), where('date', '>=', since), orderBy('date', 'asc'), limit(60))).catch(() => null),
+                    ]);
+                    const n = agenda ? agenda.docs.filter(d => !isEventOver(d.data() as Event)).length : 0;
+                    return c ? { c, n } : null;
+                }));
+                clubs.forEach(x => {
+                    if (!x?.c.slug) return;
+                    const { c, n } = x;
+                    rows.push({ club: c, relation: n ? `${n} ${n === 1 ? 'evento' : 'eventos'} na agenda` : 'Nenhum evento na agenda', href: getClubUrl(c, hostname || undefined) });
                 });
             }
             if (!cancelled) { setHouses(rows); setTickets(list); }
