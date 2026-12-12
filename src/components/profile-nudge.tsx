@@ -53,6 +53,9 @@ export function ProfileNudge() {
         if (isLoading || !user || role === 'staff' || done) return;
         if (SKIP.some(r => r.test(pathname))) { setOpen(false); return; }
         if (!missingCount) { setOpen(false); return; }
+        // Já aberta: não mexe nos campos. (A conta chega como um objeto novo a cada atualização;
+        // preencher de novo aqui apagava o que a pessoa estava digitando.)
+        if (open) return;
         const snoozed = Number(localStorage.getItem(snoozeKey(user.uid)) || 0);
         if (Date.now() - snoozed < SNOOZE_MS) return;
         // Começa com o que já tem (primeiro nome no apelido)
@@ -61,7 +64,7 @@ export function ProfileNudge() {
         setPhone(account?.whatsapp ? formatBrPhone(account.whatsapp) : '');
         setBirthDate(account?.birthDate || '');
         setOpen(true);
-    }, [isLoading, user, role, account, missingCount, pathname, done]);
+    }, [isLoading, user, role, account, missingCount, pathname, done, open]);
 
     if (!open || !user) return null;
 
@@ -131,11 +134,6 @@ export function ProfileNudge() {
                     <p className="text-sm text-zinc-400">Com foto, apelido, WhatsApp e aniversário, a portaria te acha rápido e você recebe os convites das festas.</p>
                 </div>
 
-                {/* Progresso */}
-                <div className="flex gap-1.5">
-                    {[0, 1, 2, 3].map(i => <span key={i} className={`h-1.5 flex-1 rounded-full transition-colors ${i < filled ? 'bg-red-500' : 'bg-zinc-800'}`} />)}
-                </div>
-
                 {/* Foto */}
                 <div className="flex items-center gap-4">
                     <button type="button" onClick={() => fileRef.current?.click()} className="relative shrink-0 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-white" aria-label={photo ? 'Trocar foto' : 'Enviar foto'}>
@@ -185,6 +183,12 @@ export function ProfileNudge() {
                     <button type="submit" disabled={saving || !phoneOk || !birthOk || filled === 0} className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-white text-xs font-bold uppercase tracking-[0.06em] text-black active:scale-[0.98] disabled:opacity-50">
                         {saving && <Loader2 className="h-4 w-4 animate-spin" />} Salvar
                     </button>
+                    {/* Progresso discreto (igual ao do cadastro): uma bolinha por dado, as preenchidas esticadas em branco */}
+                    <div className="flex items-center justify-center gap-1.5 py-1" aria-label={`${filled} de 4 preenchidos`}>
+                        {[0, 1, 2, 3].map(i => (
+                            <span key={i} className={`h-1.5 rounded-full transition-all duration-300 ${i < filled ? 'w-4 bg-white' : 'w-1.5 bg-zinc-700'}`} />
+                        ))}
+                    </div>
                     <button type="button" onClick={later} className="h-10 w-full text-xs font-bold uppercase tracking-[0.06em] text-zinc-400 hover:text-white">Agora não</button>
                 </div>
             </form>
