@@ -1,27 +1,27 @@
 import type { TvSettings, TvSlideKind } from '@/types';
 
-/** Slides da TV, na ordem em que passam, com o nome e a explicação mostrados no painel. */
-export const TV_SLIDES: { kind: TvSlideKind; label: string; hint: string }[] = [
-    { kind: 'tonight', label: 'Festa de hoje', hint: 'Flyer e horário da festa do dia, com "Agora" quando estiver rolando.' },
-    { kind: 'promotions', label: 'Promoções', hint: 'As promoções que valem hoje, com o preço normal riscado e QR code.' },
-    { kind: 'upcoming', label: 'Próximos eventos', hint: 'As próximas festas, com QR code para a agenda.' },
-    { kind: 'menu', label: 'Cardápio', hint: 'Os destaques do cardápio, com QR code para o cardápio completo.' },
-    { kind: 'vip', label: 'Lista VIP', hint: 'Carrossel com os flyers das festas com lista VIP e QR code para o perfil.' },
-    { kind: 'birthdays', label: 'Aniversariantes', hint: 'Carrossel com as fotos dos aniversariantes das próximas festas e QR code para cadastrar aniversário.' },
+/** Slides da TV, na ordem em que passam, com o nome mostrado no painel. */
+export const TV_SLIDES: { kind: TvSlideKind; label: string }[] = [
+    { kind: 'tonight', label: 'Festa de hoje' },
+    { kind: 'promotions', label: 'Promoções' },
+    { kind: 'upcoming', label: 'Próximos eventos' },
+    { kind: 'menu', label: 'Cardápio' },
+    { kind: 'vip', label: 'Lista VIP' },
+    { kind: 'birthdays', label: 'Aniversariantes' },
 ];
 
 /** Opções de tempo de cada slide (segundos). */
-export const TV_SECONDS_OPTIONS = [8, 12, 20, 30];
+export const TV_SECONDS_OPTIONS = [8, 12, 20, 30, 60];
 export const TV_DEFAULT_SECONDS = 12;
 
-/** Slides em que dá para escolher quantos itens aparecem juntos, e as opções. */
-export const TV_GROUPED_SLIDES: TvSlideKind[] = ['promotions', 'upcoming', 'menu'];
-export const TV_ITEMS_OPTIONS = [1, 2, 3, 4];
+/** Itens juntos em cada slide: padrão, e o máximo que a TV mostra de cada categoria. */
+export const TV_DEFAULT_ITEMS = 5;
+export const TV_MAX_ITEMS = 20;
 
-/** Quantos itens aparecem juntos no slide (1 a 4; ausente = 1). */
+/** Quantos itens aparecem juntos no slide (a festa de hoje é sempre uma). */
 export function tvItemsPerSlide(settings: TvSettings | undefined, kind: TvSlideKind): number {
-    if (!TV_GROUPED_SLIDES.includes(kind)) return 1;
-    return Math.min(4, Math.max(1, Math.round(settings?.itemsPerSlide?.[kind] || 1)));
+    if (kind === 'tonight') return 1;
+    return Math.min(TV_MAX_ITEMS, Math.max(1, Math.round(settings?.itemsPerSlide?.[kind] || TV_DEFAULT_ITEMS)));
 }
 
 /** Divide a lista em grupos de até "size" itens, um grupo por slide. */

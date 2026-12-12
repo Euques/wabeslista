@@ -1,37 +1,42 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { doc } from 'firebase/firestore';
-import { Copy, ExternalLink, Loader2, Tv } from 'lucide-react';
+import { Copy, ExternalLink, Loader2, Minus, Plus, Tv } from 'lucide-react';
 import { useDoc, useFirestore, useMemoFirebase, useUser, updateDocument } from '@/firebase';
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/hooks/use-toast';
 import { cn, getClubUrl } from '@/lib/utils';
-import { TV_GROUPED_SLIDES, TV_ITEMS_OPTIONS, TV_SECONDS_OPTIONS, TV_SLIDES, tvItemsPerSlide, tvSeconds, tvSlideEnabled } from '@/lib/tv';
+import { TV_SECONDS_OPTIONS, TV_SLIDES, tvItemsPerSlide, tvSeconds, tvSlideEnabled } from '@/lib/tv';
 import type { NightclubProfile, TvSettings, TvSlideKind } from '@/types';
 import { useManagedClub } from '@/hooks/use-managed-club';
+import { useNow } from '@/hooks/use-now';
+import { useTvContent } from '@/hooks/use-tv-content';
 
-/** Botões pequenos de número, lado a lado (tempo do slide, itens por slide). */
-function NumberPicker({ options, value, onChange, label }: { options: number[]; value: number; onChange: (n: number) => void; label: string }) {
+/** Contador "− 5 +". */
+function Stepper({ value, onDown, onUp, canDown, canUp, label }: { value: number; onDown: () => void; onUp: () => void; canDown: boolean; canUp: boolean; label: string }) {
+    const button = 'flex h-9 w-9 items-center justify-center rounded-full bg-zinc-700 text-white transition-colors hover:bg-zinc-600 active:scale-95 disabled:opacity-30';
     return (
-        <div role="group" aria-label={label} className="inline-flex shrink-0 rounded-full bg-zinc-800 p-0.5">
-            {options.map(n => (
-                <button
-                    key={n}
-                    type="button"
-                    aria-pressed={value === n}
-                    onClick={() => onChange(n)}
-                    className={cn(
-                        'h-8 min-w-9 rounded-full px-2.5 text-xs font-bold tabular-nums transition-colors',
-                        value === n ? 'bg-white text-black' : 'text-zinc-300 hover:text-white',
-                    )}
-                >
-                    {n}
-                </button>
-            ))}
+        <div role="group" aria-label={label} className="flex shrink-0 items-center gap-1">
+            <button type="button" onClick={onDown} disabled={!canDown} aria-label={`Diminuir: ${label}`} className={button}><Minus className="h-4 w-4" /></button>
+            <span aria-live="polite" className="min-w-10 text-center text-base font-black tabular-nums">{value}</span>
+            <button type="button" onClick={onUp} disabled={!canUp} aria-label={`Aumentar: ${label}`} className={button}><Plus className="h-4 w-4" /></button>
+        </div>
+    );
+}
+
+/** Card de duas linhas: título e número em cima; barra; controles embaixo. */
+function TvCard({ title, aside, off, children }: { title: string; aside: ReactNode; off?: boolean; children: ReactNode }) {
+    return (
+        <div className="rounded-2xl bg-card px-4">
+            <div className={cn('flex items-center justify-between gap-4 py-3', off && 'opacity-50')}>
+                <h3 className="min-w-0 truncate text-sm font-bold uppercase tracking-[0.04em]">{title}</h3>
+                <span className="shrink-0 text-xs font-bold tabular-nums text-zinc-400">{aside}</span>
+            </div>
+            <div className="flex min-h-[60px] items-center justify-between gap-4 border-t border-white/10 py-3">{children}</div>
         </div>
     );
 }
@@ -64,6 +69,10 @@ export default function TvSettingsPage() {
         setPreviewPath(`${base.startsWith('http') ? `/${club.slug}` : base.replace(/\/$/, '')}/tv`);
     }, [club]);
 
+    // Quantos itens cada slide tem agora (o mesmo que a TV mostra)
+    const now = useNow(30_000);
+    const { totals } = useTvContent(club && clubId ? { ...club, id: clubId } : null, now);
+
     if (isUserLoading || isLoading || !club) {
         return (
             <div className="flex min-h-screen flex-col bg-background">
@@ -83,7 +92,11 @@ export default function TvSettingsPage() {
         }
     };
     const toggleSlide = (kind: TvSlideKind, on: boolean) => save({ ...settings, slides: { ...settings.slides, [kind]: on } });
-    const setSeconds = (seconds: number) => save({ ...settings, seconds });
+    // Tempo: anda pelas opções (8, 12, 20, 30, 60)
+    const seconds = tvSeconds(settings);
+    const slower = TV_SECONDS_OPTIONS.find(s => s > seconds);
+    const faster = [...TV_SECONDS_OPTIONS].reverse().find(s => s < seconds);
+    const setSeconds = (value?: number) => { if (value) save({ ...settings, seconds: value }); };
     const setItemsPerSlide = (kind: TvSlideKind, n: number) => save({ ...settings, itemsPerSlide: { ...settings.itemsPerSlide, [kind]: n } });
 
     const copyLink = async () => {
@@ -127,48 +140,52 @@ export default function TvSettingsPage() {
                 </section>
 
                 <div className="grid gap-6 lg:grid-cols-2">
-                    {/* Slides e tempo */}
-                    <section className="space-y-4 rounded-2xl bg-card p-4">
-                        <h2 className="text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-400">Slides</h2>
-                        <ul className="divide-y divide-white/10">
-                            {TV_SLIDES.map(slide => (
-                                <li key={slide.kind} className="py-3">
-                                    <div className="flex items-center justify-between gap-4">
-                                        <div className="min-w-0">
-                                            <p className="text-sm font-bold uppercase tracking-[0.04em]">{slide.label}</p>
-                                            <p className="text-xs text-zinc-400">{slide.hint}</p>
-                                        </div>
-                                        <Switch
-                                            checked={tvSlideEnabled(settings, slide.kind)}
-                                            onCheckedChange={v => toggleSlide(slide.kind, v)}
-                                            className="data-[state=checked]:bg-white data-[state=unchecked]:bg-zinc-700"
-                                            aria-label={slide.label}
-                                        />
-                                    </div>
-                                    {TV_GROUPED_SLIDES.includes(slide.kind) && tvSlideEnabled(settings, slide.kind) && (
-                                        <div className="mt-2.5 flex items-center justify-between gap-4">
-                                            <span className="text-xs text-zinc-300">Itens por slide</span>
-                                            <NumberPicker
-                                                options={TV_ITEMS_OPTIONS}
-                                                value={tvItemsPerSlide(settings, slide.kind)}
-                                                onChange={n => setItemsPerSlide(slide.kind, n)}
-                                                label={`Itens por slide: ${slide.label}`}
+                    {/* Slides e tempo: um card para cada */}
+                    <section className="space-y-3">
+                        {TV_SLIDES.map(({ kind, label }) => {
+                            const on = tvSlideEnabled(settings, kind);
+                            const total = totals[kind];
+                            const perSlide = total ? Math.min(tvItemsPerSlide(settings, kind), total) : tvItemsPerSlide(settings, kind);
+                            return (
+                                <TvCard key={kind} title={label} off={!on} aside={`${total} ${total === 1 ? 'item' : 'itens'}`}>
+                                    <Switch
+                                        checked={on}
+                                        onCheckedChange={v => toggleSlide(kind, v)}
+                                        className="data-[state=checked]:bg-white data-[state=unchecked]:bg-zinc-700"
+                                        aria-label={label}
+                                    />
+                                    {/* A festa de hoje é sempre uma só */}
+                                    {on && kind !== 'tonight' && (
+                                        <div className="flex items-center gap-3">
+                                            <span className="text-xs text-zinc-400">por slide</span>
+                                            <Stepper
+                                                label={`Itens por slide: ${label}`}
+                                                value={perSlide}
+                                                onDown={() => setItemsPerSlide(kind, perSlide - 1)}
+                                                onUp={() => setItemsPerSlide(kind, perSlide + 1)}
+                                                canDown={total > 0 && perSlide > 1}
+                                                canUp={perSlide < total}
                                             />
                                         </div>
                                     )}
-                                </li>
-                            ))}
-                        </ul>
-                        <p className="text-xs text-zinc-500">Slide sem conteúdo (ex.: nenhuma promoção hoje) é pulado sozinho.</p>
-
-                        <div className="flex items-center justify-between gap-4 border-t border-white/10 pt-4">
-                            <h2 className="text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-400">Tempo de slide por segundos</h2>
-                            <NumberPicker options={TV_SECONDS_OPTIONS} value={tvSeconds(settings)} onChange={setSeconds} label="Tempo de slide por segundos" />
-                        </div>
+                                </TvCard>
+                            );
+                        })}
+                        <TvCard title="Tempo por slide" aside={`máx. ${TV_SECONDS_OPTIONS[TV_SECONDS_OPTIONS.length - 1]}`}>
+                            <span className="text-xs text-zinc-400">segundos</span>
+                            <Stepper
+                                label="Tempo por slide, em segundos"
+                                value={seconds}
+                                onDown={() => setSeconds(faster)}
+                                onUp={() => setSeconds(slower)}
+                                canDown={!!faster}
+                                canUp={!!slower}
+                            />
+                        </TvCard>
                     </section>
 
                     {/* Prévia */}
-                    <section className="space-y-3 rounded-2xl bg-card p-4">
+                    <section className="h-fit space-y-3 rounded-2xl bg-card p-4">
                         <h2 className="text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-400">Prévia</h2>
                         {previewPath && (
                             <div className="flex items-end gap-4">

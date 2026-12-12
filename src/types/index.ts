@@ -56,7 +56,7 @@ export interface TvSettings {
     slides?: Partial<Record<TvSlideKind, boolean>>;
     /** Segundos de cada slide. */
     seconds?: number;
-    /** Quantos itens aparecem juntos em cada slide (ausente = 1). */
+    /** Quantos itens aparecem juntos em cada slide (ausente = 5). */
     itemsPerSlide?: Partial<Record<TvSlideKind, number>>;
 }
 

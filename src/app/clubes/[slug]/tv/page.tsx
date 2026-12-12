@@ -1,21 +1,20 @@
 'use client';
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { useParams } from 'next/navigation';
-import { collection, doc, onSnapshot, query, where } from 'firebase/firestore';
+import { doc } from 'firebase/firestore';
 import { QRCodeSVG } from 'qrcode.react';
 import { Cake, Calendar, Crown, Loader2, Wine } from 'lucide-react';
 import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
 import { useClubBySlug } from '@/hooks/use-club-by-slug';
-import { useClubEvents } from '@/hooks/use-club-events';
 import { useNow } from '@/hooks/use-now';
-import { useClubPromotions } from '@/components/club/promotions';
-import { eventDayStatus, formatEventDateBRT, formatHourBRT, getClubUrl, isEventOver, cn } from '@/lib/utils';
-import { featuredItems, formatPrice, visibleMenuItems } from '@/lib/menu';
-import { formatPromotionSchedule, promotionDayLabel, splitPromotionsByToday } from '@/lib/promotions';
-import { getBirthdayPath, getClubPagePath, isListOpen } from '@/lib/guest-list';
+import { useTvContent } from '@/hooks/use-tv-content';
+import { eventDayStatus, formatEventDateBRT, formatHourBRT, getClubUrl, cn } from '@/lib/utils';
+import { formatPrice } from '@/lib/menu';
+import { formatPromotionSchedule, promotionDayLabel } from '@/lib/promotions';
+import { getBirthdayPath, getClubPagePath } from '@/lib/guest-list';
 import { chunkItems, tvItemsPerSlide, tvSeconds, tvSlideEnabled } from '@/lib/tv';
-import type { Event, GuestList, NightclubProfile } from '@/types';
+import type { Event, NightclubProfile } from '@/types';
 
 /**
  * TV da casa (/tv): em tela cheia, um conteúdo por vez — festa de hoje, cada promoção,
@@ -135,33 +134,6 @@ function useTvScreen() {
     }, []);
 }
 
-/**
- * Listas das próximas festas, em tempo real, por festa:
- * 'vip' = listas públicas abertas; 'birthday' = aniversariantes (com nome).
- */
-function useListsByEvent(clubId: string | undefined, eventIds: string[], kind: 'vip' | 'birthday'): Record<string, GuestList[]> {
-    const firestore = useFirestore();
-    const [byEvent, setByEvent] = useState<Record<string, GuestList[]>>({});
-    const idsKey = eventIds.join(',');
-    useEffect(() => {
-        setByEvent({});
-        if (!firestore || !clubId || !idsKey) return;
-        const unsubs = idsKey.split(',').map(eventId => {
-            const ref = collection(firestore, 'nightclubProfiles', clubId, 'agenda', eventId, 'guestLists');
-            const q = kind === 'vip'
-                ? query(ref, where('isPublic', '==', true), where('isActive', '==', true))
-                : query(ref, where('type', '==', 'birthday'));
-            return onSnapshot(q, snap => {
-                const lists = snap.docs.map(d => ({ ...(d.data() as GuestList), id: d.id }))
-                    .filter(l => (kind === 'vip' ? l.type !== 'birthday' : l.isActive && !!l.birthday?.name));
-                setByEvent(prev => ({ ...prev, [eventId]: lists }));
-            }, () => setByEvent(prev => ({ ...prev, [eventId]: [] })));
-        });
-        return () => unsubs.forEach(u => u());
-    }, [firestore, clubId, idsKey, kind]);
-    return byEvent;
-}
-
 /** Um slide: a seção a que pertence (para os "slides dentro dos slides") e o conteúdo. */
 type Slide = { key: string; section: string; node: ReactNode; url?: string };
 
@@ -178,23 +150,7 @@ function TvSlideshow({ club }: { club: NightclubProfile }) {
     const menuUrl = !hostname ? '' : club.menuHidden ? profileUrl : absolute(getClubPagePath(club.slug, '/cardapio', hostname));
     const menuLabel = club.menuHidden ? 'Agenda e novidades' : 'Veja o cardápio completo';
 
-    // Festas que ainda não terminaram (a TV fica ligada por horas: refiltra com o relógio)
-    const { events: allEvents } = useClubEvents(club.id);
-    const events = useMemo(() => (now ? allEvents.filter(ev => !isEventOver(ev, now)) : allEvents), [allEvents, now]);
-    const tonight = now ? events.find(ev => eventDayStatus(ev, now)) : undefined;
-    const upcoming = events.filter(ev => ev.id !== tonight?.id).slice(0, 6);
-    const nextEvents = events.slice(0, 8);
-
-    // Festas com lista VIP aberta e aniversariantes das próximas festas (a de hoje primeiro)
-    const vipByEvent = useListsByEvent(club.id, nextEvents.map(ev => ev.id), 'vip');
-    const vipEvents = nextEvents.filter(ev => (vipByEvent[ev.id] || []).some(l => isListOpen(l, now?.getTime())));
-    const birthdayEvents = nextEvents.filter(ev => ev.birthdaysEnabled !== false);
-    const birthdaysByEvent = useListsByEvent(club.id, birthdayEvents.map(ev => ev.id), 'birthday');
-    const birthdays = birthdayEvents.flatMap(ev => birthdaysByEvent[ev.id] || []);
-
-    const promotions = useClubPromotions(club.id, club);
-    const todayPromos = useMemo(() => splitPromotionsByToday(promotions, now).today, [promotions, now]);
-    const featured = useMemo(() => featuredItems(visibleMenuItems(club.menu)).slice(0, 8), [club.menu]);
+    const { tonight, upcoming, vipEvents, birthdays, todayPromos, featured } = useTvContent(club, now);
 
     const slides: Slide[] = [];
     if (tvSlideEnabled(settings, 'tonight') && tonight && now) {
@@ -288,18 +244,18 @@ function TvSlideshow({ club }: { club: NightclubProfile }) {
         });
     }
     if (tvSlideEnabled(settings, 'vip') && vipEvents.length && hostname) {
-        slides.push({
-            key: 'vip', section: 'Lista VIP', url: profileUrl,
+        chunkItems(vipEvents, tvItemsPerSlide(settings, 'vip')).forEach(group => slides.push({
+            key: `vip-${group[0].id}`, section: 'Lista VIP', url: profileUrl,
             node: (
                 <MediaSlide
                     media={
                         <Carousel
                             seconds={seconds}
-                            items={vipEvents.map(ev => ({ id: ev.id, image: ev.flyerUrl, fallback: <Calendar /> }))}
+                            items={group.map(ev => ({ id: ev.id, image: ev.flyerUrl, fallback: <Calendar /> }))}
                             caption={i => (
                                 <>
-                                    <span className="mb-[1vmin] block text-[5vmin] text-red-500">{formatEventDateBRT(vipEvents[i].date, false)}</span>
-                                    {vipEvents[i].title}
+                                    <span className="mb-[1vmin] block text-[5vmin] text-red-500">{formatEventDateBRT(group[i].date, false)}</span>
+                                    {group[i].title}
                                 </>
                             )}
                         />
@@ -311,14 +267,16 @@ function TvSlideshow({ club }: { club: NightclubProfile }) {
                     <TvQr url={profileUrl} label="Coloque seu nome na lista" />
                 </MediaSlide>
             ),
-        });
+        }));
     }
     if (tvSlideEnabled(settings, 'birthdays') && hostname && (!tonight || tonight.birthdaysEnabled !== false)) {
         const url = absolute(getBirthdayPath(club.slug, hostname));
-        const people = birthdays.map(l => ({ id: l.id, name: l.birthday!.name.trim(), photo: l.birthday?.photo || '' }));
+        const everyone = birthdays.map(l => ({ id: l.id, name: l.birthday!.name.trim(), photo: l.birthday?.photo || '' }));
         const firstName = (name: string) => name.split(' ')[0];
-        slides.push({
-            key: 'birthdays', section: 'Aniversariantes', url,
+        // Sem aniversariante ainda: um slide só, com o convite
+        const groups = everyone.length ? chunkItems(everyone, tvItemsPerSlide(settings, 'birthdays')) : [[]];
+        groups.forEach(people => slides.push({
+            key: `birthdays-${people[0]?.id ?? 'convite'}`, section: 'Aniversariantes', url,
             node: people.length ? (
                 <MediaSlide
                     media={
@@ -346,7 +304,7 @@ function TvSlideshow({ club }: { club: NightclubProfile }) {
                     <TvQr url={url} label="Crie sua lista e chame os amigos" />
                 </MediaSlide>
             ),
-        });
+        }));
     }
 
     // Troca de slide no tempo escolhido no painel
@@ -459,45 +417,57 @@ function MediaSlide({ image, fallback, badge, media, children }: {
     );
 }
 
-/** Tamanhos por quantidade de itens (vmin): foto deitada, foto em pé, título e preço. */
-const GROUP_SIZES: Record<number, { thumb: string; title: string; price: string }> = {
-    2: { thumb: 'h-[34vmin] w-[34vmin] landscape:h-[33vmin] landscape:w-[33vmin]', title: 'text-[5vmin]', price: 'text-[6.5vmin]' },
-    3: { thumb: 'h-[32vmin] w-[32vmin] landscape:h-[22vmin] landscape:w-[22vmin]', title: 'text-[4.4vmin]', price: 'text-[5.2vmin]' },
-    4: { thumb: 'h-[26vmin] w-[26vmin] landscape:h-[24vmin] landscape:w-[24vmin]', title: 'text-[3.8vmin]', price: 'text-[4.4vmin]' },
-};
+/**
+ * Melhor grade para N itens numa área (vmin): testa de 1 a 4 colunas e fica com a que deixa os itens
+ * maiores. "scale" 1 = item de 62 x 23 vmin.
+ */
+function bestGrid(n: number, width: number, height: number): { cols: number; scale: number } {
+    const gap = 3;
+    let best = { cols: 1, scale: 0 };
+    for (let cols = 1; cols <= 4; cols++) {
+        const rows = Math.ceil(n / cols);
+        const w = (width - gap * (cols - 1)) / cols;
+        const h = (height - gap * (rows - 1)) / rows;
+        const scale = Math.min(w / 62, h / 23, 1.45);
+        if (scale > best.scale + 0.01) best = { cols, scale };
+    }
+    return best;
+}
 
 type GroupItem = { id: string; image?: string; eyebrow?: string | null; title: string; price?: string; oldPrice?: string; detail?: string };
 
-/** Slide com 2 a 4 itens em lista (foto, nome e preço) e um QR code só: ao lado com a TV deitada, embaixo com ela em pé. */
+/** Slide com vários itens (foto, nome e preço) e um QR code só: ao lado com a TV deitada, embaixo com ela em pé. */
 function GroupSlide({ items, fallback, qrUrl, qrLabel }: { items: GroupItem[]; fallback: ReactNode; qrUrl: string; qrLabel: string }) {
-    const size = GROUP_SIZES[Math.min(4, Math.max(2, items.length))];
+    const lying = bestGrid(items.length, 122, 72);
+    const standing = bestGrid(items.length, 90, 116);
+    const vars = { '--ul': lying.scale, '--cl': lying.cols, '--up': standing.scale, '--cp': standing.cols } as CSSProperties;
+    const u = (vmin: number) => `calc(var(--u) * ${vmin}vmin)`;
     return (
         <div className="flex h-full flex-col items-center gap-[4vmin] px-[5vmin] py-[3vmin] landscape:flex-row landscape:gap-[5vmin]">
-            <ul className={cn(
-                'flex min-h-0 w-full min-w-0 flex-1 flex-col justify-center gap-[2.5vmin]',
-                // 4 itens com a TV deitada: duas colunas (em lista não cabem na altura)
-                items.length >= 4 && 'landscape:grid landscape:grid-cols-2 landscape:content-center landscape:gap-x-[3vmin] landscape:gap-y-[5vmin]',
-            )}>
+            <ul
+                style={{ ...vars, gridTemplateColumns: 'repeat(var(--cols), minmax(0, 1fr))' }}
+                className="grid min-h-0 w-full min-w-0 flex-1 content-center gap-[3vmin] [--cols:var(--cp)] [--u:var(--up)] landscape:[--cols:var(--cl)] landscape:[--u:var(--ul)]"
+            >
                 {items.map(item => (
-                    <li key={item.id} className="flex min-w-0 items-center gap-[3.5vmin]">
-                        <div className={cn('shrink-0 overflow-hidden rounded-[2.4vmin] bg-zinc-900 shadow-xl shadow-black/50', size.thumb)}>
+                    <li key={item.id} className="flex min-w-0 items-center" style={{ gap: u(3) }}>
+                        <div className="shrink-0 overflow-hidden bg-zinc-900 shadow-xl shadow-black/50" style={{ width: u(23), height: u(23), borderRadius: u(2.4) }}>
                             {item.image ? (
                                 // eslint-disable-next-line @next/next/no-img-element
                                 <img src={item.image} alt="" className="h-full w-full object-cover object-top" />
                             ) : (
-                                <div className="flex h-full w-full items-center justify-center text-zinc-600 [&>svg]:h-[7vmin] [&>svg]:w-[7vmin]">{fallback}</div>
+                                <div className="flex h-full w-full items-center justify-center text-zinc-600 [&>svg]:h-1/3 [&>svg]:w-1/3">{fallback}</div>
                             )}
                         </div>
-                        <div className="min-w-0 flex-1 space-y-[0.9vmin]">
-                            {item.eyebrow && <p className="text-[2.6vmin] font-black uppercase leading-none tracking-[0.08em] text-red-500">{item.eyebrow}</p>}
-                            <p className={cn('line-clamp-2 font-black uppercase leading-[1] tracking-tight', size.title)}>{item.title}</p>
+                        <div className="flex min-w-0 flex-1 flex-col" style={{ gap: u(1) }}>
+                            {item.eyebrow && <p className="font-black uppercase leading-none tracking-[0.08em] text-red-500" style={{ fontSize: u(2.6) }}>{item.eyebrow}</p>}
+                            <p className="line-clamp-2 font-black uppercase leading-[1] tracking-tight" style={{ fontSize: u(4) }}>{item.title}</p>
                             {item.price && (
-                                <p className="flex flex-wrap items-baseline gap-x-[1.6vmin]">
-                                    <span className={cn('font-black leading-none', size.price)}>{item.price}</span>
-                                    {item.oldPrice && <s className="text-[2.6vmin] font-semibold text-zinc-400">{item.oldPrice}</s>}
+                                <p className="flex flex-wrap items-baseline" style={{ columnGap: u(1.4) }}>
+                                    <span className="font-black leading-none" style={{ fontSize: u(4.8) }}>{item.price}</span>
+                                    {item.oldPrice && <s className="font-semibold leading-none text-zinc-400" style={{ fontSize: u(2.5) }}>{item.oldPrice}</s>}
                                 </p>
                             )}
-                            {item.detail && <p className="truncate text-[2.2vmin] font-bold uppercase tracking-[0.08em] text-zinc-300">{item.detail}</p>}
+                            {item.detail && <p className="truncate font-bold uppercase leading-tight tracking-[0.06em] text-zinc-300" style={{ fontSize: u(2.2) }}>{item.detail}</p>}
                         </div>
                     </li>
                 ))}
@@ -562,7 +532,7 @@ function Carousel({ items, seconds, round, header, caption }: {
     const [cur, setCur] = useState(0);
     useEffect(() => {
         if (n <= 1) return;
-        const t = setInterval(() => setCur(c => (c + 1) % n), Math.max(2.5, seconds / Math.min(n, 4)) * 1000);
+        const t = setInterval(() => setCur(c => (c + 1) % n), Math.max(1.5, seconds / n) * 1000);
         return () => clearInterval(t);
     }, [n, seconds]);
     if (!n) return null;
