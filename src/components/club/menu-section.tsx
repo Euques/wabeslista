@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type Ref } from 'react';
+import { memo, useEffect, useMemo, useRef, useState, type Ref } from 'react';
 import Link from 'next/link';
 import { doc } from 'firebase/firestore';
 import { ArrowUp, BookOpen, Check, ChevronDown, Image as ImageIcon, List, Search, Star, Tag, Type, Wine, X } from 'lucide-react';
@@ -14,7 +14,7 @@ import { cn } from '@/lib/utils';
 import { getClubPagePath } from '@/lib/guest-list';
 import { categoryLabel, FEATURED_CATEGORY, featuredItems, filterMenu, formatPrice, menuCategories, menuFilterCategories, priceParts, visibleMenuItems } from '@/lib/menu';
 import type { MenuItem, NightclubProfile, Promotion } from '@/types';
-import { promotionDayLabel, promotionsForMenu } from '@/lib/promotions';
+import { promotionDayLabel, promotionsForMenu, type ResolvedPromotion } from '@/lib/promotions';
 import { PROMO_OTHER_DAYS_VALUE, PromoDayBadge, PromoOtherDays, PromoPrice, PromoSchedule, useClubPromotions, useNow } from './promotions';
 import { useClubSection, useSingleOpenItems } from './club-sections';
 
@@ -441,6 +441,89 @@ function MenuViewToggle({ view, onChange, count, categories, category, onCategor
  * Accordion "Cardápio" da página do clube: busca, categorias, botões Fotos/Tradicional e todos os itens.
  * O botão "Ver cardápio completo" leva à página do cardápio.
  */
+/**
+ * Lista do cardápio (promoções e categorias). Memorizada: abrir e fechar o cardápio (e os outros
+ * accordions da página) não refaz os centenas de produtos, só quando a lista ou o produto aberto mudam.
+ */
+type MenuGroup = { key: string; name: string; valuePrefix: string; items: MenuItem[] };
+const MenuItemsList = memo(function MenuItemsList({ value, onValueChange, showPromotions, promoSplit, view, now, groups }: {
+    value: string;
+    onValueChange: (v: string) => void;
+    showPromotions: boolean;
+    promoSplit: { all: ResolvedPromotion[]; today: ResolvedPromotion[]; others: ResolvedPromotion[] };
+    view: MenuView;
+    now: Date | null;
+    groups: MenuGroup[];
+}) {
+    return (
+        <Accordion type="single" collapsible value={value} onValueChange={onValueChange} className="space-y-6">
+            {/* Promoções no topo, acima dos destaques: preço da promoção, dias e horários */}
+            {showPromotions && (
+                <section className="space-y-3">
+                    {view === 'fotos' ? (
+                        <>
+                            <MenuCategoryTitle name="Promoções" count={promoSplit.all.length} className="text-lg" />
+                            {promoSplit.today.map(({ promo, item }) => (
+                                <MenuItemRow key={promo.id} item={item} valuePrefix={`promo-${promo.id}-`} promo={promo} dayLabel={now && promotionDayLabel(promo, now)} />
+                            ))}
+                            <PromoOtherDays promotions={promoSplit.others} now={now} />
+                        </>
+                    ) : (
+                        <>
+                            <div className="flex items-baseline justify-between gap-3 px-1">
+                                <h3 className="truncate text-lg font-black uppercase leading-none tracking-[0.04em] text-white">Promoções</h3>
+                                <span className="shrink-0 text-lg font-black leading-none text-white">{promoSplit.all.length}</span>
+                            </div>
+                            {promoSplit.today.length > 0 && (
+                                <ul className="space-y-4 rounded-2xl bg-card p-4">
+                                    {promoSplit.today.map(({ promo, item }) => (
+                                        <MenuPriceLine key={promo.id} item={item} promo={promo} dayLabel={now && promotionDayLabel(promo, now)} />
+                                    ))}
+                                </ul>
+                            )}
+                            <PromoOtherDays promotions={promoSplit.others} now={now}>
+                                {/* Tradicional: só texto, separado por uma barra */}
+                                {list => (
+                                    <ul className="divide-y divide-white/10 border-t border-white/10 px-4 [&>li]:py-4">
+                                        {list.map(({ promo, item }) => (
+                                            <MenuPriceLine key={promo.id} item={item} promo={promo} dayLabel={now && promotionDayLabel(promo, now)} />
+                                        ))}
+                                    </ul>
+                                )}
+                            </PromoOtherDays>
+                        </>
+                    )}
+                </section>
+            )}
+            {/* Itens separados por categoria, na ordem do cardápio */}
+            {groups.map(({ key, name: c, valuePrefix, items: groupItems }) => {
+                return (
+                    <section key={key} data-menu-cat={key.toLowerCase()} className="space-y-3">
+                        {view === 'fotos' ? (
+                            <>
+                                {/* Mesmo tamanho do título das categorias no Tradicional */}
+                                <MenuCategoryTitle name={c} count={groupItems.length} className="text-lg" />
+                                {groupItems.map(item => <MenuItemRow key={item.id} item={item} valuePrefix={valuePrefix} />)}
+                            </>
+                        ) : (
+                            <>
+                                {/* Tradicional: título maior, sem pontilhado, e os produtos dentro de um card */}
+                                <div className="flex items-baseline justify-between gap-3 px-1">
+                                    <h3 className="truncate text-lg font-black uppercase leading-none tracking-[0.04em] text-white">{c}</h3>
+                                    <span className="shrink-0 text-lg font-black leading-none text-white">{groupItems.length}</span>
+                                </div>
+                                <ul className="space-y-4 rounded-2xl bg-card p-4">
+                                    {groupItems.map(item => <MenuPriceLine key={item.id} item={item} />)}
+                                </ul>
+                            </>
+                        )}
+                    </section>
+                );
+            })}
+        </Accordion>
+    );
+});
+
 export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) {
     const items = useLiveMenu(clubProfile);
     const categories = useMemo(() => menuFilterCategories(items), [items]);
@@ -671,71 +754,15 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
                             <p className="text-[10px] font-black uppercase tracking-[0.06em] text-zinc-500">Nenhum item encontrado</p>
                         </div>
                     ) : (
-                        <Accordion {...itemsAccordion} className="space-y-6">
-                            {/* Promoções no topo, acima dos destaques: preço da promoção, dias e horários */}
-                            {showPromotions && (
-                                <section className="space-y-3">
-                                    {view === 'fotos' ? (
-                                        <>
-                                            <MenuCategoryTitle name="Promoções" count={promoSplit.all.length} className="text-lg" />
-                                            {promoSplit.today.map(({ promo, item }) => (
-                                                <MenuItemRow key={promo.id} item={item} valuePrefix={`promo-${promo.id}-`} promo={promo} dayLabel={now && promotionDayLabel(promo, now)} />
-                                            ))}
-                                            <PromoOtherDays promotions={promoSplit.others} now={now} />
-                                        </>
-                                    ) : (
-                                        <>
-                                            <div className="flex items-baseline justify-between gap-3 px-1">
-                                                <h3 className="truncate text-lg font-black uppercase leading-none tracking-[0.04em] text-white">Promoções</h3>
-                                                <span className="shrink-0 text-lg font-black leading-none text-white">{promoSplit.all.length}</span>
-                                            </div>
-                                            {promoSplit.today.length > 0 && (
-                                                <ul className="space-y-4 rounded-2xl bg-card p-4">
-                                                    {promoSplit.today.map(({ promo, item }) => (
-                                                        <MenuPriceLine key={promo.id} item={item} promo={promo} dayLabel={now && promotionDayLabel(promo, now)} />
-                                                    ))}
-                                                </ul>
-                                            )}
-                                            <PromoOtherDays promotions={promoSplit.others} now={now}>
-                                                {/* Tradicional: só texto, separado por uma barra */}
-                                                {list => (
-                                                    <ul className="divide-y divide-white/10 border-t border-white/10 px-4 [&>li]:py-4">
-                                                        {list.map(({ promo, item }) => (
-                                                            <MenuPriceLine key={promo.id} item={item} promo={promo} dayLabel={now && promotionDayLabel(promo, now)} />
-                                                        ))}
-                                                    </ul>
-                                                )}
-                                            </PromoOtherDays>
-                                        </>
-                                    )}
-                                </section>
-                            )}
-                            {/* Itens separados por categoria, na ordem do cardápio */}
-                            {groups.map(({ key, name: c, valuePrefix, items: groupItems }) => {
-                                return (
-                                    <section key={key} data-menu-cat={key.toLowerCase()} className="space-y-3">
-                                        {view === 'fotos' ? (
-                                            <>
-                                                {/* Mesmo tamanho do título das categorias no Tradicional */}
-                                                <MenuCategoryTitle name={c} count={groupItems.length} className="text-lg" />
-                                                {groupItems.map(item => <MenuItemRow key={item.id} item={item} valuePrefix={valuePrefix} />)}
-                                            </>
-                                        ) : (
-                                            <>
-                                                {/* Tradicional: título maior, sem pontilhado, e os produtos dentro de um card */}
-                                                <div className="flex items-baseline justify-between gap-3 px-1">
-                                                    <h3 className="truncate text-lg font-black uppercase leading-none tracking-[0.04em] text-white">{c}</h3>
-                                                    <span className="shrink-0 text-lg font-black leading-none text-white">{groupItems.length}</span>
-                                                </div>
-                                                <ul className="space-y-4 rounded-2xl bg-card p-4">
-                                                    {groupItems.map(item => <MenuPriceLine key={item.id} item={item} />)}
-                                                </ul>
-                                            </>
-                                        )}
-                                    </section>
-                                );
-                            })}
-                        </Accordion>
+                        <MenuItemsList
+                            value={itemsAccordion.value}
+                            onValueChange={itemsAccordion.onValueChange}
+                            showPromotions={showPromotions}
+                            promoSplit={promoSplit}
+                            view={view}
+                            now={now}
+                            groups={groups}
+                        />
                     )}
 
                     <Link
