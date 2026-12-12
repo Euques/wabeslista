@@ -10,7 +10,7 @@ import { Footer } from '@/components/footer';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/hooks/use-toast';
 import { cn, getClubUrl } from '@/lib/utils';
-import { TV_SECONDS_OPTIONS, TV_SLIDES, tvItemsPerSlide, tvSeconds, tvSlideEnabled } from '@/lib/tv';
+import { TV_MAX_ITEMS, TV_SECONDS_OPTIONS, TV_SLIDES, tvItemsPerSlide, tvSeconds, tvSlideEnabled } from '@/lib/tv';
 import type { NightclubProfile, TvSettings, TvSlideKind } from '@/types';
 import { useManagedClub } from '@/hooks/use-managed-club';
 import { useNow } from '@/hooks/use-now';
@@ -71,7 +71,7 @@ export default function TvSettingsPage() {
 
     // Quantos itens cada slide tem agora (o mesmo que a TV mostra)
     const now = useNow(30_000);
-    const { totals } = useTvContent(club && clubId ? { ...club, id: clubId } : null, now);
+    const { totals, menuFeatured } = useTvContent(club && clubId ? { ...club, id: clubId } : null, now);
 
     if (isUserLoading || isLoading || !club) {
         return (
@@ -92,11 +92,8 @@ export default function TvSettingsPage() {
         }
     };
     const toggleSlide = (kind: TvSlideKind, on: boolean) => save({ ...settings, slides: { ...settings.slides, [kind]: on } });
-    // Tempo: anda pelas opções (8, 12, 20, 30, 60)
     const seconds = tvSeconds(settings);
-    const slower = TV_SECONDS_OPTIONS.find(s => s > seconds);
-    const faster = [...TV_SECONDS_OPTIONS].reverse().find(s => s < seconds);
-    const setSeconds = (value?: number) => { if (value) save({ ...settings, seconds: value }); };
+    const setSeconds = (value: number) => save({ ...settings, seconds: value });
     const setItemsPerSlide = (kind: TvSlideKind, n: number) => save({ ...settings, itemsPerSlide: { ...settings.itemsPerSlide, [kind]: n } });
 
     const copyLink = async () => {
@@ -145,17 +142,17 @@ export default function TvSettingsPage() {
                         {TV_SLIDES.map(({ kind, label }) => {
                             const on = tvSlideEnabled(settings, kind);
                             const total = totals[kind];
+                            const unit = kind === 'menu' && menuFeatured ? ['destaque', 'destaques'] : ['item', 'itens'];
                             const perSlide = total ? Math.min(tvItemsPerSlide(settings, kind), total) : tvItemsPerSlide(settings, kind);
                             return (
-                                <TvCard key={kind} title={label} off={!on} aside={`${total} ${total === 1 ? 'item' : 'itens'}`}>
+                                <TvCard key={kind} title={label} off={!on} aside={`${total} ${total === 1 ? unit[0] : unit[1]}`}>
                                     <Switch
                                         checked={on}
                                         onCheckedChange={v => toggleSlide(kind, v)}
                                         className="data-[state=checked]:bg-white data-[state=unchecked]:bg-zinc-700"
                                         aria-label={label}
                                     />
-                                    {/* A festa de hoje é sempre uma só */}
-                                    {on && kind !== 'tonight' && (
+                                    {on && (
                                         <div className="flex items-center gap-3">
                                             <span className="text-xs text-zinc-400">por slide</span>
                                             <Stepper
@@ -164,23 +161,30 @@ export default function TvSettingsPage() {
                                                 onDown={() => setItemsPerSlide(kind, perSlide - 1)}
                                                 onUp={() => setItemsPerSlide(kind, perSlide + 1)}
                                                 canDown={total > 0 && perSlide > 1}
-                                                canUp={perSlide < total}
+                                                canUp={perSlide < Math.min(total, TV_MAX_ITEMS)}
                                             />
                                         </div>
                                     )}
                                 </TvCard>
                             );
                         })}
-                        <TvCard title="Tempo por slide" aside={`máx. ${TV_SECONDS_OPTIONS[TV_SECONDS_OPTIONS.length - 1]}`}>
-                            <span className="text-xs text-zinc-400">segundos</span>
-                            <Stepper
-                                label="Tempo por slide, em segundos"
-                                value={seconds}
-                                onDown={() => setSeconds(faster)}
-                                onUp={() => setSeconds(slower)}
-                                canDown={!!faster}
-                                canUp={!!slower}
-                            />
+                        <TvCard title="Tempo por slide" aside="segundos">
+                            <div role="group" aria-label="Tempo por slide, em segundos" className="flex w-full items-center justify-between">
+                                {TV_SECONDS_OPTIONS.map(s => (
+                                    <button
+                                        key={s}
+                                        type="button"
+                                        aria-pressed={seconds === s}
+                                        onClick={() => setSeconds(s)}
+                                        className={cn(
+                                            'flex h-11 w-11 items-center justify-center rounded-full text-sm font-black tabular-nums transition-colors active:scale-95',
+                                            seconds === s ? 'bg-white text-black' : 'bg-zinc-700 text-white hover:bg-zinc-600',
+                                        )}
+                                    >
+                                        {s}
+                                    </button>
+                                ))}
+                            </div>
                         </TvCard>
                     </section>
 

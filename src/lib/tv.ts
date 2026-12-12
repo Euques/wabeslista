@@ -14,13 +14,15 @@ export const TV_SLIDES: { kind: TvSlideKind; label: string }[] = [
 export const TV_SECONDS_OPTIONS = [8, 12, 20, 30, 60];
 export const TV_DEFAULT_SECONDS = 12;
 
-/** Itens juntos em cada slide: padrão, e o máximo que a TV mostra de cada categoria. */
+/** Itens juntos em cada slide: padrão, e o máximo que cabe num slide. */
 export const TV_DEFAULT_ITEMS = 5;
 export const TV_MAX_ITEMS = 20;
 
-/** Quantos itens aparecem juntos no slide (a festa de hoje é sempre uma). */
+/** Slides de cardápio por volta: um cardápio grande continua na volta seguinte, sem tomar a TV. */
+export const TV_MENU_SLIDES_PER_ROUND = 4;
+
+/** Quantos itens aparecem juntos no slide. */
 export function tvItemsPerSlide(settings: TvSettings | undefined, kind: TvSlideKind): number {
-    if (kind === 'tonight') return 1;
     return Math.min(TV_MAX_ITEMS, Math.max(1, Math.round(settings?.itemsPerSlide?.[kind] || TV_DEFAULT_ITEMS)));
 }
 

@@ -13,7 +13,7 @@ import { eventDayStatus, formatEventDateBRT, formatHourBRT, getClubUrl, cn } fro
 import { formatPrice } from '@/lib/menu';
 import { formatPromotionSchedule, promotionDayLabel } from '@/lib/promotions';
 import { getBirthdayPath, getClubPagePath } from '@/lib/guest-list';
-import { chunkItems, tvItemsPerSlide, tvSeconds, tvSlideEnabled } from '@/lib/tv';
+import { chunkItems, TV_MENU_SLIDES_PER_ROUND, tvItemsPerSlide, tvSeconds, tvSlideEnabled } from '@/lib/tv';
 import type { Event, NightclubProfile } from '@/types';
 
 /**
@@ -150,15 +150,21 @@ function TvSlideshow({ club }: { club: NightclubProfile }) {
     const menuUrl = !hostname ? '' : club.menuHidden ? profileUrl : absolute(getClubPagePath(club.slug, '/cardapio', hostname));
     const menuLabel = club.menuHidden ? 'Agenda e novidades' : 'Veja o cardápio completo';
 
-    const { tonight, upcoming, vipEvents, birthdays, todayPromos, featured } = useTvContent(club, now);
+    const { tonight, upcoming, vipEvents, birthdays, todayPromos, menuItems, menuFeatured } = useTvContent(club, now);
+
+    // Slide atual e a volta (cada volta mostra a próxima parte de um cardápio grande)
+    const [index, setIndex] = useState(0);
+    const [round, setRound] = useState(0);
 
     const slides: Slide[] = [];
-    if (tvSlideEnabled(settings, 'tonight') && tonight && now) {
-        const status = eventDayStatus(tonight, now);
-        slides.push({
-            key: `tonight-${tonight.id}`, section: 'Hoje', url: profileUrl,
-            node: <EventSlide event={tonight} badge={status === 'agora' ? 'Agora' : 'Hoje'} qrUrl={profileUrl} />,
-        });
+    if (tvSlideEnabled(settings, 'tonight') && now) {
+        const badge = (ev: Event) => (eventDayStatus(ev, now) === 'agora' ? 'Agora' : 'Hoje');
+        chunkItems(tonight, tvItemsPerSlide(settings, 'tonight')).forEach(group => slides.push({
+            key: `tonight-${group[0].id}`, section: 'Hoje', url: profileUrl,
+            node: group.length > 1
+                ? <EventsGroupSlide events={group} eyebrow={badge} qrUrl={profileUrl} />
+                : <EventSlide event={group[0]} badge={badge(group[0])} qrUrl={profileUrl} />,
+        }));
     }
     if (tvSlideEnabled(settings, 'promotions')) {
         chunkItems(todayPromos, tvItemsPerSlide(settings, 'promotions')).forEach(group => {
@@ -200,30 +206,18 @@ function TvSlideshow({ club }: { club: NightclubProfile }) {
     if (tvSlideEnabled(settings, 'upcoming')) {
         chunkItems(upcoming, tvItemsPerSlide(settings, 'upcoming')).forEach(group => slides.push({
             key: `event-${group[0].id}`, section: 'Próximos eventos', url: profileUrl,
-            node: group.length > 1 ? (
-                <GroupSlide
-                    qrUrl={profileUrl}
-                    qrLabel="Agenda, cardápio e listas"
-                    fallback={<Calendar />}
-                    items={group.map(ev => {
-                        const end = formatHourBRT(ev.endDate);
-                        return {
-                            id: ev.id,
-                            image: ev.flyerUrl,
-                            eyebrow: formatEventDateBRT(ev.date, false),
-                            title: ev.title,
-                            detail: `${formatHourBRT(ev.date)}${end ? ` às ${end}` : ''}`,
-                        };
-                    })}
-                />
-            ) : <EventSlide event={group[0]} qrUrl={profileUrl} />,
+            node: group.length > 1
+                ? <EventsGroupSlide events={group} eyebrow={ev => formatEventDateBRT(ev.date, false)} qrUrl={profileUrl} />
+                : <EventSlide event={group[0]} qrUrl={profileUrl} />,
         }));
     }
     if (tvSlideEnabled(settings, 'menu')) {
-        chunkItems(featured, tvItemsPerSlide(settings, 'menu')).forEach(group => {
+        const groups = chunkItems(menuItems, tvItemsPerSlide(settings, 'menu'));
+        const perRound = Math.min(TV_MENU_SLIDES_PER_ROUND, groups.length);
+        Array.from({ length: perRound }, (_, i) => groups[(round * perRound + i) % groups.length]).forEach(group => {
             const item = group[0];
             slides.push({
-                key: `menu-${item.id}`, section: 'Cardápio · Destaques', url: menuUrl,
+                key: `menu-${item.id}`, section: menuFeatured ? 'Cardápio · Destaques' : 'Cardápio', url: menuUrl,
                 node: group.length > 1 ? (
                     <GroupSlide
                         qrUrl={menuUrl}
@@ -269,7 +263,7 @@ function TvSlideshow({ club }: { club: NightclubProfile }) {
             ),
         }));
     }
-    if (tvSlideEnabled(settings, 'birthdays') && hostname && (!tonight || tonight.birthdaysEnabled !== false)) {
+    if (tvSlideEnabled(settings, 'birthdays') && hostname && (!tonight.length || tonight.some(ev => ev.birthdaysEnabled !== false))) {
         const url = absolute(getBirthdayPath(club.slug, hostname));
         const everyone = birthdays.map(l => ({ id: l.id, name: l.birthday!.name.trim(), photo: l.birthday?.photo || '' }));
         const firstName = (name: string) => name.split(' ')[0];
@@ -308,13 +302,13 @@ function TvSlideshow({ club }: { club: NightclubProfile }) {
     }
 
     // Troca de slide no tempo escolhido no painel
-    const [index, setIndex] = useState(0);
     const count = slides.length;
     useEffect(() => {
         if (count <= 1) return;
         const t = setInterval(() => setIndex(i => (i + 1) % count), seconds * 1000);
         return () => clearInterval(t);
     }, [count, seconds]);
+    useEffect(() => { if (index === 0) setRound(r => r + 1); }, [index]);
     const active = count ? index % count : 0;
     const current = count ? slides[active] : null;
 
@@ -498,6 +492,27 @@ function EventSlide({ event, badge, qrUrl }: { event: Event; badge?: string; qrU
             <p className="text-[4vmin] font-bold uppercase tracking-[0.06em]">{formatHourBRT(event.date)}{end ? ` às ${end}` : ''}</p>
             {qrUrl && <TvQr url={qrUrl} label="Agenda, cardápio e listas" />}
         </MediaSlide>
+    );
+}
+
+/** Várias festas num slide só: data (ou "Agora"/"Hoje"), nome e horário de cada uma. */
+function EventsGroupSlide({ events, eyebrow, qrUrl }: { events: Event[]; eyebrow: (ev: Event) => string; qrUrl: string }) {
+    return (
+        <GroupSlide
+            qrUrl={qrUrl}
+            qrLabel="Agenda, cardápio e listas"
+            fallback={<Calendar />}
+            items={events.map(ev => {
+                const end = formatHourBRT(ev.endDate);
+                return {
+                    id: ev.id,
+                    image: ev.flyerUrl,
+                    eyebrow: eyebrow(ev),
+                    title: ev.title,
+                    detail: `${formatHourBRT(ev.date)}${end ? ` às ${end}` : ''}`,
+                };
+            })}
+        />
     );
 }
 
