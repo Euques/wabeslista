@@ -19,6 +19,8 @@ import { headers } from 'next/headers';
 import { BackToClubCard } from '@/components/club/back-to-club-card';
 import { SimpleEventCard } from '@/components/simple-event-card';
 import { AboutSection } from '@/components/club/about-section';
+import { EndedNotice, SignupInvite } from '@/components/club/ended-event';
+import { EventList } from '@/components/club/event-section';
 
 const getFirestoreInstance = () => {
     if (!getApps().length) initializeApp(firebaseConfig);
@@ -116,6 +118,8 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
     if (!event) return <div className="p-8 text-center text-white">Evento não encontrado</div>;
 
     const otherEvents = await getOtherEvents(club.id, event.id);
+    // Festa que já terminou: aviso, as próximas festas da casa e convite para criar conta
+    const ended = isEventOver(event);
     // Página do evento: sempre mostra um endereço (o do evento ou, se não tiver, o do perfil)
     const eventAddress = (event.address || '').trim() || (club.address || '').trim();
     const clubUrl = getClubUrl({ slug: club.slug, customDomain: club.customDomain }, hostname);
@@ -136,6 +140,37 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                 
                 <BackToClubCard club={club} hostname={hostname} />
 
+                {ended ? (
+                    <div className="mx-auto w-full max-w-md space-y-5">
+                        {/* Flyer baixo (lembrança da festa) com o título por cima */}
+                        <div className="relative aspect-[2/1] w-full overflow-hidden rounded-[2rem] bg-card">
+                            {event.flyerUrl && (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img src={event.flyerUrl} alt={event.title} className="absolute inset-0 h-full w-full object-cover object-top" />
+                            )}
+                            <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black via-black/70 to-transparent" />
+                            <div className="absolute inset-x-0 bottom-0 p-5">
+                                <EventDateLine date={event.date} endDate={event.endDate} className="text-xs text-zinc-300" />
+                                <h1 className="mt-1 truncate text-2xl font-black uppercase leading-none tracking-tighter">{event.title}</h1>
+                            </div>
+                        </div>
+                        <EndedNotice clubName={club.name} upcomingCount={otherEvents.length} />
+                        {otherEvents.length > 0 && (
+                            <section className="space-y-3 pt-2">
+                                <h2 className="px-1 text-lg font-black uppercase leading-none tracking-[0.04em]">Próximos eventos</h2>
+                                <EventList events={otherEvents.slice(0, 3)} hostname={hostname} clubSlug={club.slug} clubId={club.id} clubCustomDomain={club.customDomain} clubAddress={club.address || ''} />
+                                <div className="flex justify-center pt-2">
+                                    <Link href={allEventsUrl}>
+                                        <Button variant="outline" className="rounded-full px-8 h-12 text-[10px] font-black uppercase tracking-[0.06em]">
+                                            Ver todos os eventos <ArrowRight className="ml-2 h-4 w-4" />
+                                        </Button>
+                                    </Link>
+                                </div>
+                            </section>
+                        )}
+                        <SignupInvite clubSlug={club.slug} hostname={hostname} />
+                    </div>
+                ) : (<>
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16">
                     <div className="lg:col-span-5">
                         {event.flyerUrl ? (
@@ -214,6 +249,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                         </div>
                     )}
                 </div>
+                </>)}
 
                 <div className="border-t pt-10 lg:pt-12">
                     <section><AboutSection clubProfile={club} /></section>

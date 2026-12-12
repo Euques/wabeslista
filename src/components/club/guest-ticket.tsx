@@ -1,15 +1,14 @@
 'use client';
 
 import { QRCodeSVG } from 'qrcode.react';
-import { Cake, Calendar, CalendarX2, UserPlus, Check, CheckCircle2, Crown, Gift, Info, Send, Share2, MapPin } from 'lucide-react';
+import { Cake, Calendar, Check, CheckCircle2, Crown, Gift, Info, Send, Share2, MapPin } from 'lucide-react';
 import type { Event, Guest, GuestList, NightclubProfile } from '@/types';
 import { Button } from '@/components/ui/button';
 import { ManagedImage } from '@/components/managed-image';
 import { formatInBRT, getClubUrl, getSafeDate, isEventOver, listDisplayTitle } from '@/lib/utils';
 import { useNow } from '@/hooks/use-now';
 import { EventList } from '@/components/club/event-section';
-import { useUser } from '@/firebase';
-import { getClubPagePath } from '@/lib/guest-list';
+import { EndedNotice, SignupInvite } from '@/components/club/ended-event';
 import { useClubEvents } from '@/hooks/use-club-events';
 import { Header } from '@/components/header';
 import { BackToClubCard } from '@/components/club/back-to-club-card';
@@ -47,7 +46,6 @@ export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostna
     const now = useNow();
     const ended = !!now && isEventOver(event, now);
     const upcoming = useClubEvents(ended ? club.id : null);
-    const { user, isUserLoading } = useUser();
     const checkedAt = getSafeDate(guest.checkedInAt as any);
 
     const flyer = event.flyerUrl || club.coverPhotoUrl || '';
@@ -130,20 +128,7 @@ export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostna
                             )}
                             {ended ? (
                                 // Festa encerrada: no lugar do QR, o aviso (e a agenda logo abaixo do ingresso)
-                                <div className="w-full space-y-1 rounded-3xl bg-zinc-800/60 p-5 text-center">
-                                    <CalendarX2 className="mx-auto mb-2 h-8 w-8 text-zinc-400" strokeWidth={1.75} />
-                                    <p className="text-sm font-black uppercase tracking-[0.06em]">Essa festa já terminou</p>
-                                    <p className="text-xs text-zinc-400">
-                                        {guest.checkedIn
-                                            ? 'Valeu por ter vindo! '
-                                            : ''}
-                                        {upcoming.isLoading
-                                            ? 'Buscando as próximas festas...'
-                                            : upcoming.events.length
-                                                ? `Veja as próximas festas do ${club.name} e coloque seu nome na lista.`
-                                                : `O ${club.name} ainda não divulgou as próximas festas. Fique de olho no perfil da casa.`}
-                                    </p>
-                                </div>
+                                <EndedNotice clubName={club.name} upcomingCount={upcoming.events.length} loading={upcoming.isLoading} checkedIn={!!guest.checkedIn} className="bg-zinc-800/60" />
                             ) : (
                             <div className="relative">
                                 {/* QR sempre em fundo branco: é o que a câmera da portaria lê melhor */}
@@ -207,21 +192,7 @@ export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostna
                         </section>
                     )}
                     {/* Sem conta: convite para se cadastrar (lista com um toque e ingressos guardados) */}
-                    {ended && !isUserLoading && !user && (
-                        <div className="space-y-4 rounded-3xl bg-card p-5 text-center">
-                            <UserPlus className="mx-auto h-8 w-8 text-zinc-400" strokeWidth={1.75} />
-                            <div className="space-y-1">
-                                <p className="text-sm font-black uppercase tracking-[0.06em]">Crie sua conta</p>
-                                <p className="text-xs text-zinc-400">Coloque seu nome nas próximas listas com um toque e guarde todos os seus ingressos num lugar só.</p>
-                            </div>
-                            <a
-                                href={getClubPagePath(club.slug, '/conta', hostname)}
-                                className="flex h-12 w-full items-center justify-center rounded-full bg-white text-xs font-black uppercase tracking-[0.06em] text-black hover:bg-zinc-200"
-                            >
-                                Criar minha conta
-                            </a>
-                        </div>
-                    )}
+                    {ended && <SignupInvite clubSlug={club.slug} hostname={hostname} />}
                     {ended ? null : guest.checkedIn ? (
                         <p className="flex items-center justify-center gap-2 text-green-400 text-sm font-bold uppercase tracking-[0.06em]">
                             <CheckCircle2 className="w-4 h-4" />
