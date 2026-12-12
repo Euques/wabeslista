@@ -307,7 +307,9 @@ type MenuView = 'fotos' | 'tradicional';
  * No celular, uma linha só: quantidade numa bolinha, Fotos (ícone), Tradicional ("T") e o botão de categorias,
  * que abre a lista embaixo como um accordion (de ponta a ponta, antes do cardápio).
  */
-function MenuViewToggle({ view, onChange, count, categories, category, onCategory, onJump, counts, catsOpen, setCatsOpen }: {
+function MenuViewToggle({ view, onChange, count, highlightCount = false, categories, category, onCategory, onJump, counts, catsOpen, setCatsOpen }: {
+    /** Busca em andamento: o número de resultados fica em evidência (fundo branco) */
+    highlightCount?: boolean;
     view: MenuView;
     onChange: (v: MenuView) => void;
     count: number;
@@ -336,8 +338,9 @@ function MenuViewToggle({ view, onChange, count, categories, category, onCategor
         {/* Sem card de fundo: os elementos soltos, com cinza para destacar */}
         <div className="flex items-center gap-2">
             <span
-                className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-zinc-800 px-3 text-sm font-black text-white"
+                className={cn('flex h-10 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-black transition-colors', highlightCount ? 'bg-white text-black' : 'bg-zinc-800 text-white')}
                 aria-label={`${count} ${count === 1 ? 'item' : 'itens'}`}
+                aria-live={highlightCount ? 'polite' : undefined}
             >
                 <Wine className="h-4 w-4" strokeWidth={2} />
                 {count}
@@ -742,6 +745,7 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
                         view={view}
                         onChange={setView}
                         count={filtered.length}
+                        highlightCount={!!search.trim()}
                         categories={categories}
                         category={category}
                         onCategory={setCategory}
