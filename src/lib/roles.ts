@@ -103,7 +103,8 @@ export function useAccount() {
         : isHostessAccount(user.email) ? 'staff'
         : loading ? null
         : (data?.role as AccountRole) || 'client';
-    return { user, account: data ? ({ ...data, id: user!.uid } as Account) : null, role, isLoading: loading };
+    // Ao sair da conta, o documento antigo ainda chega por um instante com o user já nulo: sem user, sem conta
+    return { user, account: data && user ? ({ ...data, id: user.uid } as Account) : null, role, isLoading: loading };
 }
 
 /** A conta administra alguma casa (a casa antiga com o ID dela, dona por adminUids ou gerente)? */
