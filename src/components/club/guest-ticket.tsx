@@ -1,11 +1,14 @@
 'use client';
 
 import { QRCodeSVG } from 'qrcode.react';
-import { Cake, Calendar, Check, CheckCircle2, Crown, Gift, Info, Send, Share2, MapPin } from 'lucide-react';
+import { Cake, Calendar, CalendarX2, Check, CheckCircle2, Crown, Gift, Info, Send, Share2, MapPin } from 'lucide-react';
 import type { Event, Guest, GuestList, NightclubProfile } from '@/types';
 import { Button } from '@/components/ui/button';
 import { ManagedImage } from '@/components/managed-image';
-import { formatInBRT, getClubUrl, getSafeDate, listDisplayTitle } from '@/lib/utils';
+import { formatInBRT, getClubUrl, getSafeDate, isEventOver, listDisplayTitle } from '@/lib/utils';
+import { useNow } from '@/hooks/use-now';
+import { EventSection } from '@/components/club/event-section';
+import { useClubEvents } from '@/hooks/use-club-events';
 import { Header } from '@/components/header';
 import { BackToClubCard } from '@/components/club/back-to-club-card';
 import { ClubFooter } from '@/components/club/club-footer';
@@ -38,6 +41,10 @@ export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostna
     // Quem colocou o nome: o cliente logado que adicionou o amigo ou, senão, o promoter do link
     const addedBy = guest.addedByName || ownerAddedBy || promoter?.name;
     const eventDate = getSafeDate(event.date);
+    // Festa que já terminou: o ingresso vira lembrança e o link mostra as próximas festas da casa
+    const now = useNow();
+    const ended = !!now && isEventOver(event, now);
+    const upcoming = useClubEvents(ended ? club.id : null);
     const checkedAt = getSafeDate(guest.checkedInAt as any);
 
     const flyer = event.flyerUrl || club.coverPhotoUrl || '';
@@ -78,6 +85,33 @@ export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostna
             <main className="relative z-10 flex-1 flex justify-center px-4 pt-2 pb-10">
                 <div className="w-full max-w-sm space-y-5">
                     <BackToClubCard club={club} hostname={hostname} />
+                    {/* Festa encerrada: aviso e as próximas festas da casa (o link antigo continua útil) */}
+                    {ended && (
+                        <div className="space-y-4">
+                            <div className="space-y-1 rounded-3xl bg-card p-5 text-center">
+                                <CalendarX2 className="mx-auto mb-2 h-8 w-8 text-zinc-400" strokeWidth={1.75} />
+                                <p className="text-sm font-black uppercase tracking-[0.06em]">Essa festa já terminou</p>
+                                <p className="text-xs text-zinc-400">
+                                    {upcoming.isLoading
+                                        ? 'Buscando as próximas festas...'
+                                        : upcoming.events.length
+                                            ? `Veja as próximas festas do ${club.name} e coloque seu nome na lista.`
+                                            : `O ${club.name} ainda não divulgou as próximas festas. Fique de olho no perfil da casa.`}
+                                </p>
+                            </div>
+                            {upcoming.events.length > 0 && (
+                                <EventSection
+                                    events={upcoming.events}
+                                    hostname={hostname}
+                                    clubSlug={club.slug}
+                                    clubId={club.id}
+                                    clubCustomDomain={club.customDomain}
+                                    clubAddress={club.address || ''}
+                                />
+                            )}
+                            <p className="pt-2 text-center text-[11px] font-bold uppercase tracking-[0.06em] text-zinc-500">Seu ingresso dessa festa</p>
+                        </div>
+                    )}
                     {/* Ingresso: flyer em cima, QR embaixo */}
                     <div className="rounded-[2rem] overflow-hidden bg-card text-white shadow-2xl shadow-black/60">
                         {flyer && (
@@ -112,7 +146,7 @@ export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostna
                                 </div>
                             )}
                             {/* Condição da lista (regra do aniversariante ou da lista), logo abaixo do pontilhado */}
-                            {condition && (
+                            {condition && !ended && (
                                 <p className="flex items-start justify-center gap-2 text-xs uppercase leading-relaxed tracking-[0.06em] text-zinc-300">
                                     <Gift className="mt-0.5 h-3.5 w-3.5 shrink-0 text-zinc-400" strokeWidth={1.75} />
                                     <span className="whitespace-pre-wrap">{condition}</span>
@@ -120,13 +154,24 @@ export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostna
                             )}
                             <div className="relative">
                                 {/* QR sempre em fundo branco: é o que a câmera da portaria lê melhor */}
-                                <div className={`rounded-2xl bg-white p-3 ${guest.checkedIn ? 'opacity-15' : ''}`}>
+                                <div className={`rounded-2xl bg-white p-3 ${guest.checkedIn || ended ? 'opacity-15' : ''}`}>
                                     <QRCodeSVG
                                         value={qrValue}
                                         size={200}
                                         level="M"
                                     />
                                 </div>
+                                {/* Festa encerrada (sem check-in): selo por cima do QR */}
+                                {ended && !guest.checkedIn && (
+                                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-2">
+                                        <div className="flex h-20 w-20 items-center justify-center rounded-full bg-zinc-800 ring-8 ring-white/10">
+                                            <CalendarX2 className="h-10 w-10 text-white" strokeWidth={1.75} />
+                                        </div>
+                                        <span className="rounded-full bg-zinc-800 px-4 py-1 text-[11px] font-black uppercase tracking-[0.06em] text-white">
+                                            Festa encerrada
+                                        </span>
+                                    </div>
+                                )}
                                 {/* Depois da entrada: selo de check-in por cima do QR */}
                                 {guest.checkedIn && (
                                     <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 animate-in zoom-in-50 duration-300">
@@ -164,7 +209,7 @@ export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostna
                         </div>
                     </div>
 
-                    {guest.checkedIn ? (
+                    {ended ? null : guest.checkedIn ? (
                         <p className="flex items-center justify-center gap-2 text-green-400 text-sm font-bold uppercase tracking-[0.06em]">
                             <CheckCircle2 className="w-4 h-4" />
                             Entrada registrada{checkedAt ? ` às ${formatInBRT(checkedAt, { hour: '2-digit', minute: '2-digit' })}` : ''}
@@ -173,7 +218,7 @@ export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostna
                         <p className="text-center text-zinc-300 text-sm">Apresente este QR code na portaria.</p>
                     )}
 
-                    {shareMode === 'visitor' && eventUrl ? (
+                    {ended ? null : shareMode === 'visitor' && eventUrl ? (
                         <a href={eventUrl} className="flex w-full h-12 items-center justify-center rounded-full bg-card text-white hover:bg-zinc-800 text-xs font-black uppercase tracking-[0.06em]">
                             <Info className="mr-2 h-4 w-4" /> Saiba mais sobre essa festa
                         </a>
