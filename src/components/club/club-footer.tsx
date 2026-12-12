@@ -41,7 +41,7 @@ export function ClubFooterInfo({ club }: { club: Pick<NightclubProfile, 'name' |
             <a href={profileHref} aria-label={`Perfil do ${club.name}`} className={`inline-flex rounded-full transition-opacity hover:opacity-80 ${profileHref ? '' : 'pointer-events-none'}`}>
             {club.headerLogoUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={club.headerLogoUrl} alt={club.name} className="mb-3 h-8 w-auto max-w-[170px] object-contain animate-in fade-in duration-300" />
+                <img src={club.headerLogoUrl} alt={club.name} className="mb-3 h-7 w-auto max-w-[110px] object-contain animate-in fade-in duration-300" />
             ) : (
             <Avatar className="h-24 w-24">
                 <AvatarImage src={club.profilePictureUrl} className="object-cover rounded-full animate-in fade-in duration-300" />
