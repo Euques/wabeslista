@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Calendar, ShieldCheck } from 'lucide-react';
+import { Calendar, Plus, ShieldCheck } from 'lucide-react';
 import type { NightclubProfile } from '@/types';
 import { Card, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -20,16 +20,21 @@ function useHostname(given?: string) {
     return given || hostname;
 }
 
-/** Gêneros da casa (tags): etiquetas arredondadas numa linha só (o que não couber fica de fora). */
+/** Gêneros da casa (tags): até 3 etiquetas arredondadas; com mais, uma bolinha de "+" no fim. */
 function ClubGenres({ tags, className }: { tags?: string[]; className?: string }) {
     if (!tags?.length) return null;
     return (
         <div className={cn('flex h-6 flex-wrap gap-1.5 overflow-hidden', className)}>
-            {tags.map(tag => (
+            {tags.slice(0, 3).map(tag => (
                 <span key={tag} className="flex h-6 items-center rounded-full bg-zinc-700 px-2.5 text-[10px] font-semibold uppercase tracking-[0.06em] text-zinc-400">
                     {tag}
                 </span>
             ))}
+            {tags.length > 3 && (
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-zinc-700 text-zinc-400" aria-label={`Mais ${tags.length - 3} gêneros: ${tags.slice(3).join(', ')}`} title={tags.slice(3).join(', ')}>
+                    <Plus className="h-3 w-3" strokeWidth={2.5} />
+                </span>
+            )}
         </div>
     );
 }
@@ -140,7 +145,6 @@ export function CompactClubCard({ club, hostname }: { club: NightclubProfile, ho
                                 <span className="truncate">{club.location}</span>
                             </div>
                         )}
-                        <ClubGenres tags={club.tags} className="mt-1.5" />
                     </div>
                     {eventCount > 0 && (
                         <div className="flex items-center gap-1.5 bg-red-600 text-white font-bold text-xs px-2 py-1 rounded-full shrink-0">
