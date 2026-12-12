@@ -1,11 +1,8 @@
-
 'use client';
 
-import { useMemo } from 'react';
 import type { NightclubProfile } from '@/types';
 import { Header } from '@/components/header';
-import Image from 'next/image';
-import { Loader2, ShieldCheck, Edit, Calendar, Copy, Search, X, Trash2, Power, Plus, UserRound, LayoutDashboard } from 'lucide-react';
+import { Loader2, ShieldCheck, Edit, Calendar, Copy, Search, X, Trash2, Plus, UserRound, LayoutDashboard } from 'lucide-react';
 import { openClubAsSuperAdmin } from '@/hooks/use-managed-club';
 import { Card, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -13,15 +10,16 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { useUser, useFirestore, useDoc, useMemoFirebase, updateDocument } from '@/firebase';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState, useTransition } from 'react';
-import { collection, doc, getDocs, type DocumentReference } from 'firebase/firestore';
+import { useEffect, useMemo, useState, useTransition } from 'react';
+import { collection, doc, getCountFromServer, getDocs, query, Timestamp, where, type DocumentReference } from 'firebase/firestore';
+import type { User } from 'firebase/auth';
+import { EVENT_QUERY_LOOKBACK_MS } from '@/lib/utils';
 import { EditorPanel } from '@/components/editor-panel';
 import { confirmAction } from '@/components/confirm-dialog';
 import { createClub, setClubOwners } from '@/lib/club-admin';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { Separator } from '@/components/ui/separator';
 import { Input } from '@/components/ui/input';
 import {
   AlertDialog,
@@ -42,6 +40,7 @@ import { Footer } from '@/components/footer';
 
 const SUPER_ADMIN_EMAIL = "euques@gmail.com";
 const CLUBS_PER_PAGE = 10;
+const STATUS_LABEL = { isActive: 'Perfil ativo', verified: 'Verificado', isSuperAdmin: 'Super admin' } as const;
 
 type Person = { uid: string; name: string; email: string };
 const personName = (p: Person) => p.name || p.email || `conta ${p.uid.slice(0, 6)}…`;
@@ -49,116 +48,97 @@ const personName = (p: Person) => p.name || p.email || `conta ${p.uid.slice(0, 6
 /** Quem administra a casa: a lista escolhida pelo super admin, ou (casa antiga) a conta com o ID da casa. */
 const clubAdmins = (club: NightclubProfile) => club.adminUids ?? [club.id];
 
-function ClubAdminCard({ club, currentUser, onClubDeleted, owners, onPickOwner }: { club: NightclubProfile, currentUser: any, onClubDeleted: (clubId: string) => void, owners: string, onPickOwner: () => void }) {
+/** Eventos da casa contados no banco (o campo eventCount do perfil é antigo e não é mais atualizado). */
+function useClubEventCounts(clubId: string) {
+    const firestore = useFirestore();
+    const [counts, setCounts] = useState<{ total: number; upcoming: number } | null>(null);
+    useEffect(() => {
+        if (!firestore) return;
+        let cancelled = false;
+        const agenda = collection(firestore, 'nightclubProfiles', clubId, 'agenda');
+        const since = Timestamp.fromMillis(Date.now() - EVENT_QUERY_LOOKBACK_MS);
+        Promise.all([
+            getCountFromServer(agenda),
+            getCountFromServer(query(agenda, where('date', '>=', since))),
+        ])
+            .then(([all, next]) => { if (!cancelled) setCounts({ total: all.data().count, upcoming: next.data().count }); })
+            .catch(() => { if (!cancelled) setCounts({ total: 0, upcoming: 0 }); });
+        return () => { cancelled = true; };
+    }, [firestore, clubId]);
+    return counts;
+}
+
+type StatusField = 'verified' | 'isSuperAdmin' | 'isActive';
+
+function ClubAdminCard({ club, currentUser, onClubDeleted, owners, onPickOwner }: { club: NightclubProfile, currentUser: User, onClubDeleted: (clubId: string) => void, owners: string, onPickOwner: () => void }) {
     const firestore = useFirestore();
     const { toast } = useToast();
-    const eventCount = club.eventCount || 0;
+    const counts = useClubEventCounts(club.id);
     const [isPending, startTransition] = useTransition();
+    const [status, setStatus] = useState<Record<StatusField, boolean>>({
+        isActive: club.isActive !== false, // ausente = ativo
+        verified: !!club.verified,
+        isSuperAdmin: !!club.isSuperAdmin,
+    });
 
-    const [isVerified, setIsVerified] = useState(club.verified || false);
-    const [isSuperAdmin, setIsSuperAdmin] = useState(club.isSuperAdmin || false);
-    const [isActive, setIsActive] = useState(club.isActive !== false); // Default to true
-    
-    const handleStatusChange = async (field: 'verified' | 'isSuperAdmin' | 'isActive', value: boolean) => {
+    const handleStatusChange = (field: StatusField, value: boolean) => {
         if (!firestore) return;
-
+        setStatus(prev => ({ ...prev, [field]: value }));
         startTransition(async () => {
-             try {
-                if (field === 'isSuperAdmin') {
-                    await setAdminClaim(club.id, value);
-                }
-
-                const clubRef = doc(firestore, 'nightclubProfiles', club.id) as DocumentReference<NightclubProfile>;
-                await updateDocument(clubRef, { [field]: value });
-
-                if (field === 'verified') setIsVerified(value);
-                if (field === 'isSuperAdmin') setIsSuperAdmin(value);
-                if (field === 'isActive') setIsActive(value);
-
-                // If the current user is changing their own admin status, force a token refresh
-                if (club.id === currentUser.uid && field === 'isSuperAdmin') {
-                    const auth = getAuth();
-                    await auth.currentUser?.getIdToken(true);
-                }
-
-                toast({
-                    title: 'Status do Clube atualizado!',
-                    description: `O status de ${club.name} foi alterado com sucesso.`,
-                });
-            } catch (error: any) {
-                console.error(`Failed to update club status for field ${field}:`, error);
-                toast({
-                    variant: "destructive",
-                    title: 'Falha ao atualizar',
-                    description: error.message || `Não foi possível alterar o status do clube.`,
-                });
-                // Revert UI on failure
-                if (field === 'verified') setIsVerified(!value);
-                if (field === 'isSuperAdmin') setIsSuperAdmin(!value);
-                if (field === 'isActive') setIsActive(!value);
+            try {
+                if (field === 'isSuperAdmin') await setAdminClaim(club.id, value);
+                await updateDocument(doc(firestore, 'nightclubProfiles', club.id) as DocumentReference<NightclubProfile>, { [field]: value });
+                // Mudou o próprio acesso de super admin: renova o token
+                if (field === 'isSuperAdmin' && club.id === currentUser.uid) await getAuth().currentUser?.getIdToken(true);
+                toast({ title: 'Casa atualizada', description: `${club.name}: ${STATUS_LABEL[field]} ${value ? 'ligado' : 'desligado'}.` });
+            } catch (error) {
+                console.error(`Falha ao alterar ${field}:`, error);
+                setStatus(prev => ({ ...prev, [field]: !value }));
+                toast({ variant: 'destructive', title: 'Não foi possível alterar', description: (error as Error)?.message || 'Tente de novo.' });
             }
         });
     };
-    
-    const copyToClipboard = (text: string) => {
-        navigator.clipboard.writeText(text).then(() => {
-             toast({
-                title: 'UID Copiado!',
-                description: 'O UID do clube foi copiado para a área de transferência.',
-            });
-        });
-    }
+
+    const copyId = () => {
+        navigator.clipboard.writeText(club.id).then(() => toast({ title: 'UID copiado' }));
+    };
 
     const handleDelete = () => {
         startTransition(async () => {
             try {
                 await deleteDj(club.id);
-                toast({
-                    title: 'Clube Excluído!',
-                    description: `${club.name} foi removido(a) permanentemente da plataforma.`
-                });
+                toast({ title: 'Casa excluída', description: `${club.name} foi removida da plataforma.` });
                 onClubDeleted(club.id);
-            } catch (error: any) {
-                console.error("Failed to delete club:", error);
-                 toast({
-                    variant: "destructive",
-                    title: 'Falha ao excluir clube',
-                    description: error.message || 'Ocorreu um erro inesperado.',
-                });
+            } catch (error) {
+                console.error('Falha ao excluir casa:', error);
+                toast({ variant: 'destructive', title: 'Não foi possível excluir', description: (error as Error)?.message || 'Tente de novo.' });
             }
         });
-    }
-
+    };
 
     return (
-         <Card className="bg-card hover:bg-zinc-800/50 transition-colors">
-            <div className="p-4 flex flex-col gap-4">
-                {/* Club Info */}
-                <div className='flex items-center gap-4 min-w-0'>
+        <Card className="bg-card">
+            <div className="flex flex-col gap-4 p-4">
+                {/* Casa */}
+                <div className="flex min-w-0 items-center gap-4">
                     <Avatar className="h-14 w-14 border-2 border-zinc-700">
-                        <AvatarImage src={club.profilePictureUrl} data-ai-hint="club logo" />
-                        <AvatarFallback>{club.name ? club.name.substring(0, 2) : 'CL'}</AvatarFallback>
+                        <AvatarImage src={club.profilePictureUrl} alt={club.name} className="object-cover" />
+                        <AvatarFallback>{club.name ? club.name.substring(0, 2).toUpperCase() : 'CL'}</AvatarFallback>
                     </Avatar>
-                    <div className="flex-1 min-w-0">
+                    <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
-                           {isVerified && <ShieldCheck className="w-4 h-4 text-blue-500 shrink-0" />}
-                            <h4 className="font-bold truncate text-white">{club.name || 'Clube sem nome'}</h4>
+                            {status.verified && <ShieldCheck className="h-4 w-4 shrink-0 text-blue-500" />}
+                            <h4 className="truncate font-bold text-white">{club.name || 'Casa sem nome'}</h4>
+                            {!status.isActive && <span className="shrink-0 rounded bg-red-500/10 px-2 py-0.5 text-[10px] font-black uppercase text-red-500">Inativa</span>}
+                            {status.isSuperAdmin && <span className="shrink-0 rounded bg-primary/10 px-2 py-0.5 text-[10px] font-black uppercase text-primary">Super admin</span>}
                         </div>
-                        <p className="text-sm text-muted-foreground truncate">{club.email}</p>
-                         <div className="flex items-center gap-2 mt-1">
-                            {!isActive && <p className="text-[10px] font-black uppercase text-red-500 bg-red-500/10 px-2 py-0.5 rounded">Inativo</p>}
-                            {isSuperAdmin && <p className="text-[10px] font-black uppercase text-primary bg-primary/10 px-2 py-0.5 rounded">Super Admin</p>}
-                        </div>
-                         <div className="flex items-center gap-2 mt-1">
-                            <p className="text-xs text-muted-foreground/60 font-mono truncate">UID: {club.id}</p>
-                             <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground/60 hover:text-muted-foreground" onClick={() => copyToClipboard(club.id)}>
-                                <Copy className="h-3 w-3" />
-                            </Button>
-                        </div>
+                        {club.email && <p className="truncate text-sm text-muted-foreground">{club.email}</p>}
+                        <button type="button" onClick={copyId} className="mt-1 flex max-w-full items-center gap-1.5 text-xs text-muted-foreground/60 hover:text-muted-foreground" aria-label="Copiar UID">
+                            <span className="truncate font-mono">UID: {club.id}</span>
+                            <Copy className="h-3 w-3 shrink-0" />
+                        </button>
                     </div>
                 </div>
-
-                <Separator className='bg-zinc-700/50' />
 
                 {/* Dono */}
                 <div className="flex items-center gap-3 rounded-xl bg-zinc-900 px-3 py-2.5">
@@ -172,19 +152,17 @@ function ClubAdminCard({ club, currentUser, onClubDeleted, owners, onPickOwner }
                     </button>
                 </div>
 
-                {/* Actions */}
-                <div className='grid grid-cols-2 gap-2'>
-                    <Link href={`/super-admin/agenda/${club.id}`} className="flex-1">
-                        <Button variant="outline" size="sm" className="w-full">
-                            <Calendar className="mr-2 h-4 w-4"/>
-                            Eventos ({eventCount})
-                        </Button>
+                {/* Ações */}
+                <div className="grid grid-cols-2 gap-2">
+                    <Link href={`/super-admin/agenda/${club.id}`} className="flex h-10 items-center justify-center gap-2 rounded-full border border-white/15 px-3 text-[11px] font-bold uppercase tracking-[0.06em] text-white hover:bg-white/10">
+                        <Calendar className="h-4 w-4 shrink-0" />
+                        <span className="truncate">
+                            {counts ? `Eventos (${counts.total})` : 'Eventos'}
+                            {counts && counts.upcoming > 0 && <span className="font-medium normal-case text-zinc-400"> · {counts.upcoming} na agenda</span>}
+                        </span>
                     </Link>
-                    <Link href={`/super-admin/perfil/${club.id}`} className="flex-1">
-                        <Button variant="secondary" size="sm" className="w-full">
-                            <Edit className="mr-2 h-4 w-4"/>
-                            Editar Perfil
-                        </Button>
+                    <Link href={`/super-admin/perfil/${club.id}`} className="flex h-10 items-center justify-center gap-2 rounded-full border border-white/15 px-3 text-[11px] font-bold uppercase tracking-[0.06em] text-white hover:bg-white/10">
+                        <Edit className="h-4 w-4 shrink-0" /> Editar perfil
                     </Link>
                 </div>
                 {/* Painel completo da casa (cardápio, agenda, listas, equipe...) como se fosse o dono */}
@@ -195,57 +173,41 @@ function ClubAdminCard({ club, currentUser, onClubDeleted, owners, onPickOwner }
                 >
                     <LayoutDashboard className="h-4 w-4" /> Abrir painel da casa
                 </button>
-                
-                {/* Status Toggles */}
-                 <div className='flex flex-wrap gap-4 items-center justify-between w-full pt-2'>
-                    <div className='flex flex-wrap gap-4 items-center'>
-                      <div className="flex items-center space-x-2">
-                          <Switch 
-                              id={`active-${club.id}`} 
-                              checked={isActive}
-                              onCheckedChange={(value) => handleStatusChange('isActive', value)}
-                              disabled={isPending}
-                          />
-                          <Label htmlFor={`active-${club.id}`} className="text-xs font-bold uppercase tracking-[0.06em]">Perfil Ativo</Label>
-                      </div>
-                      <div className="flex items-center space-x-2">
-                          <Switch 
-                              id={`verified-${club.id}`} 
-                              checked={isVerified}
-                              onCheckedChange={(value) => handleStatusChange('verified', value)}
-                              disabled={isPending}
-                          />
-                          <Label htmlFor={`verified-${club.id}`} className="text-xs font-bold uppercase tracking-[0.06em]">Verificado</Label>
-                      </div>
-                      <div className="flex items-center space-x-2">
-                          <Switch 
-                              id={`superadmin-${club.id}`}
-                              checked={isSuperAdmin}
-                              onCheckedChange={(value) => handleStatusChange('isSuperAdmin', value)}
-                              disabled={isPending || club.email === SUPER_ADMIN_EMAIL}
-                          />
-                          <Label htmlFor={`superadmin-${club.id}`} className="text-xs font-bold uppercase tracking-[0.06em]">Super Admin</Label>
-                      </div>
+
+                {/* Situação da casa */}
+                <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
+                    <div className="flex flex-wrap items-center gap-4">
+                        {(Object.keys(STATUS_LABEL) as StatusField[]).map(field => (
+                            <div key={field} className="flex items-center gap-2">
+                                <Switch
+                                    id={`${field}-${club.id}`}
+                                    checked={status[field]}
+                                    onCheckedChange={value => handleStatusChange(field, value)}
+                                    disabled={isPending || (field === 'isSuperAdmin' && club.email === SUPER_ADMIN_EMAIL)}
+                                />
+                                <Label htmlFor={`${field}-${club.id}`} className="text-xs font-bold uppercase tracking-[0.06em]">{STATUS_LABEL[field]}</Label>
+                            </div>
+                        ))}
                     </div>
 
                     <AlertDialog>
                         <AlertDialogTrigger asChild>
-                            <Button variant="destructive" size="sm" disabled={isPending}>
-                               {isPending ? <Loader2 className="w-4 h-4 animate-spin"/> : <Trash2 className="w-4 h-4"/>}
+                            <Button variant="destructive" size="sm" disabled={isPending} aria-label={`Excluir ${club.name}`}>
+                                {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
                             </Button>
                         </AlertDialogTrigger>
                         <AlertDialogContent>
                             <AlertDialogHeader>
-                                <AlertDialogTitle>Confirmar Exclusão</AlertDialogTitle>
+                                <AlertDialogTitle>Excluir {club.name}?</AlertDialogTitle>
                                 <AlertDialogDescription>
-                                    Você tem certeza que deseja excluir permanentemente <strong>{club.name}</strong>? Todos os seus dados, incluindo perfil, eventos, e arquivos (fotos, flyers) serão apagados. O acesso será revogado. <strong>Esta ação não pode ser desfeita.</strong>
+                                    Todos os dados da casa (perfil, eventos, listas e arquivos como fotos e flyers) serão apagados e o acesso será revogado. <strong>Esta ação não pode ser desfeita.</strong>
                                 </AlertDialogDescription>
                             </AlertDialogHeader>
                             <AlertDialogFooter>
                                 <AlertDialogCancel>Cancelar</AlertDialogCancel>
                                 <AlertDialogAction onClick={handleDelete} disabled={isPending}>
                                     {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                    Excluir Clube
+                                    Excluir casa
                                 </AlertDialogAction>
                             </AlertDialogFooter>
                         </AlertDialogContent>
@@ -256,7 +218,7 @@ function ClubAdminCard({ club, currentUser, onClubDeleted, owners, onPickOwner }
     );
 }
 
-function SuperAdminDashboard({ currentUser }: { currentUser: any }) {
+function SuperAdminDashboard({ currentUser }: { currentUser: User }) {
     const { clubs: initialClubs, isLoading } = useClubs();
     const [searchTerm, setSearchTerm] = useState('');
     const [visibleCount, setVisibleCount] = useState(CLUBS_PER_PAGE);
