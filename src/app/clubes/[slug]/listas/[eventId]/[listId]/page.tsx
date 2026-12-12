@@ -649,10 +649,10 @@ export default function PublicGuestListPage() {
                                     const qrPath = getGuestQrPath(club.slug, eventId as string, listId as string, g.id, hostname);
                                     const checked = checkedInIds.has(g.id);
                                     // Nome ligado à conta: usa a foto do perfil
-                                    // Logado: o nome dele e os amigos que ele colocou levam a foto dele; nos amigos, "Adicionado por"
+                                    // Só o nome da própria pessoa leva a foto dela; os amigos ficam com o ícone e "Adicionado por"
                                     const isSelf = g.id === selfGuestId;
                                     const ownPhoto = account?.photo || savedPhoto || undefined;
-                                    const gPhoto = clientUid || (isAccountLoading && savedPhoto) ? ownPhoto : promoterCard?.photo;
+                                    const gPhoto = isSelf && (clientUid || (isAccountLoading && savedPhoto)) ? ownPhoto : undefined;
                                     const addedBy = clientUid ? (!isSelf && adderName ? adderName : '') : promoterCard?.name || '';
                                     return (
                                         <div key={g.id} className="flex items-center gap-3 rounded-full bg-card py-1.5 pl-1.5 pr-2">
