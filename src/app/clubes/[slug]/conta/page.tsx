@@ -7,7 +7,7 @@ import type { User } from 'firebase/auth';
 import { Bell, Cake, ChevronRight, Zap, LayoutDashboard, Loader2, LogOut, Megaphone, QrCode, ScanLine, ShieldCheck, UsersRound } from 'lucide-react';
 import { useAuth, useFirestore } from '@/firebase';
 import { Header } from '@/components/header';
-import { ClubFooter } from '@/components/club/club-footer';
+import { ClubFooter, WabesSignature } from '@/components/club/club-footer';
 import { SignupWizard } from '@/components/signup-wizard';
 import { useClubBySlug } from '@/hooks/use-club-by-slug';
 import { ensureAccountRole, homeForRole, managesAnyClub, useAccount, promoterLinks } from '@/lib/roles';
@@ -128,6 +128,8 @@ export default function ClientAccountPage() {
         </li>
     );
 
+    const platformView = !isLoading && !!user;
+
     // Uma casa: logo e nome, com as listas dela embaixo
     const clubGroup = (g: { slug: string; name: string; clubId?: string; rows: TicketRow[] }) => {
         const logo = g.slug === club.slug ? club.profilePictureUrl : g.clubId ? clubLogos[g.clubId] : undefined;
@@ -150,9 +152,11 @@ export default function ClientAccountPage() {
 
     return (
         <div className="flex min-h-screen flex-col bg-black text-white">
+            {/* Logado: a conta vale em todas as casas, então o topo e o rodapé são da plataforma (CLUB).
+                Deslogado (cadastro/entrar): a cara da casa onde a pessoa está. */}
             <Header
-                title={club.name.toUpperCase()}
-                titleImage={club.headerLogoUrl}
+                title={platformView ? 'CLUB' : club.name.toUpperCase()}
+                titleImage={platformView ? undefined : club.headerLogoUrl}
                 backUrl={getClubUrl({ slug: club.slug, customDomain: club.customDomain }, hostname)}
                 clubSlug={club.slug}
                 clubCustomDomain={club.customDomain}
@@ -206,13 +210,9 @@ export default function ClientAccountPage() {
                                     <LogOut className="h-4 w-4" /> Sair
                                 </button>
                             </div>
-                            {/* Minhas listas é da conta da plataforma (vale em todas as casas): leva a marca dela */}
+                            {/* Minhas listas é da conta da plataforma: todas as casas, separadas por casa */}
                             <section className="space-y-4">
-                                <div className="flex items-center justify-between gap-3">
-                                    <h2 className="text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-400">Minhas listas</h2>
-                                    {/* Marca da plataforma (igual ao topo do site da plataforma) */}
-                                    <span className="text-[11px] font-black uppercase tracking-[0.2em] text-zinc-400">Club</span>
-                                </div>
+                                <h2 className="text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-400">Minhas listas</h2>
                                 {!tickets ? (
                                     <div className="flex justify-center py-6"><Loader2 className="h-6 w-6 animate-spin text-zinc-500" /></div>
                                 ) : upcoming.length === 0 ? (
@@ -233,7 +233,14 @@ export default function ClientAccountPage() {
                     )}
                 </div>
             </main>
-            <ClubFooter club={club} />
+            {platformView ? (
+                <footer className="flex flex-col items-center justify-center gap-4 py-8 text-center">
+                    <div className="text-2xl font-bold tracking-wider text-white">CLUB</div>
+                    <WabesSignature />
+                </footer>
+            ) : (
+                <ClubFooter club={club} />
+            )}
         </div>
     );
 }
