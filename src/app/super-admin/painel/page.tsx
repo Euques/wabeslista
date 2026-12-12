@@ -11,9 +11,9 @@ import { Button } from '@/components/ui/button';
 import { useUser, useFirestore, useDoc, useMemoFirebase, updateDocument } from '@/firebase';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState, useTransition } from 'react';
-import { collection, doc, getCountFromServer, getDocs, query, Timestamp, where, type DocumentReference } from 'firebase/firestore';
+import { collection, doc, getDocs, type DocumentReference } from 'firebase/firestore';
 import type { User } from 'firebase/auth';
-import { EVENT_QUERY_LOOKBACK_MS } from '@/lib/utils';
+import { useClubEventCounts } from '@/hooks/use-club-event-counts';
 import { EditorPanel } from '@/components/editor-panel';
 import { confirmAction } from '@/components/confirm-dialog';
 import { createClub, setClubOwners } from '@/lib/club-admin';
@@ -47,26 +47,6 @@ const personName = (p: Person) => p.name || p.email || `conta ${p.uid.slice(0, 6
 
 /** Quem administra a casa: a lista escolhida pelo super admin, ou (casa antiga) a conta com o ID da casa. */
 const clubAdmins = (club: NightclubProfile) => club.adminUids ?? [club.id];
-
-/** Eventos da casa contados no banco (o campo eventCount do perfil é antigo e não é mais atualizado). */
-function useClubEventCounts(clubId: string) {
-    const firestore = useFirestore();
-    const [counts, setCounts] = useState<{ total: number; upcoming: number } | null>(null);
-    useEffect(() => {
-        if (!firestore) return;
-        let cancelled = false;
-        const agenda = collection(firestore, 'nightclubProfiles', clubId, 'agenda');
-        const since = Timestamp.fromMillis(Date.now() - EVENT_QUERY_LOOKBACK_MS);
-        Promise.all([
-            getCountFromServer(agenda),
-            getCountFromServer(query(agenda, where('date', '>=', since))),
-        ])
-            .then(([all, next]) => { if (!cancelled) setCounts({ total: all.data().count, upcoming: next.data().count }); })
-            .catch(() => { if (!cancelled) setCounts({ total: 0, upcoming: 0 }); });
-        return () => { cancelled = true; };
-    }, [firestore, clubId]);
-    return counts;
-}
 
 type StatusField = 'verified' | 'isSuperAdmin' | 'isActive';
 

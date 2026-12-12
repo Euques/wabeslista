@@ -16,6 +16,7 @@ import { ManagedImage } from '@/components/managed-image';
 import { useClubs } from '@/hooks/use-clubs'; 
 import { Skeleton } from '@/components/ui/skeleton';
 import { getClubUrl } from '@/lib/utils';
+import { useClubEventCounts } from '@/hooks/use-club-event-counts';
 
 function ClubCardSkeleton() {
     return (
@@ -35,7 +36,8 @@ function ClubCardSkeleton() {
 }
 
 function ClubCard({ club, hostname }: { club: NightclubProfile, hostname: string }) {
-    const eventCount = club.eventCount || 0;
+    // Festas na agenda, contadas no banco (o eventCount do perfil é antigo)
+    const eventCount = useClubEventCounts(club.id)?.upcoming || 0;
     const clubUrl = getClubUrl(club, hostname);
     
     return (
@@ -84,7 +86,8 @@ function ClubCard({ club, hostname }: { club: NightclubProfile, hostname: string
 }
 
 function CompactClubCard({ club, hostname }: { club: NightclubProfile, hostname: string }) {
-    const eventCount = club.eventCount || 0;
+    // Festas na agenda, contadas no banco (o eventCount do perfil é antigo)
+    const eventCount = useClubEventCounts(club.id)?.upcoming || 0;
     const clubUrl = getClubUrl(club, hostname);
 
     return (
