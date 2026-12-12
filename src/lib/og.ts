@@ -349,6 +349,21 @@ export async function guestTicketMetadata(slug: string, eventId: string, listId:
     ]);
     const guest = guestSnap?.exists() ? (guestSnap.data() as { name?: string; addedByName?: string; addedByPhoto?: string; photo?: string }) : null;
     if (!event || !list || !guest?.name) return guestListMetadata(slug, eventId, listId);
+    // Festa encerrada: o link vira convite para as próximas festas da casa (prévia do perfil)
+    if (isEventOver(event)) {
+        const next = await ogUpcomingEvents(club.id, 3);
+        return buildMetadata({
+            title: next.length ? `Próximas festas · ${club.name}` : `${club.name}${club.location ? ` | ${club.location.toUpperCase()}` : ''}`,
+            description: [
+                `A festa ${event.title} já terminou`,
+                ...next.map(e => `${ogDateUpper(e.date)} · ${e.title}`),
+                next.length ? 'Coloque seu nome na lista' : 'Agenda, listas e aniversários',
+            ].filter(Boolean).join(' \n'),
+            image: await shareImage(club, null),
+            siteName: club.name,
+            club,
+        });
+    }
     const origin = await siteOrigin();
     const v = textVersion([guest.name, guest.addedByName, !!(guest.photo || guest.addedByPhoto), event.title, getSafeDate(event.date)?.getTime(), event.flyerUrl, club.name, club.profilePictureUrl, 'tk3'].join('|'));
     const image = `${origin}/api/og/ingresso?c=${encodeURIComponent(club.id)}&e=${encodeURIComponent(eventId)}&l=${encodeURIComponent(listId)}&g=${encodeURIComponent(guestId)}&v=${v}`;

@@ -85,37 +85,10 @@ export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostna
             <main className="relative z-10 flex-1 flex justify-center px-4 pt-2 pb-10">
                 <div className="w-full max-w-sm space-y-5">
                     <BackToClubCard club={club} hostname={hostname} />
-                    {/* Festa encerrada: aviso e as próximas festas da casa (o link antigo continua útil) */}
-                    {ended && (
-                        <div className="space-y-4">
-                            <div className="space-y-1 rounded-3xl bg-card p-5 text-center">
-                                <CalendarX2 className="mx-auto mb-2 h-8 w-8 text-zinc-400" strokeWidth={1.75} />
-                                <p className="text-sm font-black uppercase tracking-[0.06em]">Essa festa já terminou</p>
-                                <p className="text-xs text-zinc-400">
-                                    {upcoming.isLoading
-                                        ? 'Buscando as próximas festas...'
-                                        : upcoming.events.length
-                                            ? `Veja as próximas festas do ${club.name} e coloque seu nome na lista.`
-                                            : `O ${club.name} ainda não divulgou as próximas festas. Fique de olho no perfil da casa.`}
-                                </p>
-                            </div>
-                            {upcoming.events.length > 0 && (
-                                <EventSection
-                                    events={upcoming.events}
-                                    hostname={hostname}
-                                    clubSlug={club.slug}
-                                    clubId={club.id}
-                                    clubCustomDomain={club.customDomain}
-                                    clubAddress={club.address || ''}
-                                />
-                            )}
-                            <p className="pt-2 text-center text-[11px] font-bold uppercase tracking-[0.06em] text-zinc-500">Seu ingresso dessa festa</p>
-                        </div>
-                    )}
                     {/* Ingresso: flyer em cima, QR embaixo */}
                     <div className="rounded-[2rem] overflow-hidden bg-card text-white shadow-2xl shadow-black/60">
                         {flyer && (
-                            <div className="relative aspect-square w-full bg-card">
+                            <div className={`relative w-full bg-card ${ended ? 'aspect-[2/1]' : 'aspect-square'}`}>
                                 <ManagedImage src={flyer} alt={event.title} fill className="object-cover object-top" />
                                 <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-card via-card/70 to-transparent" />
                                 <div className="absolute inset-x-0 bottom-0 flex items-center gap-3 p-5 text-left text-white">
@@ -152,26 +125,32 @@ export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostna
                                     <span className="whitespace-pre-wrap">{condition}</span>
                                 </p>
                             )}
+                            {ended ? (
+                                // Festa encerrada: no lugar do QR, o aviso (e a agenda logo abaixo do ingresso)
+                                <div className="w-full space-y-1 rounded-3xl bg-zinc-800/60 p-5 text-center">
+                                    <CalendarX2 className="mx-auto mb-2 h-8 w-8 text-zinc-400" strokeWidth={1.75} />
+                                    <p className="text-sm font-black uppercase tracking-[0.06em]">Essa festa já terminou</p>
+                                    <p className="text-xs text-zinc-400">
+                                        {guest.checkedIn
+                                            ? 'Valeu por ter vindo! '
+                                            : ''}
+                                        {upcoming.isLoading
+                                            ? 'Buscando as próximas festas...'
+                                            : upcoming.events.length
+                                                ? `Veja as próximas festas do ${club.name} e coloque seu nome na lista.`
+                                                : `O ${club.name} ainda não divulgou as próximas festas. Fique de olho no perfil da casa.`}
+                                    </p>
+                                </div>
+                            ) : (
                             <div className="relative">
                                 {/* QR sempre em fundo branco: é o que a câmera da portaria lê melhor */}
-                                <div className={`rounded-2xl bg-white p-3 ${guest.checkedIn || ended ? 'opacity-15' : ''}`}>
+                                <div className={`rounded-2xl bg-white p-3 ${guest.checkedIn ? 'opacity-15' : ''}`}>
                                     <QRCodeSVG
                                         value={qrValue}
                                         size={200}
                                         level="M"
                                     />
                                 </div>
-                                {/* Festa encerrada (sem check-in): selo por cima do QR */}
-                                {ended && !guest.checkedIn && (
-                                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-2">
-                                        <div className="flex h-20 w-20 items-center justify-center rounded-full bg-zinc-800 ring-8 ring-white/10">
-                                            <CalendarX2 className="h-10 w-10 text-white" strokeWidth={1.75} />
-                                        </div>
-                                        <span className="rounded-full bg-zinc-800 px-4 py-1 text-[11px] font-black uppercase tracking-[0.06em] text-white">
-                                            Festa encerrada
-                                        </span>
-                                    </div>
-                                )}
                                 {/* Depois da entrada: selo de check-in por cima do QR */}
                                 {guest.checkedIn && (
                                     <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 animate-in zoom-in-50 duration-300">
@@ -184,6 +163,7 @@ export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostna
                                     </div>
                                 )}
                             </div>
+                            )}
                             <div className="space-y-1">
                                 <p className="text-xl font-black uppercase tracking-tight leading-tight">{guest.name}</p>
                                 {addedBy && (
@@ -209,6 +189,17 @@ export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostna
                         </div>
                     </div>
 
+                    {/* Festa encerrada: as próximas festas da casa (o link antigo continua útil) */}
+                    {ended && upcoming.events.length > 0 && (
+                        <EventSection
+                            events={upcoming.events}
+                            hostname={hostname}
+                            clubSlug={club.slug}
+                            clubId={club.id}
+                            clubCustomDomain={club.customDomain}
+                            clubAddress={club.address || ''}
+                        />
+                    )}
                     {ended ? null : guest.checkedIn ? (
                         <p className="flex items-center justify-center gap-2 text-green-400 text-sm font-bold uppercase tracking-[0.06em]">
                             <CheckCircle2 className="w-4 h-4" />
