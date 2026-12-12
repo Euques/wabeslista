@@ -703,16 +703,12 @@ export default function PublicGuestListPage() {
 
                     {/* Nomes enviados deste aparelho (abaixo do card de inserir nomes) */}
                     {submitted.length > 0 && (
-                        <section className="space-y-4">
-                            <div className="flex flex-col items-center gap-1 text-center">
-                                <CheckCircle2 className="h-8 w-8 text-green-500" strokeWidth={1.75} />
-                                <p className="text-sm uppercase tracking-[0.06em]">
-                                    {submitted.length > 1 ? 'Nomes confirmados' : 'Nome confirmado'}
-                                </p>
-                                <p className="text-xs text-zinc-400">Cada nome tem o seu QR code para apresentar na portaria.</p>
-                            </div>
-                            <div className="space-y-2">
-                                {submitted.map(g => {
+                        <section className="space-y-3">
+                            {(() => {
+                                // O nome da pessoa primeiro; os que ela colocou logo abaixo, com título próprio
+                                const selfRows = submitted.filter(g => g.id === selfGuestId);
+                                const otherRows = submitted.filter(g => g.id !== selfGuestId);
+                                const renderRow = (g: typeof submitted[number]) => {
                                     const qrPath = getGuestQrPath(club.slug, eventId as string, listId as string, g.id, hostname);
                                     const checked = checkedInIds.has(g.id);
                                     // Nome ligado à conta: usa a foto do perfil
@@ -753,8 +749,37 @@ export default function PublicGuestListPage() {
                                             </button>
                                         </div>
                                     );
-                                })}
-                            </div>
+                                };
+                                const groupTitle = (text: string) => (
+                                    <p className="flex items-center gap-2 px-1 text-sm uppercase tracking-[0.06em]">
+                                        <CheckCircle2 className="h-5 w-5 shrink-0 text-green-500" strokeWidth={1.75} />
+                                        {text}
+                                    </p>
+                                );
+                                return (
+                                    <>
+                                        {selfRows.length > 0 && (
+                                            <div className="space-y-2">
+                                                {groupTitle('Seu nome está na lista')}
+                                                {selfRows.map(renderRow)}
+                                            </div>
+                                        )}
+                                        {otherRows.length > 0 && (
+                                            <div className={cn('space-y-2', selfRows.length > 0 && 'pt-3')}>
+                                                {groupTitle(selfRows.length > 0
+                                                    ? 'Outros nomes na sua lista'
+                                                    : otherRows.length > 1 ? 'Nomes confirmados' : 'Nome confirmado')}
+                                                {otherRows.map(renderRow)}
+                                            </div>
+                                        )}
+                                        <p className="px-1 pt-1 text-xs leading-relaxed text-zinc-400">
+                                            {otherRows.length > 0
+                                                ? 'Envie o ingresso para seus amigos apresentarem na portaria. Se preferir, também vale dizer na entrada o seu nome ou o nome deles.'
+                                                : 'Apresente seu ingresso na portaria. Se preferir, também vale dizer seu nome na entrada.'}
+                                        </p>
+                                    </>
+                                );
+                            })()}
                         </section>
                     )}
 
