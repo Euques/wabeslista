@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { collection, getDocs, orderBy, query } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, orderBy, query } from 'firebase/firestore';
 import type { User } from 'firebase/auth';
 import { Bell, Cake, ChevronRight, Zap, LayoutDashboard, Loader2, LogOut, Megaphone, QrCode, ScanLine, ShieldCheck, UsersRound } from 'lucide-react';
 import { useAuth, useFirestore } from '@/firebase';
@@ -19,6 +19,7 @@ import { formatEventDateBRT, getClubUrl, getSafeDate } from '@/lib/utils';
 
 interface TicketRow {
     id: string;
+    clubId?: string;
     clubSlug: string;
     clubName: string;
     eventId: string;
@@ -78,6 +79,29 @@ export default function ClientAccountPage() {
     const upcoming = (tickets || []).filter(t => (getSafeDate(t.eventDate as never)?.getTime() ?? 0) >= now);
     const past = (tickets || []).filter(t => (getSafeDate(t.eventDate as never)?.getTime() ?? 0) < now);
 
+    // Logo de cada casa das listas (para separar por local)
+    const [clubLogos, setClubLogos] = useState<Record<string, string>>({});
+    const ticketClubIds = Array.from(new Set((tickets || []).map(t => t.clubId).filter((id): id is string => !!id))).sort().join(',');
+    useEffect(() => {
+        if (!firestore || !ticketClubIds) return;
+        let cancelled = false;
+        Promise.all(ticketClubIds.split(',').map(id =>
+            getDoc(doc(firestore, 'nightclubProfiles', id)).then(snap => [id, String(snap.data()?.profilePictureUrl || '')] as const).catch(() => [id, ''] as const),
+        )).then(pairs => { if (!cancelled) setClubLogos(Object.fromEntries(pairs.filter(([, url]) => url))); });
+        return () => { cancelled = true; };
+    }, [firestore, ticketClubIds]);
+
+    // Listas separadas por casa: a casa desta página primeiro, depois as outras pela data mais próxima
+    const groupByClub = (rows: TicketRow[]) => {
+        const groups = new Map<string, { slug: string; name: string; clubId?: string; rows: TicketRow[] }>();
+        for (const t of rows) {
+            const key = t.clubSlug || t.clubName;
+            if (!groups.has(key)) groups.set(key, { slug: t.clubSlug, name: t.clubName, clubId: t.clubId, rows: [] });
+            groups.get(key)!.rows.push(t);
+        }
+        return [...groups.values()].sort((a, b) => (a.slug === club?.slug ? -1 : b.slug === club?.slug ? 1 : 0));
+    };
+
     if (isClubLoading || !club) {
         return (
             <div className="flex min-h-screen items-center justify-center bg-black">
@@ -96,13 +120,33 @@ export default function ClientAccountPage() {
                 <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-bold uppercase tracking-[0.04em]">{t.isBirthdayPerson ? `Seu aniversário · ${t.name}` : t.name}</p>
                     <p className="truncate text-xs text-zinc-400">
-                        {[t.eventDate ? formatEventDateBRT(t.eventDate as never, false) : '', t.eventTitle, t.clubSlug !== club.slug ? t.clubName : ''].filter(Boolean).join(' · ')}
+                        {[t.eventDate ? formatEventDateBRT(t.eventDate as never, false) : '', t.eventTitle].filter(Boolean).join(' · ')}
                     </p>
                 </div>
                 <ChevronRight className="h-4 w-4 shrink-0 text-zinc-500" />
             </a>
         </li>
     );
+
+    // Uma casa: logo e nome, com as listas dela embaixo
+    const clubGroup = (g: { slug: string; name: string; clubId?: string; rows: TicketRow[] }) => {
+        const logo = g.slug === club.slug ? club.profilePictureUrl : g.clubId ? clubLogos[g.clubId] : undefined;
+        return (
+            <div key={g.slug || g.name} className="space-y-2">
+                <a href={getClubUrl({ slug: g.slug }, hostname)} className="flex items-center gap-2.5 px-1">
+                    {logo ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={logo} alt="" className="h-7 w-7 rounded-full object-cover ring-1 ring-white/15" />
+                    ) : (
+                        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-zinc-800 text-[9px] font-black">{g.name.substring(0, 2).toUpperCase()}</span>
+                    )}
+                    <span className="truncate text-sm font-bold uppercase tracking-[0.04em]">{g.name}</span>
+                    <span className="text-xs text-zinc-500">{g.rows.length}</span>
+                </a>
+                <ul className="space-y-2">{g.rows.map(ticketItem)}</ul>
+            </div>
+        );
+    };
 
     return (
         <div className="flex min-h-screen flex-col bg-black text-white">
@@ -162,8 +206,13 @@ export default function ClientAccountPage() {
                                     <LogOut className="h-4 w-4" /> Sair
                                 </button>
                             </div>
-                            <section className="space-y-3">
-                                <h2 className="text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-400">Minhas listas</h2>
+                            {/* Minhas listas é da conta da plataforma (vale em todas as casas): leva a marca dela */}
+                            <section className="space-y-4">
+                                <div className="flex items-center justify-between gap-3">
+                                    <h2 className="text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-400">Minhas listas</h2>
+                                    {/* Marca da plataforma (igual ao topo do site da plataforma) */}
+                                    <span className="text-[11px] font-black uppercase tracking-[0.2em] text-zinc-400">Club</span>
+                                </div>
                                 {!tickets ? (
                                     <div className="flex justify-center py-6"><Loader2 className="h-6 w-6 animate-spin text-zinc-500" /></div>
                                 ) : upcoming.length === 0 ? (
@@ -171,13 +220,13 @@ export default function ClientAccountPage() {
                                         Nenhum nome em lista ainda. Abra uma festa do {club.name} e coloque seu nome: o ingresso aparece aqui.
                                     </p>
                                 ) : (
-                                    <ul className="space-y-2">{upcoming.map(ticketItem)}</ul>
+                                    groupByClub(upcoming).map(g => clubGroup(g))
                                 )}
                             </section>
                             {past.length > 0 && (
-                                <section className="space-y-3">
+                                <section className="space-y-4 opacity-60">
                                     <h2 className="text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-500">Festas que já passaram</h2>
-                                    <ul className="space-y-2 opacity-60">{past.slice(0, 20).map(ticketItem)}</ul>
+                                    {groupByClub(past.slice(0, 20)).map(g => clubGroup(g))}
                                 </section>
                             )}
                         </>
