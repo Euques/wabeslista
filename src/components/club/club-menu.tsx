@@ -225,7 +225,7 @@ export function ClubMenu({ clubSlug }: { clubSlug?: string }) {
                     <button
                         type="button"
                         aria-label="Abrir menu"
-                        className="flex h-11 items-center gap-2 rounded-full bg-card py-1.5 pl-1.5 pr-3 text-white transition hover:bg-zinc-800 active:scale-95"
+                        className="flex h-11 items-center gap-1.5 rounded-full bg-card py-1.5 pl-1.5 pr-3 text-white transition hover:bg-zinc-800 active:scale-95"
                     >
                         <Avatar className="h-8 w-8">
                             <AvatarImage src={profilePhoto} alt={triggerName} className="object-cover" />
@@ -233,7 +233,7 @@ export function ClubMenu({ clubSlug }: { clubSlug?: string }) {
                                 {(triggerName || 'CL').substring(0, 2).toUpperCase()}
                             </AvatarFallback>
                         </Avatar>
-                        {shortName && <span className="max-w-[7rem] truncate text-sm font-semibold">{shortName}</span>}
+                        {shortName && <span className="max-w-[7rem] truncate text-xs font-bold uppercase tracking-[0.06em]">{shortName}</span>}
                         <Menu className="h-5 w-5" strokeWidth={1.75} />
                     </button>
                 ) : (
