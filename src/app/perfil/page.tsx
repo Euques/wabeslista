@@ -217,6 +217,10 @@ export default function ProfileHomePage() {
                     </ul>
                     </div>
                     ))}
+                    {/* Todas as listas (inclusive as que já passaram), logo abaixo dos ingressos */}
+                    {houses && houses[0] && (
+                        <MenuButton label="Minhas listas" icon={Ticket} href={getClubPagePath(houses[0].club.slug, '/conta', hostname)} />
+                    )}
                 </section>
             )}
 
@@ -262,7 +266,8 @@ export default function ProfileHomePage() {
                 {ownClub && <MenuButton label="Editar perfil da casa" icon={Store} href="/admin/profile" />}
                 {!ownClub && !managedClubs.length && !isSuper && <MenuButton label="Quero minha casa na plataforma" icon={Store} href="/para-casas" />}
                 {promoterLinks(account).length > 0 && <MenuButton label="Meus números" icon={Megaphone} href="/promoter" />}
-                {role === 'client' && houses && houses[0] && (
+                {/* Sem próximos ingressos: Minhas listas fica aqui (com ingressos, vai logo abaixo deles) */}
+                {role === 'client' && upcoming.length === 0 && houses && houses[0] && (
                     <MenuButton label="Minhas listas" icon={Ticket} href={getClubPagePath(houses[0].club.slug, '/conta', hostname)} />
                 )}
                 <MenuButton label="Sair" icon={LogOut} variant="outline" onClick={async () => { await auth?.signOut(); router.push('/'); }} />
