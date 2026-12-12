@@ -630,7 +630,10 @@ export default function PublicGuestListPage() {
                                     const qrPath = getGuestQrPath(club.slug, eventId as string, listId as string, g.id, hostname);
                                     const checked = checkedInIds.has(g.id);
                                     // Nome ligado à conta: usa a foto do perfil
-                                    const gPhoto = g.id === selfGuestId ? account?.photo : undefined;
+                                    // Logado: o nome dele e os amigos que ele colocou levam a foto dele; nos amigos, "Adicionado por"
+                                    const isSelf = g.id === selfGuestId;
+                                    const gPhoto = clientUid ? account?.photo : undefined;
+                                    const addedBy = clientUid && !isSelf && adderName ? adderName : '';
                                     return (
                                         <div key={g.id} className="flex items-center gap-3 rounded-full bg-card py-1.5 pl-1.5 pr-2">
                                             {/* Ícone da pessoa: fica verde quando a portaria faz o check-in */}
@@ -650,7 +653,7 @@ export default function PublicGuestListPage() {
                                             <a href={qrPath} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1">
                                                 <p className="truncate text-sm uppercase tracking-[0.08em]">{g.name}</p>
                                                 <p className={`text-[11px] uppercase tracking-[0.06em] ${checked ? 'text-green-400' : 'text-zinc-500'}`}>
-                                                    {checked ? 'Check-in feito' : 'Abrir QR code'}
+                                                    {checked ? 'Check-in feito' : addedBy ? `Adicionado por ${addedBy}` : 'Abrir QR code'}
                                                 </p>
                                             </a>
                                             <button

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { doc } from 'firebase/firestore';
+import { doc, getDoc } from 'firebase/firestore';
 import { Loader2, AlertCircle } from 'lucide-react';
 import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
 import { useClubBySlug } from '@/hooks/use-club-by-slug';
@@ -17,6 +17,14 @@ export default function GuestQrPage() {
     const firestore = useFirestore();
     const { toast } = useToast();
     const { user, account } = useAccount();
+    // Ingresso que está em Minhas listas de quem está vendo (nomes que ela colocou)
+    const [inMyTickets, setInMyTickets] = useState(false);
+    useEffect(() => {
+        if (!firestore || !user || !guestId) { setInMyTickets(false); return; }
+        getDoc(doc(firestore, 'accounts', user.uid, 'tickets', guestId as string))
+            .then(snap => setInMyTickets(snap.exists()))
+            .catch(() => setInMyTickets(false));
+    }, [firestore, user, guestId]);
     const { club, isLoading: isClubLoading } = useClubBySlug(slug);
     const [hostname, setHostname] = useState('');
     useEffect(() => setHostname(window.location.hostname), []);
@@ -75,7 +83,13 @@ export default function GuestQrPage() {
 
     // Ingresso do próprio cliente (ou de um amigo que ele colocou) colocado antes de a foto ir junto:
     // usa a foto da conta de quem está vendo
-    const ownerPhoto = user && account?.photo && (guest.uid === user.uid || guest.addedByUid === user.uid) ? account.photo : undefined;
+    const mine = !!user && (guest.uid === user.uid || guest.addedByUid === user.uid || inMyTickets);
+    const ownerPhoto = mine && account?.photo ? account.photo : undefined;
+    // Amigo que ela colocou antes de o "adicionado por" ir junto: mostra para ela mesma
+    const adderFirst = (account?.name || user?.displayName || '').trim().split(/\s+/)[0] || '';
+    const ownerAddedBy = mine && guest.uid !== user?.uid && !guest.addedByName
+        ? (account?.nickname?.trim() || (adderFirst ? adderFirst.charAt(0).toUpperCase() + adderFirst.slice(1).toLowerCase() : ''))
+        : undefined;
 
     return (
         <GuestTicket
@@ -87,6 +101,7 @@ export default function GuestQrPage() {
             onShare={handleShare}
             hostname={hostname}
             ownerPhoto={ownerPhoto}
+            ownerAddedBy={ownerAddedBy}
         />
     );
 }

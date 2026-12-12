@@ -23,10 +23,14 @@ interface GuestTicketProps {
     hostname: string;
     /** Foto da conta de quem está vendo, quando o ingresso é dele (nomes antigos, sem a foto gravada) */
     ownerPhoto?: string;
+    /** Apelido de quem está vendo, num amigo que ela colocou antes de o "adicionado por" ser gravado */
+    ownerAddedBy?: string;
 }
 
 /** "Ingresso" do convidado: flyer do evento + QR code + nome. */
-export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostname, ownerPhoto }: GuestTicketProps) {
+export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostname, ownerPhoto, ownerAddedBy }: GuestTicketProps) {
+    // Quem colocou o nome (cliente logado; depois também o promoter)
+    const addedBy = guest.addedByName || ownerAddedBy;
     const eventDate = getSafeDate(event.date);
     const checkedAt = getSafeDate(guest.checkedInAt as any);
 
@@ -131,8 +135,8 @@ export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostna
                             </div>
                             <div className="space-y-1">
                                 <p className="text-xl font-black uppercase tracking-tight leading-tight">{guest.name}</p>
-                                {guest.addedByName && (
-                                    <p className="text-[11px] uppercase tracking-[0.06em] text-zinc-400">Adicionado por {guest.addedByName}</p>
+                                {addedBy && (
+                                    <p className="text-[11px] uppercase tracking-[0.06em] text-zinc-400">Adicionado por {addedBy}</p>
                                 )}
                             </div>
                             <div className="w-full grid grid-cols-2 gap-3 border-t border-white/10 pt-4 text-left">
