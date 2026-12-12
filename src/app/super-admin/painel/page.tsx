@@ -56,12 +56,14 @@ const isActiveClub = (club: NightclubProfile) => club.isActive !== false; // aus
 type Section = 'ativas' | 'inativas';
 
 /** Uma casa na lista: fechada mostra só o resumo; aberta, o dono, as ações e a situação. */
-function ClubAdminItem({ club, currentUser, onStatusChange, onClubDeleted, owners, onPickOwner }: {
+function ClubAdminItem({ club, currentUser, onStatusChange, onClubDeleted, owners, ownerLines, onPickOwner }: {
     club: NightclubProfile;
     currentUser: User;
     onStatusChange: (clubId: string, field: StatusField, value: boolean) => void;
     onClubDeleted: (clubId: string) => void;
     owners: string;
+    /** Cada dono em duas linhas: nome e e-mail. */
+    ownerLines: { uid: string; name: string; detail: string }[];
     onPickOwner: () => void;
 }) {
     const firestore = useFirestore();
@@ -143,10 +145,21 @@ function ClubAdminItem({ club, currentUser, onStatusChange, onClubDeleted, owner
                 {/* Dono */}
                 <div className="flex items-center gap-3 rounded-xl bg-zinc-900 px-3 py-2.5">
                     <UserRound className="h-4 w-4 shrink-0 text-zinc-400" />
-                    <p className="min-w-0 flex-1 truncate text-sm">
-                        <span className="text-zinc-400">Dono: </span>
-                        <span className={owners ? 'font-semibold text-white' : 'text-zinc-500'}>{owners || 'sem dono (só você administra)'}</span>
-                    </p>
+                    {/* Duas linhas: nome em cima, e-mail embaixo (sem nome, "Dono" em cima) */}
+                    <div className="min-w-0 flex-1 space-y-1">
+                        {ownerLines.length === 0 && (
+                            <p>
+                                <span className="block text-sm font-semibold text-white">Sem dono</span>
+                                <span className="block text-xs text-zinc-400">Só você administra</span>
+                            </p>
+                        )}
+                        {ownerLines.map(o => (
+                            <p key={o.uid}>
+                                <span className="block truncate text-sm font-semibold text-white">{o.name || 'Dono'}</span>
+                                <span className="block break-words text-xs text-zinc-400">{o.detail}</span>
+                            </p>
+                        ))}
+                    </div>
                     <button type="button" onClick={onPickOwner} className="h-8 shrink-0 rounded-full bg-zinc-700 px-3 text-[10px] font-bold uppercase tracking-[0.06em] text-white hover:bg-zinc-600">
                         {owners ? 'Trocar' : 'Escolher dono'}
                     </button>
@@ -174,24 +187,22 @@ function ClubAdminItem({ club, currentUser, onStatusChange, onClubDeleted, owner
                 </button>
 
                 {/* Situação da casa */}
-                <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
-                    <div className="flex flex-wrap items-center gap-4">
-                        {(Object.keys(STATUS_LABEL) as StatusField[]).map(field => (
-                            <div key={field} className="flex items-center gap-2">
-                                <Switch
-                                    id={`${field}-${club.id}`}
-                                    checked={status[field]}
-                                    onCheckedChange={value => handleStatusChange(field, value)}
-                                    disabled={isPending || (field === 'isSuperAdmin' && club.email === SUPER_ADMIN_EMAIL)}
-                                />
-                                <Label htmlFor={`${field}-${club.id}`} className="text-xs font-bold uppercase tracking-[0.06em]">{STATUS_LABEL[field]}</Label>
-                            </div>
-                        ))}
-                    </div>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-1">
+                    {(Object.keys(STATUS_LABEL) as StatusField[]).map(field => (
+                        <div key={field} className="flex items-center gap-2">
+                            <Switch
+                                id={`${field}-${club.id}`}
+                                checked={status[field]}
+                                onCheckedChange={value => handleStatusChange(field, value)}
+                                disabled={isPending || (field === 'isSuperAdmin' && club.email === SUPER_ADMIN_EMAIL)}
+                            />
+                            <Label htmlFor={`${field}-${club.id}`} className="text-xs font-bold uppercase tracking-[0.06em]">{STATUS_LABEL[field]}</Label>
+                        </div>
+                    ))}
 
                     <AlertDialog>
                         <AlertDialogTrigger asChild>
-                            <Button variant="destructive" size="sm" disabled={isPending} aria-label={`Excluir ${club.name}`}>
+                            <Button variant="destructive" size="icon" className="ml-auto h-10 w-10 shrink-0 rounded-full" disabled={isPending} aria-label={`Excluir ${club.name}`}>
                                 {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
                             </Button>
                         </AlertDialogTrigger>
@@ -432,6 +443,10 @@ function SuperAdminDashboard({ currentUser }: { currentUser: User }) {
                                                 onStatusChange={handleStatusChange}
                                                 onClubDeleted={handleClubDeleted}
                                                 owners={clubAdmins(club).map(uid => personLabel(uid, club)).join(', ')}
+                                                ownerLines={clubAdmins(club).map(uid => {
+                                                    const p = people.find(x => x.uid === uid);
+                                                    return { uid, name: p?.name || '', detail: p?.email || (p?.name ? '' : personLabel(uid, club)) };
+                                                })}
                                                 onPickOwner={() => { setPickFor(club); setPickSearch(''); }}
                                             />
                                         ))}
