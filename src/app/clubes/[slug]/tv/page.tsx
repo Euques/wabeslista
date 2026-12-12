@@ -38,12 +38,16 @@ export default function ClubTvPage() {
     useTvScreen();
 
     if (isLoading && !club) {
-        return <TvShell><div className="flex h-full items-center justify-center"><Loader2 className="h-[8vmin] w-[8vmin] animate-spin text-zinc-600" /></div></TvShell>;
+        return <TvShell><TvLoading /></TvShell>;
     }
     if (!club) {
         return <TvShell><div className="flex h-full items-center justify-center text-[4vmin] font-bold uppercase tracking-[0.08em] text-zinc-500">Clube não encontrado</div></TvShell>;
     }
     return <TvSlideshow club={club} />;
+}
+
+function TvLoading() {
+    return <div className="flex h-full items-center justify-center"><Loader2 className="h-[8vmin] w-[8vmin] animate-spin text-zinc-600" /></div>;
 }
 
 /** Tela cheia preta, por cima de tudo, sem cursor; com a capa da casa ao fundo. */
@@ -150,7 +154,7 @@ function TvSlideshow({ club }: { club: NightclubProfile }) {
     const menuUrl = !hostname ? '' : club.menuHidden ? profileUrl : absolute(getClubPagePath(club.slug, '/cardapio', hostname));
     const menuLabel = club.menuHidden ? 'Agenda e novidades' : 'Veja o cardápio completo';
 
-    const { tonight, upcoming, todayPromos, menuItems, menuFeatured, ...content } = useTvContent(club, now);
+    const { tonight, upcoming, todayPromos, menuItems, menuFeatured, loaded, ...content } = useTvContent(club, now);
     const vipEvents = content.vipEvents.slice(0, tvItemCount(settings, 'vip'));
     const birthdays = content.birthdays.slice(0, tvItemCount(settings, 'birthdays'));
 
@@ -259,9 +263,18 @@ function TvSlideshow({ club }: { club: NightclubProfile }) {
         });
     }
 
+    // Só entra quando tudo carregou: os dados chegam em partes, e montar os slides aos poucos fazia
+    // vários piscarem, um por cima do outro. No máximo 8 segundos (internet ruim não trava a TV).
+    const [ready, setReady] = useState(false);
+    useEffect(() => { if (loaded && hostname) setReady(true); }, [loaded, hostname]);
+    useEffect(() => {
+        const t = setTimeout(() => setReady(true), 8000);
+        return () => clearTimeout(t);
+    }, []);
+
     // Troca de slide no tempo escolhido no painel
     const [index, setIndex] = useState(0);
-    const count = slides.length;
+    const count = ready ? slides.length : 0;
     useEffect(() => {
         if (count <= 1) return;
         const t = setInterval(() => setIndex(i => (i + 1) % count), seconds * 1000);
@@ -273,6 +286,8 @@ function TvSlideshow({ club }: { club: NightclubProfile }) {
     // Posição dentro da seção atual ("slides dentro dos slides")
     const sectionSlides = current ? slides.filter(s => s.section === current.section) : [];
     const sectionPos = current ? sectionSlides.indexOf(current) : 0;
+
+    if (!ready) return <TvShell cover={club.coverPhotoUrl}><TvLoading /></TvShell>;
 
     return (
         <TvShell cover={club.coverPhotoUrl}>

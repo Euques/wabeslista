@@ -15,7 +15,7 @@ import type { GuestList, NightclubProfile, TvSlideKind } from '@/types';
  * Listas das próximas festas, em tempo real, por festa:
  * 'vip' = listas públicas abertas; 'birthday' = aniversariantes (com nome).
  */
-function useListsByEvent(clubId: string | undefined, eventIds: string[], kind: 'vip' | 'birthday'): Record<string, GuestList[]> {
+function useListsByEvent(clubId: string | undefined, eventIds: string[], kind: 'vip' | 'birthday'): { byEvent: Record<string, GuestList[]>; loaded: boolean } {
     const firestore = useFirestore();
     const [byEvent, setByEvent] = useState<Record<string, GuestList[]>>({});
     const idsKey = eventIds.join(',');
@@ -35,14 +35,15 @@ function useListsByEvent(clubId: string | undefined, eventIds: string[], kind: '
         });
         return () => unsubs.forEach(u => u());
     }, [firestore, clubId, idsKey, kind]);
-    return byEvent;
+    // Carregado quando a resposta de todas as festas chegou (mesmo que vazia)
+    return { byEvent, loaded: eventIds.every(id => id in byEvent) };
 }
 
 /** O que a TV da casa mostra agora, por categoria. A TV e o painel usam o mesmo, para os números baterem. */
 export function useTvContent(club: NightclubProfile | null | undefined, now: Date | null) {
     const clubId = club?.id;
     // Festas que ainda não terminaram (a TV fica ligada por horas: refiltra com o relógio)
-    const { events: allEvents } = useClubEvents(clubId);
+    const { events: allEvents, isLoading: eventsLoading } = useClubEvents(clubId);
     const events = useMemo(() => (now ? allEvents.filter(ev => !isEventOver(ev, now)) : allEvents), [allEvents, now]);
     // Pode haver mais de uma festa no mesmo dia
     const tonight = now ? events.filter(ev => eventDayStatus(ev, now)) : [];
@@ -50,10 +51,10 @@ export function useTvContent(club: NightclubProfile | null | undefined, now: Dat
     const nextEvents = events.slice(0, 8);
 
     // Festas com lista VIP aberta e aniversariantes das próximas festas (a de hoje primeiro)
-    const vipByEvent = useListsByEvent(clubId, nextEvents.map(ev => ev.id), 'vip');
+    const { byEvent: vipByEvent, loaded: vipLoaded } = useListsByEvent(clubId, nextEvents.map(ev => ev.id), 'vip');
     const vipEvents = nextEvents.filter(ev => (vipByEvent[ev.id] || []).some(l => isListOpen(l, now?.getTime())));
     const birthdayEvents = nextEvents.filter(ev => ev.birthdaysEnabled !== false);
-    const birthdaysByEvent = useListsByEvent(clubId, birthdayEvents.map(ev => ev.id), 'birthday');
+    const { byEvent: birthdaysByEvent, loaded: birthdaysLoaded } = useListsByEvent(clubId, birthdayEvents.map(ev => ev.id), 'birthday');
     const birthdays = birthdayEvents.flatMap(ev => birthdaysByEvent[ev.id] || []);
 
     const promotions = useClubPromotions(clubId, club);
@@ -73,5 +74,5 @@ export function useTvContent(club: NightclubProfile | null | undefined, now: Dat
         vip: vipEvents.length,
         birthdays: birthdays.length,
     };
-    return { tonight, upcoming, vipEvents, birthdays, todayPromos, menuItems, menuFeatured, totals };
+    return { tonight, upcoming, vipEvents, birthdays, todayPromos, menuItems, menuFeatured, totals, loaded: !!now && !!clubId && !eventsLoading && vipLoaded && birthdaysLoaded };
 }
