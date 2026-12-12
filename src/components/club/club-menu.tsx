@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useState } from 'react';
 import { collection, doc, getDocs, query, where } from 'firebase/firestore';
-import {
+import { Globe,
     BellRing, Cake, Calendar, Tv, CalendarDays, Home, LayoutDashboard, Inbox, Link as LinkIcon, LogIn, LogOut, Menu, MessageCircle,
     ChevronRight, Megaphone, UserCog, PartyPopper, ScanLine, ShieldCheck, Ticket, User as UserIcon, Users, UsersRound, Wine, X,
 } from 'lucide-react';
@@ -12,6 +12,7 @@ import { useClubBySlug } from '@/hooks/use-club-by-slug';
 import { useAuth, useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { getBirthdayPath, getClubPagePath } from '@/lib/guest-list';
 import { getClubUrl, isPlatformDomain } from '@/lib/utils';
+import { PLATFORM_HOST } from '@/lib/domains';
 import { isHostessAccount } from '@/lib/staff';
 import type { NightclubProfile } from '@/types';
 import { DashedDivider, MenuButton, SectionTitle } from '@/components/club/menu-button';
@@ -211,6 +212,8 @@ export function ClubMenu({ clubSlug: pageSlug }: { clubSlug?: string }) {
     const superAdminArea = isSuperAdmin ? (
         <section className="space-y-3">
             <SectionTitle>Super admin</SectionTitle>
+            {/* Home da plataforma (no domínio próprio de uma casa, "/" é a casa: vai para o domínio da plataforma) */}
+            <MenuButton label="Home do Club" icon={Globe} href={!hostname || isPlatformDomain(hostname) ? '/' : `https://${PLATFORM_HOST}/`} />
             <MenuButton label="Gerenciar clubes" icon={ShieldCheck} href="/super-admin/painel" />
             <MenuButton label="Contas e papéis" icon={UsersRound} href="/super-admin/contas" />
             <MenuButton label="Pedidos de casa" icon={Inbox} href="/super-admin/pedidos" />
