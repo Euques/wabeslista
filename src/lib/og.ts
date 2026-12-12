@@ -338,6 +338,35 @@ export async function guestListMetadata(slug: string, eventId: string, listId: s
     });
 }
 
+/** Link do ingresso (QR code de um nome): prévia com o nome da pessoa, a festa e a casa. */
+export async function guestTicketMetadata(slug: string, eventId: string, listId: string, guestId: string): Promise<Metadata> {
+    const club = await ogClub(slug);
+    if (!club) return notFoundMetadata;
+    const [event, list, guestSnap] = await Promise.all([
+        ogEvent(club.id, eventId),
+        ogList(club.id, eventId, listId),
+        getDoc(doc(db(), 'nightclubProfiles', club.id, 'agenda', eventId, 'guestLists', listId, 'guests', guestId)).catch(() => null),
+    ]);
+    const guest = guestSnap?.exists() ? (guestSnap.data() as { name?: string; addedByName?: string; addedByPhoto?: string; photo?: string }) : null;
+    if (!event || !list || !guest?.name) return guestListMetadata(slug, eventId, listId);
+    const origin = await siteOrigin();
+    const v = textVersion([guest.name, guest.addedByName, !!(guest.photo || guest.addedByPhoto), event.title, getSafeDate(event.date)?.getTime(), event.flyerUrl, club.name, club.profilePictureUrl, 'tk1'].join('|'));
+    const image = `${origin}/api/og/ingresso?c=${encodeURIComponent(club.id)}&e=${encodeURIComponent(eventId)}&l=${encodeURIComponent(listId)}&g=${encodeURIComponent(guestId)}&v=${v}`;
+    const first = guest.name.trim().split(/\s+/)[0] || guest.name;
+    return buildMetadata({
+        title: `Ingresso de ${first.charAt(0).toUpperCase() + first.slice(1).toLowerCase()} · ${event.title} | ${ogDateUpper(event.date)}`,
+        description: [
+            clubPlace(club),
+            'Apresente este QR code na portaria',
+            guest.addedByName ? `Adicionado por ${guest.addedByName}` : '',
+        ].filter(Boolean).join(' \n'),
+        image,
+        imageAlt: `Ingresso de ${guest.name}`,
+        siteName: club.name,
+        club,
+    });
+}
+
 export async function clubMenuMetadata(slug: string): Promise<Metadata> {
     const club = await ogClub(slug);
     if (!club) return notFoundMetadata;
