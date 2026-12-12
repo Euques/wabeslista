@@ -9,7 +9,6 @@ import { eventDayStatus, isEventOver } from '@/lib/utils';
 import { featuredItems, visibleMenuItems } from '@/lib/menu';
 import { splitPromotionsByToday } from '@/lib/promotions';
 import { isListOpen } from '@/lib/guest-list';
-import { TV_MAX_ITEMS } from '@/lib/tv';
 import type { GuestList, NightclubProfile, TvSlideKind } from '@/types';
 
 /**
@@ -47,7 +46,7 @@ export function useTvContent(club: NightclubProfile | null | undefined, now: Dat
     const events = useMemo(() => (now ? allEvents.filter(ev => !isEventOver(ev, now)) : allEvents), [allEvents, now]);
     // Pode haver mais de uma festa no mesmo dia
     const tonight = now ? events.filter(ev => eventDayStatus(ev, now)) : [];
-    const upcoming = events.filter(ev => !tonight.includes(ev)).slice(0, TV_MAX_ITEMS);
+    const upcoming = events.filter(ev => !tonight.includes(ev));
     const nextEvents = events.slice(0, 8);
 
     // Festas com lista VIP aberta e aniversariantes das próximas festas (a de hoje primeiro)
@@ -58,7 +57,7 @@ export function useTvContent(club: NightclubProfile | null | undefined, now: Dat
     const birthdays = birthdayEvents.flatMap(ev => birthdaysByEvent[ev.id] || []);
 
     const promotions = useClubPromotions(clubId, club);
-    const todayPromos = useMemo(() => splitPromotionsByToday(promotions, now).today.slice(0, TV_MAX_ITEMS), [promotions, now]);
+    const todayPromos = useMemo(() => splitPromotionsByToday(promotions, now).today, [promotions, now]);
     // Cardápio: os destaques; sem nenhum marcado, o cardápio inteiro
     const { menuItems, menuFeatured } = useMemo(() => {
         const all = visibleMenuItems(club?.menu);

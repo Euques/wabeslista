@@ -14,23 +14,10 @@ export const TV_SLIDES: { kind: TvSlideKind; label: string }[] = [
 export const TV_SECONDS_OPTIONS = [8, 12, 20, 30, 60];
 export const TV_DEFAULT_SECONDS = 12;
 
-/** Itens juntos em cada slide: padrão, e o máximo que cabe num slide. */
+/** Quantos itens de cada categoria passam na TV, um por vez (ausente = 5). */
 export const TV_DEFAULT_ITEMS = 5;
-export const TV_MAX_ITEMS = 20;
-
-/** Slides de cardápio por volta: um cardápio grande continua na volta seguinte, sem tomar a TV. */
-export const TV_MENU_SLIDES_PER_ROUND = 4;
-
-/** Quantos itens aparecem juntos no slide. */
-export function tvItemsPerSlide(settings: TvSettings | undefined, kind: TvSlideKind): number {
-    return Math.min(TV_MAX_ITEMS, Math.max(1, Math.round(settings?.itemsPerSlide?.[kind] || TV_DEFAULT_ITEMS)));
-}
-
-/** Divide a lista em grupos de até "size" itens, um grupo por slide. */
-export function chunkItems<T>(list: T[], size: number): T[][] {
-    const groups: T[][] = [];
-    for (let i = 0; i < list.length; i += size) groups.push(list.slice(i, i + size));
-    return groups;
+export function tvItemCount(settings: TvSettings | undefined, kind: TvSlideKind): number {
+    return Math.max(1, Math.round(settings?.itemsPerSlide?.[kind] || TV_DEFAULT_ITEMS));
 }
 
 /** O slide está ligado? (ausente = ligado) */

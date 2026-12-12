@@ -10,7 +10,7 @@ import { Footer } from '@/components/footer';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/hooks/use-toast';
 import { cn, getClubUrl } from '@/lib/utils';
-import { TV_MAX_ITEMS, TV_SECONDS_OPTIONS, TV_SLIDES, tvItemsPerSlide, tvSeconds, tvSlideEnabled } from '@/lib/tv';
+import { TV_SECONDS_OPTIONS, TV_SLIDES, tvItemCount, tvSeconds, tvSlideEnabled } from '@/lib/tv';
 import type { NightclubProfile, TvSettings, TvSlideKind } from '@/types';
 import { useManagedClub } from '@/hooks/use-managed-club';
 import { useNow } from '@/hooks/use-now';
@@ -69,7 +69,7 @@ export default function TvSettingsPage() {
         setPreviewPath(`${base.startsWith('http') ? `/${club.slug}` : base.replace(/\/$/, '')}/tv`);
     }, [club]);
 
-    // Quantos itens cada slide tem agora (o mesmo que a TV mostra)
+    // Quantos itens cada categoria tem agora (o mesmo que a TV usa)
     const now = useNow(30_000);
     const { totals, menuFeatured } = useTvContent(club && clubId ? { ...club, id: clubId } : null, now);
 
@@ -94,7 +94,7 @@ export default function TvSettingsPage() {
     const toggleSlide = (kind: TvSlideKind, on: boolean) => save({ ...settings, slides: { ...settings.slides, [kind]: on } });
     const seconds = tvSeconds(settings);
     const setSeconds = (value: number) => save({ ...settings, seconds: value });
-    const setItemsPerSlide = (kind: TvSlideKind, n: number) => save({ ...settings, itemsPerSlide: { ...settings.itemsPerSlide, [kind]: n } });
+    const setItemCount = (kind: TvSlideKind, n: number) => save({ ...settings, itemsPerSlide: { ...settings.itemsPerSlide, [kind]: n } });
 
     const copyLink = async () => {
         try {
@@ -143,7 +143,7 @@ export default function TvSettingsPage() {
                             const on = tvSlideEnabled(settings, kind);
                             const total = totals[kind];
                             const unit = kind === 'menu' && menuFeatured ? ['destaque', 'destaques'] : ['item', 'itens'];
-                            const perSlide = total ? Math.min(tvItemsPerSlide(settings, kind), total) : tvItemsPerSlide(settings, kind);
+                            const shown = total ? Math.min(tvItemCount(settings, kind), total) : tvItemCount(settings, kind);
                             return (
                                 <TvCard key={kind} title={label} off={!on} aside={`${total} ${total === 1 ? unit[0] : unit[1]}`}>
                                     <Switch
@@ -154,14 +154,14 @@ export default function TvSettingsPage() {
                                     />
                                     {on && (
                                         <div className="flex items-center gap-3">
-                                            <span className="text-xs text-zinc-400">por slide</span>
+                                            <span className="text-xs text-zinc-400">na TV</span>
                                             <Stepper
-                                                label={`Itens por slide: ${label}`}
-                                                value={perSlide}
-                                                onDown={() => setItemsPerSlide(kind, perSlide - 1)}
-                                                onUp={() => setItemsPerSlide(kind, perSlide + 1)}
-                                                canDown={total > 0 && perSlide > 1}
-                                                canUp={perSlide < Math.min(total, TV_MAX_ITEMS)}
+                                                label={`Itens na TV: ${label}`}
+                                                value={shown}
+                                                onDown={() => setItemCount(kind, shown - 1)}
+                                                onUp={() => setItemCount(kind, shown + 1)}
+                                                canDown={total > 0 && shown > 1}
+                                                canUp={shown < total}
                                             />
                                         </div>
                                     )}

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useParams } from 'next/navigation';
 import { doc } from 'firebase/firestore';
 import { QRCodeSVG } from 'qrcode.react';
@@ -13,7 +13,7 @@ import { eventDayStatus, formatEventDateBRT, formatHourBRT, getClubUrl, cn } fro
 import { formatPrice } from '@/lib/menu';
 import { formatPromotionSchedule, promotionDayLabel } from '@/lib/promotions';
 import { getBirthdayPath, getClubPagePath } from '@/lib/guest-list';
-import { chunkItems, TV_MENU_SLIDES_PER_ROUND, tvItemsPerSlide, tvSeconds, tvSlideEnabled } from '@/lib/tv';
+import { tvItemCount, tvSeconds, tvSlideEnabled } from '@/lib/tv';
 import type { Event, NightclubProfile } from '@/types';
 
 /**
@@ -150,106 +150,66 @@ function TvSlideshow({ club }: { club: NightclubProfile }) {
     const menuUrl = !hostname ? '' : club.menuHidden ? profileUrl : absolute(getClubPagePath(club.slug, '/cardapio', hostname));
     const menuLabel = club.menuHidden ? 'Agenda e novidades' : 'Veja o cardápio completo';
 
-    const { tonight, upcoming, vipEvents, birthdays, todayPromos, menuItems, menuFeatured } = useTvContent(club, now);
-
-    // Slide atual e a volta (cada volta mostra a próxima parte de um cardápio grande)
-    const [index, setIndex] = useState(0);
-    const [round, setRound] = useState(0);
+    const { tonight, upcoming, todayPromos, menuItems, menuFeatured, ...content } = useTvContent(club, now);
+    const vipEvents = content.vipEvents.slice(0, tvItemCount(settings, 'vip'));
+    const birthdays = content.birthdays.slice(0, tvItemCount(settings, 'birthdays'));
 
     const slides: Slide[] = [];
     if (tvSlideEnabled(settings, 'tonight') && now) {
-        const badge = (ev: Event) => (eventDayStatus(ev, now) === 'agora' ? 'Agora' : 'Hoje');
-        chunkItems(tonight, tvItemsPerSlide(settings, 'tonight')).forEach(group => slides.push({
-            key: `tonight-${group[0].id}`, section: 'Hoje', url: profileUrl,
-            node: group.length > 1
-                ? <EventsGroupSlide events={group} eyebrow={badge} qrUrl={profileUrl} />
-                : <EventSlide event={group[0]} badge={badge(group[0])} qrUrl={profileUrl} />,
+        tonight.slice(0, tvItemCount(settings, 'tonight')).forEach(ev => slides.push({
+            key: `tonight-${ev.id}`, section: 'Hoje', url: profileUrl,
+            node: <EventSlide event={ev} badge={eventDayStatus(ev, now) === 'agora' ? 'Agora' : 'Hoje'} qrUrl={profileUrl} />,
         }));
     }
     if (tvSlideEnabled(settings, 'promotions')) {
-        chunkItems(todayPromos, tvItemsPerSlide(settings, 'promotions')).forEach(group => {
-            const { promo, item } = group[0];
-            slides.push({
-                key: `promo-${promo.id}`, section: 'Promoções', url: menuUrl,
-                node: group.length > 1 ? (
-                    <GroupSlide
-                        qrUrl={menuUrl}
-                        qrLabel={menuLabel}
-                        fallback={<Wine />}
-                        items={group.map(g => ({
-                            id: g.promo.id,
-                            image: g.item.photoUrl,
-                            eyebrow: now ? promotionDayLabel(g.promo, now) : null,
-                            title: g.item.name,
-                            price: formatPrice(g.promo.price),
-                            oldPrice: g.item.price != null && g.item.price !== g.promo.price ? formatPrice(g.item.price) : '',
-                            detail: formatPromotionSchedule(g.promo),
-                        }))}
-                    />
-                ) : (
-                    <MediaSlide image={item.photoUrl} fallback={<Wine />} badge={now ? promotionDayLabel(promo, now) : null}>
-                        <Title>{item.name}</Title>
-                        {item.description && <Subtitle>{item.description}</Subtitle>}
-                        <p className="flex flex-wrap items-baseline gap-x-[2vmin]">
-                            <span className="text-[9vmin] font-black leading-none">{formatPrice(promo.price)}</span>
-                            {item.price != null && item.price !== promo.price && (
-                                <s className="text-[3.6vmin] font-semibold text-zinc-400">{formatPrice(item.price)}</s>
-                            )}
-                        </p>
-                        <Meta>{formatPromotionSchedule(promo)}</Meta>
-                        {menuUrl && <TvQr url={menuUrl} label={menuLabel} />}
-                    </MediaSlide>
-                ),
-            });
-        });
-    }
-    if (tvSlideEnabled(settings, 'upcoming')) {
-        chunkItems(upcoming, tvItemsPerSlide(settings, 'upcoming')).forEach(group => slides.push({
-            key: `event-${group[0].id}`, section: 'Próximos eventos', url: profileUrl,
-            node: group.length > 1
-                ? <EventsGroupSlide events={group} eyebrow={ev => formatEventDateBRT(ev.date, false)} qrUrl={profileUrl} />
-                : <EventSlide event={group[0]} qrUrl={profileUrl} />,
+        todayPromos.slice(0, tvItemCount(settings, 'promotions')).forEach(({ promo, item }) => slides.push({
+            key: `promo-${promo.id}`, section: 'Promoções', url: menuUrl,
+            node: (
+                <MediaSlide image={item.photoUrl} fallback={<Wine />} badge={now ? promotionDayLabel(promo, now) : null}>
+                    <Title>{item.name}</Title>
+                    {item.description && <Subtitle>{item.description}</Subtitle>}
+                    <p className="flex flex-wrap items-baseline gap-x-[2vmin]">
+                        <span className="text-[9vmin] font-black leading-none">{formatPrice(promo.price)}</span>
+                        {item.price != null && item.price !== promo.price && (
+                            <s className="text-[3.6vmin] font-semibold text-zinc-400">{formatPrice(item.price)}</s>
+                        )}
+                    </p>
+                    <Meta>{formatPromotionSchedule(promo)}</Meta>
+                    {menuUrl && <TvQr url={menuUrl} label={menuLabel} />}
+                </MediaSlide>
+            ),
         }));
     }
+    if (tvSlideEnabled(settings, 'upcoming')) {
+        upcoming.slice(0, tvItemCount(settings, 'upcoming')).forEach(ev => slides.push({ key: `event-${ev.id}`, section: 'Próximos eventos', url: profileUrl, node: <EventSlide event={ev} qrUrl={profileUrl} /> }));
+    }
     if (tvSlideEnabled(settings, 'menu')) {
-        const groups = chunkItems(menuItems, tvItemsPerSlide(settings, 'menu'));
-        const perRound = Math.min(TV_MENU_SLIDES_PER_ROUND, groups.length);
-        Array.from({ length: perRound }, (_, i) => groups[(round * perRound + i) % groups.length]).forEach(group => {
-            const item = group[0];
-            slides.push({
-                key: `menu-${item.id}`, section: menuFeatured ? 'Cardápio · Destaques' : 'Cardápio', url: menuUrl,
-                node: group.length > 1 ? (
-                    <GroupSlide
-                        qrUrl={menuUrl}
-                        qrLabel={menuLabel}
-                        fallback={<Wine />}
-                        items={group.map(i => ({ id: i.id, image: i.photoUrl, title: i.name, price: formatPrice(i.price), detail: i.category }))}
-                    />
-                ) : (
-                    <MediaSlide image={item.photoUrl} fallback={<Wine />}>
-                        <Meta className="text-zinc-400">{item.category}</Meta>
-                        <Title>{item.name}</Title>
-                        {item.description && <Subtitle>{item.description}</Subtitle>}
-                        {formatPrice(item.price) && <p className="text-[9vmin] font-black leading-none">{formatPrice(item.price)}</p>}
-                        {menuUrl && <TvQr url={menuUrl} label={menuLabel} />}
-                    </MediaSlide>
-                ),
-            });
-        });
+        menuItems.slice(0, tvItemCount(settings, 'menu')).forEach(item => slides.push({
+            key: `menu-${item.id}`, section: menuFeatured ? 'Cardápio · Destaques' : 'Cardápio', url: menuUrl,
+            node: (
+                <MediaSlide image={item.photoUrl} fallback={<Wine />}>
+                    <Meta className="text-zinc-400">{item.category}</Meta>
+                    <Title>{item.name}</Title>
+                    {item.description && <Subtitle>{item.description}</Subtitle>}
+                    {formatPrice(item.price) && <p className="text-[9vmin] font-black leading-none">{formatPrice(item.price)}</p>}
+                    {menuUrl && <TvQr url={menuUrl} label={menuLabel} />}
+                </MediaSlide>
+            ),
+        }));
     }
     if (tvSlideEnabled(settings, 'vip') && vipEvents.length && hostname) {
-        chunkItems(vipEvents, tvItemsPerSlide(settings, 'vip')).forEach(group => slides.push({
-            key: `vip-${group[0].id}`, section: 'Lista VIP', url: profileUrl,
+        slides.push({
+            key: 'vip', section: 'Lista VIP', url: profileUrl,
             node: (
                 <MediaSlide
                     media={
                         <Carousel
                             seconds={seconds}
-                            items={group.map(ev => ({ id: ev.id, image: ev.flyerUrl, fallback: <Calendar /> }))}
+                            items={vipEvents.map(ev => ({ id: ev.id, image: ev.flyerUrl, fallback: <Calendar /> }))}
                             caption={i => (
                                 <>
-                                    <span className="mb-[1vmin] block text-[5vmin] text-red-500">{formatEventDateBRT(group[i].date, false)}</span>
-                                    {group[i].title}
+                                    <span className="mb-[1vmin] block text-[5vmin] text-red-500">{formatEventDateBRT(vipEvents[i].date, false)}</span>
+                                    {vipEvents[i].title}
                                 </>
                             )}
                         />
@@ -261,16 +221,14 @@ function TvSlideshow({ club }: { club: NightclubProfile }) {
                     <TvQr url={profileUrl} label="Coloque seu nome na lista" />
                 </MediaSlide>
             ),
-        }));
+        });
     }
     if (tvSlideEnabled(settings, 'birthdays') && hostname && (!tonight.length || tonight.some(ev => ev.birthdaysEnabled !== false))) {
         const url = absolute(getBirthdayPath(club.slug, hostname));
-        const everyone = birthdays.map(l => ({ id: l.id, name: l.birthday!.name.trim(), photo: l.birthday?.photo || '' }));
+        const people = birthdays.map(l => ({ id: l.id, name: l.birthday!.name.trim(), photo: l.birthday?.photo || '' }));
         const firstName = (name: string) => name.split(' ')[0];
-        // Sem aniversariante ainda: um slide só, com o convite
-        const groups = everyone.length ? chunkItems(everyone, tvItemsPerSlide(settings, 'birthdays')) : [[]];
-        groups.forEach(people => slides.push({
-            key: `birthdays-${people[0]?.id ?? 'convite'}`, section: 'Aniversariantes', url,
+        slides.push({
+            key: 'birthdays', section: 'Aniversariantes', url,
             node: people.length ? (
                 <MediaSlide
                     media={
@@ -298,17 +256,17 @@ function TvSlideshow({ club }: { club: NightclubProfile }) {
                     <TvQr url={url} label="Crie sua lista e chame os amigos" />
                 </MediaSlide>
             ),
-        }));
+        });
     }
 
     // Troca de slide no tempo escolhido no painel
+    const [index, setIndex] = useState(0);
     const count = slides.length;
     useEffect(() => {
         if (count <= 1) return;
         const t = setInterval(() => setIndex(i => (i + 1) % count), seconds * 1000);
         return () => clearInterval(t);
     }, [count, seconds]);
-    useEffect(() => { if (index === 0) setRound(r => r + 1); }, [index]);
     const active = count ? index % count : 0;
     const current = count ? slides[active] : null;
 
@@ -411,66 +369,6 @@ function MediaSlide({ image, fallback, badge, media, children }: {
     );
 }
 
-/**
- * Melhor grade para N itens numa área (vmin): testa de 1 a 4 colunas e fica com a que deixa os itens
- * maiores. "scale" 1 = item de 62 x 23 vmin.
- */
-function bestGrid(n: number, width: number, height: number): { cols: number; scale: number } {
-    const gap = 3;
-    let best = { cols: 1, scale: 0 };
-    for (let cols = 1; cols <= 4; cols++) {
-        const rows = Math.ceil(n / cols);
-        const w = (width - gap * (cols - 1)) / cols;
-        const h = (height - gap * (rows - 1)) / rows;
-        const scale = Math.min(w / 62, h / 23, 1.45);
-        if (scale > best.scale + 0.01) best = { cols, scale };
-    }
-    return best;
-}
-
-type GroupItem = { id: string; image?: string; eyebrow?: string | null; title: string; price?: string; oldPrice?: string; detail?: string };
-
-/** Slide com vários itens (foto, nome e preço) e um QR code só: ao lado com a TV deitada, embaixo com ela em pé. */
-function GroupSlide({ items, fallback, qrUrl, qrLabel }: { items: GroupItem[]; fallback: ReactNode; qrUrl: string; qrLabel: string }) {
-    const lying = bestGrid(items.length, 122, 72);
-    const standing = bestGrid(items.length, 90, 116);
-    const vars = { '--ul': lying.scale, '--cl': lying.cols, '--up': standing.scale, '--cp': standing.cols } as CSSProperties;
-    const u = (vmin: number) => `calc(var(--u) * ${vmin}vmin)`;
-    return (
-        <div className="flex h-full flex-col items-center gap-[4vmin] px-[5vmin] py-[3vmin] landscape:flex-row landscape:gap-[5vmin]">
-            <ul
-                style={{ ...vars, gridTemplateColumns: 'repeat(var(--cols), minmax(0, 1fr))' }}
-                className="grid min-h-0 w-full min-w-0 flex-1 content-center gap-[3vmin] [--cols:var(--cp)] [--u:var(--up)] landscape:[--cols:var(--cl)] landscape:[--u:var(--ul)]"
-            >
-                {items.map(item => (
-                    <li key={item.id} className="flex min-w-0 items-center" style={{ gap: u(3) }}>
-                        <div className="shrink-0 overflow-hidden bg-zinc-900 shadow-xl shadow-black/50" style={{ width: u(23), height: u(23), borderRadius: u(2.4) }}>
-                            {item.image ? (
-                                // eslint-disable-next-line @next/next/no-img-element
-                                <img src={item.image} alt="" className="h-full w-full object-cover object-top" />
-                            ) : (
-                                <div className="flex h-full w-full items-center justify-center text-zinc-600 [&>svg]:h-1/3 [&>svg]:w-1/3">{fallback}</div>
-                            )}
-                        </div>
-                        <div className="flex min-w-0 flex-1 flex-col" style={{ gap: u(1) }}>
-                            {item.eyebrow && <p className="font-black uppercase leading-none tracking-[0.08em] text-red-500" style={{ fontSize: u(2.6) }}>{item.eyebrow}</p>}
-                            <p className="line-clamp-2 font-black uppercase leading-[1] tracking-tight" style={{ fontSize: u(4) }}>{item.title}</p>
-                            {item.price && (
-                                <p className="flex flex-wrap items-baseline" style={{ columnGap: u(1.4) }}>
-                                    <span className="font-black leading-none" style={{ fontSize: u(4.8) }}>{item.price}</span>
-                                    {item.oldPrice && <s className="font-semibold leading-none text-zinc-400" style={{ fontSize: u(2.5) }}>{item.oldPrice}</s>}
-                                </p>
-                            )}
-                            {item.detail && <p className="truncate font-bold uppercase leading-tight tracking-[0.06em] text-zinc-300" style={{ fontSize: u(2.2) }}>{item.detail}</p>}
-                        </div>
-                    </li>
-                ))}
-            </ul>
-            {qrUrl && <div className="shrink-0 landscape:w-[40vmin]"><TvQr url={qrUrl} label={qrLabel} stacked /></div>}
-        </div>
-    );
-}
-
 function Title({ children, className }: { children: ReactNode; className?: string }) {
     return <h1 className={cn('line-clamp-2 text-[7.5vmin] font-black uppercase leading-[0.95] tracking-tight', className)}>{children}</h1>;
 }
@@ -495,32 +393,11 @@ function EventSlide({ event, badge, qrUrl }: { event: Event; badge?: string; qrU
     );
 }
 
-/** Várias festas num slide só: data (ou "Agora"/"Hoje"), nome e horário de cada uma. */
-function EventsGroupSlide({ events, eyebrow, qrUrl }: { events: Event[]; eyebrow: (ev: Event) => string; qrUrl: string }) {
-    return (
-        <GroupSlide
-            qrUrl={qrUrl}
-            qrLabel="Agenda, cardápio e listas"
-            fallback={<Calendar />}
-            items={events.map(ev => {
-                const end = formatHourBRT(ev.endDate);
-                return {
-                    id: ev.id,
-                    image: ev.flyerUrl,
-                    eyebrow: eyebrow(ev),
-                    title: ev.title,
-                    detail: `${formatHourBRT(ev.date)}${end ? ` às ${end}` : ''}`,
-                };
-            })}
-        />
-    );
-}
-
-/** QR code com fundo branco e a chamada ao lado ("stacked": embaixo, com a TV deitada). */
-function TvQr({ url, label, stacked }: { url: string; label: string; stacked?: boolean }) {
+/** QR code com fundo branco e a chamada ao lado. */
+function TvQr({ url, label }: { url: string; label: string }) {
     if (!url) return null;
     return (
-        <div className={cn('mt-[1vmin] flex items-center gap-[3vmin]', stacked && 'landscape:mt-0 landscape:flex-col landscape:[&>p]:text-center')}>
+        <div className="mt-[1vmin] flex items-center gap-[3vmin]">
             <div className="shrink-0 rounded-[2vmin] bg-white p-[1.6vmin]">
                 <QRCodeSVG value={url} size={512} style={{ width: '20vmin', height: '20vmin' }} />
             </div>
@@ -547,7 +424,7 @@ function Carousel({ items, seconds, round, header, caption }: {
     const [cur, setCur] = useState(0);
     useEffect(() => {
         if (n <= 1) return;
-        const t = setInterval(() => setCur(c => (c + 1) % n), Math.max(1.5, seconds / n) * 1000);
+        const t = setInterval(() => setCur(c => (c + 1) % n), Math.max(2.5, seconds / Math.min(n, 4)) * 1000);
         return () => clearInterval(t);
     }, [n, seconds]);
     if (!n) return null;
