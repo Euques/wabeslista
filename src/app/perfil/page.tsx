@@ -104,6 +104,22 @@ export default function ProfileHomePage() {
             .sort((a, b) => (getSafeDate(a.eventDate as never)?.getTime() ?? 0) - (getSafeDate(b.eventDate as never)?.getTime() ?? 0));
     }, [tickets]);
 
+    // Próximos ingressos separados por casa (logo das casas que a conta frequenta)
+    const upcomingByClub = useMemo(() => {
+        const groups: { clubId: string; clubSlug: string; clubName: string; rows: typeof upcoming }[] = [];
+        upcoming.slice(0, 5).forEach(t => {
+            let g = groups.find(x => x.clubId === t.clubId);
+            if (!g) { g = { clubId: t.clubId, clubSlug: t.clubSlug, clubName: t.clubName || '', rows: [] }; groups.push(g); }
+            g.rows.push(t);
+        });
+        return groups;
+    }, [upcoming]);
+    const clubLogos = useMemo(() => {
+        const map: Record<string, string> = {};
+        (houses || []).forEach(h => { if (h.club.profilePictureUrl) map[h.club.id] = h.club.profilePictureUrl; });
+        return map;
+    }, [houses]);
+
     const shell = (children: React.ReactNode) => (
         <div className="flex min-h-screen flex-col bg-black text-white">
             <Header />
@@ -156,15 +172,28 @@ export default function ProfileHomePage() {
             {role === 'client' && upcoming.length > 0 && (
                 <section className="space-y-3">
                     <SectionTitle>Próximos ingressos</SectionTitle>
+                    {/* Separados por casa: logo e nome da casa, quantos nomes na outra ponta */}
+                    {upcomingByClub.map(g => (
+                    <div key={g.clubId || g.clubSlug} className="space-y-2">
+                        <a href={getClubUrl({ slug: g.clubSlug }, hostname)} className="flex items-center gap-2.5 px-1">
+                            {clubLogos[g.clubId] ? (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img src={clubLogos[g.clubId]} alt="" className="h-7 w-7 rounded-full object-cover ring-1 ring-white/15" />
+                            ) : (
+                                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-zinc-800 text-[9px] font-black">{(g.clubName || '?').substring(0, 2).toUpperCase()}</span>
+                            )}
+                            <span className="min-w-0 flex-1 truncate text-sm font-bold uppercase tracking-[0.04em]">{g.clubName}</span>
+                            <span className="shrink-0 text-sm font-bold uppercase tracking-[0.04em] tabular-nums">{g.rows.length}</span>
+                        </a>
                     <ul className="space-y-2">
-                        {upcoming.slice(0, 5).map(t => (
+                        {g.rows.map(t => (
                             <li key={t.id}>
                                 <a href={getGuestQrPath(t.clubSlug, t.eventId, t.listId, t.guestId, hostname)} className="flex items-center gap-3 rounded-2xl bg-card p-4 hover:bg-zinc-800">
                                     <QrCode className="h-6 w-6 shrink-0" strokeWidth={1.75} />
                                     <div className="min-w-0 flex-1">
                                         <p className="truncate text-sm font-bold uppercase tracking-[0.04em]">{t.eventTitle || t.name}</p>
                                         <p className="truncate text-xs text-zinc-400">
-                                            {[t.eventDate ? formatEventDateBRT(t.eventDate as never, false) : '', t.clubName, t.name].filter(Boolean).join(' · ')}
+                                            {[t.eventDate ? formatEventDateBRT(t.eventDate as never, false) : '', t.name].filter(Boolean).join(' · ')}
                                         </p>
                                     </div>
                                     <ChevronRight className="h-4 w-4 shrink-0 text-zinc-500" />
@@ -172,6 +201,8 @@ export default function ProfileHomePage() {
                             </li>
                         ))}
                     </ul>
+                    </div>
+                    ))}
                 </section>
             )}
 
@@ -205,6 +236,7 @@ export default function ProfileHomePage() {
                         ))}
                     </ul>
                 )}
+                <MenuButton label="Ver outras casas" icon={Store} variant="outline" href="/clubes" />
             </section>
 
             {/* Atalhos */}

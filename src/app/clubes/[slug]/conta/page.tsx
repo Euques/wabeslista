@@ -142,8 +142,8 @@ export default function ClientAccountPage() {
                     ) : (
                         <span className="flex h-7 w-7 items-center justify-center rounded-full bg-zinc-800 text-[9px] font-black">{g.name.substring(0, 2).toUpperCase()}</span>
                     )}
-                    <span className="truncate text-sm font-bold uppercase tracking-[0.04em]">{g.name}</span>
-                    <span className="text-xs text-zinc-500">{g.rows.length}</span>
+                    <span className="min-w-0 flex-1 truncate text-sm font-bold uppercase tracking-[0.04em]">{g.name}</span>
+                    <span className="shrink-0 text-sm font-bold uppercase tracking-[0.04em] tabular-nums">{g.rows.length}</span>
                 </a>
                 <ul className="space-y-2">{g.rows.map(ticketItem)}</ul>
             </div>
