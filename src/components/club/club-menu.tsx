@@ -11,7 +11,7 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger, SheetClose } from '@/com
 import { useClubBySlug } from '@/hooks/use-club-by-slug';
 import { useAuth, useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { getBirthdayPath, getClubPagePath } from '@/lib/guest-list';
-import { getClubUrl } from '@/lib/utils';
+import { getClubUrl, isPlatformDomain } from '@/lib/utils';
 import { isHostessAccount } from '@/lib/staff';
 import type { NightclubProfile } from '@/types';
 import { DashedDivider, MenuButton, SectionTitle } from '@/components/club/menu-button';
@@ -27,7 +27,7 @@ const SUPER_ADMIN_EMAIL = 'euques@gmail.com';
  * Menu único do site (ícone ☰ no cabeçalho): área do cliente do clube, portaria da hostess,
  * área do administrador logado, super admin e sair.
  */
-export function ClubMenu({ clubSlug }: { clubSlug?: string }) {
+export function ClubMenu({ clubSlug: pageSlug }: { clubSlug?: string }) {
     const [open, setOpen] = useState(false);
     const [hostname, setHostname] = useState('');
     useEffect(() => setHostname(window.location.hostname), []);
@@ -49,9 +49,17 @@ export function ClubMenu({ clubSlug }: { clubSlug?: string }) {
     const ownClub = isAdmin ? managedClub : null;
 
     // Clube da página: só é buscado quando o menu é aberto (o próprio clube já está carregado)
-    const isOwnClubPage = !!clubSlug && ownClub?.slug === clubSlug;
-    const { club: pageClub } = useClubBySlug(open && clubSlug && !isOwnClubPage ? clubSlug : undefined);
-    const club = isOwnClubPage ? ownClub : clubSlug ? pageClub : ownClub;
+    // Casa do contexto: a da página ou, no domínio próprio de uma casa (ex.: /perfil), a dona do domínio.
+    // Buscada já ao montar (não só ao abrir): a marca do topo não troca de "CLUB" para o logo na frente da pessoa
+    const domainId = !pageSlug && hostname && !isPlatformDomain(hostname) ? hostname : undefined;
+    const isOwnClubPage = !!pageSlug && ownClub?.slug === pageSlug;
+    const { club: contextClub, isLoading: isContextLoading } = useClubBySlug(isOwnClubPage ? undefined : pageSlug || domainId);
+    const clubSlug = pageSlug || (domainId ? contextClub?.slug : undefined);
+    const club = isOwnClubPage ? ownClub : clubSlug ? contextClub : ownClub;
+    // Marca: a da casa (logo ou nome) no contexto de uma casa; fora dele, a da plataforma
+    const brandClub = clubSlug ? club : null;
+    const brandPending = (!!pageSlug || !!domainId) && !isOwnClubPage && isContextLoading;
+    const brandHref = clubSlug ? getClubPagePath(clubSlug, '', hostname) : '/';
 
     const [isSuperAdmin, setIsSuperAdmin] = useState(false);
     useEffect(() => {
@@ -260,14 +268,18 @@ export function ClubMenu({ clubSlug }: { clubSlug?: string }) {
                             {/* Marca: a da casa nas páginas de um clube; fora delas, a da plataforma */}
                             <SheetTitle className="min-w-0 text-white">
                                 <span className="sr-only">Menu · </span>
-                                {clubSlug && club?.headerLogoUrl ? (
-                                    // eslint-disable-next-line @next/next/no-img-element
-                                    <img src={club.headerLogoUrl} alt={club.name} className="block h-6 w-auto max-w-[50vw] object-contain object-left" />
-                                ) : (
-                                    <span className="block truncate text-2xl font-bold tracking-wider">
-                                        {clubSlug && club?.name ? club.name.toUpperCase() : 'CLUB'}
-                                    </span>
-                                )}
+                                <a href={brandHref} onClick={() => setOpen(false)} className="block transition-opacity hover:opacity-80">
+                                    {brandPending ? (
+                                        <span className="block h-6 w-28 animate-pulse rounded bg-zinc-800" />
+                                    ) : brandClub?.headerLogoUrl ? (
+                                        // eslint-disable-next-line @next/next/no-img-element
+                                        <img src={brandClub.headerLogoUrl} alt={brandClub.name} className="block h-6 w-auto max-w-[50vw] object-contain object-left animate-in fade-in duration-300" />
+                                    ) : (
+                                        <span className="block truncate text-2xl font-bold tracking-wider">
+                                            {brandClub?.name ? brandClub.name.toUpperCase() : 'CLUB'}
+                                        </span>
+                                    )}
+                                </a>
                             </SheetTitle>
                             <SheetClose asChild>
                                 <button
