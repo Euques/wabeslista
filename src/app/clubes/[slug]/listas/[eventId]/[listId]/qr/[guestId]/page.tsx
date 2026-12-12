@@ -11,6 +11,7 @@ import { buildGuestQrValue } from '@/types';
 import { GuestTicket } from '@/components/club/guest-ticket';
 import { useToast } from '@/hooks/use-toast';
 import { useAccount } from '@/lib/roles';
+import { usePromoterCard } from '@/hooks/use-promoter-card';
 
 export default function GuestQrPage() {
     const { slug, eventId, listId, guestId } = useParams();
@@ -46,6 +47,8 @@ export default function GuestQrPage() {
         return doc(listRef, 'guests', guestId as string);
     }, [listRef, guestId]);
     const { data: guest, isLoading: isGuestLoading } = useDoc<Guest>(guestRef);
+    // Veio pelo link de um promoter: o cartão público dele (nome e foto) no ingresso
+    const promoterCard = usePromoterCard(firestore, club?.id, guest?.promoterId);
 
     const handleShare = async () => {
         const url = window.location.href;
@@ -102,6 +105,7 @@ export default function GuestQrPage() {
             hostname={hostname}
             ownerPhoto={ownerPhoto}
             ownerAddedBy={ownerAddedBy}
+            promoter={promoterCard}
         />
     );
 }

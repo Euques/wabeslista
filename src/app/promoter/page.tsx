@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { collection, doc, getDoc, getDocs, limit, orderBy, query, where } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, limit, orderBy, query, where, setDoc, serverTimestamp } from 'firebase/firestore';
 import { Check, Copy, Loader2, Megaphone } from 'lucide-react';
 import { useFirestore } from '@/firebase';
 import { Header } from '@/components/header';
@@ -81,6 +81,20 @@ export default function PromoterHomePage() {
             setEventId((upcoming || list[0])?.id || '');
         })().catch(() => setPromoter(null));
     }, [firestore, clubId, promoterId]);
+
+    // Cartão público do promoter: apelido (ou primeiro nome) e foto da conta dele, para o
+    // "Adicionado por" nos ingressos dos convidados que ele traz
+    useEffect(() => {
+        if (!firestore || !clubId || !promoterId || !promoter || !account) return;
+        const first = (account.name || user?.displayName || promoter.name || '').trim().split(/\s+/)[0] || '';
+        const name = (account.nickname?.trim() || (first ? first.charAt(0).toUpperCase() + first.slice(1).toLowerCase() : promoter.name)).slice(0, 40);
+        if (name.length < 2) return;
+        setDoc(doc(firestore, 'nightclubProfiles', clubId, 'promoterProfiles', promoterId), {
+            name,
+            ...(account.photo ? { photo: account.photo } : {}),
+            updatedAt: serverTimestamp(),
+        }).catch(() => {});
+    }, [firestore, clubId, promoterId, promoter, account, user?.displayName]);
 
     // Nomes que este promoter trouxe na festa escolhida
     const [guests, setGuests] = useState<GuestRow[] | null>(null);

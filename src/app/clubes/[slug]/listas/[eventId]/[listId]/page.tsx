@@ -13,6 +13,7 @@ import { useClubBySlug } from '@/hooks/use-club-by-slug';
 import { useAccount } from '@/lib/roles';
 import { formatCountdown, getBirthdayPath, getClubPagePath, getGuestQrPath, getListClosesAt, isListOpen, publicNameId, useNow } from '@/lib/guest-list';
 import { currentPromoterCode } from '@/lib/promoter';
+import { usePromoterCard } from '@/hooks/use-promoter-card';
 import { ExpandableFlyer } from '@/components/club/expandable-flyer';
 import { cn, getSafeDate, formatInBRT, getClubUrl, bdayLabel } from '@/lib/utils';
 import { EventDateLine } from '@/components/club/event-date-line';
@@ -100,6 +101,15 @@ export default function PublicGuestListPage() {
     }, [club?.id, firestore, eventId, listId]);
 
     const { data: list, isLoading: isListLoading } = useDoc<GuestList>(listRef);
+
+
+    // Veio pelo link de um promoter: nos nomes enviados, a foto dele e "Adicionado por"
+
+    const [promoterCode, setPromoterCode] = useState<string | null>(null);
+
+    useEffect(() => setPromoterCode(currentPromoterCode()), []);
+
+    const promoterCard = usePromoterCard(firestore, club?.id, promoterCode);
 
     // Aniversariante (no aparelho que criou a lista): todos os convidados com o check-in em tempo real.
     // Vem da cópia pública (só nome e check-in), sem o ID que vai no QR code.
@@ -632,8 +642,8 @@ export default function PublicGuestListPage() {
                                     // Nome ligado à conta: usa a foto do perfil
                                     // Logado: o nome dele e os amigos que ele colocou levam a foto dele; nos amigos, "Adicionado por"
                                     const isSelf = g.id === selfGuestId;
-                                    const gPhoto = clientUid ? account?.photo : undefined;
-                                    const addedBy = clientUid && !isSelf && adderName ? adderName : '';
+                                    const gPhoto = clientUid ? account?.photo : promoterCard?.photo;
+                                    const addedBy = clientUid ? (!isSelf && adderName ? adderName : '') : promoterCard?.name || '';
                                     return (
                                         <div key={g.id} className="flex items-center gap-3 rounded-full bg-card py-1.5 pl-1.5 pr-2">
                                             {/* Ícone da pessoa: fica verde quando a portaria faz o check-in */}

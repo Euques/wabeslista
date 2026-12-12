@@ -446,6 +446,19 @@ service cloud.firestore {
           && request.resource.data.createdAt == request.time;
       }
 
+      // Cartão público do promoter (só nome e foto): aparece no ingresso dos convidados que ele trouxe
+      // ("Adicionado por"). Escrito pela casa (ao cadastrar) e pelo próprio promoter ligado (apelido e foto).
+      match /promoterProfiles/{promoterId} {
+        allow read: if true;
+        allow delete: if isClubAdmin(clubId);
+        allow create, update: if (isClubAdmin(clubId)
+            || (isSignedIn() && get(/databases/$(database)/documents/nightclubProfiles/$(clubId)/promoters/$(promoterId)).data.get('linkedUid', '') == request.auth.uid))
+          && request.resource.data.keys().hasOnly(['name', 'photo', 'updatedAt'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 40
+          && (!('photo' in request.resource.data) || (request.resource.data.photo is string && request.resource.data.photo.size() <= 400000));
+      }
+
       match /promoters/{promoterId} {
         // O dono vê todos; o promoter ligado vê o próprio (nome, link e quanto ganha).
         allow read: if isClubAdmin(clubId) || (isSignedIn() && resource.data.get('linkedUid', '') == request.auth.uid);

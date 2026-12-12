@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { collection, deleteDoc, deleteField, doc, getDocs, limit, onSnapshot, orderBy, query, serverTimestamp, setDoc, updateDoc, where } from 'firebase/firestore';
+import { collection, deleteDoc, deleteField, doc, getDoc, getDocs, limit, onSnapshot, orderBy, query, serverTimestamp, setDoc, updateDoc, where } from 'firebase/firestore';
 import { Copy, KeyRound, Loader2, Megaphone, Trash2, UserCheck } from 'lucide-react';
 import { useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { Header } from '@/components/header';
@@ -47,6 +47,19 @@ export default function PromotersPage() {
         const q = query(collection(firestore, 'nightclubProfiles', clubId!, 'promoters'), orderBy('createdAt', 'asc'));
         return onSnapshot(q, snap => setPromoters(snap.docs.map(d => ({ ...(d.data() as Promoter), id: d.id }))), () => setPromoters([]));
     }, [firestore, user]);
+
+    // Promoters cadastrados antes do cartão público: cria com o nome (o promoter troca pelo apelido e foto)
+    const promoterKey = promoters.map(p => `${p.id}:${p.name}`).join('|');
+    useEffect(() => {
+        if (!firestore || !clubId || !promoterKey) return;
+        promoters.forEach(p => {
+            const cardRef = doc(firestore, 'nightclubProfiles', clubId, 'promoterProfiles', p.id);
+            getDoc(cardRef)
+                .then(snap => { if (!snap.exists() && p.name?.trim().length >= 2) return setDoc(cardRef, { name: p.name.trim().slice(0, 40), updatedAt: serverTimestamp() }); })
+                .catch(() => {});
+        });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [firestore, clubId, promoterKey]);
 
     // Festas recentes e próximas, para o relatório
     const [events, setEvents] = useState<Event[]>([]);
@@ -134,6 +147,8 @@ export default function PromotersPage() {
                 reward: { type: rewardType, amount: value },
                 createdAt: serverTimestamp(),
             });
+            // Cartão público (aparece no ingresso dos convidados dele); o promoter troca pelo apelido e foto depois
+            await setDoc(doc(firestore, 'nightclubProfiles', clubId!, 'promoterProfiles', finalCode), { name: cleanName.slice(0, 40), updatedAt: serverTimestamp() }, { merge: true }).catch(() => {});
             setName(''); setCode(''); setCodeTouched(false); setAmount('');
             toast({ title: 'Promoter cadastrado!', description: 'Copie o link pessoal dele logo abaixo.' });
         } catch {
@@ -153,6 +168,7 @@ export default function PromotersPage() {
             destructive: true,
         }))) return;
         await deleteDoc(ref(p)).catch(() => toast({ variant: 'destructive', title: 'Não foi possível remover' }));
+        await deleteDoc(doc(firestore, 'nightclubProfiles', clubId!, 'promoterProfiles', p.id)).catch(() => {});
     };
     const copy = async (link: string) => {
         try {

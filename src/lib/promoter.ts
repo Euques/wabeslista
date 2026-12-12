@@ -1,6 +1,13 @@
 import { isPlatformDomain } from '@/lib/domains';
 import type { Promoter } from '@/types';
 
+/** Cartão público do promoter (nightclubProfiles/{clubId}/promoterProfiles/{código}): nome e foto. */
+export interface PromoterCard {
+    name: string;
+    photo?: string;
+}
+
+
 /**
  * Programa de promoter: cada promoter tem um link pessoal do clube com "?p=<código>".
  * Quem chega por esse link e coloca o nome numa lista fica marcado com o código dele,

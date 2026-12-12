@@ -25,12 +25,14 @@ interface GuestTicketProps {
     ownerPhoto?: string;
     /** Apelido de quem está vendo, num amigo que ela colocou antes de o "adicionado por" ser gravado */
     ownerAddedBy?: string;
+    /** Promoter que trouxe o convidado (cartão público): nome e foto */
+    promoter?: { name: string; photo?: string } | null;
 }
 
 /** "Ingresso" do convidado: flyer do evento + QR code + nome. */
-export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostname, ownerPhoto, ownerAddedBy }: GuestTicketProps) {
-    // Quem colocou o nome (cliente logado; depois também o promoter)
-    const addedBy = guest.addedByName || ownerAddedBy;
+export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostname, ownerPhoto, ownerAddedBy, promoter }: GuestTicketProps) {
+    // Quem colocou o nome: o cliente logado que adicionou o amigo ou, senão, o promoter do link
+    const addedBy = guest.addedByName || ownerAddedBy || promoter?.name;
     const eventDate = getSafeDate(event.date);
     const checkedAt = getSafeDate(guest.checkedInAt as any);
 
@@ -43,7 +45,7 @@ export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostna
     // Ao lado do título: foto do aniversariante (lista de aniversário) ou coroa (demais listas),
     // na altura do bloco título + nome da lista
     // Foto de quem tem conta: a do próprio cliente ou, num amigo que ele colocou, a de quem adicionou
-    const birthdayPhoto = guest.photo || guest.addedByPhoto || ownerPhoto || (list.type === 'birthday' ? list.birthday?.photo : (list.photo || undefined));
+    const birthdayPhoto = guest.photo || guest.addedByPhoto || ownerPhoto || promoter?.photo || (list.type === 'birthday' ? list.birthday?.photo : (list.photo || undefined));
     const listMark = (
         <div className={`flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full ${birthdayPhoto ? 'bg-zinc-800 ring-2 ring-white/30' : 'bg-white text-black ring-2 ring-white'}`}>
             {birthdayPhoto ? (
