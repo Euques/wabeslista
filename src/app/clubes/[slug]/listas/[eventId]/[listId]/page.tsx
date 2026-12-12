@@ -6,7 +6,7 @@ import { useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { doc, collection, getDocs, where, increment, onSnapshot, orderBy, query, serverTimestamp, writeBatch } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Loader2, CheckCircle2, AlertCircle, Plus, X, Lock, Share2, Timer, Cake, Check, Crown, Gift, Send, ShieldCheck, UserRound, QrCode, Ticket, UserPlus } from 'lucide-react';
+import { Loader2, CheckCircle2, AlertCircle, Plus, X, Lock, Share2, Timer, Cake, Check, Crown, Gift, Send, ShieldCheck, UserRound, QrCode, Ticket, UserPlus, ChevronDown } from 'lucide-react';
 import { isHostessAccount } from '@/lib/staff';
 import type { Event, GuestList } from '@/types';
 import { useClubBySlug } from '@/hooks/use-club-by-slug';
@@ -565,13 +565,14 @@ export default function PublicGuestListPage() {
                                 aria-expanded={friendsOpen}
                                 className="flex w-full items-center gap-4 text-left"
                             >
+                                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-zinc-600 text-white">
+                                    <Plus className="h-5 w-5" strokeWidth={1.75} />
+                                </span>
                                 <span className="min-w-0 flex-1 space-y-1">
                                     <span className="block text-sm uppercase tracking-[0.08em]">Colocar outros nomes</span>
                                     <span className="block text-xs text-zinc-500">Seus amigos entram sem precisar de conta. Os QR codes ficam com você em Minhas listas.</span>
                                 </span>
-                                <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors', friendsOpen ? 'bg-white text-black' : 'bg-zinc-800 text-white')}>
-                                    <Plus className={cn('h-5 w-5 transition-transform duration-300', friendsOpen && 'rotate-45')} strokeWidth={2} />
-                                </span>
+                                <ChevronDown className={cn('h-5 w-5 shrink-0 text-zinc-400 transition-transform duration-300', friendsOpen && 'rotate-180')} />
                             </button>
                         )}
 
