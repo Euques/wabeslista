@@ -1,7 +1,9 @@
 import type {NextConfig} from 'next';
 
 const nextConfig: NextConfig = {
-  // config options here
+  // Metadados sempre no <head>, para todos os navegadores. Sem isto o Next manda parte deles no
+  // <body>, e o Chrome ignora o manifesto do app ali: o botão "Instalar app" não aparecia.
+  htmlLimitedBots: /.*/,
   typescript: {
     ignoreBuildErrors: true,
   },

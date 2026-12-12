@@ -17,7 +17,7 @@ import { useToast } from '@/hooks/use-toast';
  * Facebook ou TikTok não dá para instalar: aí a opção é abrir no navegador.
  */
 
-type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> };
+type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>; clubPath?: string };
 declare global {
     interface Window { __clubInstallPrompt?: InstallPromptEvent | null }
 }
@@ -38,6 +38,14 @@ export function ClubAppSetup() {
         navigator.serviceWorker.register(`${base}/app/sw`, { scope: base || '/' }).catch(() => {});
     }, []);
     return null;
+}
+
+/** Convite de instalação do navegador, só se for desta casa (na plataforma cada casa é um app). */
+function currentInstallPrompt(): InstallPromptEvent | null {
+    const ev = window.__clubInstallPrompt;
+    if (!ev) return null;
+    const base = currentBase();
+    return !base || base === `/${ev.clubPath}` ? ev : null;
 }
 
 export type InstallMode =
@@ -64,7 +72,7 @@ function detectMode(): InstallMode {
         || (navigator as Navigator & { standalone?: boolean }).standalone === true;
     if (standalone) return 'installed';
     if (/Instagram|FBAN|FBAV|FB_IAB|FBIOS|Messenger|musical_ly|Bytedance|TikTok/i.test(ua)) return 'in-app';
-    if (window.__clubInstallPrompt) return 'prompt';
+    if (currentInstallPrompt()) return 'prompt';
     const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
     if (ios) return 'ios';
     if (/Macintosh/.test(ua) && /Safari/.test(ua) && !/Chrome|Chromium|Edg|Firefox/.test(ua)) return 'mac-safari';
@@ -88,8 +96,8 @@ function androidBrowserUrl(): string {
 function useInstallAction(mode: InstallMode) {
     const [help, setHelp] = useState<'ios' | 'mac-safari' | 'in-app-ios' | null>(null);
     const run = async () => {
-        if (mode === 'prompt' && window.__clubInstallPrompt) {
-            const ev = window.__clubInstallPrompt;
+        const ev = mode === 'prompt' ? currentInstallPrompt() : null;
+        if (ev) {
             await ev.prompt();
             const { outcome } = await ev.userChoice.catch(() => ({ outcome: 'dismissed' as const }));
             if (outcome === 'accepted') window.__clubInstallPrompt = null;

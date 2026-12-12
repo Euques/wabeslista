@@ -5,6 +5,7 @@ import { Toaster } from '@/components/ui/toaster';
 import { ProfileNudge } from '@/components/profile-nudge';
 import { ConfirmDialogHost } from '@/components/confirm-dialog';
 import { FirebaseClientProvider } from '@/firebase/client-provider';
+import { INSTALL_PROMPT_SNIPPET } from '@/lib/club-app';
 
 // Fonte do projeto: Inter (leitura confortável em telas pequenas, igual em todos os aparelhos)
 const inter = Inter({
@@ -51,6 +52,9 @@ export default function RootLayout({
   return (
     <html lang="pt-BR" className="dark" suppressHydrationWarning>
       <body className={`${inter.variable} font-sans antialiased`}>
+        {/* Aqui (e não no layout do clube): quem chega na casa clicando na home não recarrega a página,
+            e um script no layout do clube não rodaria */}
+        <script dangerouslySetInnerHTML={{ __html: INSTALL_PROMPT_SNIPPET }} />
         <div className="container max-w-7xl mx-auto">
           <FirebaseClientProvider>
             {children}

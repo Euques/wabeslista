@@ -63,7 +63,8 @@ export function textVersion(s: string): string {
     return (h >>> 0).toString(36);
 }
 
-/** Captura o convite de instalação antes do React carregar (vai no HTML do layout do clube). */
+/** Captura o convite de instalação antes do React carregar (vai no HTML do layout geral),
+ *  com o endereço em que chegou: o convite de uma casa não serve para outra. */
 export const INSTALL_PROMPT_SNIPPET =
-    "window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__clubInstallPrompt=e;window.dispatchEvent(new Event('club-app-change'))});" +
+    "window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();e.clubPath=location.pathname.split('/')[1]||'';window.__clubInstallPrompt=e;window.dispatchEvent(new Event('club-app-change'))});" +
     "window.addEventListener('appinstalled',function(){window.__clubInstallPrompt=null;window.dispatchEvent(new Event('club-app-change'))});";
