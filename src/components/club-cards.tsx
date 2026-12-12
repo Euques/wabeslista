@@ -26,7 +26,7 @@ function ClubGenres({ tags, className }: { tags?: string[]; className?: string }
     return (
         <div className={cn('flex h-6 flex-wrap gap-1.5 overflow-hidden', className)}>
             {tags.map(tag => (
-                <span key={tag} className="flex h-6 items-center rounded-full bg-zinc-800 px-2.5 text-[10px] font-semibold uppercase tracking-[0.06em] text-zinc-300">
+                <span key={tag} className="flex h-6 items-center rounded-full bg-zinc-700 px-2.5 text-[10px] font-semibold uppercase tracking-[0.06em] text-zinc-100">
                     {tag}
                 </span>
             ))}
