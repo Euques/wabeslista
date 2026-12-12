@@ -41,7 +41,7 @@ export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostna
     // Foto de quem tem conta: a do próprio cliente ou, num amigo que ele colocou, a de quem adicionou
     const birthdayPhoto = guest.photo || guest.addedByPhoto || ownerPhoto || (list.type === 'birthday' ? list.birthday?.photo : (list.photo || undefined));
     const listMark = (
-        <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white text-black ring-2 ring-white">
+        <div className={`flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full ${birthdayPhoto ? 'bg-zinc-800 ring-2 ring-white/30' : 'bg-white text-black ring-2 ring-white'}`}>
             {birthdayPhoto ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={birthdayPhoto} alt={list.birthday?.name || ''} className="h-full w-full object-cover" />
@@ -58,6 +58,7 @@ export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostna
             <div className="relative z-10">
                 <Header
                     title={club.name.toUpperCase()}
+                    titleImage={club.headerLogoUrl}
                     backUrl={getClubUrl({ slug: club.slug, customDomain: club.customDomain }, hostname)}
                     clubSlug={club.slug}
                     clubCustomDomain={club.customDomain}
