@@ -446,6 +446,11 @@ function MenuViewToggle({ view, onChange, count, categories, category, onCategor
  * accordions da página) não refaz os centenas de produtos, só quando a lista ou o produto aberto mudam.
  */
 type MenuGroup = { key: string; name: string; valuePrefix: string; items: MenuItem[] };
+/**
+ * Título da categoria preso no topo enquanto se rola pela categoria; a próxima empurra e assume.
+ * Faixa preta de ponta a ponta (-mx-4/px-5) e -my-3/py-3 para não mudar o espaçamento.
+ */
+const STICKY_TITLE = 'sticky top-0 z-10 -mx-4 -my-3 bg-black px-5 py-3';
 const MenuItemsList = memo(function MenuItemsList({ value, onValueChange, showPromotions, promoSplit, view, now, groups }: {
     value: string;
     onValueChange: (v: string) => void;
@@ -462,7 +467,7 @@ const MenuItemsList = memo(function MenuItemsList({ value, onValueChange, showPr
                 <section className="space-y-3">
                     {view === 'fotos' ? (
                         <>
-                            <MenuCategoryTitle name="Promoções" count={promoSplit.all.length} className="text-lg" />
+                            <MenuCategoryTitle name="Promoções" count={promoSplit.all.length} className={cn('text-lg', STICKY_TITLE)} />
                             {promoSplit.today.map(({ promo, item }) => (
                                 <MenuItemRow key={promo.id} item={item} valuePrefix={`promo-${promo.id}-`} promo={promo} dayLabel={now && promotionDayLabel(promo, now)} />
                             ))}
@@ -470,7 +475,7 @@ const MenuItemsList = memo(function MenuItemsList({ value, onValueChange, showPr
                         </>
                     ) : (
                         <>
-                            <div className="flex items-baseline justify-between gap-3 px-1">
+                            <div className={cn('flex items-baseline justify-between gap-3', STICKY_TITLE)}>
                                 <h3 className="truncate text-lg font-black uppercase leading-none tracking-[0.04em] text-white">Promoções</h3>
                                 <span className="shrink-0 text-lg font-black leading-none text-white">{promoSplit.all.length}</span>
                             </div>
@@ -502,13 +507,13 @@ const MenuItemsList = memo(function MenuItemsList({ value, onValueChange, showPr
                         {view === 'fotos' ? (
                             <>
                                 {/* Mesmo tamanho do título das categorias no Tradicional */}
-                                <MenuCategoryTitle name={c} count={groupItems.length} className="text-lg" />
+                                <MenuCategoryTitle name={c} count={groupItems.length} className={cn('text-lg', STICKY_TITLE)} />
                                 {groupItems.map(item => <MenuItemRow key={item.id} item={item} valuePrefix={valuePrefix} />)}
                             </>
                         ) : (
                             <>
                                 {/* Tradicional: título maior, sem pontilhado, e os produtos dentro de um card */}
-                                <div className="flex items-baseline justify-between gap-3 px-1">
+                                <div className={cn('flex items-baseline justify-between gap-3', STICKY_TITLE)}>
                                     <h3 className="truncate text-lg font-black uppercase leading-none tracking-[0.04em] text-white">{c}</h3>
                                     <span className="shrink-0 text-lg font-black leading-none text-white">{groupItems.length}</span>
                                 </div>
@@ -708,7 +713,8 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
             <AccordionItem
                 value="cardapio"
                 className={cn(
-                    'group/section border-none transition-all duration-500 ease-in-out overflow-hidden',
+                    // overflow-clip (e não hidden): corta igual, mas deixa os títulos das categorias grudarem no topo
+                    'group/section border-none transition-all duration-500 ease-in-out overflow-clip',
                     'data-[state=closed]:bg-card data-[state=closed]:rounded-3xl data-[state=closed]:mx-0',
                     'data-[state=open]:bg-black data-[state=open]:rounded-none data-[state=open]:-mx-4 sm:data-[state=open]:mx-0',
                 )}
@@ -721,7 +727,7 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
                     </div>
                 </AccordionTrigger>
 
-                <AccordionContent className={cn("space-y-6 px-4 pb-6", section.contentPadClass)}>
+                <AccordionContent rootClassName="overflow-clip" className={cn("space-y-6 px-4 pb-6", section.contentPadClass)}>
                     <MenuFilters
                         className="pt-2"
                         search={search}
