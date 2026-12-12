@@ -15,13 +15,16 @@ import { formatCountdown, getBirthdayPath, getClubPagePath, getGuestQrPath, getL
 import { currentPromoterCode } from '@/lib/promoter';
 import { usePromoterCard } from '@/hooks/use-promoter-card';
 import { ExpandableFlyer } from '@/components/club/expandable-flyer';
-import { cn, getSafeDate, formatInBRT, getClubUrl, bdayLabel } from '@/lib/utils';
+import { cn, getSafeDate, formatInBRT, getClubUrl, bdayLabel, isEventOver } from '@/lib/utils';
 import { EventDateLine } from '@/components/club/event-date-line';
 import { Header } from '@/components/header';
 import { BackToClubCard } from '@/components/club/back-to-club-card';
 import { DashedDivider, MenuButton, SectionTitle } from '@/components/club/menu-button';
 import { useToast } from '@/hooks/use-toast';
 import { ClubFooter } from '@/components/club/club-footer';
+import { EndedNotice, SignupInvite } from '@/components/club/ended-event';
+import { EventList } from '@/components/club/event-section';
+import { useClubEvents } from '@/hooks/use-club-events';
 
 // Um lote do Firestore aceita até 500 gravações; separamos envios grandes em vários lotes.
 // Cada nome pode gerar 2 gravações (nome + cópia para a aniversariante): lote abaixo do limite de 500
@@ -194,6 +197,9 @@ export default function PublicGuestListPage() {
     const now = useNow(1000);
     const closesAt = list ? getListClosesAt(list) : null;
     const isClosed = !!list && !isListOpen(list, now);
+    // Festa que já terminou: a página vira aviso + próximas festas da casa (o link antigo continua útil)
+    const ended = !!event && isEventOver(event, new Date(now));
+    const upcoming = useClubEvents(ended ? club?.id : null);
     // Sem limite na lista = campos ilimitados; com limite = até as vagas restantes.
     const maxFields = spotsLeft ?? Infinity;
 
@@ -406,6 +412,49 @@ export default function PublicGuestListPage() {
     }
 
     const eventDate = getSafeDate(event.date);
+
+    if (ended) {
+        return (
+            <div className="flex flex-col min-h-screen bg-black text-white font-sans">
+                <Header
+                    title={club.name.toUpperCase()} titleImage={club.headerLogoUrl}
+                    backUrl={getClubUrl({ slug: club.slug, customDomain: club.customDomain }, hostname)}
+                    clubSlug={club.slug}
+                    clubCustomDomain={club.customDomain}
+                />
+                <main className="flex-1 flex justify-center px-4 pb-4">
+                    <div className="w-full max-w-md space-y-5 animate-in fade-in duration-500">
+                        <BackToClubCard club={club} hostname={hostname} />
+                        {/* Flyer baixo (lembrança da festa) com a lista, a data e o título */}
+                        <div className="relative aspect-[2/1] w-full overflow-hidden rounded-[2rem] bg-card">
+                            {(event.flyerUrl || club.coverPhotoUrl) && (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img src={event.flyerUrl || club.coverPhotoUrl || ''} alt={event.title} className="absolute inset-0 h-full w-full object-cover object-top" />
+                            )}
+                            <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black via-black/70 to-transparent" />
+                            <div className="absolute inset-x-0 bottom-0 p-5">
+                                <p className="truncate text-[11px] font-bold uppercase tracking-[0.06em] text-zinc-300">
+                                    {list.type === 'birthday' && list.birthday?.name ? `Bday ${list.birthday.name}` : list.title}
+                                </p>
+                                {eventDate && <EventDateLine date={eventDate} className="text-xs text-zinc-300" />}
+                                <h1 className="mt-1 truncate text-2xl font-black uppercase leading-none tracking-tighter">{event.title}</h1>
+                            </div>
+                        </div>
+                        <EndedNotice clubName={club.name} upcomingCount={upcoming.events.length} loading={upcoming.isLoading} />
+                        {upcoming.events.length > 0 && (
+                            <section className="space-y-3 pt-2">
+                                <h2 className="px-1 text-lg font-black uppercase leading-none tracking-[0.04em]">Próximos eventos</h2>
+                                <EventList events={upcoming.events.slice(0, 3)} hostname={hostname} clubSlug={club.slug} clubId={club.id} clubCustomDomain={club.customDomain} clubAddress={club.address || ''} />
+                            </section>
+                        )}
+                        <SignupInvite clubSlug={club.slug} hostname={hostname} />
+                    </div>
+                </main>
+                <ClubFooter club={club} className="mt-4" />
+            </div>
+        );
+    }
+
     const canSubmit = !isClosed && !isFull;
     const birthday = list.type === 'birthday' ? list.birthday : null;
     const showBirthdayCta = event.birthdaysEnabled !== false && !(birthday && (isBirthdayOwner || isOwnerAccount));
