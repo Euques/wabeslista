@@ -74,10 +74,32 @@ export function promotionsForMenu<T extends { promo: Promotion; item: { id: stri
     list: T[], found: { id: string }[], search: string, category: string | null, now: Date | null,
 ): { all: T[]; today: T[]; others: T[] } {
     if (category) return { all: [], today: [], others: [] };
-    if (!search.trim()) return { all: list, ...splitPromotionsByToday(list, now) };
+    if (!search.trim()) {
+        const { today, others } = splitPromotionsByToday(list, now);
+        return { all: list, today: sortByNearest(today, now), others };
+    }
     const ids = new Set(found.map(i => i.id));
-    const matches = list.filter(p => ids.has(p.item.id));
+    // Na busca também: Agora, Hoje e Amanhã primeiro; depois as que voltam antes
+    const matches = sortByNearest(list.filter(p => ids.has(p.item.id)), now);
     return { all: matches, today: matches, others: [] };
+}
+
+/** Ordem de proximidade: Agora (0), Hoje (1), Amanhã (2), depois pelos dias até voltar. */
+function promotionRank(promo: Promotion, now: Date): number {
+    const label = promotionDayLabel(promo, now);
+    if (label === 'Agora') return 0;
+    if (label === 'Hoje') return 1;
+    if (label === 'Amanhã') return 2;
+    return 2 + promotionNextOffset(promo, now);
+}
+
+/** Ordena da mais próxima para a mais distante (empates mantêm a ordem do cardápio). */
+function sortByNearest<T extends { promo: Promotion }>(list: T[], now: Date | null): T[] {
+    if (!now) return list;
+    return list
+        .map((entry, i) => ({ entry, i, rank: promotionRank(entry.promo, now) }))
+        .sort((a, b) => a.rank - b.rank || a.i - b.i)
+        .map(x => x.entry);
 }
 
 /**
