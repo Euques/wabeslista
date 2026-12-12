@@ -10,11 +10,13 @@ import type { Event, Guest, GuestList } from '@/types';
 import { buildGuestQrValue } from '@/types';
 import { GuestTicket } from '@/components/club/guest-ticket';
 import { useToast } from '@/hooks/use-toast';
+import { useAccount } from '@/lib/roles';
 
 export default function GuestQrPage() {
     const { slug, eventId, listId, guestId } = useParams();
     const firestore = useFirestore();
     const { toast } = useToast();
+    const { user, account } = useAccount();
     const { club, isLoading: isClubLoading } = useClubBySlug(slug);
     const [hostname, setHostname] = useState('');
     useEffect(() => setHostname(window.location.hostname), []);
@@ -71,6 +73,10 @@ export default function GuestQrPage() {
         );
     }
 
+    // Ingresso do próprio cliente (ou de um amigo que ele colocou) colocado antes de a foto ir junto:
+    // usa a foto da conta de quem está vendo
+    const ownerPhoto = user && account?.photo && (guest.uid === user.uid || guest.addedByUid === user.uid) ? account.photo : undefined;
+
     return (
         <GuestTicket
             club={club}
@@ -80,6 +86,7 @@ export default function GuestQrPage() {
             qrValue={buildGuestQrValue(eventId as string, listId as string, guest.id)}
             onShare={handleShare}
             hostname={hostname}
+            ownerPhoto={ownerPhoto}
         />
     );
 }

@@ -222,6 +222,10 @@ export interface Guest {
     /** Conta do cliente (o nome que ele mesmo colocou, logado) e a foto do perfil dele. */
     uid?: string;
     photo?: string;
+    /** Nome colocado por um cliente logado (amigo dele): quem adicionou, com o apelido e a foto. */
+    addedByUid?: string;
+    addedByName?: string;
+    addedByPhoto?: string;
 }
 
 /**

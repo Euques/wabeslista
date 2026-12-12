@@ -122,11 +122,15 @@ service cloud.firestore {
       return exists(listPath)
         && isListOpen(list)
         && getAfter(listPath).data.get('guestCount', 0) > list.get('guestCount', 0)
-        && data.keys().hasOnly(['name', 'createdAt', 'checkedIn', 'submissionId', 'isBirthdayPerson', 'phone', 'birthDate', 'promoterId', 'uid', 'photo'])
+        && data.keys().hasOnly(['name', 'createdAt', 'checkedIn', 'submissionId', 'isBirthdayPerson', 'phone', 'birthDate', 'promoterId', 'uid', 'photo', 'addedByUid', 'addedByName', 'addedByPhoto'])
         // Cliente logado: o nome fica ligado à conta dele (Minhas listas)
         && (!('uid' in data) || (isSignedIn() && data.uid == request.auth.uid))
         // Foto do perfil: só no nome ligado à conta (a portaria reconhece a pessoa)
         && (!('photo' in data) || ('uid' in data && data.photo is string && data.photo.size() <= 400000))
+        // Amigo colocado por um cliente logado: quem adicionou (só a própria conta), apelido e foto
+        && (!('addedByUid' in data) || (isSignedIn() && data.addedByUid == request.auth.uid))
+        && (!('addedByName' in data) || ('addedByUid' in data && data.addedByName is string && data.addedByName.size() <= 40))
+        && (!('addedByPhoto' in data) || ('addedByUid' in data && data.addedByPhoto is string && data.addedByPhoto.size() <= 400000))
         && data.name is string
         && data.name.size() >= 2
         && data.name.size() <= 80

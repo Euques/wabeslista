@@ -58,6 +58,9 @@ export default function PublicGuestListPage() {
     useEffect(() => { if (accountName) setSelfName(accountName); }, [accountName]);
     // Nome dele que já está nesta lista (ligado à conta)
     const [selfGuestId, setSelfGuestId] = useState<string | null>(null);
+    // Quem adiciona os amigos: o apelido ou o primeiro nome ("MARIA SILVA" → "Maria")
+    const adderFirst = accountName.split(' ')[0] || '';
+    const adderName = (account?.nickname?.trim() || (adderFirst ? adderFirst.charAt(0) + adderFirst.slice(1).toLowerCase() : '')).slice(0, 40);
 
     // Clube pelo slug (ou domínio personalizado) para obter o UID real
     const { club, isLoading: isLoadingProfile } = useClubBySlug(slug);
@@ -281,6 +284,12 @@ export default function PublicGuestListPage() {
                         submissionId,
                         ...(promoterId ? { promoterId } : {}),
                         ...(linkUid && i === 0 && name === chunk[0] ? { uid: linkUid, ...(account?.photo ? { photo: account.photo } : {}) } : {}),
+                        // Amigos colocados por um cliente logado: quem adicionou (aparece no ingresso deles)
+                        ...(clientUid && !(linkUid && i === 0 && name === chunk[0]) ? {
+                            addedByUid: clientUid,
+                            ...(adderName ? { addedByName: adderName } : {}),
+                            ...(account?.photo ? { addedByPhoto: account.photo } : {}),
+                        } : {}),
                     });
                     // Lista de aniversário: cópia só com o nome, que a aniversariante acompanha
                     if (list?.type === 'birthday') {

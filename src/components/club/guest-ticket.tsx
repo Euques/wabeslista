@@ -21,10 +21,12 @@ interface GuestTicketProps {
     onShare: () => void;
     /** Domínio atual, para montar o link de volta ao clube. */
     hostname: string;
+    /** Foto da conta de quem está vendo, quando o ingresso é dele (nomes antigos, sem a foto gravada) */
+    ownerPhoto?: string;
 }
 
 /** "Ingresso" do convidado: flyer do evento + QR code + nome. */
-export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostname }: GuestTicketProps) {
+export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostname, ownerPhoto }: GuestTicketProps) {
     const eventDate = getSafeDate(event.date);
     const checkedAt = getSafeDate(guest.checkedInAt as any);
 
@@ -36,7 +38,8 @@ export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostna
 
     // Ao lado do título: foto do aniversariante (lista de aniversário) ou coroa (demais listas),
     // na altura do bloco título + nome da lista
-    const birthdayPhoto = list.type === 'birthday' ? list.birthday?.photo : (list.photo || undefined);
+    // Foto de quem tem conta: a do próprio cliente ou, num amigo que ele colocou, a de quem adicionou
+    const birthdayPhoto = guest.photo || guest.addedByPhoto || ownerPhoto || (list.type === 'birthday' ? list.birthday?.photo : (list.photo || undefined));
     const listMark = (
         <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white text-black ring-2 ring-white">
             {birthdayPhoto ? (
@@ -125,7 +128,12 @@ export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostna
                                     </div>
                                 )}
                             </div>
-                            <p className="text-xl font-black uppercase tracking-tight leading-tight">{guest.name}</p>
+                            <div className="space-y-1">
+                                <p className="text-xl font-black uppercase tracking-tight leading-tight">{guest.name}</p>
+                                {guest.addedByName && (
+                                    <p className="text-[11px] uppercase tracking-[0.06em] text-zinc-400">Adicionado por {guest.addedByName}</p>
+                                )}
+                            </div>
                             <div className="w-full grid grid-cols-2 gap-3 border-t border-white/10 pt-4 text-left">
                                 <div>
                                     <p className="text-[9px] font-black uppercase tracking-[0.06em] text-zinc-400 flex items-center gap-1">
