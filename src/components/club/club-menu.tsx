@@ -77,6 +77,10 @@ export function ClubMenu({ clubSlug }: { clubSlug?: string }) {
         : account?.nickname || account?.name || (isAdmin ? ownClub?.name : '') || user.displayName || (user.email || '').split('@')[0];
     const profileEmail = isHostess ? `Login: ${hostessLogin}` : user?.email || '';
     const triggerName = profileName;
+    // No botão do menu, entre a foto e o ícone: o apelido ou, sem apelido, o primeiro nome ("MARIA SILVA" → "Maria")
+    const firstName = (account?.name || user?.displayName || (isAdmin ? ownClub?.name : '') || (user?.email || '').split('@')[0]).trim().split(/\s+/)[0] || '';
+    const shortName = isHostess ? 'Hostess'
+        : account?.nickname?.trim() || (firstName ? firstName.charAt(0).toUpperCase() + firstName.slice(1).toLowerCase() : '');
 
     const handleLogout = async () => {
         setOpen(false);
@@ -229,6 +233,7 @@ export function ClubMenu({ clubSlug }: { clubSlug?: string }) {
                                 {(triggerName || 'CL').substring(0, 2).toUpperCase()}
                             </AvatarFallback>
                         </Avatar>
+                        {shortName && <span className="max-w-[7rem] truncate text-sm font-semibold">{shortName}</span>}
                         <Menu className="h-5 w-5" strokeWidth={1.75} />
                     </button>
                 ) : (
