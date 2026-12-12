@@ -1,6 +1,6 @@
 'use client';
 
-import { CalendarX2, UserPlus } from 'lucide-react';
+import { QrCode, UserPlus } from 'lucide-react';
 import { useUser } from '@/firebase';
 import { getClubPagePath } from '@/lib/guest-list';
 import { cn } from '@/lib/utils';
@@ -19,7 +19,7 @@ export function EndedNotice({ clubName, upcomingCount, loading = false, checkedI
 }) {
     return (
         <div className={cn('w-full space-y-1 rounded-3xl bg-card p-5 text-center', className)}>
-            <CalendarX2 className="mx-auto mb-2 h-8 w-8 text-zinc-400" strokeWidth={1.75} />
+            <QrCode className="mx-auto mb-2 h-8 w-8 text-zinc-400" strokeWidth={1.75} />
             <p className="text-sm font-black uppercase tracking-[0.06em]">Essa festa já terminou</p>
             <p className="text-xs text-zinc-400">
                 {checkedIn ? 'Valeu por ter vindo! ' : ''}
