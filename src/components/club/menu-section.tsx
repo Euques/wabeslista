@@ -15,7 +15,7 @@ import { getClubPagePath } from '@/lib/guest-list';
 import { categoryLabel, FEATURED_CATEGORY, featuredItems, filterMenu, formatPrice, menuCategories, menuFilterCategories, priceParts, visibleMenuItems } from '@/lib/menu';
 import type { MenuItem, NightclubProfile, Promotion } from '@/types';
 import { promotionDayLabel, promotionsForMenu } from '@/lib/promotions';
-import { PromoDayBadge, PromoOtherDays, PromoPrice, PromoSchedule, useClubPromotions, useNow } from './promotions';
+import { PROMO_OTHER_DAYS_VALUE, PromoDayBadge, PromoOtherDays, PromoPrice, PromoSchedule, useClubPromotions, useNow } from './promotions';
 import { useClubSection, useSingleOpenItems } from './club-sections';
 
 /** Itens visíveis do cardápio, em tempo real (começa com os dados do servidor). */
@@ -128,14 +128,12 @@ export function MenuFilters({ search, onSearch, categories, category, onCategory
 
 /**
  * Título de categoria entre os itens, como nos cardápios tradicionais:
- * nome, linha pontilhada até o fim e a quantidade em destaque no final.
+ * nome e a quantidade em destaque na outra ponta.
  */
 export function MenuCategoryTitle({ name, count, className }: { name: string; count: number; className?: string }) {
     return (
-        // items-baseline: o pontilhado (sem texto) apoia a borda de baixo na base das letras
-        <div className={cn('flex items-baseline gap-3 px-1 pt-1 text-[13px] font-black uppercase leading-none text-white', className)}>
-            <h3 className="shrink-0 tracking-[0.08em]">{name}</h3>
-            <div className="flex-1 border-b-[3px] border-dotted border-zinc-600" />
+        <div className={cn('flex items-baseline justify-between gap-3 px-1 pt-1 text-[13px] font-black uppercase leading-none text-white', className)}>
+            <h3 className="min-w-0 truncate tracking-[0.08em]">{name}</h3>
             <span className="shrink-0">{count}</span>
         </div>
     );
@@ -495,7 +493,10 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
         }, 60);
     };
     // Botão de subir: vai direto ao título do cardápio
+    // "Promoções dos outros dias" aberto: fecha ao subir e ao usar a busca
+    const closeOtherDays = () => { if (itemsAccordion.value === PROMO_OTHER_DAYS_VALUE) itemsAccordion.onValueChange(''); };
     const scrollSectionToTopNow = () => {
+        closeOtherDays();
         const el = section.ref.current;
         if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 16, behavior: 'smooth' });
     };
@@ -620,7 +621,7 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
                     <MenuFilters
                         className="pt-2"
                         search={search}
-                        onSearch={v => { setSearch(v); setCatsOpen(false); }}
+                        onSearch={v => { setSearch(v); setCatsOpen(false); closeOtherDays(); }}
                         categories={categories}
                         category={category}
                         onCategory={setCategory}
@@ -628,7 +629,7 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
                         showCount={false}
                         categoriesDesktopOnly
                         searchRef={searchRef}
-                        onSearchFocus={() => { setCatsOpen(false); scrollSectionToTop(); }}
+                        onSearchFocus={() => { setCatsOpen(false); closeOtherDays(); scrollSectionToTop(); }}
                     />
 
                     <MenuViewToggle
@@ -676,11 +677,13 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
                                             )}
                                             <PromoOtherDays promotions={promoSplit.others} now={now}>
                                                 {/* Tradicional: só texto, separado por uma barra */}
-                                                <ul className="divide-y divide-white/10 border-t border-white/10 px-4 [&>li]:py-4">
-                                                    {promoSplit.others.map(({ promo, item }) => (
-                                                        <MenuPriceLine key={promo.id} item={item} promo={promo} dayLabel={now && promotionDayLabel(promo, now)} />
-                                                    ))}
-                                                </ul>
+                                                {list => (
+                                                    <ul className="divide-y divide-white/10 border-t border-white/10 px-4 [&>li]:py-4">
+                                                        {list.map(({ promo, item }) => (
+                                                            <MenuPriceLine key={promo.id} item={item} promo={promo} dayLabel={now && promotionDayLabel(promo, now)} />
+                                                        ))}
+                                                    </ul>
+                                                )}
                                             </PromoOtherDays>
                                         </>
                                     )}

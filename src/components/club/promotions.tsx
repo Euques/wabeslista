@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { doc } from 'firebase/firestore';
 import { BadgePercent, Wine } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
@@ -9,7 +9,7 @@ import { ManagedImage } from '@/components/managed-image';
 import { cn, getSafeDate } from '@/lib/utils';
 import { formatPrice, visibleMenuItems } from '@/lib/menu';
 import {
-    formatPromotionSchedule, promotionDayLabel, promotionsForNight, resolvePromotions, type ResolvedPromotion,
+    WEEKDAY_SHORT, formatPromotionSchedule, promotionDayLabel, promotionNextOffset, promotionsForNight, resolvePromotions, type ResolvedPromotion,
 } from '@/lib/promotions';
 import type { NightclubProfile, Promotion } from '@/types';
 import { PriceText } from './menu-section';
@@ -49,10 +49,53 @@ export const PROMO_OTHER_DAYS_VALUE = 'promo-outros-dias';
  * com as promoções de hoje, acima). `children`: lista própria (ex.: versão em texto do Tradicional).
  * É um item do mesmo <Accordion> dos produtos: abrir um produto fecha este card, e vice-versa.
  */
-export function PromoOtherDays({ promotions, now, children }: { promotions: ResolvedPromotion[]; now: Date | null; children?: ReactNode }) {
+export function PromoOtherDays({ promotions, now, children }: {
+    promotions: ResolvedPromotion[]; now: Date | null;
+    /** Lista própria (ex.: Tradicional), recebendo as promoções do dia escolhido */
+    children?: (list: ResolvedPromotion[]) => ReactNode;
+}) {
+    // Dia escolhido nos seletores (null = todos); amanhã e os dias mais próximos primeiro
+    const [day, setDay] = useState<number | null>(null);
+    const sorted = useMemo(
+        () => (now ? [...promotions].sort((a, b) => promotionNextOffset(a.promo, now) - promotionNextOffset(b.promo, now)) : promotions),
+        [promotions, now],
+    );
+    const shown = day === null ? sorted : sorted.filter(p => p.promo.days.includes(day));
+    const hasDay = (d: number) => promotions.some(p => p.promo.days.includes(d));
     return (
-        <PromoAccordionCard value={PROMO_OTHER_DAYS_VALUE} title="Promoções dos outros dias" promotions={promotions} now={now}>
-            {children}
+        <PromoAccordionCard
+            value={PROMO_OTHER_DAYS_VALUE}
+            title="Promoções dos outros dias"
+            promotions={promotions}
+            shown={shown}
+            now={now}
+            header={(
+                // Seletores de dia (Dom a Sáb): toque de novo no mesmo dia para ver todos
+                <div className="flex gap-1.5 border-t border-white/10 px-3 py-3">
+                    {WEEKDAY_SHORT.map((label, d) => {
+                        const active = day === d;
+                        const enabled = hasDay(d);
+                        return (
+                            <button
+                                key={label}
+                                type="button"
+                                disabled={!enabled}
+                                onClick={() => setDay(active ? null : d)}
+                                aria-pressed={active}
+                                className={cn(
+                                    'h-8 flex-1 rounded-full text-[10px] font-bold uppercase tracking-[0.04em] transition-colors',
+                                    active ? 'bg-white text-black' : 'bg-zinc-800 text-zinc-300 hover:bg-zinc-700',
+                                    !enabled && 'cursor-default bg-transparent text-zinc-700 hover:bg-transparent',
+                                )}
+                            >
+                                {label}
+                            </button>
+                        );
+                    })}
+                </div>
+            )}
+        >
+            {children?.(shown)}
         </PromoAccordionCard>
     );
 }
@@ -61,8 +104,12 @@ export function PromoOtherDays({ promotions, now, children }: { promotions: Reso
  * Card-accordion com uma lista de promoções: fechado mostra o título e a quantidade; aberto,
  * as promoções separadas por uma barra, sem abrir cada item. Precisa estar dentro de um <Accordion>.
  */
-function PromoAccordionCard({ value, title, promotions, now, showCount = true, icon, className, children }: {
+function PromoAccordionCard({ value, title, promotions, shown, header, now, showCount = true, icon, className, children }: {
     value: string; title: string; promotions: ResolvedPromotion[]; now: Date | null;
+    /** Promoções listadas (filtradas); sem isto, todas */
+    shown?: ResolvedPromotion[];
+    /** Acima da lista, dentro do card aberto (ex.: seletores de dia) */
+    header?: ReactNode;
     /** Quantidade à direita (desligue quando o título já traz o número). */
     showCount?: boolean;
     /** Ícone antes do título. */
@@ -84,10 +131,11 @@ function PromoAccordionCard({ value, title, promotions, now, showCount = true, i
                 </span>
             </AccordionTrigger>
             <AccordionContent className="p-0">
+            {header}
             {children}
             {!children && (
                 <ul className="divide-y divide-white/10 border-t border-white/10 px-3">
-                    {promotions.map(({ promo, item }) => (
+                    {(shown || promotions).map(({ promo, item }) => (
                         <li key={promo.id} className="flex items-center gap-4 py-3">
                             <div className="flex shrink-0 flex-col items-center gap-1.5">
                                 <PromoDayBadge label={now && promotionDayLabel(promo, now)} />

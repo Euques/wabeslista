@@ -90,6 +90,13 @@ export function promotionsForNight<T extends { promo: Promotion }>(list: T[], ev
     return list.filter(({ promo }) => promo.days.includes(day));
 }
 
+/** Em quantos dias a promoção volta (1 = amanhã ... 7 = hoje de novo só na semana que vem). */
+export function promotionNextOffset(promo: Promotion, now: Date): number {
+    const { day } = brasiliaClock(now);
+    const offsets = promo.days.map(d => ((d - day + 7) % 7) || 7);
+    return offsets.length ? Math.min(...offsets) : 8;
+}
+
 /** "Todos os dias" / "Sex e Sáb" / "Qui, Sex e Sáb". */
 export function formatPromotionDays(days: number[]): string {
     if (days.length >= 7) return 'Todos os dias';
