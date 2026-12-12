@@ -4,7 +4,7 @@ import type { NightclubProfile } from '@/types';
 import { Header } from '@/components/header';
 import { Loader2, ShieldCheck, Edit, Calendar, Copy, Search, X, Trash2, Plus, UserRound, LayoutDashboard } from 'lucide-react';
 import { openClubAsSuperAdmin } from '@/hooks/use-managed-club';
-import { Card, CardContent } from '@/components/ui/card';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
@@ -36,6 +36,7 @@ import { deleteDj, setAdminClaim } from '@/firebase/admin-actions';
 import { getAuth } from 'firebase/auth';
 import { useClubs } from '@/hooks/use-clubs';
 import { Footer } from '@/components/footer';
+import { cn } from '@/lib/utils';
 
 
 const SUPER_ADMIN_EMAIL = "euques@gmail.com";
@@ -50,20 +51,33 @@ const clubAdmins = (club: NightclubProfile) => club.adminUids ?? [club.id];
 
 type StatusField = 'verified' | 'isSuperAdmin' | 'isActive';
 
-function ClubAdminCard({ club, currentUser, onClubDeleted, owners, onPickOwner }: { club: NightclubProfile, currentUser: User, onClubDeleted: (clubId: string) => void, owners: string, onPickOwner: () => void }) {
+const isActiveClub = (club: NightclubProfile) => club.isActive !== false; // ausente = ativo
+
+type Section = 'ativas' | 'inativas';
+
+/** Uma casa na lista: fechada mostra só o resumo; aberta, o dono, as ações e a situação. */
+function ClubAdminItem({ club, currentUser, onStatusChange, onClubDeleted, owners, onPickOwner }: {
+    club: NightclubProfile;
+    currentUser: User;
+    onStatusChange: (clubId: string, field: StatusField, value: boolean) => void;
+    onClubDeleted: (clubId: string) => void;
+    owners: string;
+    onPickOwner: () => void;
+}) {
     const firestore = useFirestore();
     const { toast } = useToast();
     const counts = useClubEventCounts(club.id);
     const [isPending, startTransition] = useTransition();
-    const [status, setStatus] = useState<Record<StatusField, boolean>>({
-        isActive: club.isActive !== false, // ausente = ativo
+    // Vem da lista do painel: ao ligar/desligar "Perfil ativo" a casa muda de seção (e este item é recriado)
+    const status: Record<StatusField, boolean> = {
+        isActive: isActiveClub(club),
         verified: !!club.verified,
         isSuperAdmin: !!club.isSuperAdmin,
-    });
+    };
 
     const handleStatusChange = (field: StatusField, value: boolean) => {
         if (!firestore) return;
-        setStatus(prev => ({ ...prev, [field]: value }));
+        onStatusChange(club.id, field, value);
         startTransition(async () => {
             try {
                 if (field === 'isSuperAdmin') await setAdminClaim(club.id, value);
@@ -73,7 +87,7 @@ function ClubAdminCard({ club, currentUser, onClubDeleted, owners, onPickOwner }
                 toast({ title: 'Casa atualizada', description: `${club.name}: ${STATUS_LABEL[field]} ${value ? 'ligado' : 'desligado'}.` });
             } catch (error) {
                 console.error(`Falha ao alterar ${field}:`, error);
-                setStatus(prev => ({ ...prev, [field]: !value }));
+                onStatusChange(club.id, field, !value);
                 toast({ variant: 'destructive', title: 'Não foi possível alterar', description: (error as Error)?.message || 'Tente de novo.' });
             }
         });
@@ -97,27 +111,33 @@ function ClubAdminCard({ club, currentUser, onClubDeleted, owners, onPickOwner }
     };
 
     return (
-        <Card className="bg-card">
-            <div className="flex flex-col gap-4 p-4">
-                {/* Casa */}
-                <div className="flex min-w-0 items-center gap-4">
-                    <Avatar className="h-14 w-14 border-2 border-zinc-700">
+        <AccordionItem value={club.id} className="rounded-2xl border-0 bg-card">
+            <AccordionTrigger className="px-4 py-3 text-left hover:no-underline">
+                <div className="flex min-w-0 flex-1 items-center gap-3">
+                    <Avatar className={cn('h-11 w-11 border-2 border-zinc-700', !status.isActive && 'opacity-60 grayscale')}>
                         <AvatarImage src={club.profilePictureUrl} alt={club.name} className="object-cover" />
                         <AvatarFallback>{club.name ? club.name.substring(0, 2).toUpperCase() : 'CL'}</AvatarFallback>
                     </Avatar>
                     <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
                             {status.verified && <ShieldCheck className="h-4 w-4 shrink-0 text-blue-500" />}
-                            <h4 className="truncate font-bold text-white">{club.name || 'Casa sem nome'}</h4>
-                            {!status.isActive && <span className="shrink-0 rounded bg-red-500/10 px-2 py-0.5 text-[10px] font-black uppercase text-red-500">Inativa</span>}
+                            <span className="truncate text-sm font-bold text-white">{club.name || 'Casa sem nome'}</span>
                             {status.isSuperAdmin && <span className="shrink-0 rounded bg-primary/10 px-2 py-0.5 text-[10px] font-black uppercase text-primary">Super admin</span>}
                         </div>
-                        {club.email && <p className="truncate text-sm text-muted-foreground">{club.email}</p>}
-                        <button type="button" onClick={copyId} className="mt-1 flex max-w-full items-center gap-1.5 text-xs text-muted-foreground/60 hover:text-muted-foreground" aria-label="Copiar UID">
-                            <span className="truncate font-mono">UID: {club.id}</span>
-                            <Copy className="h-3 w-3 shrink-0" />
-                        </button>
+                        <span className="block truncate text-xs font-normal text-zinc-400">
+                            {owners || 'sem dono'}
+                            {counts && ` · ${counts.upcoming} na agenda`}
+                        </span>
                     </div>
+                </div>
+            </AccordionTrigger>
+            <AccordionContent className="flex flex-col gap-4 px-4 pt-1">
+                <div className="min-w-0">
+                    {club.email && <p className="truncate text-sm text-muted-foreground">{club.email}</p>}
+                    <button type="button" onClick={copyId} className="mt-1 flex max-w-full items-center gap-1.5 text-xs text-muted-foreground/60 hover:text-muted-foreground" aria-label="Copiar UID">
+                        <span className="truncate font-mono">UID: {club.id}</span>
+                        <Copy className="h-3 w-3 shrink-0" />
+                    </button>
                 </div>
 
                 {/* Dono */}
@@ -138,7 +158,6 @@ function ClubAdminCard({ club, currentUser, onClubDeleted, owners, onPickOwner }
                         <Calendar className="h-4 w-4 shrink-0" />
                         <span className="truncate">
                             {counts ? `Eventos (${counts.total})` : 'Eventos'}
-                            {counts && counts.upcoming > 0 && <span className="font-medium normal-case text-zinc-400"> · {counts.upcoming} na agenda</span>}
                         </span>
                     </Link>
                     <Link href={`/super-admin/perfil/${club.id}`} className="flex h-10 items-center justify-center gap-2 rounded-full border border-white/15 px-3 text-[11px] font-bold uppercase tracking-[0.06em] text-white hover:bg-white/10">
@@ -193,8 +212,8 @@ function ClubAdminCard({ club, currentUser, onClubDeleted, owners, onPickOwner }
                         </AlertDialogContent>
                     </AlertDialog>
                 </div>
-            </div>
-        </Card>
+            </AccordionContent>
+        </AccordionItem>
     );
 }
 
@@ -311,12 +330,25 @@ function SuperAdminDashboard({ currentUser }: { currentUser: User }) {
         });
     }, [clubs, searchTerm]);
 
-    const visibleClubs = useMemo(() => {
-        return filteredClubs.slice(0, visibleCount);
-    }, [filteredClubs, visibleCount]);
+    // Casas em duas seções, por nome
+    const sections = useMemo(() => {
+        const byName = [...filteredClubs].sort((a, b) => (a.name || '').localeCompare(b.name || '', 'pt-BR'));
+        return [
+            { id: 'ativas' as Section, title: 'Perfis ativos', clubs: byName.filter(isActiveClub) },
+            { id: 'inativas' as Section, title: 'Perfis inativos', clubs: byName.filter(c => !isActiveClub(c)) },
+        ];
+    }, [filteredClubs]);
+    const [openSections, setOpenSections] = useState<string[]>(['ativas']);
+    const [openClub, setOpenClub] = useState('');
+    const searching = !!searchTerm.trim();
 
-    const handleLoadMore = () => {
-        setVisibleCount(prev => prev + CLUBS_PER_PAGE);
+    const handleStatusChange = (clubId: string, field: StatusField, value: boolean) => {
+        setClubs(prev => prev.map(c => (c.id === clubId ? { ...c, [field]: value } : c)));
+        // A casa mudou de seção: abre a seção nova para ela não sumir da tela
+        if (field === 'isActive') {
+            const target: Section = value ? 'ativas' : 'inativas';
+            setOpenSections(prev => (prev.includes(target) ? prev : [...prev, target]));
+        }
     };
 
     return (
@@ -370,25 +402,50 @@ function SuperAdminDashboard({ currentUser }: { currentUser: User }) {
                 </p>
             )}
 
-            <div className="space-y-3">
-                {!isLoading && visibleClubs.map((club) => (
-                    club && (
-                        <ClubAdminCard
-                            key={club.id}
-                            club={club}
-                            currentUser={currentUser}
-                            onClubDeleted={handleClubDeleted}
-                            owners={clubAdmins(club).map(uid => personLabel(uid, club)).join(', ')}
-                            onPickOwner={() => { setPickFor(club); setPickSearch(''); }}
-                        />
-                    )
-                ))}
-            </div>
-            
-            {!isLoading && visibleCount < filteredClubs.length && (
-                <div className="text-center pt-8">
-                    <Button onClick={handleLoadMore}>Carregar mais</Button>
-                </div>
+            {/* Na busca, as seções com resultado ficam abertas */}
+            {!isLoading && filteredClubs.length > 0 && (
+                <Accordion
+                    type="multiple"
+                    value={searching ? sections.map(x => x.id) : openSections}
+                    onValueChange={value => { if (!searching) setOpenSections(value); }}
+                    className="space-y-4"
+                >
+                    {sections.filter(x => !searching || x.clubs.length > 0).map(section => (
+                        <AccordionItem key={section.id} value={section.id} className="border-0">
+                            <AccordionTrigger className="py-3 hover:no-underline">
+                                <span className="flex items-center gap-2.5 text-sm font-bold uppercase tracking-[0.06em] text-white">
+                                    <span className={cn('h-2 w-2 rounded-full', section.id === 'ativas' ? 'bg-green-500' : 'bg-zinc-500')} />
+                                    {section.title}
+                                    <span className="rounded-full bg-zinc-800 px-2 py-0.5 text-xs tabular-nums text-zinc-300">{section.clubs.length}</span>
+                                </span>
+                            </AccordionTrigger>
+                            <AccordionContent>
+                                {section.clubs.length === 0 ? (
+                                    <p className="py-2 text-sm text-zinc-500">{section.id === 'ativas' ? 'Nenhuma casa ativa.' : 'Nenhuma casa inativa.'}</p>
+                                ) : (
+                                    <Accordion type="single" collapsible value={openClub} onValueChange={setOpenClub} className="space-y-2">
+                                        {section.clubs.slice(0, visibleCount).map(club => (
+                                            <ClubAdminItem
+                                                key={club.id}
+                                                club={club}
+                                                currentUser={currentUser}
+                                                onStatusChange={handleStatusChange}
+                                                onClubDeleted={handleClubDeleted}
+                                                owners={clubAdmins(club).map(uid => personLabel(uid, club)).join(', ')}
+                                                onPickOwner={() => { setPickFor(club); setPickSearch(''); }}
+                                            />
+                                        ))}
+                                    </Accordion>
+                                )}
+                                {visibleCount < section.clubs.length && (
+                                    <div className="pt-4 text-center">
+                                        <Button onClick={() => setVisibleCount(prev => prev + CLUBS_PER_PAGE)}>Carregar mais</Button>
+                                    </div>
+                                )}
+                            </AccordionContent>
+                        </AccordionItem>
+                    ))}
+                </Accordion>
             )}
 
             <EditorPanel
