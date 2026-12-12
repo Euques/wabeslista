@@ -52,6 +52,8 @@ export default function PublicGuestListPage() {
     // Logado (qualquer conta pessoal): o nome dele entra com um toque, ligado à conta; os outros nomes
     // entram sem conta. Todos os ingressos vão para "Minhas listas".
     const { user, role, account, isLoading: isAccountLoading } = useAccount();
+    // Accordion "Colocar outros nomes" (logado): começa fechado
+    const [friendsOpen, setFriendsOpen] = useState(false);
     // Foto da conta guardada no aparelho: os nomes enviados já aparecem com a foto antes de a conta carregar
     const [savedPhoto, setSavedPhoto] = useState<string | null>(null);
     useEffect(() => {
@@ -554,17 +556,30 @@ export default function PublicGuestListPage() {
                     )}
 
                     {/* Caixa da lista: o fundo cinza começa no campo de inserir nome */}
-                    <section className="space-y-6 rounded-2xl bg-card p-5">
+                    <section className={cn('rounded-2xl bg-card p-5', !(canSubmit && clientUid) && 'space-y-6')}>
+                        {/* Logado: "Colocar outros nomes" é um accordion, fechado de início */}
                         {canSubmit && clientUid && (
-                            <div className="space-y-1 text-center">
-                                <p className="text-sm uppercase tracking-[0.08em]">Colocar outros nomes</p>
-                                <p className="text-xs text-zinc-500">Seus amigos entram sem precisar de conta. Os QR codes ficam com você em Minhas listas.</p>
-                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setFriendsOpen(o => !o)}
+                                aria-expanded={friendsOpen}
+                                className="flex w-full items-center gap-4 text-left"
+                            >
+                                <span className="min-w-0 flex-1 space-y-1">
+                                    <span className="block text-sm uppercase tracking-[0.08em]">Colocar outros nomes</span>
+                                    <span className="block text-xs text-zinc-500">Seus amigos entram sem precisar de conta. Os QR codes ficam com você em Minhas listas.</span>
+                                </span>
+                                <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors', friendsOpen ? 'bg-white text-black' : 'bg-zinc-800 text-white')}>
+                                    <Plus className={cn('h-5 w-5 transition-transform duration-300', friendsOpen && 'rotate-45')} strokeWidth={2} />
+                                </span>
+                            </button>
                         )}
 
-                        {/* Formulário (logado: os nomes dos amigos) */}
+                        {/* Formulário (logado: os nomes dos amigos, dentro do accordion) */}
                         {canSubmit && (
-                            <form onSubmit={handleSubmit} className="space-y-3">
+                            <div className={cn('grid transition-[grid-template-rows] duration-300 ease-out', !clientUid || friendsOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]')}>
+                            <div className="min-h-0 overflow-hidden">
+                            <form onSubmit={handleSubmit} className={cn('space-y-3', clientUid && 'pt-6')}>
                                 {names.map((value, index) => (
                                     <div key={index} className="relative">
                                         <Input
@@ -614,6 +629,8 @@ export default function PublicGuestListPage() {
 
 
                             </form>
+                            </div>
+                            </div>
                         )}
 
                         {/* Encerrada / lotada */}
