@@ -1,7 +1,6 @@
 'use client';
 
 import { memo, useEffect, useMemo, useRef, useState, type Ref } from 'react';
-import Link from 'next/link';
 import { doc } from 'firebase/firestore';
 import { ArrowUp, BookOpen, Check, ChevronDown, Image as ImageIcon, List, Search, Star, Tag, Type, Wine, X } from 'lucide-react';
 import { ProductOptions, ProductOptionsCount } from '@/components/club/product-options';
@@ -11,7 +10,6 @@ import { SectionCountBadge, SectionHeading } from '@/components/club/section-hea
 import { ManagedImage } from '@/components/managed-image';
 import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
 import { cn } from '@/lib/utils';
-import { getClubPagePath } from '@/lib/guest-list';
 import { categoryLabel, FEATURED_CATEGORY, featuredItems, filterMenu, formatPrice, menuCategories, menuFilterCategories, priceParts, visibleMenuItems } from '@/lib/menu';
 import type { MenuItem, NightclubProfile, Promotion } from '@/types';
 import { promotionDayLabel, promotionsForMenu, type ResolvedPromotion } from '@/lib/promotions';
@@ -535,8 +533,6 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
 
     const [search, setSearch] = useState('');
     const [category, setCategory] = useState<string | null>(null);
-    const [hostname, setHostname] = useState('');
-    useEffect(() => setHostname(window.location.hostname), []);
 
     const filtered = useMemo(() => filterMenu(items, search, category), [items, search, category]);
     // Quantidade de produtos por categoria (lista de categorias do celular)
@@ -771,13 +767,15 @@ export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) 
                         />
                     )}
 
-                    <Link
-                        href={getClubPagePath(clubProfile.slug, '/cardapio', hostname)}
+                    {/* Fim do cardápio: volta ao topo dele com tudo à mostra (sem busca nem categoria) */}
+                    <button
+                        type="button"
+                        onClick={() => { setSearch(''); setCategory(null); setCatsOpen(false); scrollSectionToTopNow(); }}
                         className="flex h-14 w-full items-center justify-center gap-3 rounded-full border border-zinc-700 text-[12px] font-bold uppercase tracking-[0.08em] text-white transition-colors hover:bg-zinc-900"
                     >
                         <BookOpen className="h-4 w-4" strokeWidth={1.75} />
                         Ver cardápio completo ({items.length})
-                    </Link>
+                    </button>
                 </AccordionContent>
             </AccordionItem>
         </Accordion>
