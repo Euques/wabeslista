@@ -288,9 +288,9 @@ export function ClubMenu({ clubSlug }: { clubSlug?: string }) {
                             <a
                                 href={isHostess ? '/portaria' : '/perfil'}
                                 onClick={() => setOpen(false)}
-                                className="flex items-center gap-3 rounded-2xl bg-card p-4 transition hover:bg-zinc-800 active:scale-[0.99]"
+                                className="flex items-center gap-3 rounded-full bg-card py-2 pl-2 pr-5 transition hover:bg-zinc-800 active:scale-[0.99]"
                             >
-                                <Avatar className="h-12 w-12 shrink-0">
+                                <Avatar className="h-14 w-14 shrink-0">
                                     <AvatarImage src={profilePhoto} alt={profileName} className="object-cover" />
                                     <AvatarFallback className="bg-zinc-700 text-sm font-black">{(profileName || 'CL').substring(0, 2).toUpperCase()}</AvatarFallback>
                                 </Avatar>
