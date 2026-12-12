@@ -10,9 +10,31 @@ import { Footer } from '@/components/footer';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/hooks/use-toast';
 import { cn, getClubUrl } from '@/lib/utils';
-import { TV_SECONDS_OPTIONS, TV_SLIDES, tvSeconds, tvSlideEnabled } from '@/lib/tv';
+import { TV_GROUPED_SLIDES, TV_ITEMS_OPTIONS, TV_SECONDS_OPTIONS, TV_SLIDES, tvItemsPerSlide, tvSeconds, tvSlideEnabled } from '@/lib/tv';
 import type { NightclubProfile, TvSettings, TvSlideKind } from '@/types';
 import { useManagedClub } from '@/hooks/use-managed-club';
+
+/** Botões pequenos de número, lado a lado (tempo do slide, itens por slide). */
+function NumberPicker({ options, value, onChange, label }: { options: number[]; value: number; onChange: (n: number) => void; label: string }) {
+    return (
+        <div role="group" aria-label={label} className="inline-flex shrink-0 rounded-full bg-zinc-800 p-0.5">
+            {options.map(n => (
+                <button
+                    key={n}
+                    type="button"
+                    aria-pressed={value === n}
+                    onClick={() => onChange(n)}
+                    className={cn(
+                        'h-8 min-w-9 rounded-full px-2.5 text-xs font-bold tabular-nums transition-colors',
+                        value === n ? 'bg-white text-black' : 'text-zinc-300 hover:text-white',
+                    )}
+                >
+                    {n}
+                </button>
+            ))}
+        </div>
+    );
+}
 
 /** Aba "Configurar TV": link da TV da casa, slides ligados, tempo de cada slide e prévia. */
 export default function TvSettingsPage() {
@@ -62,6 +84,7 @@ export default function TvSettingsPage() {
     };
     const toggleSlide = (kind: TvSlideKind, on: boolean) => save({ ...settings, slides: { ...settings.slides, [kind]: on } });
     const setSeconds = (seconds: number) => save({ ...settings, seconds });
+    const setItemsPerSlide = (kind: TvSlideKind, n: number) => save({ ...settings, itemsPerSlide: { ...settings.itemsPerSlide, [kind]: n } });
 
     const copyLink = async () => {
         try {
@@ -109,37 +132,38 @@ export default function TvSettingsPage() {
                         <h2 className="text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-400">Slides</h2>
                         <ul className="divide-y divide-white/10">
                             {TV_SLIDES.map(slide => (
-                                <li key={slide.kind} className="flex items-center justify-between gap-4 py-3">
-                                    <div className="min-w-0">
-                                        <p className="text-sm font-bold uppercase tracking-[0.04em]">{slide.label}</p>
-                                        <p className="text-xs text-zinc-400">{slide.hint}</p>
+                                <li key={slide.kind} className="py-3">
+                                    <div className="flex items-center justify-between gap-4">
+                                        <div className="min-w-0">
+                                            <p className="text-sm font-bold uppercase tracking-[0.04em]">{slide.label}</p>
+                                            <p className="text-xs text-zinc-400">{slide.hint}</p>
+                                        </div>
+                                        <Switch
+                                            checked={tvSlideEnabled(settings, slide.kind)}
+                                            onCheckedChange={v => toggleSlide(slide.kind, v)}
+                                            className="data-[state=checked]:bg-white data-[state=unchecked]:bg-zinc-700"
+                                            aria-label={slide.label}
+                                        />
                                     </div>
-                                    <Switch
-                                        checked={tvSlideEnabled(settings, slide.kind)}
-                                        onCheckedChange={v => toggleSlide(slide.kind, v)}
-                                        className="data-[state=checked]:bg-white data-[state=unchecked]:bg-zinc-700"
-                                        aria-label={slide.label}
-                                    />
+                                    {TV_GROUPED_SLIDES.includes(slide.kind) && tvSlideEnabled(settings, slide.kind) && (
+                                        <div className="mt-2.5 flex items-center justify-between gap-4">
+                                            <span className="text-xs text-zinc-300">Itens por slide</span>
+                                            <NumberPicker
+                                                options={TV_ITEMS_OPTIONS}
+                                                value={tvItemsPerSlide(settings, slide.kind)}
+                                                onChange={n => setItemsPerSlide(slide.kind, n)}
+                                                label={`Itens por slide: ${slide.label}`}
+                                            />
+                                        </div>
+                                    )}
                                 </li>
                             ))}
                         </ul>
                         <p className="text-xs text-zinc-500">Slide sem conteúdo (ex.: nenhuma promoção hoje) é pulado sozinho.</p>
 
-                        <h2 className="pt-2 text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-400">Tempo de cada slide</h2>
-                        <div className="flex flex-wrap gap-2">
-                            {TV_SECONDS_OPTIONS.map(s => (
-                                <button
-                                    key={s}
-                                    type="button"
-                                    onClick={() => setSeconds(s)}
-                                    className={cn(
-                                        'h-10 rounded-full px-5 text-xs font-bold uppercase tracking-[0.06em] transition-colors',
-                                        tvSeconds(settings) === s ? 'bg-white text-black' : 'bg-zinc-800 text-zinc-300 hover:bg-zinc-700',
-                                    )}
-                                >
-                                    {s} segundos
-                                </button>
-                            ))}
+                        <div className="flex items-center justify-between gap-4 border-t border-white/10 pt-4">
+                            <h2 className="text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-400">Tempo de slide por segundos</h2>
+                            <NumberPicker options={TV_SECONDS_OPTIONS} value={tvSeconds(settings)} onChange={setSeconds} label="Tempo de slide por segundos" />
                         </div>
                     </section>
 
