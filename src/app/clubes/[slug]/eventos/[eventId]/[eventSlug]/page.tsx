@@ -146,7 +146,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                         <div className="relative aspect-[2/1] w-full overflow-hidden rounded-[2rem] bg-card">
                             {event.flyerUrl && (
                                 // eslint-disable-next-line @next/next/no-img-element
-                                <img src={event.flyerUrl} alt={event.title} className="absolute inset-0 h-full w-full object-cover object-top" />
+                                <img src={event.flyerUrl} alt={event.title} className="absolute inset-0 h-full w-full object-cover object-top opacity-60 grayscale" />
                             )}
                             <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black via-black/70 to-transparent" />
                             <div className="absolute inset-x-0 bottom-0 p-5">
