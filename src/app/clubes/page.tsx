@@ -18,20 +18,32 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { cn, getClubUrl } from '@/lib/utils';
 import { useClubEventCounts } from '@/hooks/use-club-event-counts';
 
+/** Prévia de carregamento com a mesma forma do card da casa (capa, foto sobreposta, nome e cidade dentro do card). */
 function ClubCardSkeleton() {
     return (
-      <div className="flex flex-col space-y-3 h-full">
-        <div className="relative">
-            <Skeleton className="h-auto w-full aspect-[2/1] rounded-t-lg" />
-            <div className="absolute inset-x-0 -bottom-14 flex justify-center">
-                <Skeleton className="h-28 w-28 rounded-full border-4 border-card" />
+        <Card className="overflow-hidden bg-card">
+            <div className="relative aspect-[2/1]">
+                <Skeleton className="absolute inset-0 rounded-none bg-white/[0.06]" />
+                <div className="absolute inset-x-0 -bottom-14 flex justify-center">
+                    <Skeleton className="h-28 w-28 rounded-full border-4 border-card bg-zinc-700" />
+                </div>
             </div>
+            <div className="flex flex-col items-center gap-2 p-4 pt-16">
+                <Skeleton className="h-6 w-1/2 bg-white/10" />
+                <Skeleton className="h-4 w-1/4 bg-white/10" />
+            </div>
+        </Card>
+    );
+}
+
+/** Filtros de estilo enquanto as casas carregam. */
+function TagChipsSkeleton() {
+    return (
+        <div className="flex gap-2 overflow-hidden p-2">
+            {[64, 88, 76, 68, 84].map((w, i) => (
+                <Skeleton key={i} className="h-9 shrink-0 rounded-full bg-white/10" style={{ width: w }} />
+            ))}
         </div>
-        <div className="space-y-2 text-center flex flex-col items-center pt-16 flex-grow p-4">
-            <Skeleton className="h-6 w-3/4" />
-            <Skeleton className="h-4 w-1/2" />
-        </div>
-      </div>
     );
 }
 
@@ -218,7 +230,8 @@ export default function ClubsPage() {
                             </Button>
                         )}
                     </div>
-                     {allTags.length > 0 && (
+                     {isLoading && <TagChipsSkeleton />}
+                     {!isLoading && allTags.length > 0 && (
                         <ScrollArea className="w-full whitespace-nowrap rounded-md">
                             <div className="flex w-max space-x-2 p-2">
                                  <Button
