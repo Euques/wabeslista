@@ -71,13 +71,22 @@ export function FeaturedEventCard({ event, hostname, clubAddress }: { event: Eve
                         data-ai-hint="event flyer"
                     />
                      <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-card to-transparent" />
-                     <div className="absolute bottom-4 left-4 text-white space-y-1">
-                        <h3 className="text-xl font-bold drop-shadow-lg">{event.title}</h3>
-                        {!hideVenue && (
-                            <div className="flex items-center gap-1.5 text-sm drop-shadow-lg text-white font-medium">
-                                <span className="truncate uppercase">{event.venue}</span>
+                     {/* Logo da casa à esquerda; a atração e, embaixo, o nome da casa */}
+                     <div className="absolute inset-x-4 bottom-4 flex items-center gap-3 text-white">
+                        <Avatar className="h-12 w-12 shrink-0 border-2 border-white/30">
+                            <AvatarImage src={event.clubProfilePictureUrl} alt={event.clubName} className="object-cover" />
+                            <AvatarFallback>{event.clubName ? event.clubName.substring(0, 2).toUpperCase() : 'CL'}</AvatarFallback>
+                        </Avatar>
+                        <div className="min-w-0">
+                            <h3 className="truncate text-xl font-bold leading-tight drop-shadow-lg">{event.title}</h3>
+                            <div className="flex items-center gap-1 text-sm font-medium drop-shadow-lg">
+                                <span className="truncate">{event.clubName}</span>
+                                {event.clubIsVerified && <ShieldCheck className="w-4 h-4 text-blue-500 shrink-0" />}
                             </div>
-                        )}
+                            {!hideVenue && event.venue && event.venue !== event.clubName && (
+                                <p className="truncate text-xs uppercase text-zinc-300 drop-shadow-lg">{event.venue}</p>
+                            )}
+                        </div>
                      </div>
                 </div>
 
@@ -97,18 +106,10 @@ export function FeaturedEventCard({ event, hostname, clubAddress }: { event: Eve
                             </div>
                         )}
                         <div className="border-l border-zinc-700 pl-4 flex-1 min-w-0 flex items-center gap-3">
-                                <Avatar className="h-12 w-12 border-2 border-zinc-700 shrink-0">
-                                    <AvatarImage src={event.clubProfilePictureUrl} data-ai-hint="club logo" />
-                                    <AvatarFallback>{event.clubName ? event.clubName.substring(0, 2) : 'CL'}</AvatarFallback>
-                                </Avatar>
                                 <div className="flex-1 min-w-0">
-                                     <div className="flex items-center gap-2">
-                                        <span className="font-semibold text-white truncate">{event.clubName}</span>
-                                        {event.clubIsVerified && <ShieldCheck className="w-4 h-4 text-blue-500 shrink-0" />}
-                                    </div>
                                     {/* Subtítulo do produtor ou, se vazio, "Lista VIP · Ingressos" */}
                                     {subtitle && (
-                                        <EventSubtitle event={event} hasOpenList={hasOpenList} className="mt-1 text-xs text-zinc-300 font-medium uppercase tracking-[0.06em]" />
+                                        <EventSubtitle event={event} hasOpenList={hasOpenList} className="text-xs text-zinc-300 font-medium uppercase tracking-[0.06em]" />
                                     )}
                                     {/* Promoções do cardápio que valem na noite da festa */}
                                     <EventPromotionsLine clubId={event.clubProfileId} date={event.date} className="mt-1" />

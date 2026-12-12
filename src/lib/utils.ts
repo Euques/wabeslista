@@ -60,7 +60,8 @@ export function eventDayStatus(event: { date: any; endDate?: any }, now: Date): 
  * festa oferece ("VIP · Ingresso"). Vazio = o card não mostra a linha.
  */
 export function eventSubtitle(event: { subtitle?: string; url?: string; birthdaysEnabled?: boolean }, hasOpenList: boolean): string {
-  return [(event.subtitle || '').trim(), hasOpenList ? 'VIP' : '', event.url ? 'Ingresso' : '', event.birthdaysEnabled !== false ? 'Aniversário' : '']
+  // Aniversário não entra nos cards: a etiqueta fica só na página do evento (botão Comemorar aniversário)
+  return [(event.subtitle || '').trim(), hasOpenList ? 'VIP' : '', event.url ? 'Ingresso' : '']
     .filter(Boolean)
     .join(' · ');
 }
