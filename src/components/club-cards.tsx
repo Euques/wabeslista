@@ -20,10 +20,18 @@ function useHostname(given?: string) {
     return given || hostname;
 }
 
-/** Gêneros da casa (tags) numa linha, em cinza mais claro que a cidade. */
+/** Gêneros da casa (tags): etiquetas arredondadas numa linha só (o que não couber fica de fora). */
 function ClubGenres({ tags, className }: { tags?: string[]; className?: string }) {
     if (!tags?.length) return null;
-    return <p className={cn('flex truncate text-xs uppercase tracking-[0.06em] text-zinc-300', className)}><span className="truncate">{tags.join(' · ')}</span></p>;
+    return (
+        <div className={cn('flex h-6 flex-wrap gap-1.5 overflow-hidden', className)}>
+            {tags.map(tag => (
+                <span key={tag} className="flex h-6 items-center rounded-full bg-zinc-800 px-2.5 text-[10px] font-semibold uppercase tracking-[0.06em] text-zinc-300">
+                    {tag}
+                </span>
+            ))}
+        </div>
+    );
 }
 
 /** Prévia de carregamento com a mesma forma do card da casa (capa, foto sobreposta, nome e cidade dentro do card). */
@@ -103,7 +111,7 @@ export function ClubCard({ club, hostname }: { club: NightclubProfile, hostname?
                             <span className="truncate">{club.location}</span>
                         </div>
                     )}
-                    <ClubGenres tags={club.tags} className="mt-1 justify-center" />
+                    <ClubGenres tags={club.tags} className="mt-3 justify-center" />
                 </CardContent>
             </Card>
         </Link>
@@ -133,7 +141,7 @@ export function CompactClubCard({ club, hostname }: { club: NightclubProfile, ho
                                 <span className="truncate">{club.location}</span>
                             </div>
                         )}
-                        <ClubGenres tags={club.tags} />
+                        <ClubGenres tags={club.tags} className="mt-1.5" />
                     </div>
                     {eventCount > 0 && (
                         <div className="flex items-center gap-1.5 bg-red-600 text-white font-bold text-xs px-2 py-1 rounded-full shrink-0">
