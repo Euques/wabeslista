@@ -1,13 +1,15 @@
 'use client';
 
 import { QRCodeSVG } from 'qrcode.react';
-import { Cake, Calendar, CalendarX2, Check, CheckCircle2, Crown, Gift, Info, Send, Share2, MapPin } from 'lucide-react';
+import { Cake, Calendar, CalendarX2, UserPlus, Check, CheckCircle2, Crown, Gift, Info, Send, Share2, MapPin } from 'lucide-react';
 import type { Event, Guest, GuestList, NightclubProfile } from '@/types';
 import { Button } from '@/components/ui/button';
 import { ManagedImage } from '@/components/managed-image';
 import { formatInBRT, getClubUrl, getSafeDate, isEventOver, listDisplayTitle } from '@/lib/utils';
 import { useNow } from '@/hooks/use-now';
-import { EventSection } from '@/components/club/event-section';
+import { EventList } from '@/components/club/event-section';
+import { useUser } from '@/firebase';
+import { getClubPagePath } from '@/lib/guest-list';
 import { useClubEvents } from '@/hooks/use-club-events';
 import { Header } from '@/components/header';
 import { BackToClubCard } from '@/components/club/back-to-club-card';
@@ -45,6 +47,7 @@ export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostna
     const now = useNow();
     const ended = !!now && isEventOver(event, now);
     const upcoming = useClubEvents(ended ? club.id : null);
+    const { user, isUserLoading } = useUser();
     const checkedAt = getSafeDate(guest.checkedInAt as any);
 
     const flyer = event.flyerUrl || club.coverPhotoUrl || '';
@@ -191,14 +194,33 @@ export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostna
 
                     {/* Festa encerrada: as próximas festas da casa (o link antigo continua útil) */}
                     {ended && upcoming.events.length > 0 && (
-                        <EventSection
-                            events={upcoming.events}
-                            hostname={hostname}
-                            clubSlug={club.slug}
-                            clubId={club.id}
-                            clubCustomDomain={club.customDomain}
-                            clubAddress={club.address || ''}
-                        />
+                        <section className="space-y-3 pt-2">
+                            <h2 className="px-1 text-lg font-black uppercase leading-none tracking-[0.04em]">Próximos eventos</h2>
+                            <EventList
+                                events={upcoming.events.slice(0, 3)}
+                                hostname={hostname}
+                                clubSlug={club.slug}
+                                clubId={club.id}
+                                clubCustomDomain={club.customDomain}
+                                clubAddress={club.address || ''}
+                            />
+                        </section>
+                    )}
+                    {/* Sem conta: convite para se cadastrar (lista com um toque e ingressos guardados) */}
+                    {ended && !isUserLoading && !user && (
+                        <div className="space-y-4 rounded-3xl bg-card p-5 text-center">
+                            <UserPlus className="mx-auto h-8 w-8 text-zinc-400" strokeWidth={1.75} />
+                            <div className="space-y-1">
+                                <p className="text-sm font-black uppercase tracking-[0.06em]">Crie sua conta</p>
+                                <p className="text-xs text-zinc-400">Coloque seu nome nas próximas listas com um toque e guarde todos os seus ingressos num lugar só.</p>
+                            </div>
+                            <a
+                                href={getClubPagePath(club.slug, '/conta', hostname)}
+                                className="flex h-12 w-full items-center justify-center rounded-full bg-white text-xs font-black uppercase tracking-[0.06em] text-black hover:bg-zinc-200"
+                            >
+                                Criar minha conta
+                            </a>
+                        </div>
                     )}
                     {ended ? null : guest.checkedIn ? (
                         <p className="flex items-center justify-center gap-2 text-green-400 text-sm font-bold uppercase tracking-[0.06em]">

@@ -229,6 +229,28 @@ function EventRowHeader({ event, clubAddress, clubId }: { event: Event, clubAddr
     );
 }
 
+/**
+ * Lista simples de festas (sem o accordion da Agenda nem o filtro de dias): cada festa abre
+ * com os detalhes e os botões de lista, igual à agenda. Usada no ingresso de festa encerrada.
+ */
+export function EventList({ events, hostname, clubSlug, clubCustomDomain, clubId, clubAddress }: { events: Event[], hostname?: string, clubSlug: string, clubCustomDomain?: string, clubId?: string, clubAddress?: string }) {
+    const eventsAccordion = useSingleOpenItems('evento-');
+    return (
+        <Accordion {...eventsAccordion} className="space-y-3">
+            {events.map((event) => (
+                <AccordionItem key={event.id} value={event.id} id={`evento-${event.id}`} className="scroll-mt-4 border-none bg-card rounded-2xl overflow-hidden">
+                    <AccordionTrigger className="p-3 hover:no-underline group">
+                        <EventRowHeader event={event} clubAddress={clubAddress} clubId={clubId} />
+                    </AccordionTrigger>
+                    <AccordionContent className="px-4 pb-4 pt-0">
+                        <EventDetailsContent event={event} hostname={hostname} clubSlug={clubSlug} clubCustomDomain={clubCustomDomain} clubId={clubId} clubAddress={clubAddress} />
+                    </AccordionContent>
+                </AccordionItem>
+            ))}
+        </Accordion>
+    );
+}
+
 const weekDays = [
     { label: 'DOM', value: 0 },
     { label: 'SEG', value: 1 },
