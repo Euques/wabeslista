@@ -15,7 +15,7 @@ import { Separator } from '@/components/ui/separator';
 import { ManagedImage } from '@/components/managed-image';
 import { useClubs } from '@/hooks/use-clubs'; 
 import { Skeleton } from '@/components/ui/skeleton';
-import { getClubUrl } from '@/lib/utils';
+import { cn, getClubUrl } from '@/lib/utils';
 import { useClubEventCounts } from '@/hooks/use-club-event-counts';
 
 function ClubCardSkeleton() {
@@ -222,20 +222,18 @@ export default function ClubsPage() {
                         <ScrollArea className="w-full whitespace-nowrap rounded-md">
                             <div className="flex w-max space-x-2 p-2">
                                  <Button
-                                    variant={selectedTag === null ? 'default' : 'secondary'}
                                     size="sm"
                                     onClick={() => setSelectedTag(null)}
-                                    className="rounded-full"
+                                    className={cn('rounded-full', selectedTag === null ? 'bg-white text-black hover:bg-zinc-200' : 'bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-white')}
                                 >
                                     Todos
                                 </Button>
                                 {allTags.map(tag => (
                                     <Button 
                                         key={tag}
-                                        variant={selectedTag === tag ? 'default' : 'secondary'}
                                         size="sm"
                                         onClick={() => setSelectedTag(tag)}
-                                        className="rounded-full"
+                                        className={cn('rounded-full', selectedTag === tag ? 'bg-white text-black hover:bg-zinc-200' : 'bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-white')}
                                     >
                                         {tag}
                                     </Button>
