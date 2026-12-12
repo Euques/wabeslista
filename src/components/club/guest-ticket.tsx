@@ -1,7 +1,7 @@
 'use client';
 
 import { QRCodeSVG } from 'qrcode.react';
-import { Cake, Calendar, Check, CheckCircle2, Crown, Gift, Share2, MapPin } from 'lucide-react';
+import { Cake, Calendar, Check, CheckCircle2, Crown, Gift, Info, Send, Share2, MapPin } from 'lucide-react';
 import type { Event, Guest, GuestList, NightclubProfile } from '@/types';
 import { Button } from '@/components/ui/button';
 import { ManagedImage } from '@/components/managed-image';
@@ -27,10 +27,14 @@ interface GuestTicketProps {
     ownerAddedBy?: string;
     /** Promoter que trouxe o convidado (cartão público): nome e foto */
     promoter?: { name: string; photo?: string } | null;
+    /** Botão de baixo: amigo (enviar o ingresso), próprio (compartilhar), visitante (saber mais da festa); null = carregando */
+    shareMode?: 'friend' | 'own' | 'visitor' | null;
+    guestFirstName?: string;
+    eventUrl?: string;
 }
 
 /** "Ingresso" do convidado: flyer do evento + QR code + nome. */
-export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostname, ownerPhoto, ownerAddedBy, promoter }: GuestTicketProps) {
+export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostname, ownerPhoto, ownerAddedBy, promoter, shareMode = 'own', guestFirstName, eventUrl }: GuestTicketProps) {
     // Quem colocou o nome: o cliente logado que adicionou o amigo ou, senão, o promoter do link
     const addedBy = guest.addedByName || ownerAddedBy || promoter?.name;
     const eventDate = getSafeDate(event.date);
@@ -169,9 +173,19 @@ export function GuestTicket({ club, event, list, guest, qrValue, onShare, hostna
                         <p className="text-center text-zinc-300 text-sm">Apresente este QR code na portaria.</p>
                     )}
 
-                    <Button onClick={onShare} className="w-full h-12 rounded-full bg-card text-white hover:bg-zinc-800 text-xs font-black uppercase tracking-[0.06em]">
-                        <Share2 className="mr-2 h-4 w-4" /> Compartilhar este QR
-                    </Button>
+                    {shareMode === 'visitor' && eventUrl ? (
+                        <a href={eventUrl} className="flex w-full h-12 items-center justify-center rounded-full bg-card text-white hover:bg-zinc-800 text-xs font-black uppercase tracking-[0.06em]">
+                            <Info className="mr-2 h-4 w-4" /> Saiba mais sobre essa festa
+                        </a>
+                    ) : shareMode ? (
+                        <Button onClick={onShare} className="w-full h-12 rounded-full bg-card text-white hover:bg-zinc-800 text-xs font-black uppercase tracking-[0.06em]">
+                            {shareMode === 'friend' && guestFirstName
+                                ? <><Send className="mr-2 h-4 w-4" /> Enviar ingresso para {guestFirstName}</>
+                                : <><Share2 className="mr-2 h-4 w-4" /> Compartilhar este QR</>}
+                        </Button>
+                    ) : (
+                        <div className="h-12" />
+                    )}
                 </div>
             </main>
 

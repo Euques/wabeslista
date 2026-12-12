@@ -8,6 +8,7 @@ import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
 import { useClubBySlug } from '@/hooks/use-club-by-slug';
 import type { Event, Guest, GuestList } from '@/types';
 import { buildGuestQrValue } from '@/types';
+import { getEventUrl } from '@/lib/utils';
 import { GuestTicket } from '@/components/club/guest-ticket';
 import { useToast } from '@/hooks/use-toast';
 import { useAccount } from '@/lib/roles';
@@ -17,7 +18,7 @@ export default function GuestQrPage() {
     const { slug, eventId, listId, guestId } = useParams();
     const firestore = useFirestore();
     const { toast } = useToast();
-    const { user, account } = useAccount();
+    const { user, account, isLoading: isAccountLoading } = useAccount();
     // Ingresso que está em Minhas listas de quem está vendo (nomes que ela colocou)
     const [inMyTickets, setInMyTickets] = useState(false);
     useEffect(() => {
@@ -50,11 +51,20 @@ export default function GuestQrPage() {
     // Veio pelo link de um promoter: o cartão público dele (nome e foto) no ingresso
     const promoterCard = usePromoterCard(firestore, club?.id, guest?.promoterId);
 
+    // Primeiro nome do convidado ("Marília Gabriela Nunes" → "Marília")
+    const guestFirst = (() => {
+        const w = (guest?.name || '').trim().split(/\s+/)[0] || '';
+        return w ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase() : '';
+    })();
+
     const handleShare = async () => {
         const url = window.location.href;
         try {
             if (navigator.share) {
-                await navigator.share({ title: `QR code · ${guest?.name ?? ''}`, url });
+                const friend = !!user && guest?.uid !== user.uid;
+                await navigator.share(friend
+                    ? { title: `Ingresso · ${guest?.name ?? ''}`, text: `${guestFirst}, seu ingresso para ${event?.title ?? 'a festa'}: apresente este QR code na portaria.`, url }
+                    : { title: `QR code · ${guest?.name ?? ''}`, url });
                 return;
             }
         } catch {
@@ -86,6 +96,12 @@ export default function GuestQrPage() {
 
     // Ingresso do próprio cliente (ou de um amigo que ele colocou) colocado antes de a foto ir junto:
     // usa a foto da conta de quem está vendo
+    // Botão de baixo: logado com um amigo que colocou → "Enviar ingresso para X"; o próprio → compartilhar;
+    // quem não está logado (o amigo abrindo o link) → "Saiba mais sobre essa festa"
+    const shareMode: 'friend' | 'own' | 'visitor' | null = isAccountLoading ? null
+        : !user ? 'visitor'
+        : guest.uid === user.uid ? 'own'
+        : (guest.addedByUid === user.uid || inMyTickets) ? 'friend' : 'visitor';
     const mine = !!user && (guest.uid === user.uid || guest.addedByUid === user.uid || inMyTickets);
     const ownerPhoto = mine && account?.photo ? account.photo : undefined;
     // Amigo que ela colocou antes de o "adicionado por" ir junto: mostra para ela mesma
@@ -104,6 +120,9 @@ export default function GuestQrPage() {
             onShare={handleShare}
             hostname={hostname}
             ownerPhoto={ownerPhoto}
+            shareMode={shareMode}
+            guestFirstName={guestFirst}
+            eventUrl={getEventUrl(club, event.id || (eventId as string), event.title || '', hostname || undefined)}
             ownerAddedBy={ownerAddedBy}
             promoter={promoterCard}
         />
