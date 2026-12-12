@@ -134,8 +134,11 @@ export async function renderOgCard(card: OgCard): Promise<Buffer> {
                         {card.club && (
                             <div style={{ display: 'flex', alignItems: 'center', gap: 22 }}>
                                 {logo && (
-                                    // eslint-disable-next-line @next/next/no-img-element
-                                    <img src={logo} width={96} height={96} style={{ width: 96, height: 96, borderRadius: 999, boxShadow: '0 8px 24px rgba(0,0,0,0.5)' }} alt="" />
+                                    // Aro branco transparente: o logo não se mistura com o fundo escuro
+                                    <div style={{ display: 'flex', padding: 4, borderRadius: 999, background: 'rgba(255,255,255,0.3)', boxShadow: '0 8px 24px rgba(0,0,0,0.5)' }}>
+                                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                                        <img src={logo} width={92} height={92} style={{ width: 92, height: 92, borderRadius: 999 }} alt="" />
+                                    </div>
                                 )}
                                 <div style={{ display: 'flex', flexDirection: 'column' }}>
                                     <div style={{ display: 'flex', fontSize: 42, fontWeight: 800, letterSpacing: 2, lineHeight: 1 }}>{card.club.name.toUpperCase()}</div>
