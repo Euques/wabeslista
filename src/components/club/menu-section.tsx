@@ -78,6 +78,15 @@ export function MenuFilters({ search, onSearch, categories, category, onCategory
                     onChange={(e) => changeSearch(e.target.value)}
                     ref={searchRef}
                     onFocus={(e) => (onSearchFocus ? onSearchFocus(e.currentTarget) : scrollToTop(e.currentTarget))}
+                    // Toque direto no campo: foca sem a rolagem automática do navegador (igual ao botão
+                    // "Buscar" flutuante). Sem isso, o celular empurra o campo para cima quando o teclado
+                    // abre e a nossa rolagem leva a busca para fora da tela.
+                    onTouchEnd={(e) => {
+                        const field = e.currentTarget;
+                        if (document.activeElement === field) return;
+                        e.preventDefault();
+                        field.focus({ preventScroll: true });
+                    }}
                     placeholder="Buscar no cardápio"
                     className="h-12 w-full rounded-full border border-zinc-600 bg-card pl-11 pr-11 text-sm text-white placeholder:text-zinc-500 outline-none focus:border-zinc-400 [&::-webkit-search-cancel-button]:hidden"
                 />
