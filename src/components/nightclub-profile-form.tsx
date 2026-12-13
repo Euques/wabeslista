@@ -19,9 +19,8 @@ import { setDocument, updateDocument, useStorage } from '@/firebase';
 import { deleteStoredImage } from '@/lib/storage-cleanup';
 import { collection, doc, getDocs, query, where, type Firestore, serverTimestamp } from 'firebase/firestore';
 import type { NightclubProfile } from '@/types';
-import { parseGeo } from '@/lib/club-contact';
 import { useRouter } from 'next/navigation';
-import { Loader2, CheckCircle2, Share2, Store, Image as ImageIcon, AlertCircle, Info, LocateFixed, Trash2, type LucideIcon } from 'lucide-react';
+import { Loader2, CheckCircle2, Share2, Store, Image as ImageIcon, AlertCircle, Info, Trash2, type LucideIcon } from 'lucide-react';
 import { ImageUploader } from './image-uploader';
 import { AppLogoWarning } from '@/components/club/club-app';
 import type { User } from 'firebase/auth';
@@ -77,7 +76,6 @@ const createProfileFormSchema = (firestore: Firestore, userId: string, isEditing
     : z.string().optional().or(z.literal('')),
   phone: z.string().optional().or(z.literal('')),
   contactEmail: z.string().trim().email('E-mail inválido.').optional().or(z.literal('')),
-  geo: z.string().refine(v => !v.trim() || !!parseGeo(v), 'Use o formato -23.53605, -46.30863').optional(),
   instagram: z.string().url({ message: "URL do Instagram inválida." }).optional().or(z.literal('')),
   facebook: z.string().url({ message: "URL do Facebook inválida." }).optional().or(z.literal('')),
   tiktok: z.string().url({ message: "URL do TikTok inválida." }).optional().or(z.literal('')),
@@ -119,7 +117,6 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
       whatsapp: '',
       phone: '',
       contactEmail: '',
-      geo: '',
       instagram: '',
       facebook: '',
       tiktok: '',
@@ -146,7 +143,6 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
         whatsapp: clubProfile.whatsapp || '',
         phone: clubProfile.phone || '',
         contactEmail: clubProfile.contactEmail || '',
-        geo: clubProfile.geo ? `${clubProfile.geo.lat}, ${clubProfile.geo.lng}` : '',
         instagram: clubProfile.socials?.instagram || '',
         facebook: clubProfile.socials?.facebook || '',
         tiktok: clubProfile.socials?.tiktok || '',
@@ -168,19 +164,6 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
     }
   }, 500, [nameValue, isSlugManuallyEdited, form, isEditing]);
 
-  // Ponto da casa pela localização do aparelho (o dono precisa estar nela)
-  const markMyLocation = () => {
-    if (!navigator.geolocation) { toast({ variant: 'destructive', title: 'Este aparelho não informa a localização' }); return; }
-    navigator.geolocation.getCurrentPosition(
-        ({ coords }) => {
-            form.setValue('geo', `${coords.latitude.toFixed(6)}, ${coords.longitude.toFixed(6)}`, { shouldValidate: true, shouldDirty: true });
-            toast({ title: 'Ponto marcado!', description: `Precisão de ${Math.round(coords.accuracy)} metros. Salve o perfil para valer.` });
-        },
-        () => toast({ variant: 'destructive', title: 'Não foi possível pegar a localização', description: 'Permita o acesso à localização no navegador.' }),
-        { enableHighAccuracy: true, timeout: 15000 },
-    );
-  };
-
   const onSubmit = async (data: ProfileFormValues) => {
     setIsSubmitting(true);
     try {
@@ -201,7 +184,6 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
             whatsapp: data.whatsapp || '',
             phone: data.phone || '',
             contactEmail: data.contactEmail || '',
-            geo: parseGeo(data.geo || ''),
             socials: {
                 instagram: data.instagram || '',
                 facebook: data.facebook || '',
@@ -472,26 +454,6 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
                         <FormControl>
                             <Input placeholder="Rua, Número, Bairro..." {...field} />
                         </FormControl>
-                        <FormMessage />
-                        </FormItem>
-                    )}
-                    />
-
-                    <FormField
-                    control={form.control}
-                    name="geo"
-                    render={({ field }) => (
-                        <FormItem>
-                        <FormLabel>Ponto no mapa (Uber e Waze)</FormLabel>
-                        <div className="flex flex-col gap-2 sm:flex-row">
-                            <FormControl>
-                                <Input placeholder="-23.53605, -46.30863" {...field} />
-                            </FormControl>
-                            <Button type="button" variant="secondary" className="shrink-0 rounded-full" onClick={markMyLocation}>
-                                <LocateFixed className="mr-2 h-4 w-4" /> Estou na casa
-                            </Button>
-                        </div>
-                        <FormDescription className="text-[10px]">Toque em &quot;Estou na casa&quot; quando estiver nela, ou clique com o botão direito no local no Google Maps e cole aqui os números.</FormDescription>
                         <FormMessage />
                         </FormItem>
                     )}

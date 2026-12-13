@@ -88,8 +88,6 @@ export interface NightclubProfile {
     phone?: string;
     /** E-mail mostrado na página (vazio = não mostra; "email" é o login do cadastro). */
     contactEmail?: string;
-    /** Ponto exato da casa no mapa: destino do Uber e do Waze. */
-    geo?: { lat: number; lng: number } | null;
     verified?: boolean;
     isActive?: boolean;
     isSuperAdmin?: boolean;

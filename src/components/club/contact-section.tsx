@@ -2,9 +2,9 @@
 
 import { Oswald } from 'next/font/google';
 import { Phone } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useState, type MouseEvent, type ReactNode } from 'react';
 import { DashedDivider } from '@/components/club/menu-button';
-import { useToast } from '@/hooks/use-toast';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { clubContactEmail, clubDirections, clubShareLink, clubTelLink, clubWhatsappLink } from '@/lib/club-contact';
 import { cn } from '@/lib/utils';
 import type { NightclubProfile } from '@/types';
@@ -45,7 +45,8 @@ function Block({ title, children }: { title: string; children: ReactNode }) {
 
 /** Final da página da casa: "Envie para um amigo", contato direto e como chegar. */
 export function ContactSection({ club }: { club: NightclubProfile }) {
-    const { toast } = useToast();
+    // O Uber não acha o destino só pelo endereço: ele vai copiado e o aviso explica onde colar
+    const [uberOpen, setUberOpen] = useState(false);
     const directions = clubDirections(club);
     const email = clubContactEmail(club);
     const contacts = [
@@ -54,16 +55,17 @@ export function ContactSection({ club }: { club: NightclubProfile }) {
         { label: 'Mandar WhatsApp', href: clubWhatsappLink(club), icon: WhatsappIcon, className: 'h-12 w-12', external: true },
     ].filter(c => c.href);
 
-    // Sem o ponto marcado no painel, o Uber pode abrir sem destino: o endereço vai copiado, é só colar
-    const copyForUber = () => {
-        if (club.geo || !directions) return;
-        navigator.clipboard?.writeText(directions.address)
-            .then(() => toast({ title: 'Endereço copiado', description: 'Se o Uber abrir sem o destino, é só colar.' }))
-            .catch(() => { /* navegador sem permissão */ });
+    const openUber = (e: MouseEvent) => {
+        // Sem permissão de copiar, o link abre direto
+        if (!directions || !navigator.clipboard) return;
+        e.preventDefault();
+        navigator.clipboard.writeText(directions.address)
+            .then(() => setUberOpen(true))
+            .catch(() => window.location.assign(directions.uber));
     };
     const routes = directions ? [
         { label: 'Maps', href: directions.maps, icon: MapsIcon },
-        { label: 'Uber', href: directions.uber, icon: UberIcon, onClick: copyForUber },
+        { label: 'Uber', href: directions.uber, icon: UberIcon, onClick: openUber },
         { label: 'Waze', href: directions.waze, icon: WazeIcon },
     ] : [];
 
@@ -104,6 +106,20 @@ export function ContactSection({ club }: { club: NightclubProfile }) {
                             ))}
                         </div>
                     </Block>
+                    <Dialog open={uberOpen} onOpenChange={setUberOpen}>
+                        <DialogContent className="max-w-[340px] rounded-3xl border-none bg-card text-center">
+                            <DialogHeader className="items-center sm:text-center">
+                                <UberIcon className="mb-2 h-10 w-10" />
+                                <DialogTitle>Endereço copiado!</DialogTitle>
+                                <DialogDescription className="pt-1 text-center text-zinc-400">No Uber, toque em <strong className="text-white">Para onde?</strong> e cole:</DialogDescription>
+                            </DialogHeader>
+                            <p className="rounded-2xl bg-zinc-800 px-4 py-3 text-sm">{directions?.address}</p>
+                            <a href={directions?.uber} target="_blank" rel="noopener noreferrer" onClick={() => setUberOpen(false)}
+                                className="flex h-12 items-center justify-center rounded-full bg-white text-xs font-black uppercase tracking-[0.06em] text-black transition hover:bg-zinc-200 active:scale-[0.98]">
+                                Abrir o Uber
+                            </a>
+                        </DialogContent>
+                    </Dialog>
                 </>
             )}
         </div>

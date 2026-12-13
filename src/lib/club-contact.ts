@@ -1,7 +1,7 @@
 import type { NightclubProfile } from '@/types';
 import { toWhatsappE164, whatsappLink } from '@/lib/phone';
 
-type ContactClub = Pick<NightclubProfile, 'name' | 'slug' | 'customDomain' | 'address' | 'location' | 'geo' | 'phone' | 'whatsapp' | 'contactEmail'>;
+type ContactClub = Pick<NightclubProfile, 'name' | 'slug' | 'customDomain' | 'address' | 'location' | 'phone' | 'whatsapp' | 'contactEmail'>;
 
 /** Telefone para ligar: o próprio ou, sem ele, o WhatsApp. 0800/0300 e números curtos (4004...) vão sem o 55. */
 export function clubTelLink(club: ContactClub): string | null {
@@ -31,16 +31,11 @@ function fullAddress(club: ContactClub): string {
     return !cityName || address.toLowerCase().includes(cityName) ? address : `${address}, ${city}`;
 }
 
-/** Links de "Como chegar". Maps e Waze acham pelo endereço; o Uber só marca o destino com o ponto (geo) da casa. */
+/** Links de "Como chegar". Maps e Waze acham pelo endereço; o Uber só marca o destino sozinho com latitude e longitude, por isso a página copia o endereço para colar. */
 export function clubDirections(club: ContactClub): { maps: string; uber: string; waze: string; address: string } | null {
     const address = fullAddress(club);
     if (!address) return null;
-    const { geo } = club;
     const uber = new URLSearchParams({ action: 'setPickup', pickup: 'my_location' });
-    if (geo) {
-        uber.set('dropoff[latitude]', String(geo.lat));
-        uber.set('dropoff[longitude]', String(geo.lng));
-    }
     uber.set('dropoff[nickname]', club.name);
     uber.set('dropoff[formatted_address]', address);
     return {
@@ -48,9 +43,7 @@ export function clubDirections(club: ContactClub): { maps: string; uber: string;
         maps: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`,
         // Espaço como %20: o app do Uber mostraria o "+"
         uber: `https://m.uber.com/ul/?${uber.toString().replace(/\+/g, '%20')}`,
-        waze: geo
-            ? `https://waze.com/ul?ll=${geo.lat}%2C${geo.lng}&navigate=yes`
-            : `https://waze.com/ul?q=${encodeURIComponent(address)}&navigate=yes`,
+        waze: `https://waze.com/ul?q=${encodeURIComponent(address)}&navigate=yes`,
     };
 }
 
@@ -58,12 +51,4 @@ export function clubDirections(club: ContactClub): { maps: string; uber: string;
 export function clubShareLink(club: ContactClub): string {
     const url = club.customDomain ? `https://${club.customDomain}` : `https://club.wabes.com.br/${club.slug}`;
     return `https://wa.me/?text=${encodeURIComponent(`Olha esse lugar! 👀 Agenda, cardápio e promoções de ${club.name}:\n${url}`)}`;
-}
-
-/** Lê "-23.53605, -46.30863" (o que o Google Maps copia). */
-export function parseGeo(text: string): { lat: number; lng: number } | null {
-    const m = text.trim().match(/^(-?\d{1,2}(?:\.\d+)?)\s*[,;\s]\s*(-?\d{1,3}(?:\.\d+)?)$/);
-    if (!m) return null;
-    const lat = Number(m[1]), lng = Number(m[2]);
-    return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : null;
 }
