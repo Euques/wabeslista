@@ -28,7 +28,7 @@ export function WabesSignature({ className = '', clubName }: { className?: strin
 }
 
 /** Bloco do clube: logo do topo (se a casa usa um; senão a foto redonda), nome, endereço e "Como chegar". */
-export function ClubFooterInfo({ club }: { club: Pick<NightclubProfile, 'name' | 'address' | 'location' | 'profilePictureUrl' | 'headerLogoUrl'> & { slug?: string } }) {
+export function ClubFooterInfo({ club, hideDirections = false }: { hideDirections?: boolean; club: Pick<NightclubProfile, 'name' | 'address' | 'location' | 'profilePictureUrl' | 'headerLogoUrl'> & { slug?: string } }) {
     // Logo leva ao perfil da casa (no domínio da plataforma "/slug"; no domínio próprio, "/")
     const [hostname, setHostname] = useState<string>();
     useEffect(() => setHostname(window.location.hostname), []);
@@ -56,26 +56,31 @@ export function ClubFooterInfo({ club }: { club: Pick<NightclubProfile, 'name' |
             {place && (
                 <p className="max-w-xs text-xs uppercase leading-relaxed tracking-[0.06em] text-zinc-400">{place}</p>
             )}
-            <a
+            {!hideDirections && <a
                 href={mapsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="mt-1 inline-flex h-11 items-center gap-2 rounded-full bg-card px-6 text-xs font-semibold uppercase tracking-[0.08em] text-white transition hover:bg-zinc-800 active:scale-95"
             >
                 <MapPin className="h-4 w-4" strokeWidth={1.75} /> Como chegar
-            </a>
+            </a>}
         </div>
     );
 }
 
 /** Rodapé das páginas do clube: mesmo padrão do rodapé do menu. */
-export function ClubFooter({ club, className = 'mt-12' }: { club: NightclubProfile; className?: string }) {
+export function ClubFooter({ club, className = 'mt-12', hideDirections }: {
+    club: NightclubProfile;
+    className?: string;
+    /** Na página da casa, o "Como chegar" já está logo acima */
+    hideDirections?: boolean;
+}) {
     return (
         <footer className={`bg-black ${className}`}>
             <div className="mx-auto max-w-md px-6 pb-10">
                 <DashedDivider />
                 <div className="pt-8">
-                    <ClubFooterInfo club={club} />
+                    <ClubFooterInfo club={club} hideDirections={hideDirections} />
                 </div>
                 <WabesSignature className="pt-8" clubName={club.name} />
             </div>

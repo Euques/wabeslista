@@ -84,6 +84,14 @@ export interface NightclubProfile {
         youtube?: string;
     };
     whatsapp?: string;
+    /** Telefone para ligar (ausente = o WhatsApp). */
+    phone?: string;
+    /** E-mail mostrado na página (vazio = não mostra; "email" é o login do cadastro). */
+    contactEmail?: string;
+    /** Ponto exato da casa no mapa: destino do Uber e do Waze. */
+    geo?: { lat: number; lng: number } | null;
+    /** Texto do "Envie para um amigo" (o link da casa vai junto no fim). */
+    shareMessage?: string;
     verified?: boolean;
     isActive?: boolean;
     isSuperAdmin?: boolean;
