@@ -33,7 +33,7 @@ const WazeIcon = ({ className }: { className: string }) => (
 function Block({ title, children }: { title: string; children: ReactNode }) {
     return (
         <section className="space-y-5 py-7 text-center">
-            <h2 className="text-sm font-normal uppercase tracking-[0.18em] text-zinc-500">{title}</h2>
+            <h2 className="text-sm font-normal uppercase tracking-[0.18em] text-zinc-400">{title}</h2>
             {children}
         </section>
     );
@@ -48,7 +48,7 @@ export function ContactSection({ club }: { club: NightclubProfile }) {
     const contacts = [
         { label: 'Ligar', href: clubTelLink(club), icon: PhoneIcon, className: 'h-12 w-12' },
         { label: 'Enviar e-mail', href: email && `mailto:${email}`, icon: MailIcon, className: 'h-[52px] w-[52px]' },
-        { label: 'Mandar WhatsApp', href: clubWhatsappLink(club), icon: WhatsappIcon, className: 'h-12 w-12', external: true },
+        { label: 'Mandar WhatsApp', href: clubWhatsappLink(club), icon: WhatsappIcon, className: 'h-[43px] w-[43px]', external: true },
     ].filter(c => c.href);
 
     const openUber = (e: MouseEvent) => {
