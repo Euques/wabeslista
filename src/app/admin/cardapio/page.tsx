@@ -423,7 +423,7 @@ function MenuManager({ club }: { club: NightclubProfile }) {
                     <p className="text-xs text-zinc-400">Use as setas para escolher a ordem das categorias no cardápio e no menu de categorias. Promoções e Destaques continuam sempre no topo.</p>
                     <ul className="space-y-2">
                         {categories.map((c, i) => (
-                            <li key={c} className="flex items-center gap-3 rounded-2xl bg-card py-2 pl-4 pr-2">
+                            <li key={c} className="flex items-center gap-3 rounded-2xl bg-zinc-800 py-2 pl-4 pr-2">
                                 <span className="w-5 shrink-0 text-xs font-bold tabular-nums text-zinc-500">{i + 1}</span>
                                 <span className="min-w-0 flex-1 truncate text-sm font-bold uppercase tracking-[0.04em]">{c}</span>
                                 <span className="shrink-0 text-xs font-bold tabular-nums text-zinc-400">{items.filter(it => it.category.trim().toLowerCase() === c.toLowerCase()).length}</span>
