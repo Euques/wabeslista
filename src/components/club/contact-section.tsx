@@ -96,7 +96,7 @@ export function ContactSection({ club }: { club: NightclubProfile }) {
                         <div className="mx-auto grid max-w-[91%] grid-cols-3 gap-1.5">
                             {routes.map(({ label, href, icon: Icon, onClick }) => (
                                 <a key={label} href={href} onClick={onClick} target="_blank" rel="noopener noreferrer"
-                                    className={cn(oswald.className, 'flex h-[46px] items-center justify-center gap-2.5 rounded-full bg-card text-sm uppercase tracking-[0.04em] text-white transition hover:bg-zinc-800 active:scale-95')}>
+                                    className={cn(oswald.className, 'flex h-[46px] items-center justify-center gap-2.5 rounded-full border border-zinc-600 text-sm uppercase tracking-[0.04em] text-white transition hover:border-white active:scale-95')}>
                                     <Icon className="h-[18px] w-[18px] shrink-0" /> {label}
                                 </a>
                             ))}
