@@ -1,6 +1,7 @@
 'use client';
 
 import { Oswald } from 'next/font/google';
+import { Phone } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { DashedDivider } from '@/components/club/menu-button';
 import { useToast } from '@/hooks/use-toast';
@@ -14,9 +15,7 @@ const oswald = Oswald({ subsets: ['latin'], weight: '400', display: 'swap' });
 const Svg = ({ className, children }: { className: string; children: ReactNode }) => (
     <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden>{children}</svg>
 );
-const PhoneIcon = ({ className }: { className: string }) => (
-    <Svg className={className}><path d="M6.6 1.2 3.4 2.6C1.6 3.4.7 5.3 1 7.2 2.3 15.6 8.4 21.700 16.8 23c1.900.300 3.800-.600 4.600-2.400l1.400-3.200c.400-.900.100-1.900-.700-2.500l-4.300-3c-.800-.500-1.800-.500-2.500.200l-1.900 1.700c-2-1.100-3.500-2.600-4.600-4.600l1.700-1.900c.700-.700.700-1.700.200-2.500l-3-4.300C8.500 1.100 7.500.8 6.600 1.200Z" transform="translate(-.4 .2)" /></Svg>
-);
+const PhoneIcon = ({ className }: { className: string }) => <Phone className={className} strokeWidth={1.75} aria-hidden />;
 const MailIcon = ({ className }: { className: string }) => (
     <svg viewBox="0 0 32 24" fill="currentColor" className={className} aria-hidden>
         <path d="M2 1.500h28c.8 0 1.500.6 1.500 1.400L16 13.800.500 2.900C.500 2.100 1.200 1.500 2 1.500Z" /><path d="M.500 5.300 16 16.200 31.500 5.300V21c0 .8-.7 1.500-1.500 1.500H2c-.8 0-1.500-.7-1.500-1.500V5.300Z" />
@@ -44,13 +43,13 @@ function Block({ title, children }: { title: string; children: ReactNode }) {
     );
 }
 
-/** Final da página da casa: contato direto, como chegar e "Envie para um amigo". */
+/** Final da página da casa: "Envie para um amigo", contato direto e como chegar. */
 export function ContactSection({ club }: { club: NightclubProfile }) {
     const { toast } = useToast();
     const directions = clubDirections(club);
     const email = clubContactEmail(club);
     const contacts = [
-        { label: 'Ligar', href: clubTelLink(club), icon: PhoneIcon, className: 'h-12 w-12 text-[#c77dff]' },
+        { label: 'Ligar', href: clubTelLink(club), icon: PhoneIcon, className: 'h-12 w-12' },
         { label: 'Enviar e-mail', href: email && `mailto:${email}`, icon: MailIcon, className: 'h-11 w-[58px]' },
         { label: 'Mandar WhatsApp', href: clubWhatsappLink(club), icon: WhatsappIcon, className: 'h-[52px] w-[52px]', external: true },
     ].filter(c => c.href);
@@ -70,6 +69,13 @@ export function ContactSection({ club }: { club: NightclubProfile }) {
 
     return (
         <div className="mx-auto mt-10 max-w-md">
+            <DashedDivider />
+            <Block title="Faça mais">
+                <a href={clubShareLink(club)} target="_blank" rel="noopener noreferrer"
+                    className="mx-auto flex h-12 w-fit items-center justify-center gap-2.5 px-7 rounded-full bg-[linear-gradient(75deg,#7a14a6_25%,#4a3fd0_65%,#0a66ff)] text-sm font-medium uppercase tracking-[0.08em] text-white transition hover:brightness-110 active:scale-[0.98]">
+                    <WhatsappIcon className="h-5 w-5" /> Envie para um amigo
+                </a>
+            </Block>
             {contacts.length > 0 && (
                 <>
                     <DashedDivider />
@@ -77,7 +83,7 @@ export function ContactSection({ club }: { club: NightclubProfile }) {
                         <div className="flex items-center justify-center gap-8">
                             {contacts.map(({ label, href, icon: Icon, className, external }) => (
                                 <a key={label} href={href!} aria-label={label} title={label} {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                                    className="text-white transition hover:text-[#c77dff] active:scale-95">
+                                    className="text-white transition hover:opacity-75 active:scale-95">
                                     <Icon className={className} />
                                 </a>
                             ))}
@@ -100,13 +106,6 @@ export function ContactSection({ club }: { club: NightclubProfile }) {
                     </Block>
                 </>
             )}
-            <DashedDivider />
-            <Block title="Faça mais">
-                <a href={clubShareLink(club)} target="_blank" rel="noopener noreferrer"
-                    className="flex h-[54px] items-center justify-center gap-3 rounded-full bg-[linear-gradient(75deg,#7a14a6_25%,#4a3fd0_65%,#0a66ff)] text-base font-medium uppercase tracking-[0.08em] text-white transition hover:brightness-110 active:scale-[0.98]">
-                    <WhatsappIcon className="h-6 w-6" /> Envie para um amigo
-                </a>
-            </Block>
         </div>
     );
 }

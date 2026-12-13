@@ -90,8 +90,6 @@ export interface NightclubProfile {
     contactEmail?: string;
     /** Ponto exato da casa no mapa: destino do Uber e do Waze. */
     geo?: { lat: number; lng: number } | null;
-    /** Texto do "Envie para um amigo" (o link da casa vai junto no fim). */
-    shareMessage?: string;
     verified?: boolean;
     isActive?: boolean;
     isSuperAdmin?: boolean;

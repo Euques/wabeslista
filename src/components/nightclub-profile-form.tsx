@@ -78,7 +78,6 @@ const createProfileFormSchema = (firestore: Firestore, userId: string, isEditing
   phone: z.string().optional().or(z.literal('')),
   contactEmail: z.string().trim().email('E-mail inválido.').optional().or(z.literal('')),
   geo: z.string().refine(v => !v.trim() || !!parseGeo(v), 'Use o formato -23.53605, -46.30863').optional(),
-  shareMessage: z.string().max(300, 'Texto muito longo.').optional().or(z.literal('')),
   instagram: z.string().url({ message: "URL do Instagram inválida." }).optional().or(z.literal('')),
   facebook: z.string().url({ message: "URL do Facebook inválida." }).optional().or(z.literal('')),
   tiktok: z.string().url({ message: "URL do TikTok inválida." }).optional().or(z.literal('')),
@@ -121,7 +120,6 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
       phone: '',
       contactEmail: '',
       geo: '',
-      shareMessage: '',
       instagram: '',
       facebook: '',
       tiktok: '',
@@ -149,7 +147,6 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
         phone: clubProfile.phone || '',
         contactEmail: clubProfile.contactEmail || '',
         geo: clubProfile.geo ? `${clubProfile.geo.lat}, ${clubProfile.geo.lng}` : '',
-        shareMessage: clubProfile.shareMessage || '',
         instagram: clubProfile.socials?.instagram || '',
         facebook: clubProfile.socials?.facebook || '',
         tiktok: clubProfile.socials?.tiktok || '',
@@ -205,7 +202,6 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
             phone: data.phone || '',
             contactEmail: data.contactEmail || '',
             geo: parseGeo(data.geo || ''),
-            shareMessage: data.shareMessage?.trim() || '',
             socials: {
                 instagram: data.instagram || '',
                 facebook: data.facebook || '',
@@ -526,21 +522,6 @@ export function NightclubProfileForm({ user, currentUser, clubProfile, firestore
                             <Input placeholder="contato@suacasa.com.br" {...field} />
                         </FormControl>
                         <FormDescription className="text-[10px]">Aparece na página da casa. Vazio: o botão de e-mail não aparece.</FormDescription>
-                        <FormMessage />
-                        </FormItem>
-                    )}
-                    />
-
-                    <FormField
-                    control={form.control}
-                    name="shareMessage"
-                    render={({ field }) => (
-                        <FormItem>
-                        <FormLabel>Texto do &quot;Envie para um amigo&quot;</FormLabel>
-                        <FormControl>
-                            <Textarea rows={2} placeholder="Olha esse lugar! Agenda, cardápio e promoções:" {...field} />
-                        </FormControl>
-                        <FormDescription className="text-[10px]">Mensagem que vai para o WhatsApp. O link da página entra sozinho no final.</FormDescription>
                         <FormMessage />
                         </FormItem>
                     )}

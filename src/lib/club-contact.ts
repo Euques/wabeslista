@@ -1,7 +1,7 @@
 import type { NightclubProfile } from '@/types';
 import { toWhatsappE164, whatsappLink } from '@/lib/phone';
 
-type ContactClub = Pick<NightclubProfile, 'name' | 'slug' | 'customDomain' | 'address' | 'location' | 'geo' | 'phone' | 'whatsapp' | 'contactEmail' | 'shareMessage'>;
+type ContactClub = Pick<NightclubProfile, 'name' | 'slug' | 'customDomain' | 'address' | 'location' | 'geo' | 'phone' | 'whatsapp' | 'contactEmail'>;
 
 /** Telefone para ligar: o próprio ou, sem ele, o WhatsApp. 0800/0300 e números curtos (4004...) vão sem o 55. */
 export function clubTelLink(club: ContactClub): string | null {
@@ -54,12 +54,10 @@ export function clubDirections(club: ContactClub): { maps: string; uber: string;
     };
 }
 
-export const defaultShareMessage = (name: string) => `Olha esse lugar! 👀 Agenda, cardápio e promoções de ${name}:`;
-
 /** "Envie para um amigo": abre o WhatsApp com o texto e o link da casa, para a pessoa escolher o contato. */
 export function clubShareLink(club: ContactClub): string {
     const url = club.customDomain ? `https://${club.customDomain}` : `https://club.wabes.com.br/${club.slug}`;
-    return `https://wa.me/?text=${encodeURIComponent(`${club.shareMessage?.trim() || defaultShareMessage(club.name)}\n${url}`)}`;
+    return `https://wa.me/?text=${encodeURIComponent(`Olha esse lugar! 👀 Agenda, cardápio e promoções de ${club.name}:\n${url}`)}`;
 }
 
 /** Lê "-23.53605, -46.30863" (o que o Google Maps copia). */
