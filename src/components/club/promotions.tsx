@@ -40,7 +40,7 @@ export function PromoDayBadge({ label, className }: { label?: string | null; cla
     );
 }
 
-/** Valor do card "Confira dias e horários das promoções" no accordion dos produtos. */
+/** Valor do card "Dias e horários das promoções" no accordion dos produtos. */
 export const PROMO_OTHER_DAYS_VALUE = 'promo-outros-dias';
 
 /**
@@ -65,7 +65,7 @@ export function PromoOtherDays({ promotions, now, children }: {
     return (
         <PromoAccordionCard
             value={PROMO_OTHER_DAYS_VALUE}
-            title="Confira dias e horários das promoções"
+            title="Dias e horários das promoções"
             promotions={promotions}
             shown={shown}
             now={now}
