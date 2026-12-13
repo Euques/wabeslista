@@ -40,7 +40,7 @@ export function PromoDayBadge({ label, className }: { label?: string | null; cla
     );
 }
 
-/** Valor do card "Promoções dos outros dias" no accordion dos produtos. */
+/** Valor do card "Confira dias e horários das promoções" no accordion dos produtos. */
 export const PROMO_OTHER_DAYS_VALUE = 'promo-outros-dias';
 
 /**
@@ -65,7 +65,7 @@ export function PromoOtherDays({ promotions, now, children }: {
     return (
         <PromoAccordionCard
             value={PROMO_OTHER_DAYS_VALUE}
-            title="Promoções dos outros dias"
+            title="Confira dias e horários das promoções"
             promotions={promotions}
             shown={shown}
             now={now}
@@ -123,7 +123,7 @@ function PromoAccordionCard({ value, title, promotions, shown, header, now, show
                 <span className="flex min-w-0 flex-1 items-center justify-between gap-3 text-left">
                     <span className="flex min-w-0 items-center gap-2">
                         {icon}
-                        <span className="truncate text-[11px] font-bold uppercase tracking-[0.06em] text-zinc-300">
+                        <span className="min-w-0 text-balance text-[11px] font-bold uppercase leading-snug tracking-[0.06em] text-zinc-300">
                             {title}
                         </span>
                     </span>
