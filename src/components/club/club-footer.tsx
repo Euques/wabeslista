@@ -41,7 +41,7 @@ export function ClubFooterInfo({ club, hideDirections = false }: { hideDirection
             <a href={profileHref} aria-label={`Perfil do ${club.name}`} className={`inline-flex rounded-full transition-opacity hover:opacity-80 ${profileHref ? '' : 'pointer-events-none'}`}>
             {club.headerLogoUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={club.headerLogoUrl} alt={club.name} className="mb-3 h-7 w-auto max-w-[110px] object-contain animate-in fade-in duration-300" />
+                <img src={club.headerLogoUrl} alt={club.name} className={`mb-3 w-auto object-contain ${hideDirections ? 'h-9 max-w-[150px]' : 'h-7 max-w-[110px]'} animate-in fade-in duration-300`} />
             ) : (
             <Avatar className="h-24 w-24">
                 <AvatarImage src={club.profilePictureUrl} className="object-cover rounded-full animate-in fade-in duration-300" />
@@ -76,10 +76,10 @@ export function ClubFooter({ club, className = 'mt-12', hideDirections }: {
     hideDirections?: boolean;
 }) {
     return (
-        <footer className={`bg-black ${className}`}>
+        <footer className={`${hideDirections ? '' : 'bg-black'} ${className}`}>
             <div className="mx-auto max-w-md px-6 pb-10">
-                <DashedDivider />
-                <div className="pt-8">
+                {!hideDirections && <DashedDivider />}
+                <div className={hideDirections ? 'pt-2' : 'pt-8'}>
                     <ClubFooterInfo club={club} hideDirections={hideDirections} />
                 </div>
                 <WabesSignature className="pt-8" clubName={club.name} />

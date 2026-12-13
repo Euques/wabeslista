@@ -36,7 +36,7 @@ const WazeIcon = ({ className }: { className: string }) => (
 
 function Block({ title, children }: { title: string; children: ReactNode }) {
     return (
-        <section className="space-y-6 py-9 text-center">
+        <section className="space-y-5 py-7 text-center">
             <h2 className="text-sm font-normal uppercase tracking-[0.18em] text-zinc-500">{title}</h2>
             {children}
         </section>
@@ -50,8 +50,8 @@ export function ContactSection({ club }: { club: NightclubProfile }) {
     const email = clubContactEmail(club);
     const contacts = [
         { label: 'Ligar', href: clubTelLink(club), icon: PhoneIcon, className: 'h-12 w-12' },
-        { label: 'Enviar e-mail', href: email && `mailto:${email}`, icon: MailIcon, className: 'h-11 w-[58px]' },
-        { label: 'Mandar WhatsApp', href: clubWhatsappLink(club), icon: WhatsappIcon, className: 'h-[52px] w-[52px]', external: true },
+        { label: 'Enviar e-mail', href: email && `mailto:${email}`, icon: MailIcon, className: 'h-[39px] w-[52px]' },
+        { label: 'Mandar WhatsApp', href: clubWhatsappLink(club), icon: WhatsappIcon, className: 'h-12 w-12', external: true },
     ].filter(c => c.href);
 
     // Sem o ponto marcado no painel, o Uber pode abrir sem destino: o endereço vai copiado, é só colar
@@ -72,7 +72,7 @@ export function ContactSection({ club }: { club: NightclubProfile }) {
             <DashedDivider />
             <Block title="Faça mais">
                 <a href={clubShareLink(club)} target="_blank" rel="noopener noreferrer"
-                    className="mx-auto flex h-12 w-fit items-center justify-center gap-2.5 px-7 rounded-full bg-[linear-gradient(75deg,#7a14a6_25%,#4a3fd0_65%,#0a66ff)] text-sm font-medium uppercase tracking-[0.08em] text-white transition hover:brightness-110 active:scale-[0.98]">
+                    className="flex h-12 items-center justify-center gap-2.5 rounded-full bg-[linear-gradient(75deg,#7a14a6_25%,#4a3fd0_65%,#0a66ff)] text-[15px] font-medium uppercase tracking-[0.08em] text-white transition hover:brightness-110 active:scale-[0.98]">
                     <WhatsappIcon className="h-5 w-5" /> Envie para um amigo
                 </a>
             </Block>
@@ -80,7 +80,7 @@ export function ContactSection({ club }: { club: NightclubProfile }) {
                 <>
                     <DashedDivider />
                     <Block title="Contato direto">
-                        <div className="flex items-center justify-center gap-8">
+                        <div className="flex items-center justify-center gap-7">
                             {contacts.map(({ label, href, icon: Icon, className, external }) => (
                                 <a key={label} href={href!} aria-label={label} title={label} {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
                                     className="text-white transition hover:opacity-75 active:scale-95">
@@ -95,11 +95,11 @@ export function ContactSection({ club }: { club: NightclubProfile }) {
                 <>
                     <DashedDivider />
                     <Block title="Como chegar">
-                        <div className="grid grid-cols-3 gap-3">
+                        <div className="mx-auto grid max-w-[91%] grid-cols-3 gap-1.5">
                             {routes.map(({ label, href, icon: Icon, onClick }) => (
                                 <a key={label} href={href} onClick={onClick} target="_blank" rel="noopener noreferrer"
-                                    className={cn(oswald.className, 'flex h-[52px] items-center justify-center gap-2.5 rounded-full border border-zinc-600 text-base uppercase tracking-[0.1em] text-white transition hover:border-white active:scale-95')}>
-                                    <Icon className="h-[22px] w-[22px] shrink-0" /> {label}
+                                    className={cn(oswald.className, 'flex h-[46px] items-center justify-center gap-2.5 rounded-full border border-zinc-600 text-sm uppercase tracking-[0.04em] text-white transition hover:border-white active:scale-95')}>
+                                    <Icon className="h-[18px] w-[18px] shrink-0" /> {label}
                                 </a>
                             ))}
                         </div>
