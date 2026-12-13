@@ -47,7 +47,7 @@ export function clubDirections(club: ContactClub): { maps: string; uber: string;
     };
 }
 
-/** "Envie para um amigo": abre o WhatsApp com o texto e o link da casa, para a pessoa escolher o contato. */
+/** "Convide um amigo": abre o WhatsApp com o texto e o link da casa, para a pessoa escolher o contato. */
 export function clubShareLink(club: ContactClub): string {
     const url = club.customDomain ? `https://${club.customDomain}` : `https://club.wabes.com.br/${club.slug}`;
     return `https://wa.me/?text=${encodeURIComponent(`Olha esse lugar! 👀 Agenda, cardápio e promoções de ${club.name}:\n${url}`)}`;

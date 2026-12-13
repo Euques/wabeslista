@@ -1,7 +1,7 @@
 'use client';
 
 import { Oswald } from 'next/font/google';
-import { Phone } from 'lucide-react';
+import { Mail, Phone } from 'lucide-react';
 import { useState, type MouseEvent, type ReactNode } from 'react';
 import { DashedDivider } from '@/components/club/menu-button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -16,11 +16,7 @@ const Svg = ({ className, children }: { className: string; children: ReactNode }
     <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden>{children}</svg>
 );
 const PhoneIcon = ({ className }: { className: string }) => <Phone className={className} strokeWidth={1.75} aria-hidden />;
-const MailIcon = ({ className }: { className: string }) => (
-    <svg viewBox="0 0 32 24" fill="currentColor" className={className} aria-hidden>
-        <path d="M2 1.500h28c.8 0 1.500.6 1.500 1.400L16 13.800.500 2.900C.500 2.100 1.200 1.500 2 1.500Z" /><path d="M.500 5.300 16 16.200 31.500 5.300V21c0 .8-.7 1.500-1.500 1.500H2c-.8 0-1.500-.7-1.500-1.500V5.300Z" />
-    </svg>
-);
+const MailIcon = ({ className }: { className: string }) => <Mail className={className} strokeWidth={1.75} aria-hidden />;
 const WhatsappIcon = ({ className }: { className: string }) => (
     <Svg className={className}><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.240 8.413 3.488 2.245 2.248 3.481 5.236 3.480 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.990-.001-3.951-.500-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.890-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.570-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.470-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.390-1.475-.883-.788-1.480-1.761-1.653-2.059-.173-.297-.018-.458.130-.606.134-.133.297-.347.446-.521.151-.172.200-.296.300-.495.099-.198.050-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.510l-.570-.010c-.198 0-.520.074-.792.372s-1.040 1.016-1.040 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.200 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.360.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.290.173-1.414z" /></Svg>
 );
@@ -43,7 +39,7 @@ function Block({ title, children }: { title: string; children: ReactNode }) {
     );
 }
 
-/** Final da página da casa: "Envie para um amigo", contato direto e como chegar. */
+/** Final da página da casa: "Convide um amigo", contato direto e como chegar. */
 export function ContactSection({ club }: { club: NightclubProfile }) {
     // O Uber não acha o destino só pelo endereço: ele vai copiado e o aviso explica onde colar
     const [uberOpen, setUberOpen] = useState(false);
@@ -51,7 +47,7 @@ export function ContactSection({ club }: { club: NightclubProfile }) {
     const email = clubContactEmail(club);
     const contacts = [
         { label: 'Ligar', href: clubTelLink(club), icon: PhoneIcon, className: 'h-12 w-12' },
-        { label: 'Enviar e-mail', href: email && `mailto:${email}`, icon: MailIcon, className: 'h-[39px] w-[52px]' },
+        { label: 'Enviar e-mail', href: email && `mailto:${email}`, icon: MailIcon, className: 'h-[52px] w-[52px]' },
         { label: 'Mandar WhatsApp', href: clubWhatsappLink(club), icon: WhatsappIcon, className: 'h-12 w-12', external: true },
     ].filter(c => c.href);
 
@@ -74,8 +70,8 @@ export function ContactSection({ club }: { club: NightclubProfile }) {
             <DashedDivider />
             <Block title="Faça mais">
                 <a href={clubShareLink(club)} target="_blank" rel="noopener noreferrer"
-                    className="flex h-12 items-center justify-center gap-2.5 rounded-full bg-[linear-gradient(75deg,#7a14a6_25%,#4a3fd0_65%,#0a66ff)] text-[15px] font-medium uppercase tracking-[0.08em] text-white transition hover:brightness-110 active:scale-[0.98]">
-                    <WhatsappIcon className="h-5 w-5" /> Envie para um amigo
+                    className="flex h-12 items-center justify-center gap-2.5 rounded-full bg-card text-[15px] font-medium uppercase tracking-[0.08em] text-white transition hover:bg-zinc-800 active:scale-[0.98]">
+                    <WhatsappIcon className="h-5 w-5" /> Convide um amigo
                 </a>
             </Block>
             {contacts.length > 0 && (
@@ -100,7 +96,7 @@ export function ContactSection({ club }: { club: NightclubProfile }) {
                         <div className="mx-auto grid max-w-[91%] grid-cols-3 gap-1.5">
                             {routes.map(({ label, href, icon: Icon, onClick }) => (
                                 <a key={label} href={href} onClick={onClick} target="_blank" rel="noopener noreferrer"
-                                    className={cn(oswald.className, 'flex h-[46px] items-center justify-center gap-2.5 rounded-full border border-zinc-600 text-sm uppercase tracking-[0.04em] text-white transition hover:border-white active:scale-95')}>
+                                    className={cn(oswald.className, 'flex h-[46px] items-center justify-center gap-2.5 rounded-full bg-card text-sm uppercase tracking-[0.04em] text-white transition hover:bg-zinc-800 active:scale-95')}>
                                     <Icon className="h-[18px] w-[18px] shrink-0" /> {label}
                                 </a>
                             ))}
