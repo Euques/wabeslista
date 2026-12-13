@@ -27,6 +27,7 @@ import { deleteStoredImage } from '@/lib/storage-cleanup';
 import { confirmAction } from '@/components/confirm-dialog';
 import { usePanelClub } from '@/hooks/use-panel-club';
 import { SectionSettingSwitch } from '@/components/club/section-setting-switch';
+import { startField } from '@/lib/club-start';
 
 function AdminEventFormWrapper({ 
     user, 
@@ -232,9 +233,8 @@ export default function AdminAgendaPage() {
                     <SectionSettingSwitch
                         clubId={clubProfile.id || clubId!}
                         field="agendaAccordionOpen"
-                        value={clubProfile.agendaAccordionOpen !== false}
-                        label="Agenda começa aberta"
-                        description="A página da casa abre com a agenda aberta quando tem festa. Um por vez: desligada, abre o cardápio ou os links, se estiverem marcados para começar abertos."
+                        value={startField(clubProfile) === 'agendaAccordionOpen'}
+                        label="Iniciar com agenda aberta"
                         savedText={on => on ? 'A agenda começa aberta na página da casa.' : 'A agenda começa fechada.'}
                     />
                 )}

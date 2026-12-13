@@ -7,20 +7,21 @@ import { updateDocument, useFirestore } from '@/firebase';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
+import { START_FIELDS, type StartField } from '@/lib/club-start';
 
-type SettingField = 'menuHidden' | 'menuAccordionOpen' | 'agendaAccordionOpen' | 'linksAccordionOpen';
+type SettingField = 'menuHidden' | StartField;
 
 /**
  * Interruptor de uma opção da página pública da casa (salva na hora no perfil).
  * "invert": o interruptor mostra o contrário do campo (ex.: "Mostrar cardápio" = !menuHidden).
+ * "Iniciar com ... aberto": ligar uma opção desliga as outras (só uma parte começa aberta).
  */
-export function SectionSettingSwitch({ clubId, field, value, invert = false, label, description, savedText }: {
+export function SectionSettingSwitch({ clubId, field, value, invert = false, label, savedText }: {
     clubId: string;
     field: SettingField;
     value: boolean;
     invert?: boolean;
     label: string;
-    description: string;
     /** Aviso depois de salvar, conforme o interruptor ficou ligado ou desligado */
     savedText: (on: boolean) => string;
 }) {
@@ -34,7 +35,11 @@ export function SectionSettingSwitch({ clubId, field, value, invert = false, lab
         if (!firestore || !clubId) return;
         setSaving(true);
         try {
-            await updateDocument(doc(firestore, 'nightclubProfiles', clubId), { [field]: invert ? !checked : checked });
+            const others = checked ? START_FIELDS.filter(f => f !== field && field !== 'menuHidden') : [];
+            await updateDocument(doc(firestore, 'nightclubProfiles', clubId), {
+                ...Object.fromEntries(others.map(f => [f, false])),
+                [field]: invert ? !checked : checked,
+            });
             setOn(checked);
             toast({ title: 'Configuração salva!', description: savedText(checked) });
         } catch {
@@ -45,12 +50,9 @@ export function SectionSettingSwitch({ clubId, field, value, invert = false, lab
     };
 
     return (
-        <div className="flex items-center gap-3 rounded-lg bg-zinc-800/50 p-4">
+        <div className="flex items-center gap-3 rounded-2xl bg-card px-4 py-3">
             <Switch id={id} checked={on} onCheckedChange={change} disabled={saving} />
-            <Label htmlFor={id} className="flex flex-1 cursor-pointer flex-col gap-0.5">
-                <span>{label}</span>
-                <span className="text-xs font-normal text-muted-foreground">{description}</span>
-            </Label>
+            <Label htmlFor={id} className="flex-1 cursor-pointer">{label}</Label>
             {saving && <Loader2 className="h-4 w-4 animate-spin" />}
         </div>
     );

@@ -15,6 +15,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { EditorPanel } from '@/components/editor-panel';
+import { AdminGroup } from '@/components/admin-group';
 import { IconSwitch } from '@/components/icon-switch';
 import { EditButton, RemoveButton, ReorderArrows } from '@/components/card-controls';
 import { useToast } from '@/hooks/use-toast';
@@ -27,6 +28,7 @@ import { confirmAction } from '@/components/confirm-dialog';
 import { deleteStoredImage } from '@/lib/storage-cleanup';
 import { useManagedClub } from '@/hooks/use-managed-club';
 import { SectionSettingSwitch } from '@/components/club/section-setting-switch';
+import { startField } from '@/lib/club-start';
 
 type Draft = { id: string; name: string; category: string; price: string; description: string; options: string[]; photo: string; available: boolean; featured: boolean };
 
@@ -85,6 +87,21 @@ function MenuManager({ club }: { club: NightclubProfile }) {
     const shownIds = useMemo(() => new Set(filterMenu(items, search, category).map(i => i.id)), [items, search, category]);
     const shownCategories = categories.filter(c => items.some(i => shownIds.has(i.id) && i.category.toLowerCase() === c.toLowerCase()));
     const featuredCount = items.filter(i => i.featured).length;
+
+    // Grupos abertos (categorias e Destaques): começam fechados; na busca ou com uma categoria escolhida, abrem todos
+    const [toggled, setToggled] = useState<Set<string>>(new Set());
+    useEffect(() => { setToggled(new Set()); }, [filtering, search, category]);
+    const groupProps = (name: string) => {
+        const key = name.toLowerCase();
+        return {
+            open: toggled.has(key) !== filtering,
+            onOpenChange: () => setToggled(prev => {
+                const next = new Set(prev);
+                if (!next.delete(key)) next.add(key);
+                return next;
+            }),
+        };
+    };
 
     const [draft, setDraft] = useState<Draft | null>(null);
     const [promoDialog, setPromoDialog] = useState<PromoDialogState>(null);
@@ -384,13 +401,10 @@ function MenuManager({ club }: { club: NightclubProfile }) {
                             <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-zinc-500">Nenhum item encontrado</p>
                         </div>
                     ) : (
-                        <>
+                        <div className="space-y-2">
                             {/* Destaques no topo, como no cardápio: as setas daqui mudam só a ordem dos destaques */}
                             {shownFeatured.length > 0 && (
-                                <section className="space-y-2">
-                                    <h2 className="flex items-center gap-1.5 px-1 text-[11px] font-bold uppercase tracking-[0.08em] text-white">
-                                        <Star className="h-3.5 w-3.5" strokeWidth={2.25} /> Destaques
-                                    </h2>
+                                <AdminGroup title="Destaques" icon={Star} count={shownFeatured.length} {...groupProps(FEATURED_CATEGORY)}>
                                     {shownFeatured.map(item => {
                                         const pos = featuredList.indexOf(item);
                                         return renderCard(item, items.indexOf(item), 'destaque', {
@@ -398,18 +412,22 @@ function MenuManager({ club }: { club: NightclubProfile }) {
                                             canUp: pos > 0, canDown: pos < featuredList.length - 1,
                                         });
                                     })}
-                                </section>
+                                </AdminGroup>
                             )}
                             {category !== FEATURED_CATEGORY && shownCategories.map(category => (
-                                <section key={category} className="space-y-2">
-                                    <h2 className="px-1 text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-400">{category}</h2>
+                                <AdminGroup
+                                    key={category}
+                                    title={category}
+                                    count={items.filter(i => shownIds.has(i.id) && i.category.toLowerCase() === category.toLowerCase()).length}
+                                    {...groupProps(category)}
+                                >
                                     {items.map((item, index) => item.category.toLowerCase() !== category.toLowerCase() || !shownIds.has(item.id) ? null : renderCard(item, index, 'categoria', {
                                         up: () => move(index, -1), down: () => move(index, 1),
                                         canUp: neighborIndex(index, -1) >= 0, canDown: neighborIndex(index, 1) >= 0,
                                     }))}
-                                </section>
+                                </AdminGroup>
                             ))}
-                        </>
+                        </div>
                     )}
                     <p className="px-1 text-xs text-muted-foreground">
                         Dica: a chave da caixa (estoque) desligada esconde só aquele item do cardápio, sem apagar (ex.: acabou). A da estrela (destaque) coloca o item também no topo do cardápio, acima de todas as categorias: organize a ordem pelas setas do grupo Destaques. As setas das categorias mudam a ordem dentro da categoria; a ordem das categorias fica em "Organizar categorias".
@@ -609,16 +627,14 @@ export default function AdminMenuPage() {
                         field="menuHidden"
                         invert
                         value={!!clubProfile.menuHidden}
-                        label="Mostrar o cardápio na página da casa"
-                        description="Desligue para fazer ajustes com calma: o cardápio some da página e do menu até você ligar de novo."
+                        label="Mostrar cardápio na página"
                         savedText={on => on ? 'O cardápio voltou a aparecer na página da casa.' : 'O cardápio está escondido da página da casa.'}
                     />
                     <SectionSettingSwitch
                         clubId={clubProfile.id || clubId!}
                         field="menuAccordionOpen"
-                        value={!!clubProfile.menuAccordionOpen}
-                        label="Cardápio começa aberto"
-                        description="A página da casa abre com o cardápio aberto. Um por vez: se a agenda também começar aberta e tiver festa, a agenda vem primeiro."
+                        value={startField(clubProfile) === 'menuAccordionOpen'}
+                        label="Iniciar com cardápio aberto"
                         savedText={on => on ? 'O cardápio começa aberto na página da casa.' : 'O cardápio começa fechado.'}
                     />
                 </div>

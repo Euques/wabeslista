@@ -15,8 +15,8 @@ import { doc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Header } from '@/components/header';
 import { useRouter } from 'next/navigation';
-import { Switch } from '@/components/ui/switch';
-import { Label } from '@/components/ui/label';
+import { SectionSettingSwitch } from '@/components/club/section-setting-switch';
+import { startField } from '@/lib/club-start';
 import { Footer } from '@/components/footer';
 import { useManagedClub } from '@/hooks/use-managed-club';
 import { LinkPreviews } from '@/components/club/link-previews';
@@ -36,9 +36,6 @@ function LinkManagerForm({ clubProfile }: { clubProfile: NightclubProfile }) {
   const firestore = useFirestore();
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [accordionOpen, setAccordionOpen] = useState(clubProfile.linksAccordionOpen || false);
-  const [isToggleSubmitting, setIsToggleSubmitting] = useState(false);
-
 
   const form = useForm<LinkFormValues>({
     resolver: zodResolver(formSchema),
@@ -52,29 +49,6 @@ function LinkManagerForm({ clubProfile }: { clubProfile: NightclubProfile }) {
     control: form.control,
     name: 'links',
   });
-
-   const handleAccordionToggle = async (isChecked: boolean) => {
-    if (!firestore || !clubProfile.id) return;
-    setIsToggleSubmitting(true);
-    try {
-        const profileRef = doc(firestore, 'nightclubProfiles', clubProfile.id);
-        await updateDocument(profileRef, { linksAccordionOpen: isChecked });
-        setAccordionOpen(isChecked);
-        toast({
-            title: 'Configuração Salva!',
-            description: `O accordion de links agora ficará ${isChecked ? 'aberto' : 'fechado'} por padrão.`,
-        });
-    } catch (error) {
-        console.error("Failed to update accordion setting: ", error);
-        toast({
-            variant: 'destructive',
-            title: 'Falha ao salvar',
-            description: 'Não foi possível salvar a configuração do accordion.',
-        });
-    } finally {
-        setIsToggleSubmitting(false);
-    }
-  };
 
   const onSubmit = async (data: LinkFormValues) => {
     if (!firestore || !clubProfile.id) return;
@@ -111,21 +85,6 @@ function LinkManagerForm({ clubProfile }: { clubProfile: NightclubProfile }) {
             </CardDescription>
         </CardHeader>
         <CardContent>
-            <div className="flex items-center space-x-2 rounded-lg bg-zinc-800/50 p-4 mb-6">
-                <Switch
-                    id="accordion-toggle"
-                    checked={accordionOpen}
-                    onCheckedChange={handleAccordionToggle}
-                    disabled={isToggleSubmitting}
-                />
-                <Label htmlFor="accordion-toggle" className="flex flex-col cursor-pointer">
-                    <span>Manter links visíveis por padrão</span>
-                    <span className="text-xs font-normal text-muted-foreground">
-                        Se ativado, os links começam abertos na página da casa. Um por vez: a agenda e o cardápio, se também marcados, vêm primeiro.
-                    </span>
-                </Label>
-                {isToggleSubmitting && <Loader2 className="h-4 w-4 animate-spin ml-auto" />}
-            </div>
              <Form {...form}>
                 <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
                     <div className="space-y-4">
@@ -234,6 +193,13 @@ export default function AdminLinksPage() {
         <div className="flex flex-col min-h-screen bg-background text-white">
             <Header />
             <main className="flex-1 container mx-auto p-4 lg:p-6 space-y-8">
+                 <SectionSettingSwitch
+                     clubId={clubProfile.id || clubId!}
+                     field="linksAccordionOpen"
+                     value={startField(clubProfile) === 'linksAccordionOpen'}
+                     label="Iniciar com links abertos"
+                     savedText={on => on ? 'Os links começam abertos na página da casa.' : 'Os links começam fechados.'}
+                 />
                  <LinkManagerForm clubProfile={clubProfile} />
                  <LinkPreviews club={clubProfile} />
             </main>

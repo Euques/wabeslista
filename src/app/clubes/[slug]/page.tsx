@@ -18,6 +18,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { ManagedImage } from '@/components/managed-image';
 import { ClubAppBanner } from '@/components/club/club-app';
 import type { Metadata } from 'next';
+import { startField } from '@/lib/club-start';
 import { clubProfileMetadata } from '@/lib/og';
 import { getSafeDate, isEventOver } from '@/lib/utils';
 import { headers } from 'next/headers';
@@ -140,6 +141,7 @@ export default async function ClubProfilePage({ params }: { params: Promise<{ sl
   }
 
   const events = await getClubEvents(clubProfile.id);
+  const start = startField(clubProfile);
 
   return (
     <div className="flex flex-col min-h-screen bg-background text-white">
@@ -221,12 +223,9 @@ export default async function ClubProfilePage({ params }: { params: Promise<{ sl
         <ClubAppBanner clubId={clubProfile.id} clubName={clubProfile.name} logo={clubProfile.profilePictureUrl} className="mt-4" />
 
         {/* Um accordion aberto por vez (Agenda, Cardápio, Veja mais, Sobre) */}
-        {/* Começa aberto (um por vez, nesta ordem): agenda, cardápio, links, conforme as opções do dono */}
+        {/* Começa aberta a parte que a casa escolheu no painel */}
         <ClubSectionsProvider defaultOpen={
-            events.length > 0 && clubProfile.agendaAccordionOpen !== false ? 'agenda'
-            : !clubProfile.menuHidden && clubProfile.menuAccordionOpen && clubProfile.menu?.some(i => i.available !== false) ? 'cardapio'
-            : clubProfile.linksAccordionOpen ? 'links'
-            : null
+            start === 'agendaAccordionOpen' ? 'agenda' : start === 'menuAccordionOpen' ? 'cardapio' : start === 'linksAccordionOpen' ? 'links' : null
         }>
         <div className="space-y-4 mt-8">
             {events.length > 0 && (

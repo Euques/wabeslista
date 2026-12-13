@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { EditorPanel } from '@/components/editor-panel';
+import { AdminGroup } from '@/components/admin-group';
 import { PromoDayBadge, PromoPrice, PromoSchedule, useNow } from '@/components/club/promotions';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
@@ -69,6 +70,8 @@ export function PromotionsManager({ club, items, dialog, onDialog, showList }: {
             ? { id: editing.id, itemId: editing.itemId, price: priceToInput(editing.price), days: editing.days, start: editing.start, end: editing.end }
             : { id: '', itemId: '', price: '', days: [5, 6], start: '22:00', end: '00:00' });
     }
+
+    const [listOpen, setListOpen] = useState(false);
 
     const savePromotions = async (next: Promotion[], message?: string) => {
         if (!firestore) return false;
@@ -142,10 +145,7 @@ export function PromotionsManager({ club, items, dialog, onDialog, showList }: {
     return (
         <>
             {showList && promotions.length > 0 && (
-                <section className="space-y-2">
-                    <h2 className="flex items-center gap-1.5 px-1 text-[11px] font-bold uppercase tracking-[0.08em] text-white">
-                        <BadgePercent className="h-3.5 w-3.5" strokeWidth={2.25} /> Promoções
-                    </h2>
+                <AdminGroup title="Promoções" icon={BadgePercent} count={promotions.length} open={listOpen} onOpenChange={setListOpen}>
                     {promotions.map((promo, index) => {
                         const item = itemById.get(promo.itemId);
                         const paused = promo.active === false;
@@ -180,7 +180,7 @@ export function PromotionsManager({ club, items, dialog, onDialog, showList }: {
                             </div>
                         );
                     })}
-                </section>
+                </AdminGroup>
             )}
 
             <EditorPanel
