@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { QRCodeSVG } from 'qrcode.react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -134,6 +135,11 @@ export function AboutSection({ clubProfile }: { clubProfile: NightclubProfile })
 
                 <div className="text-center space-y-4 pt-6 border-t">
                     <h3 className="font-semibold text-sm text-muted-foreground tracking-wider">COMPARTILHE ESTE PERFIL</h3>
+                    {shareUrl && (
+                        <div className="mx-auto w-fit rounded-2xl bg-white p-3">
+                            <QRCodeSVG value={shareUrl} size={144} level="M" aria-label="QR code do perfil" />
+                        </div>
+                    )}
                     <div className={cn("grid gap-2 max-w-sm mx-auto", (clubProfile.whatsapp || isClient) ? 'grid-cols-2' : 'grid-cols-1' )}>
                         {clubProfile.whatsapp && (
                             <a href={`https://wa.me/${clubProfile.whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer" className="bg-zinc-700 hover:bg-zinc-600 active:scale-[0.98] transition text-xs font-semibold uppercase tracking-[0.08em] py-2 px-4 rounded-full flex items-center justify-center gap-2 h-12 text-white">
