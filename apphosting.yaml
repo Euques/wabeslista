@@ -5,3 +5,16 @@ runConfig:
   # Increase this value if you'd like to automatically spin up
   # more instances in response to increased traffic.
   maxInstances: 1
+
+
+env:
+  # Mercado Pago: aplicação da plataforma (cada casa conecta a própria conta).
+  - variable: MP_CLIENT_ID
+    value: "4286332330979382"
+    availability:
+      - RUNTIME
+  # O valor fica no Secret Manager, nunca aqui.
+  - variable: MP_CLIENT_SECRET
+    secret: MP_CLIENT_SECRET
+    availability:
+      - RUNTIME
