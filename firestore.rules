@@ -237,16 +237,18 @@ service cloud.firestore {
     // --- Equipe da portaria ---
     match /staffAccess/{accessId} {
       // O dono cadastra/remove; a hostess vê os acessos dela (para achar os clubes).
-      // (a comparação de uid fica por último: acessos antigos não têm esse campo)
+      // A ordem importa na leitura da lista inteira: primeiro o que não depende do registro (super admin)
+      // e por último a busca em outra pasta (gerente). Ao contrário, a leitura era recusada de vez em quando.
+      // (acessos antigos não têm o campo uid)
       allow read: if isSignedIn() && (
-        resource.data.clubId == request.auth.uid
+        isSuperAdmin()
+        || resource.data.get('uid', '') == request.auth.uid
+        || resource.data.clubId == request.auth.uid
         || request.auth.uid in resource.data.get('adminUids', [])
-        || exists(/databases/$(database)/documents/nightclubProfiles/$(resource.data.clubId)/managers/$(request.auth.uid))
-        || (request.auth.token.email_verified == true && resource.data.email == request.auth.token.email.lower())
-        || isSuperAdmin()
         // Produtor vê as hostess dele
         || resource.data.get('producerUid', '') == request.auth.uid
-        || resource.data.uid == request.auth.uid
+        || (request.auth.token.email_verified == true && resource.data.get('email', '') == request.auth.token.email.lower())
+        || exists(/databases/$(database)/documents/nightclubProfiles/$(resource.data.clubId)/managers/$(request.auth.uid))
       );
       // O dono cria o acesso da conta (login e senha) que ele mesmo acabou de criar.
       allow create: if isSignedIn()
