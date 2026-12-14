@@ -226,6 +226,14 @@ service cloud.firestore {
       allow read: if true;
     }
 
+    // --- Pagamentos: chaves do Mercado Pago de cada casa. Só o servidor lê e grava. ---
+    match /paymentAccounts/{clubId} {
+      allow read, write: if false;
+    }
+    match /paymentStates/{state} {
+      allow read, write: if false;
+    }
+
     // --- Equipe da portaria ---
     match /staffAccess/{accessId} {
       // O dono cadastra/remove; a hostess vê os acessos dela (para achar os clubes).
@@ -356,10 +364,10 @@ service cloud.firestore {
     match /nightclubProfiles/{clubId} {
       // Casa nova só o super admin cria (e escolhe o dono); quem quer uma casa faz o pedido em /para-casas.
       allow create: if isSuperAdmin();
-      // Administrador edita a casa, menos os campos do super admin (dono, selo, super admin, ativa).
+      // Administrador edita a casa, menos os campos do super admin (dono, selo, super admin, ativa, taxa do ingresso).
       allow update: if isSuperAdmin()
         || ((isClubAdminAccount(clubId) || isClubManager(clubId))
-            && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['adminUids', 'isSuperAdmin', 'verified', 'isActive']))
+            && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['adminUids', 'isSuperAdmin', 'verified', 'isActive', 'ticketFeePercent']))
         // Produtor: só marca que a agenda mudou
         || (isClubProducer(clubId) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastEventUpdate']));
       allow delete: if isSuperAdmin() || (isClubAdminAccount(clubId) && !('adminUids' in resource.data));

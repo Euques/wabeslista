@@ -4,7 +4,7 @@ import { Fragment, useEffect, useState } from 'react';
 import { collection, doc, getDocs, query, where } from 'firebase/firestore';
 import { Globe,
     BellRing, Cake, Calendar, Tv, CalendarDays, Home, LayoutDashboard, Inbox, Link as LinkIcon, LogIn, LogOut, Menu, MessageCircle,
-    ChevronRight, Megaphone, UserCog, PartyPopper, ScanLine, ShieldCheck, Ticket, User as UserIcon, Users, UsersRound, Wine, X,
+    ChevronRight, Megaphone, UserCog, PartyPopper, ScanLine, ShieldCheck, Ticket, User as UserIcon, Users, UsersRound, Wallet, Wine, X,
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger, SheetClose } from '@/components/ui/sheet';
@@ -172,6 +172,8 @@ export function ClubMenu({ clubSlug: pageSlug }: { clubSlug?: string }) {
             <MenuButton label="Promoters" icon={Megaphone} href="/admin/promoters" />
             <MenuButton label="Equipe (gerentes e produtores)" icon={UserCog} href="/admin/equipe" />
             <MenuButton label="Notificações" icon={BellRing} href="/admin/notificacoes" />
+            {/* Venda de ingressos em construção: por enquanto só o super admin vê */}
+            {isSuperAdmin && <MenuButton label="Receber pagamentos" icon={Wallet} href="/admin/pagamentos" />}
             <MenuButton label="Editar perfil da casa" icon={UserIcon} href="/admin/profile" />
             <MenuButton label="Check-in da portaria" icon={ScanLine} href="/portaria" />
             {ownProfileUrl && <MenuButton label="Ver minha página" href={ownProfileUrl} variant="outline" />}

@@ -2,7 +2,7 @@
 
 import type { NightclubProfile } from '@/types';
 import { Header } from '@/components/header';
-import { Loader2, ShieldCheck, Edit, Calendar, Copy, Search, X, Trash2, Plus, UserRound, LayoutDashboard } from 'lucide-react';
+import { Loader2, ShieldCheck, Edit, Calendar, Copy, Search, X, Trash2, Plus, UserRound, LayoutDashboard, Ticket } from 'lucide-react';
 import { openClubAsSuperAdmin } from '@/hooks/use-managed-club';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -37,6 +37,7 @@ import { getAuth } from 'firebase/auth';
 import { useClubs } from '@/hooks/use-clubs';
 import { Footer } from '@/components/footer';
 import { cn } from '@/lib/utils';
+import { formatFee, MAX_TICKET_FEE, parseFee } from '@/lib/ticket-fee';
 
 
 const SUPER_ADMIN_EMAIL = "euques@gmail.com";
@@ -54,6 +55,48 @@ type StatusField = 'verified' | 'isSuperAdmin' | 'isActive';
 const isActiveClub = (club: NightclubProfile) => club.isActive !== false; // ausente = ativo
 
 type Section = 'ativas' | 'inativas';
+
+/** Taxa da plataforma sobre os ingressos desta casa. */
+function TicketFeeRow({ club }: { club: NightclubProfile }) {
+    const firestore = useFirestore();
+    const { toast } = useToast();
+    const [saved, setSaved] = useState(club.ticketFeePercent || 0);
+    const [text, setText] = useState(String(saved).replace('.', ','));
+    const [saving, setSaving] = useState(false);
+    const value = parseFee(text);
+    const changed = value !== saved;
+
+    const save = async () => {
+        if (!firestore || value === null) return;
+        setSaving(true);
+        try {
+            await updateDocument(doc(firestore, 'nightclubProfiles', club.id) as DocumentReference<NightclubProfile>, { ticketFeePercent: value });
+            setSaved(value);
+            toast({ title: 'Taxa salva', description: `${club.name}: ${formatFee(value)} por ingresso.` });
+        } catch {
+            toast({ variant: 'destructive', title: 'Não foi possível salvar a taxa', description: 'Tente de novo.' });
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    return (
+        <form onSubmit={e => { e.preventDefault(); save(); }} className="flex items-center gap-3 rounded-xl bg-zinc-900 px-3 py-2.5">
+            <Ticket className="h-4 w-4 shrink-0 text-zinc-400" />
+            <label htmlFor={`fee-${club.id}`} className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold text-white">Sua taxa por ingresso</span>
+                <span className={cn('block text-xs', value === null ? 'text-red-400' : 'text-zinc-400')}>{value === null ? `Use um número de 0 a ${MAX_TICKET_FEE}` : value === 0 ? 'Sem taxa' : 'Somada ao preço'}</span>
+            </label>
+            {changed && (
+                <button type="submit" disabled={saving || value === null} className="h-8 shrink-0 rounded-full bg-white px-3 text-[10px] font-bold uppercase tracking-[0.06em] text-black disabled:opacity-40">Salvar</button>
+            )}
+            <div className="flex shrink-0 items-center gap-1">
+                <Input id={`fee-${club.id}`} inputMode="decimal" value={text} onChange={e => setText(e.target.value)} className="h-9 w-14 text-center font-bold" />
+                <span className="text-sm font-bold text-zinc-400">%</span>
+            </div>
+        </form>
+    );
+}
 
 /** Uma casa na lista: fechada mostra só o resumo; aberta, o dono, as ações e a situação. */
 function ClubAdminItem({ club, currentUser, onStatusChange, onClubDeleted, owners, ownerLines, onPickOwner }: {
@@ -82,7 +125,7 @@ function ClubAdminItem({ club, currentUser, onStatusChange, onClubDeleted, owner
         onStatusChange(club.id, field, value);
         startTransition(async () => {
             try {
-                if (field === 'isSuperAdmin') await setAdminClaim(club.id, value);
+                if (field === 'isSuperAdmin') await setAdminClaim(await currentUser.getIdToken(), club.id, value);
                 await updateDocument(doc(firestore, 'nightclubProfiles', club.id) as DocumentReference<NightclubProfile>, { [field]: value });
                 // Mudou o próprio acesso de super admin: renova o token
                 if (field === 'isSuperAdmin' && club.id === currentUser.uid) await getAuth().currentUser?.getIdToken(true);
@@ -102,7 +145,7 @@ function ClubAdminItem({ club, currentUser, onStatusChange, onClubDeleted, owner
     const handleDelete = () => {
         startTransition(async () => {
             try {
-                await deleteDj(club.id);
+                await deleteDj(await currentUser.getIdToken(), club.id);
                 toast({ title: 'Casa excluída', description: `${club.name} foi removida da plataforma.` });
                 onClubDeleted(club.id);
             } catch (error) {
@@ -164,6 +207,8 @@ function ClubAdminItem({ club, currentUser, onStatusChange, onClubDeleted, owner
                         {owners ? 'Trocar' : 'Escolher dono'}
                     </button>
                 </div>
+
+                <TicketFeeRow club={club} />
 
                 {/* Ações */}
                 <div className="grid grid-cols-2 gap-2">

@@ -86,6 +86,8 @@ export interface NightclubProfile {
     whatsapp?: string;
     /** Telefone para ligar (ausente = o WhatsApp). */
     phone?: string;
+    /** Taxa da plataforma sobre cada ingresso, em % (só o super admin muda). Ausente = 0. */
+    ticketFeePercent?: number;
     /** E-mail mostrado na página (vazio = não mostra; "email" é o login do cadastro). */
     contactEmail?: string;
     verified?: boolean;
