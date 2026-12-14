@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { AlertTriangle, CheckCircle2, Loader2, Wallet } from 'lucide-react';
 import { Header } from '@/components/header';
@@ -95,11 +96,17 @@ export default function PaymentsPage() {
             <main className="container mx-auto max-w-xl flex-1 space-y-6 p-4 lg:p-6">
                 <div>
                     <h1 className="flex items-center gap-2 text-2xl font-black uppercase tracking-tight"><Wallet className="h-6 w-6" /> Receber pagamentos</h1>
+                    {club?.name && <p className="mt-1 text-sm font-bold text-white">{club.name}</p>}
                     <p className="mt-1 text-sm text-muted-foreground">Conecte o Mercado Pago da casa. O dinheiro dos ingressos cai direto na sua conta.</p>
                 </div>
 
                 {loading ? (
                     <div className="flex justify-center py-16"><Loader2 className="h-8 w-8 animate-spin text-zinc-500" /></div>
+                ) : !club ? (
+                    <div className="space-y-4 rounded-2xl bg-card p-5">
+                        <p className="text-sm text-zinc-300">Escolha a casa: no painel do super admin, toque nela e em &quot;Abrir painel da casa&quot;.</p>
+                        <Link href="/super-admin/painel" className={whiteButton}>Escolher casa</Link>
+                    </div>
                 ) : !isOwner ? (
                     <p className="rounded-2xl bg-card p-5 text-sm text-zinc-300">Só o dono da casa mexe nos pagamentos.</p>
                 ) : failed || !status ? (

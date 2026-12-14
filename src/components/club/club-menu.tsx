@@ -172,8 +172,6 @@ export function ClubMenu({ clubSlug: pageSlug }: { clubSlug?: string }) {
             <MenuButton label="Promoters" icon={Megaphone} href="/admin/promoters" />
             <MenuButton label="Equipe (gerentes e produtores)" icon={UserCog} href="/admin/equipe" />
             <MenuButton label="Notificações" icon={BellRing} href="/admin/notificacoes" />
-            {/* Venda de ingressos em construção: por enquanto só o super admin vê */}
-            {isSuperAdmin && <MenuButton label="Receber pagamentos" icon={Wallet} href="/admin/pagamentos" />}
             <MenuButton label="Editar perfil da casa" icon={UserIcon} href="/admin/profile" />
             <MenuButton label="Check-in da portaria" icon={ScanLine} href="/portaria" />
             {ownProfileUrl && <MenuButton label="Ver minha página" href={ownProfileUrl} variant="outline" />}
@@ -219,6 +217,8 @@ export function ClubMenu({ clubSlug: pageSlug }: { clubSlug?: string }) {
             <MenuButton label="Gerenciar clubes" icon={ShieldCheck} href="/super-admin/painel" />
             <MenuButton label="Contas e papéis" icon={UsersRound} href="/super-admin/contas" />
             <MenuButton label="Pedidos de casa" icon={Inbox} href="/super-admin/pedidos" />
+            {/* Venda de ingressos em construção: por enquanto só aqui (depois vai para a área do administrador) */}
+            <MenuButton label="Configurar pagamento" icon={Wallet} href="/admin/pagamentos" hint={ownClub?.name} />
         </section>
     ) : null;
 
