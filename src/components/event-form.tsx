@@ -25,6 +25,9 @@ import { useEffect, useState, useCallback, useMemo } from 'react';
 import { ImageUploader } from './image-uploader';
 import { Loader2, Cake, ListPlus, BellRing, Disc3 } from 'lucide-react';
 import { formatEventDateBRT, formatForInput, generateSlug, getEventEnd } from '@/lib/utils';
+import { draftsToLots, lotsToDrafts, TicketLotsEditor, type LotDraft } from './ticket-lots-editor';
+import { isPlatformSuperAdmin } from '@/lib/super-admin';
+import { getAuth } from 'firebase/auth';
 import { clubSiteUrl, eventPushImage, eventPushUrl, pushResultText, sendClubPush } from '@/lib/push-send';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -111,6 +114,20 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
   // Festa nova: avisa quem ativou as notificações do clube (dá para desligar antes de salvar)
   const [notifyClients, setNotifyClients] = useState(!producer);
 
+  // Venda de ingressos: em construção, só o super admin liga (depois vai para o dono da casa)
+  const [canSellTickets, setCanSellTickets] = useState(false);
+  const [ticketSales, setTicketSales] = useState(eventToEdit?.ticketSales === true);
+  const [ticketLots, setTicketLots] = useState<LotDraft[]>(() => lotsToDrafts(eventToEdit?.ticketLots));
+  useEffect(() => {
+      // A agenda do super admin passa um "user" com o uid da casa: vale quem está logado de verdade
+      const me = firestore ? getAuth(firestore.app).currentUser : null;
+      if (me && firestore && !producer) isPlatformSuperAdmin(firestore, me).then(setCanSellTickets);
+  }, [firestore, producer]);
+  useEffect(() => {
+      setTicketSales(eventToEdit?.ticketSales === true);
+      setTicketLots(lotsToDrafts(eventToEdit?.ticketLots));
+  }, [eventToEdit]);
+
   // Painel da casa: de qual produtor é o evento (vazio = da casa)
   const producersQuery = useMemoFirebase(
     () => (producer || !firestore ? null : collection(firestore, 'nightclubProfiles', clubId, 'producers')),
@@ -190,6 +207,13 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
   async function onSubmit(data: EventFormValues) {
     if (!user || !firestore) return;
     
+    // Lotes: confere antes de salvar qualquer coisa
+    const lotsResult = canSellTickets ? draftsToLots(ticketLots) : { lots: [] };
+    if (canSellTickets && ticketSales && (lotsResult.error || !lotsResult.lots.length)) {
+        toast({ variant: 'destructive', title: 'Confira os lotes', description: lotsResult.error || 'Crie pelo menos um lote para vender ingressos.' });
+        return;
+    }
+
     const profileRef = doc(firestore, 'nightclubProfiles', clubId);
     const freshClubProfileSnap = await getDoc(profileRef);
 
@@ -261,6 +285,11 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
       } else if (eventToEdit?.producerUid) {
           owner.producerUid = deleteField();
           owner.producerName = deleteField();
+      }
+
+      if (canSellTickets) {
+          owner.ticketSales = ticketSales;
+          owner.ticketLots = lotsResult.lots;
       }
 
       await setDocument(eventRef, eventData, { merge: true });
@@ -614,6 +643,10 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
             </select>
             <p className="text-sm text-muted-foreground">O produtor vê e edita este evento, as listas e a portaria dele.</p>
           </div>
+        )}
+
+        {canSellTickets && (
+          <TicketLotsEditor enabled={ticketSales} onEnabledChange={setTicketSales} lots={ticketLots} onLotsChange={setTicketLots} />
         )}
 
         {/* Festa nova: notificação para os clientes */}

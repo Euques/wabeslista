@@ -121,6 +121,8 @@ service cloud.firestore {
       let data = request.resource.data;
       return exists(listPath)
         && isListOpen(list)
+        // Lista de ingressos pagos: só o servidor coloca nomes
+        && list.get('type', 'standard') != 'ticket'
         && getAfter(listPath).data.get('guestCount', 0) > list.get('guestCount', 0)
         && data.keys().hasOnly(['name', 'createdAt', 'checkedIn', 'submissionId', 'isBirthdayPerson', 'phone', 'birthDate', 'promoterId', 'uid', 'photo', 'addedByUid', 'addedByName', 'addedByPhoto'])
         // Cliente logado: o nome fica ligado à conta dele (Minhas listas)
@@ -231,6 +233,13 @@ service cloud.firestore {
       allow read, write: if false;
     }
     match /paymentStates/{state} {
+      allow read, write: if false;
+    }
+    // Ingressos: estoque por festa e pedidos. Só o servidor (o comprador vê o pedido pela rota do site).
+    match /ticketStock/{id} {
+      allow read, write: if false;
+    }
+    match /ticketOrders/{orderId} {
       allow read, write: if false;
     }
 

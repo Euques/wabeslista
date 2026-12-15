@@ -21,6 +21,7 @@ import { SimpleEventCard } from '@/components/simple-event-card';
 import { AboutSection } from '@/components/club/about-section';
 import { EndedNotice, SignupInvite } from '@/components/club/ended-event';
 import { EventList } from '@/components/club/event-section';
+import { TicketSales } from '@/components/club/ticket-sales';
 
 const getFirestoreInstance = () => {
     if (!getApps().length) initializeApp(firebaseConfig);
@@ -200,6 +201,9 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                                 </div>
                             </div>
                         </div>
+
+                        {/* Venda de ingressos (só aparece quando a casa vende por aqui) */}
+                        {event.ticketSales && <TicketSales clubId={club.id} clubSlug={club.slug} eventId={event.id} hostname={hostname} />}
 
                         {event.description && (
                             <div className="space-y-4">

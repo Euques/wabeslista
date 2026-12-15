@@ -153,6 +153,10 @@ export interface Event {
     producerUid?: string;
     /** Nome do produtor (etiqueta na agenda da casa). */
     producerName?: string;
+    /** Venda de ingressos ligada (pelo Mercado Pago da casa) */
+    ticketSales?: boolean;
+    /** Lotes, na ordem em que abrem */
+    ticketLots?: import('@/lib/tickets').TicketLot[];
 }
 
 /** Produtor da casa (nightclubProfiles/{clubId}/producers/{uid}): cria e cuida só dos eventos dele. */
@@ -177,8 +181,8 @@ export interface GuestList {
     isPublic?: boolean;
     /** Timer: a lista para de aceitar nomes nesse momento. null/ausente = sem timer. */
     closesAt?: Timestamp | string | null;
-    /** "birthday": lista criada pelo próprio aniversariante na página do clube. */
-    type?: 'standard' | 'birthday';
+    /** "birthday": lista criada pelo próprio aniversariante na página do clube. "ticket": ingressos pagos de um lote (criada pelo servidor). */
+    type?: 'standard' | 'birthday' | 'ticket';
     /** Dados públicos do aniversariante (só nas listas de aniversário). */
     birthday?: { name: string; photo?: string } | null;
     /** Lista de aniversário criada com login: a conta do aniversariante */
@@ -234,6 +238,9 @@ export interface Guest {
     addedByUid?: string;
     addedByName?: string;
     addedByPhoto?: string;
+    /** Ingresso pago: o pedido e o lote */
+    ticketOrderId?: string;
+    ticketLot?: string;
 }
 
 /**
