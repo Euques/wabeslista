@@ -12,7 +12,7 @@ import { getAdminApp } from '@/firebase/server';
 const MAX_TOKENS = 5000;
 const CHUNK = 500; // limite do Firebase por envio
 
-type Body = { title?: string; body?: string; url?: string; image?: string; icon?: string; tag?: string; tokens?: string[] };
+type Body = { title?: string; body?: string; url?: string; image?: string; icon?: string; tag?: string; tokens?: string[]; dryRun?: boolean };
 
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const httpUrl = (v: unknown) => (typeof v === 'string' && /^https?:\/\//.test(v) && v.length <= 2000 ? v : '');
@@ -49,6 +49,10 @@ export async function POST(req: Request) {
     let sent = 0;
     let failed = 0;
     const invalid: string[] = [];
+    // Motivo de cada falha (contagem por código), para o painel e para o registro do servidor
+    const errors: Record<string, number> = {};
+    // Teste: o Firebase confere tudo, mas não entrega nada
+    const dryRun = input.dryRun === true;
     try {
         for (let i = 0; i < tokens.length; i += CHUNK) {
             const chunk = tokens.slice(i, i + CHUNK);
@@ -56,11 +60,12 @@ export async function POST(req: Request) {
                 tokens: chunk,
                 data,
                 webpush: { headers: { Urgency: 'high', TTL: String(24 * 60 * 60) } },
-            });
+            }, dryRun);
             sent += res.successCount;
             failed += res.failureCount;
             res.responses.forEach((r, j) => {
                 const code = r.error?.code || '';
+                if (code) errors[code] = (errors[code] || 0) + 1;
                 if (code === 'messaging/registration-token-not-registered' || code === 'messaging/invalid-registration-token') {
                     invalid.push(chunk[j]);
                 }
@@ -80,5 +85,6 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: permission ? 'permission' : 'send', code }, { status: permission ? 503 : 500 });
     }
 
-    return NextResponse.json({ sent, failed, invalid });
+    if (failed) console.error('Notificações com falha:', JSON.stringify(errors));
+    return NextResponse.json({ sent, failed, invalid, errors, dryRun });
 }

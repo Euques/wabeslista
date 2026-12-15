@@ -1,6 +1,6 @@
 'use client';
 
-import type { User } from 'firebase/auth';
+import { getAuth, type User } from 'firebase/auth';
 import { collection, deleteDoc, doc, getDocs, type Firestore } from 'firebase/firestore';
 import { getClubUrl } from '@/lib/utils';
 import type { NightclubProfile } from '@/types';
@@ -22,7 +22,7 @@ export type PushMessage = {
     tag?: string;
 };
 
-export type PushResult = { sent: number } | { error: 'none' | 'permission' | 'send' };
+export type PushResult = { sent: number; failed?: number } | { error: 'none' | 'permission' | 'send' };
 
 /** Endereço completo do app do clube: domínio próprio ou "<origem>/<slug>". */
 export function clubSiteUrl(club: Pick<NightclubProfile, 'slug' | 'customDomain'>): string {
@@ -42,7 +42,8 @@ export async function sendClubPush(firestore: Firestore, user: User, club: Night
     const site = clubSiteUrl(club);
     const res = await fetch('/api/push', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await user.getIdToken()}` },
+        // Quem está logado de verdade (o super admin edita a casa com um "user" que só tem o uid da casa)
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await (getAuth(firestore.app).currentUser ?? user).getIdToken()}` },
         body: JSON.stringify({
             ...message,
             url: message.url || site,
@@ -57,12 +58,17 @@ export async function sendClubPush(firestore: Firestore, user: User, club: Night
     const invalid = new Set<string>(result.invalid || []);
     await Promise.all(subscribers.filter(s => invalid.has(s.token)).map(s =>
         deleteDoc(doc(firestore, 'nightclubProfiles', club.id, 'pushTokens', s.id)).catch(() => {})));
-    return { sent: Number(result.sent) || 0 };
+    if (Number(result.failed)) console.error('Notificações com falha:', result.errors);
+    return { sent: Number(result.sent) || 0, failed: Number(result.failed) || 0 };
 }
 
 /** Texto curto do resultado, para o aviso na tela. */
 export function pushResultText(result: PushResult): string {
-    if ('sent' in result) return `Notificação enviada para ${result.sent} ${result.sent === 1 ? 'aparelho' : 'aparelhos'}.`;
+    if ('sent' in result) {
+        if (!result.sent && result.failed) return 'A notificação não chegou a nenhum aparelho. Tente de novo pela tela Notificações.';
+        const failed = result.failed ? ` ${result.failed} não ${result.failed === 1 ? 'recebeu' : 'receberam'}.` : '';
+        return `Notificação enviada para ${result.sent} ${result.sent === 1 ? 'aparelho' : 'aparelhos'}.${failed}`;
+    }
     if (result.error === 'none') return 'Ninguém ativou as notificações ainda.';
     if (result.error === 'permission') return 'O servidor ainda não tem permissão para enviar notificações.';
     return 'A notificação não foi enviada. Tente de novo pela tela Notificações.';
