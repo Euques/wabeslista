@@ -112,7 +112,12 @@ export function PromotionsManager({ club, items, dialog, onDialog, showList }: {
                 tag: `promo-${promo.id}`,
             })
                 .then(result => { if (!('error' in result && result.error === 'none')) toast({ title: pushResultText(result) }); })
-                .catch(() => toast({ variant: 'destructive', title: 'A notificação da promoção não foi enviada' }));
+                .catch(err => {
+                  // O motivo fica no console e no aviso, para dar para descobrir o que houve
+                  console.error('Notificação da promoção:', err);
+                  const detail = String((err as { code?: string; message?: string })?.code || (err as Error)?.message || '').slice(0, 120);
+                  toast({ variant: 'destructive', title: 'A notificação da promoção não foi enviada', description: detail ? `Tente de novo pela tela Notificações. (${detail})` : 'Tente de novo pela tela Notificações.' });
+              });
         }
     };
 
