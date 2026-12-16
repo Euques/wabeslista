@@ -4,7 +4,7 @@ import { Fragment, useEffect, useState } from 'react';
 import { collection, doc, getDocs, query, where } from 'firebase/firestore';
 import { Building2, Globe,
     BellRing, Cake, Calendar, Tv, CalendarDays, Home, LayoutDashboard, Inbox, Link as LinkIcon, LogIn, LogOut, Menu, MessageCircle,
-    ChevronRight, Megaphone, UserCog, PartyPopper, ScanLine, ShieldCheck, Ticket, User as UserIcon, Users, UsersRound, Wallet, Wine, X,
+    ChevronDown, ChevronRight, Megaphone, UserCog, PartyPopper, ScanLine, ShieldCheck, Ticket, User as UserIcon, Users, UsersRound, Wallet, Wine, X,
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger, SheetClose } from '@/components/ui/sheet';
@@ -28,14 +28,9 @@ const SUPER_ADMIN_EMAIL = 'euques@gmail.com';
  * Menu único do site (ícone ☰ no cabeçalho): área do cliente do clube, portaria da hostess,
  * área do administrador logado, super admin e sair.
  */
-/** Card da casa na área do administrador/produtor: foto, nome e o cargo da conta nela. */
-function HouseCard({ club, role, active, onClick }: {
-    club: { name?: string; profilePictureUrl?: string };
-    role: string;
-    active: boolean;
-    onClick?: () => void;
-}) {
-    const body = (
+/** Foto, nome e cargo da conta na casa. */
+function HouseInfo({ club, role }: { club: { name?: string; profilePictureUrl?: string }; role: string }) {
+    return (
         <>
             <Avatar className="h-11 w-11 shrink-0">
                 <AvatarImage src={club.profilePictureUrl} alt="" className="object-cover" />
@@ -45,15 +40,45 @@ function HouseCard({ club, role, active, onClick }: {
                 <span className="block truncate text-sm font-bold uppercase tracking-[0.04em] text-white">{club.name}</span>
                 <span className="block truncate text-xs text-zinc-400">{role}</span>
             </span>
-            {active
-                ? <span className="shrink-0 rounded-full bg-white px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.06em] text-black">Aberta</span>
-                : onClick && <span className="shrink-0 text-[10px] font-bold uppercase tracking-[0.06em] text-zinc-400">Trocar</span>}
         </>
     );
-    const cls = `flex w-full items-center gap-3 rounded-full py-2.5 pl-2.5 pr-5 transition ${active ? 'bg-zinc-800 ring-1 ring-white/30' : 'bg-card'}`;
-    return onClick
-        ? <button type="button" onClick={onClick} className={`${cls} hover:bg-zinc-800 active:scale-[0.99]`}>{body}</button>
-        : <div className={cls}>{body}</div>;
+}
+
+type HouseOption = { id: string; name?: string; profilePictureUrl?: string; role: string };
+
+/**
+ * Casa aberta (foto, nome e cargo). Com mais de uma casa, um toque abre a lista das outras;
+ * escolher uma troca a casa. Sempre começa fechado.
+ */
+function HouseSwitcher({ houses, activeId, onSelect }: { houses: HouseOption[]; activeId?: string | null; onSelect: (id: string) => void }) {
+    const [open, setOpen] = useState(false);
+    const active = houses.find(h => h.id === activeId) || houses[0];
+    if (!active) return null;
+    const others = houses.filter(h => h.id !== active.id);
+    const pill = 'flex w-full items-center gap-3 rounded-full py-2.5 pl-2.5 pr-5 transition';
+    if (!others.length) return <div className={`${pill} bg-card`}><HouseInfo club={active} role={active.role} /></div>;
+    return (
+        <div className="space-y-2">
+            <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open}
+                className={`${pill} bg-card hover:bg-zinc-800 active:scale-[0.99]`}>
+                <HouseInfo club={active} role={active.role} />
+                <span className="flex shrink-0 items-center gap-1 text-[10px] font-bold uppercase tracking-[0.06em] text-zinc-400">
+                    {others.length + 1} casas <ChevronDown className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} />
+                </span>
+            </button>
+            {open && (
+                <div className="space-y-2 rounded-[28px] bg-zinc-900 p-2">
+                    {others.map(h => (
+                        <button key={h.id} type="button" onClick={() => { setOpen(false); onSelect(h.id); }}
+                            className={`${pill} hover:bg-zinc-800 active:scale-[0.99]`}>
+                            <HouseInfo club={h} role={h.role} />
+                            <ChevronRight className="h-4 w-4 shrink-0 text-zinc-500" />
+                        </button>
+                    ))}
+                </div>
+            )}
+        </div>
+    );
 }
 
 export function ClubMenu({ clubSlug: pageSlug }: { clubSlug?: string }) {
@@ -210,13 +235,11 @@ export function ClubMenu({ clubSlug: pageSlug }: { clubSlug?: string }) {
                 </div>
             )}
             {/* Casas da conta, com o cargo em cada uma; com mais de uma, toca para trocar */}
-            <div className="space-y-2">
-                {managedClubs.map(c => (
-                    <HouseCard key={c.id} club={c} active={c.id === ownClub?.id}
-                        role={c.viaSuperAdmin ? 'Super admin' : c.myRole === 'manager' ? 'Gerente' : 'Dono'}
-                        onClick={managedClubs.length > 1 && c.id !== ownClub?.id ? () => switchClub(c) : undefined} />
-                ))}
-            </div>
+            <HouseSwitcher
+                activeId={ownClub?.id}
+                houses={managedClubs.map(c => ({ ...c, role: c.viaSuperAdmin ? 'Super admin' : c.myRole === 'manager' ? 'Gerente' : 'Dono' }))}
+                onSelect={id => { const c = managedClubs.find(x => x.id === id); if (c) switchClub(c); }}
+            />
             <MenuButton label="Painel de controle" icon={LayoutDashboard} href="/admin/painel-de-controle" />
             <MenuButton label="Minha agenda" icon={Calendar} href="/admin/agenda" />
             <MenuButton label="Lista de convidados" icon={Users} href="/admin/listas" />
@@ -237,12 +260,11 @@ export function ClubMenu({ clubSlug: pageSlug }: { clubSlug?: string }) {
     const producerArea = isProducer ? (
         <section className="space-y-3">
             <SectionTitle>Área do produtor</SectionTitle>
-            <div className="space-y-2">
-                {producerClub.clubs.map(c => (
-                    <HouseCard key={c.id} club={c} active={c.id === producerClub.clubId} role="Produtor"
-                        onClick={producerClub.clubs.length > 1 && c.id !== producerClub.clubId ? () => producerClub.setActiveClub(c.id) : undefined} />
-                ))}
-            </div>
+            <HouseSwitcher
+                activeId={producerClub.clubId}
+                houses={producerClub.clubs.map(c => ({ ...c, role: 'Produtor' }))}
+                onSelect={id => producerClub.setActiveClub(id)}
+            />
             <MenuButton label="Meus eventos" icon={Calendar} href="/produtor/agenda" hint={producerClub.clubs.length === 1 ? producerClub.club?.name : undefined} />
             <MenuButton label="Listas e hostess" icon={Users} href="/produtor/listas" />
             <MenuButton label="Check-in da portaria" icon={ScanLine} href="/portaria" />
