@@ -50,7 +50,7 @@ function HouseCard({ club, role, active, onClick }: {
                 : onClick && <span className="shrink-0 text-[10px] font-bold uppercase tracking-[0.06em] text-zinc-400">Trocar</span>}
         </>
     );
-    const cls = `flex w-full items-center gap-3 rounded-2xl p-3 transition ${active ? 'bg-zinc-800 ring-1 ring-white/30' : 'bg-card'}`;
+    const cls = `flex w-full items-center gap-3 rounded-full py-2.5 pl-2.5 pr-5 transition ${active ? 'bg-zinc-800 ring-1 ring-white/30' : 'bg-card'}`;
     return onClick
         ? <button type="button" onClick={onClick} className={`${cls} hover:bg-zinc-800 active:scale-[0.99]`}>{body}</button>
         : <div className={cls}>{body}</div>;
