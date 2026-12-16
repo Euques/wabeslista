@@ -10,7 +10,7 @@ import { SectionCountBadge, SectionHeading } from '@/components/club/section-hea
 import { ManagedImage } from '@/components/managed-image';
 import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
 import { cn } from '@/lib/utils';
-import { categoryLabel, FEATURED_CATEGORY, featuredItems, filterMenu, formatPrice, menuCategories, menuFilterCategories, priceParts, visibleMenuItems } from '@/lib/menu';
+import { availableOptions, categoryLabel, FEATURED_CATEGORY, featuredItems, filterMenu, formatPrice, menuCategories, menuFilterCategories, priceParts, visibleMenuItems } from '@/lib/menu';
 import type { MenuItem, NightclubProfile, Promotion } from '@/types';
 import { promotionDayLabel, promotionsForMenu, type ResolvedPromotion } from '@/lib/promotions';
 import { PROMO_OTHER_DAYS_VALUE, PromoDayBadge, PromoOtherDays, PromoPrice, PromoSchedule, useClubPromotions, useNow } from './promotions';
@@ -182,7 +182,7 @@ function MenuPriceLine({ item, promo, dayLabel }: { item: MenuItem; promo?: Prom
                 )}
             </div>
             {/* Opções do produto, separadas por barra */}
-            {item.options?.length ? <p className="text-xs text-zinc-400">{item.options.join(' / ')}</p> : null}
+            {availableOptions(item).length ? <p className="text-xs text-zinc-400">{availableOptions(item).join(' / ')}</p> : null}
             {/* Promoção: dias e horários, e o preço normal riscado */}
             {promo && (
                 <div className="flex items-center justify-between gap-2">
@@ -219,7 +219,7 @@ function MenuItemRow({ item, valuePrefix = '', promo, dayLabel }: { item: MenuIt
                         {/* Descrição discreta, em uma linha (mesma cor do subtítulo dos accordions) */}
                         {item.description && <p className="mt-0.5 truncate text-xs font-normal text-muted-foreground">{item.description}</p>}
                         {/* Opções (ex.: sabores): só a quantidade no card fechado */}
-                        <ProductOptionsCount options={item.options} className="mt-1" />
+                        <ProductOptionsCount options={availableOptions(item)} className="mt-1" />
                         {/* Preço em destaque: só os reais em negrito ("R$" e os centavos finos) */}
                         {promo ? (
                             <>
@@ -240,7 +240,7 @@ function MenuItemRow({ item, valuePrefix = '', promo, dayLabel }: { item: MenuIt
                     {item.description && (
                         <p className="whitespace-pre-wrap text-sm leading-relaxed text-zinc-300">{item.description}</p>
                     )}
-                    <ProductOptions options={item.options} />
+                    <ProductOptions options={availableOptions(item)} />
                     {/* Dono, gerente e super admin: "Editar" no lugar da palavra "Valor" */}
                     <EditablePriceRow item={item} promo={promo} hasPrice={!!price} />
                 </div>

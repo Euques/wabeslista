@@ -15,7 +15,7 @@ import { AdminGroup } from '@/components/admin-group';
 import { IconSwitch } from '@/components/icon-switch';
 import { EditButton, RemoveButton, ReorderArrows } from '@/components/card-controls';
 import { useToast } from '@/hooks/use-toast';
-import { emptyDraft, itemToDraft, MAX_OPTIONS, MenuItemFields, type Draft } from '@/components/menu-item-fields';
+import { draftOptions, emptyDraft, itemToDraft, MenuItemFields, type Draft } from '@/components/menu-item-fields';
 import { FEATURED_CATEGORY, featuredItems, filterMenu, formatPrice, menuCategories, menuFilterCategories, parsePrice } from '@/lib/menu';
 import { MenuCategoryDropdown, MenuFilters } from '@/components/club/menu-section';
 import { PromotionsManager, type PromoDialogState } from './promotions-manager';
@@ -34,6 +34,8 @@ function cleanItem(item: MenuItem): MenuItem {
     const out: MenuItem = { id: item.id, name: item.name, category: item.category, price: item.price ?? null, available: item.available !== false };
     if (item.description) out.description = item.description;
     if (item.options?.length) out.options = item.options;
+    const off = (item.optionsOff || []).filter(o => item.options?.includes(o));
+    if (off.length) out.optionsOff = off;
     if (item.photoUrl) out.photoUrl = item.photoUrl;
     if (item.featured) out.featured = true;
     if (item.featured && item.featuredOrder != null) out.featuredOrder = item.featuredOrder;
@@ -140,8 +142,8 @@ function MenuManager({ club }: { club: NightclubProfile }) {
                 category: existingCategory,
                 price,
                 description: draft.description.trim(),
-                // Opções preenchidas, sem repetir
-                options: Array.from(new Set(draft.options.map(o => o.trim()).filter(Boolean))).slice(0, MAX_OPTIONS),
+                // Opções preenchidas, sem repetir (e as esgotadas)
+                ...draftOptions(draft),
                 photoUrl,
                 available: draft.available,
                 featured: draft.featured,

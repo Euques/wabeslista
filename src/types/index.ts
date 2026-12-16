@@ -26,6 +26,8 @@ export interface MenuItem {
     featuredOrder?: number;
     /** Opções do produto (ex.: caipirinha de limão, abacaxi, morango). */
     options?: string[];
+    /** Opções esgotadas (desligadas pelo gerente): somem do cardápio até religar. */
+    optionsOff?: string[];
 }
 
 /**

@@ -78,3 +78,9 @@ export function featuredItems(items: MenuItem[]): MenuItem[] {
 export function visibleMenuItems(items?: MenuItem[] | null): MenuItem[] {
     return (items || []).filter(i => i.available !== false && i.name?.trim());
 }
+
+/** Opções que aparecem no cardápio (sem as esgotadas). */
+export function availableOptions(item: { options?: string[]; optionsOff?: string[] }): string[] {
+    const off = new Set(item.optionsOff || []);
+    return (item.options || []).filter(o => !off.has(o));
+}

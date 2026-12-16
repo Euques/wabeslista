@@ -14,12 +14,25 @@ import { priceToInput } from '@/lib/menu';
 import type { MenuItem } from '@/types';
 
 /** Produto em edição (painel Cardápio e edição pelo card do cardápio público). */
-export type Draft = { id: string; name: string; category: string; price: string; description: string; options: string[]; photo: string; available: boolean; featured: boolean };
+export type Draft = { id: string; name: string; category: string; price: string; description: string; options: string[]; /** Opção esgotada (mesma posição de options) */ optionsOff: boolean[]; photo: string; available: boolean; featured: boolean };
 
 /** Máximo de opções por produto */
 export const MAX_OPTIONS = 20;
 
-export const emptyDraft = (): Draft => ({ id: '', name: '', category: '', price: '', description: '', options: [], photo: '', available: true, featured: false });
+export const emptyDraft = (): Draft => ({ id: '', name: '', category: '', price: '', description: '', options: [], optionsOff: [], photo: '', available: true, featured: false });
+
+/** Opções do rascunho para salvar: preenchidas, sem repetir, e quais estão esgotadas. */
+export function draftOptions(draft: Draft): { options: string[]; optionsOff: string[] } {
+    const options: string[] = [];
+    const off: string[] = [];
+    draft.options.forEach((raw, i) => {
+        const o = raw.trim();
+        if (!o || options.includes(o) || options.length >= MAX_OPTIONS) return;
+        options.push(o);
+        if (draft.optionsOff[i]) off.push(o);
+    });
+    return { options, optionsOff: off };
+}
 
 export const itemToDraft = (item: MenuItem): Draft => ({
     id: item.id,
@@ -28,6 +41,7 @@ export const itemToDraft = (item: MenuItem): Draft => ({
     price: priceToInput(item.price),
     description: item.description || '',
     options: item.options || [],
+    optionsOff: (item.options || []).map(o => (item.optionsOff || []).includes(o)),
     photo: item.photoUrl || '',
     available: item.available !== false,
     featured: !!item.featured,
@@ -139,9 +153,17 @@ export function MenuItemFields({ draft, setDraft, categories, onProcessingChange
             <div className="space-y-2">
                 <Label>Opções (opcional)</Label>
                 {draft.options.map((opt, i) => (
-                    <div key={i} className="relative">
+                    <div key={i} className="flex items-center gap-3">
+                        {/* Desligado = esgotada: some do cardápio até religar */}
+                        <Switch
+                            checked={!draft.optionsOff[i]}
+                            onCheckedChange={(on) => setDraft({ ...draft, optionsOff: draft.options.map((_, j) => (j === i ? !on : !!draft.optionsOff[j])) })}
+                            aria-label={draft.optionsOff[i] ? `${opt || 'Opção'}: esgotada` : `${opt || 'Opção'}: disponível`}
+                            className="shrink-0 data-[state=checked]:bg-white data-[state=unchecked]:bg-zinc-700"
+                        />
+                    <div className="relative min-w-0 flex-1">
                         <Input
-                            className="h-12 pr-12"
+                            className={cn('h-12 pr-12', draft.optionsOff[i] && 'text-zinc-500 line-through')}
                             maxLength={40}
                             autoFocus={i === draft.options.length - 1 && !opt}
                             placeholder={i === 0 ? 'Ex: Limão' : i === 1 ? 'Ex: Abacaxi' : 'Ex: Morango'}
@@ -150,20 +172,21 @@ export function MenuItemFields({ draft, setDraft, categories, onProcessingChange
                         />
                         <button
                             type="button"
-                            onClick={() => setDraft({ ...draft, options: draft.options.filter((_, j) => j !== i) })}
+                            onClick={() => setDraft({ ...draft, options: draft.options.filter((_, j) => j !== i), optionsOff: draft.options.map((_, j) => !!draft.optionsOff[j]).filter((_, j) => j !== i) })}
                             className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-zinc-400 hover:bg-white/10 hover:text-white"
                             aria-label="Remover opção"
                         >
                             <X className="h-4 w-4" />
                         </button>
                     </div>
+                    </div>
                 ))}
                 {draft.options.length < MAX_OPTIONS && (
-                    <Button type="button" variant="outline" size="sm" className="rounded-full" onClick={() => setDraft({ ...draft, options: [...draft.options, ''] })}>
+                    <Button type="button" variant="outline" size="sm" className="rounded-full" onClick={() => setDraft({ ...draft, options: [...draft.options, ''], optionsOff: [...draft.options.map((_, j) => !!draft.optionsOff[j]), false] })}>
                         <Plus className="mr-1.5 h-4 w-4" /> Adicionar opção
                     </Button>
                 )}
-                <p className="text-xs text-muted-foreground">Ex.: na caipirinha, os sabores (limão, abacaxi, morango). Aparecem no card do produto separados por barra.</p>
+                <p className="text-xs text-muted-foreground">Ex.: na caipirinha, os sabores (limão, abacaxi, morango). Aparecem no card do produto separados por barra. Esgotou? Desligue a chave da opção: ela some do cardápio até você religar.</p>
             </div>
             <div className="flex items-center justify-between gap-4 rounded-xl bg-zinc-800/50 p-3">
                 <div>

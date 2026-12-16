@@ -7,7 +7,7 @@ import { ManagedImage } from '@/components/managed-image';
 import { BackToClubCard } from '@/components/club/back-to-club-card';
 import { MenuCategoryTitle, MenuFilters, PriceText, useLiveMenu } from '@/components/club/menu-section';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
-import { FEATURED_CATEGORY, featuredItems, filterMenu, formatPrice, menuCategories, menuFilterCategories } from '@/lib/menu';
+import { availableOptions, FEATURED_CATEGORY, featuredItems, filterMenu, formatPrice, menuCategories, menuFilterCategories } from '@/lib/menu';
 import type { MenuItem, NightclubProfile, Promotion } from '@/types';
 import { formatPromotionSchedule, promotionDayLabel, promotionsForMenu } from '@/lib/promotions';
 import { PromoDayBadge, PromoOtherDays, PromoPrice, PromoSchedule, useClubPromotions, useNow } from '@/components/club/promotions';
@@ -151,7 +151,7 @@ export function ClubMenuClient({ club, hostname }: { club: NightclubProfile; hos
                                 {openItem.description && (
                                     <p className="whitespace-pre-wrap text-sm leading-relaxed text-zinc-300">{openItem.description}</p>
                                 )}
-                                <ProductOptions options={openItem.options} />
+                                <ProductOptions options={availableOptions(openItem)} />
                                 {openPromo ? (
                                     <div className="space-y-2">
                                         <p><PromoPrice promo={openPromo} originalPrice={openItem.price} className="text-3xl" /></p>

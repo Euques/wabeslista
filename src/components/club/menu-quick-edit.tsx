@@ -7,7 +7,7 @@ import { Loader2, Pencil } from 'lucide-react';
 import { useFirestore, useStorage, useUser } from '@/firebase';
 import { Button } from '@/components/ui/button';
 import { EditorPanel } from '@/components/editor-panel';
-import { itemToDraft, MAX_OPTIONS, MenuItemFields, type Draft } from '@/components/menu-item-fields';
+import { draftOptions, itemToDraft, MenuItemFields, type Draft } from '@/components/menu-item-fields';
 import { useToast } from '@/hooks/use-toast';
 import { isPlatformSuperAdmin } from '@/lib/super-admin';
 import { menuCategories, parsePrice } from '@/lib/menu';
@@ -91,8 +91,9 @@ export function QuickEditButton({ item }: { item: MenuItem }) {
                 };
                 const description = draft.description.trim();
                 if (description) next.description = description;
-                const options = Array.from(new Set(draft.options.map(o => o.trim()).filter(Boolean))).slice(0, MAX_OPTIONS);
+                const { options, optionsOff } = draftOptions(draft);
                 if (options.length) next.options = options;
+                if (optionsOff.length) next.optionsOff = optionsOff;
                 if (photoUrl) next.photoUrl = photoUrl;
                 if (draft.featured) {
                     next.featured = true;
