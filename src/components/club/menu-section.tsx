@@ -15,6 +15,7 @@ import type { MenuItem, NightclubProfile, Promotion } from '@/types';
 import { promotionDayLabel, promotionsForMenu, type ResolvedPromotion } from '@/lib/promotions';
 import { PROMO_OTHER_DAYS_VALUE, PromoDayBadge, PromoOtherDays, PromoPrice, PromoSchedule, useClubPromotions, useNow } from './promotions';
 import { useClubSection, useSingleOpenItems } from './club-sections';
+import { MenuEditProvider, QuickEditButton, useCanEditClub, useMenuCanEdit } from './menu-quick-edit';
 
 /** Itens visíveis do cardápio, em tempo real (começa com os dados do servidor). */
 export function useLiveMenu(clubProfile: NightclubProfile) {
@@ -240,20 +241,32 @@ function MenuItemRow({ item, valuePrefix = '', promo, dayLabel }: { item: MenuIt
                         <p className="whitespace-pre-wrap text-sm leading-relaxed text-zinc-300">{item.description}</p>
                     )}
                     <ProductOptions options={item.options} />
-                    {promo ? (
-                        <div className="flex items-center justify-between gap-3">
-                            <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-400">Promoção</span>
-                            <PromoPrice promo={promo} originalPrice={item.price} className="text-2xl" />
-                        </div>
-                    ) : price && (
-                        <div className="flex items-center justify-between">
-                            <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-400">Valor</span>
-                            <PriceText price={item.price} className="text-2xl" />
-                        </div>
-                    )}
+                    {/* Dono, gerente e super admin: "Editar" no lugar da palavra "Valor" */}
+                    <EditablePriceRow item={item} promo={promo} hasPrice={!!price} />
                 </div>
             </AccordionContent>
         </AccordionItem>
+    );
+}
+
+function EditablePriceRow({ item, promo, hasPrice }: { item: MenuItem; promo?: Promotion; hasPrice: boolean }) {
+    const canEdit = useMenuCanEdit();
+    const edit = <QuickEditButton item={item} />;
+    const label = (text: string) => <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-400">{text}</span>;
+    if (promo) {
+        return (
+            <div className="flex items-center justify-between gap-3">
+                {canEdit ? edit : label('Promoção')}
+                <PromoPrice promo={promo} originalPrice={item.price} className="text-2xl" />
+            </div>
+        );
+    }
+    if (!hasPrice && !canEdit) return null;
+    return (
+        <div className="flex items-center justify-between">
+            {canEdit ? edit : label('Valor')}
+            {hasPrice && <PriceText price={item.price} className="text-2xl" />}
+        </div>
     );
 }
 
@@ -531,6 +544,15 @@ const MenuItemsList = memo(function MenuItemsList({ value, onValueChange, showPr
 });
 
 export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) {
+    const canEdit = useCanEditClub(clubProfile);
+    return (
+        <MenuEditProvider value={canEdit ? { clubId: clubProfile.id } : null}>
+            <MenuSectionContent clubProfile={clubProfile} />
+        </MenuEditProvider>
+    );
+}
+
+function MenuSectionContent({ clubProfile }: { clubProfile: NightclubProfile }) {
     const items = useLiveMenu(clubProfile);
     const categories = useMemo(() => menuFilterCategories(items), [items]);
 
