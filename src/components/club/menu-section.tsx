@@ -545,8 +545,10 @@ const MenuItemsList = memo(function MenuItemsList({ value, onValueChange, showPr
 
 export function MenuSection({ clubProfile }: { clubProfile: NightclubProfile }) {
     const canEdit = useCanEditClub(clubProfile);
+    const items = useLiveMenu(clubProfile);
+    const edit = useMemo(() => (canEdit ? { clubId: clubProfile.id, items } : null), [canEdit, clubProfile.id, items]);
     return (
-        <MenuEditProvider value={canEdit ? { clubId: clubProfile.id } : null}>
+        <MenuEditProvider value={edit}>
             <MenuSectionContent clubProfile={clubProfile} />
         </MenuEditProvider>
     );
