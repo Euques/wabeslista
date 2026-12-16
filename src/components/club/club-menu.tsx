@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useState } from 'react';
 import { collection, doc, getDocs, query, where } from 'firebase/firestore';
-import { Globe,
+import { Building2, Globe,
     BellRing, Cake, Calendar, Tv, CalendarDays, Home, LayoutDashboard, Inbox, Link as LinkIcon, LogIn, LogOut, Menu, MessageCircle,
     ChevronRight, Megaphone, UserCog, PartyPopper, ScanLine, ShieldCheck, Ticket, User as UserIcon, Users, UsersRound, Wallet, Wine, X,
 } from 'lucide-react';
@@ -183,6 +183,7 @@ export function ClubMenu({ clubSlug: pageSlug }: { clubSlug?: string }) {
             <MenuButton label="Minha agenda" icon={Calendar} href="/admin/agenda" />
             <MenuButton label="Lista de convidados" icon={Users} href="/admin/listas" />
             <MenuButton label="Gerenciar links" icon={LinkIcon} href="/admin/links" />
+            <MenuButton label="Sobre a casa" icon={Building2} href="/admin/sobre" />
             <MenuButton label="Cardápio" icon={Wine} href="/admin/cardapio" />
             <MenuButton label="Configurar TV" icon={Tv} href="/admin/tv" />
             <MenuButton label="Promoters" icon={Megaphone} href="/admin/promoters" />

@@ -60,6 +60,29 @@ export interface TvSettings {
     itemsPerSlide?: Partial<Record<TvSlideKind, number>>;
 }
 
+/** Botão do "Sobre" (ex.: Locação): abre o WhatsApp da casa com a mensagem, ou um link. */
+export interface ClubAboutAction {
+    id: string;
+    label: string;
+    /** Mensagem já escrita no WhatsApp da casa */
+    message?: string;
+    /** Link (em vez do WhatsApp) */
+    url?: string;
+}
+
+/** Dado da casa no "Sobre" (ex.: Capacidade — 400 pessoas). */
+export interface ClubAboutFact {
+    label: string;
+    value: string;
+}
+
+export interface ClubAbout {
+    /** Fotos do slide (na ordem) */
+    photos?: string[];
+    actions?: ClubAboutAction[];
+    facts?: ClubAboutFact[];
+}
+
 export interface NightclubProfile {
     id: string;
     /** Administradores da casa (o super admin escolhe o dono). Sem a lista: a conta com o ID da casa. */
@@ -96,6 +119,8 @@ export interface NightclubProfile {
     eventCount?: number;
     links?: LinkItem[];
     linksAccordionOpen?: boolean;
+    /** Parte institucional do "Sobre" (fotos da casa, botões de contato e dados). Só aparece o que a casa preencher. */
+    about?: ClubAbout;
     /** Cardápio escondido da página pública (o dono está ajustando). Ausente = visível. */
     menuHidden?: boolean;
     /** Cardápio começa aberto na página da casa. */

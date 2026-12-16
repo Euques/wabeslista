@@ -4,7 +4,7 @@
  * O dono do clube (ou o aniversariante) não precisa se preocupar com tamanho nem formato.
  */
 
-export type PhotoPreset = 'logo' | 'cover' | 'flyer' | 'product' | 'birthday' | 'list' | 'wordmark' | 'avatar';
+export type PhotoPreset = 'logo' | 'cover' | 'gallery' | 'flyer' | 'product' | 'birthday' | 'list' | 'wordmark' | 'avatar';
 
 export const PHOTO_PRESETS: Record<PhotoPreset, {
     /** Proporção do recorte (largura/altura); sem valor = sem recorte (ex.: flyer). */
@@ -23,6 +23,8 @@ export const PHOTO_PRESETS: Record<PhotoPreset, {
 }> = {
     logo: { aspect: 1, circular: true, maxSide: 1024, title: 'Ajuste o logo' },
     cover: { aspect: 2, maxSide: 1920, title: 'Ajuste a capa' },
+    // Fotos do slide do "Sobre" (a casa por dentro)
+    gallery: { aspect: 4 / 3, maxSide: 1600, title: 'Ajuste a foto' },
     flyer: { maxSide: 1600, title: 'Flyer' },
     product: { aspect: 1, maxSide: 800, maxBytes: 190_000, title: 'Ajuste a foto do item' },
     birthday: { aspect: 1, circular: true, maxSide: 480, maxBytes: 190_000, title: 'Ajuste sua foto' },

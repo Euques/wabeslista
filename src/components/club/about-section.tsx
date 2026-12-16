@@ -23,6 +23,8 @@ import { whatsappLink } from '@/lib/phone';
 import { useToast } from '@/hooks/use-toast';
 import { SectionHeading } from '@/components/club/section-heading';
 import { useClubSection } from './club-sections';
+import { AboutActions, AboutFacts, AboutGallery } from './about-extras';
+import { cleanAbout } from '@/lib/club-about';
 
 
 const BIO_CHAR_LIMIT = 150;
@@ -38,6 +40,8 @@ export function AboutSection({ clubProfile }: { clubProfile: NightclubProfile })
         setIsClient(true);
     }, []);
     
+    // Parte institucional: só o que a casa preencheu em Admin > Sobre a casa
+    const about = cleanAbout(clubProfile.about, clubProfile);
     const bioText = clubProfile.bio || 'Biografia não disponível.';
     const isBioLong = bioText.length > BIO_CHAR_LIMIT;
 
@@ -84,10 +88,15 @@ export function AboutSection({ clubProfile }: { clubProfile: NightclubProfile })
             </AccordionTrigger>
             <AccordionContent className="px-4 pb-4 space-y-6">
                 <div className="flex flex-col items-center text-center">
-                    <Avatar className="h-24 w-24 mb-4">
-                        <AvatarImage src={clubProfile.profilePictureUrl} />
-                        <AvatarFallback>{clubProfile.name ? clubProfile.name.substring(0, 2) : 'CL'}</AvatarFallback>
-                    </Avatar>
+                    {/* Com fotos da casa, o slide entra no lugar da foto de perfil */}
+                    {about.photos.length > 0 ? (
+                        <div className="mb-4 w-full"><AboutGallery photos={about.photos} name={clubProfile.name} /></div>
+                    ) : (
+                        <Avatar className="h-24 w-24 mb-4">
+                            <AvatarImage src={clubProfile.profilePictureUrl} />
+                            <AvatarFallback>{clubProfile.name ? clubProfile.name.substring(0, 2) : 'CL'}</AvatarFallback>
+                        </Avatar>
+                    )}
                     {clubProfile.verified && (
                        <Dialog>
                             <DialogTrigger asChild>
@@ -128,6 +137,9 @@ export function AboutSection({ clubProfile }: { clubProfile: NightclubProfile })
                             </div>
                         )}
                     </div>
+
+                    {about.facts.length > 0 && <div className="mt-6 w-full"><AboutFacts facts={about.facts} /></div>}
+                    {about.actions.length > 0 && <div className="mt-4 w-full"><AboutActions actions={about.actions} /></div>}
 
                     <div className="flex flex-wrap gap-2 mt-6 justify-center">
                         {clubProfile.tags?.filter(Boolean).map((tag) => <Badge key={tag} variant="secondary">{tag}</Badge>)}
