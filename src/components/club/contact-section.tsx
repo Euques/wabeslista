@@ -33,7 +33,7 @@ const WazeIcon = ({ className }: { className: string }) => (
 function Block({ title, children }: { title: string; children: ReactNode }) {
     return (
         <section className="space-y-5 py-7 text-center">
-            <h2 className="text-sm font-normal uppercase tracking-[0.18em] text-zinc-400">{title}</h2>
+            <h2 className="text-xs font-normal uppercase tracking-[0.18em] text-zinc-400">{title}</h2>
             {children}
         </section>
     );
@@ -46,9 +46,9 @@ export function ContactSection({ club }: { club: NightclubProfile }) {
     const directions = clubDirections(club);
     const email = clubContactEmail(club);
     const contacts = [
-        { label: 'Ligar', href: clubTelLink(club), icon: PhoneIcon, className: 'h-12 w-12' },
-        { label: 'Enviar e-mail', href: email && `mailto:${email}`, icon: MailIcon, className: 'h-[52px] w-[52px]' },
-        { label: 'Mandar WhatsApp', href: clubWhatsappLink(club), icon: WhatsappIcon, className: 'h-[43px] w-[43px]', external: true },
+        { label: 'Ligar', href: clubTelLink(club), icon: PhoneIcon, className: 'h-10 w-10' },
+        { label: 'Enviar e-mail', href: email && `mailto:${email}`, icon: MailIcon, className: 'h-11 w-11' },
+        { label: 'Mandar WhatsApp', href: clubWhatsappLink(club), icon: WhatsappIcon, className: 'h-9 w-9', external: true },
     ].filter(c => c.href);
 
     const openUber = (e: MouseEvent) => {
@@ -78,10 +78,10 @@ export function ContactSection({ club }: { club: NightclubProfile }) {
                 <>
                     <DashedDivider />
                     <Block title="Contato direto">
-                        <div className="flex items-center justify-center gap-7">
+                        <div className="flex items-center justify-center gap-12">
                             {contacts.map(({ label, href, icon: Icon, className, external }) => (
                                 <a key={label} href={href!} aria-label={label} title={label} {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                                    className="text-white transition hover:opacity-75 active:scale-95">
+                                    className="text-zinc-400 transition hover:text-white active:scale-95">
                                     <Icon className={className} />
                                 </a>
                             ))}
@@ -96,7 +96,7 @@ export function ContactSection({ club }: { club: NightclubProfile }) {
                         <div className="mx-auto grid max-w-[91%] grid-cols-3 gap-1.5">
                             {routes.map(({ label, href, icon: Icon, onClick }) => (
                                 <a key={label} href={href} onClick={onClick} target="_blank" rel="noopener noreferrer"
-                                    className={cn(oswald.className, 'flex h-[46px] items-center justify-center gap-2.5 rounded-full border border-zinc-600 text-sm uppercase tracking-[0.04em] text-white transition hover:border-white active:scale-95')}>
+                                    className={cn(oswald.className, 'flex h-[46px] items-center justify-center gap-2.5 rounded-full bg-card text-sm uppercase tracking-[0.04em] text-white transition hover:bg-zinc-800 active:scale-95')}>
                                     <Icon className="h-[18px] w-[18px] shrink-0" /> {label}
                                 </a>
                             ))}

@@ -242,7 +242,7 @@ export async function clubProfileMetadata(slug: string, promoterCode?: string): 
     const promoterName = promoter ? promoter.replace(/-+/g, ' ').toUpperCase() : '';
     // Uma informação por linha (o espaço antes da quebra evita palavras grudadas onde a quebra some)
     return buildMetadata({
-        title: promoter ? `${club.name} | Convite de ${promoterName}` : `${club.name}${club.location ? ` | ${club.location.toUpperCase()}` : ''}`,
+        title: promoter ? `${club.name} | Convite de ${promoterName}` : club.name,
         description: [
             promoter ? `Coloque seu nome na lista pelo convite de ${promoterName}` : '',
             ...next.map(e => `${ogDateUpper(e.date)} · ${e.title}`),
@@ -274,7 +274,7 @@ export async function clubAgendaMetadata(slug: string): Promise<Metadata> {
 async function endedEventMetadata(club: NightclubProfile, event: Event): Promise<Metadata> {
     const next = await ogUpcomingEvents(club.id, 3);
     return buildMetadata({
-        title: next.length ? `Próximas festas · ${club.name}` : `${club.name}${club.location ? ` | ${club.location.toUpperCase()}` : ''}`,
+        title: next.length ? `Próximas festas · ${club.name}` : club.name,
         description: [
             `A festa ${event.title} já terminou`,
             ...next.map(e => `${ogDateUpper(e.date)} · ${e.title}`),
