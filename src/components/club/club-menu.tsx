@@ -19,7 +19,7 @@ import { DashedDivider, MenuButton, SectionTitle } from '@/components/club/menu-
 import { ClubFooterInfo, WabesSignature } from '@/components/club/club-footer';
 import { InstallAppMenuButton, PushMenuButton } from '@/components/club/club-app';
 import { promoterLinks, useAccount } from '@/lib/roles';
-import { leaveSuperAdminClub, useManagedClub } from '@/hooks/use-managed-club';
+import { followClubAsSuperAdmin, leaveSuperAdminClub, useManagedClub } from '@/hooks/use-managed-club';
 import { useProducerClub } from '@/hooks/use-producer-club';
 
 const SUPER_ADMIN_EMAIL = 'euques@gmail.com';
@@ -68,6 +68,12 @@ export function ClubMenu({ clubSlug: pageSlug }: { clubSlug?: string }) {
         if (user.email === SUPER_ADMIN_EMAIL) { setIsSuperAdmin(true); return; }
         user.getIdTokenResult().then(r => setIsSuperAdmin(!!r.claims.isSuperAdmin)).catch(() => {});
     }, [user, isUserLoading]);
+
+    // Super admin "coringa": na página de uma casa, administra essa casa como se fosse o dono
+    const pageClubId = clubSlug && !isOwnClubPage ? contextClub?.id : undefined;
+    useEffect(() => {
+        if (isSuperAdmin && pageClubId) followClubAsSuperAdmin(pageClubId);
+    }, [isSuperAdmin, pageClubId]);
 
     const whatsappDigits = club?.whatsapp?.replace(/\D/g, '');
     const whatsappUrl = whatsappDigits

@@ -38,6 +38,20 @@ export function leaveSuperAdminClub() {
 const CHANGED_EVENT = 'club-admin:active-changed';
 
 /**
+ * Super admin "coringa": ao abrir a página de uma casa, o painel passa a ser o dela (como se fosse
+ * o dono), sem recarregar. Não faz nada se já for a casa ativa.
+ */
+export function followClubAsSuperAdmin(clubId: string) {
+    try {
+        if (localStorage.getItem(SUPPORT_KEY) === clubId && localStorage.getItem(ACTIVE_KEY) === clubId) return;
+        localStorage.setItem(SUPPORT_KEY, clubId);
+        localStorage.setItem(ACTIVE_KEY, clubId);
+    } catch { return; }
+    cache.clear();
+    window.dispatchEvent(new Event(CHANGED_EVENT));
+}
+
+/**
  * Casas que a conta logada administra: as que têm a conta em "adminUids" (o super admin escolhe
  * o dono) e a casa antiga com o ID da própria conta (sem "adminUids" ou com a conta nela).
  * "clubId" é a casa ativa do painel (guardada no aparelho; troca pelo seletor). Sem casa nenhuma,
@@ -52,7 +66,8 @@ export function useManagedClub() {
 
     useEffect(() => {
         try { setActiveId(localStorage.getItem(ACTIVE_KEY)); } catch { /* sem localStorage */ }
-        const onChange = () => { try { setActiveId(localStorage.getItem(ACTIVE_KEY)); } catch { /* */ } };
+        // Casa trocada (ex.: super admin abriu outra casa): relê a casa ativa e a lista
+        const onChange = () => { try { setActiveId(localStorage.getItem(ACTIVE_KEY)); } catch { /* */ } setVersion(v => v + 1); };
         window.addEventListener(CHANGED_EVENT, onChange);
         return () => window.removeEventListener(CHANGED_EVENT, onChange);
     }, []);
