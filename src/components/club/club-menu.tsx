@@ -28,6 +28,34 @@ const SUPER_ADMIN_EMAIL = 'euques@gmail.com';
  * Menu único do site (ícone ☰ no cabeçalho): área do cliente do clube, portaria da hostess,
  * área do administrador logado, super admin e sair.
  */
+/** Card da casa na área do administrador/produtor: foto, nome e o cargo da conta nela. */
+function HouseCard({ club, role, active, onClick }: {
+    club: { name?: string; profilePictureUrl?: string };
+    role: string;
+    active: boolean;
+    onClick?: () => void;
+}) {
+    const body = (
+        <>
+            <Avatar className="h-11 w-11 shrink-0">
+                <AvatarImage src={club.profilePictureUrl} alt="" className="object-cover" />
+                <AvatarFallback className="bg-zinc-700 text-xs font-bold">{(club.name || 'C').slice(0, 2).toUpperCase()}</AvatarFallback>
+            </Avatar>
+            <span className="min-w-0 flex-1 text-left">
+                <span className="block truncate text-sm font-bold uppercase tracking-[0.04em] text-white">{club.name}</span>
+                <span className="block truncate text-xs text-zinc-400">{role}</span>
+            </span>
+            {active
+                ? <span className="shrink-0 rounded-full bg-white px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.06em] text-black">Aberta</span>
+                : onClick && <span className="shrink-0 text-[10px] font-bold uppercase tracking-[0.06em] text-zinc-400">Trocar</span>}
+        </>
+    );
+    const cls = `flex w-full items-center gap-3 rounded-2xl p-3 transition ${active ? 'bg-zinc-800 ring-1 ring-white/30' : 'bg-card'}`;
+    return onClick
+        ? <button type="button" onClick={onClick} className={`${cls} hover:bg-zinc-800 active:scale-[0.99]`}>{body}</button>
+        : <div className={cls}>{body}</div>;
+}
+
 export function ClubMenu({ clubSlug: pageSlug }: { clubSlug?: string }) {
     const [open, setOpen] = useState(false);
     const [hostname, setHostname] = useState('');
@@ -170,21 +198,14 @@ export function ClubMenu({ clubSlug: pageSlug }: { clubSlug?: string }) {
                     <button type="button" onClick={leaveSuperAdminClub} className="h-8 shrink-0 rounded-full bg-white px-3 text-[10px] font-bold uppercase tracking-[0.06em] text-black">Sair</button>
                 </div>
             )}
-            {/* Mais de uma casa: escolhe qual administrar agora */}
-            {managedClubs.length > 1 && (
-                <div className="flex flex-wrap gap-2">
-                    {managedClubs.map(c => (
-                        <button
-                            key={c.id}
-                            type="button"
-                            onClick={() => c.id !== ownClub?.id && setActiveClub(c.id)}
-                            className={`h-9 rounded-full px-4 text-[11px] font-bold uppercase tracking-[0.06em] ${c.id === ownClub?.id ? 'bg-white text-black' : 'bg-zinc-800 text-zinc-300'}`}
-                        >
-                            {c.name}
-                        </button>
-                    ))}
-                </div>
-            )}
+            {/* Casas da conta, com o cargo em cada uma; com mais de uma, toca para trocar */}
+            <div className="space-y-2">
+                {managedClubs.map(c => (
+                    <HouseCard key={c.id} club={c} active={c.id === ownClub?.id}
+                        role={c.viaSuperAdmin ? 'Super admin' : c.myRole === 'manager' ? 'Gerente' : 'Dono'}
+                        onClick={managedClubs.length > 1 && c.id !== ownClub?.id ? () => setActiveClub(c.id) : undefined} />
+                ))}
+            </div>
             <MenuButton label="Painel de controle" icon={LayoutDashboard} href="/admin/painel-de-controle" />
             <MenuButton label="Minha agenda" icon={Calendar} href="/admin/agenda" />
             <MenuButton label="Lista de convidados" icon={Users} href="/admin/listas" />
@@ -205,20 +226,12 @@ export function ClubMenu({ clubSlug: pageSlug }: { clubSlug?: string }) {
     const producerArea = isProducer ? (
         <section className="space-y-3">
             <SectionTitle>Área do produtor</SectionTitle>
-            {producerClub.clubs.length > 1 && (
-                <div className="flex flex-wrap gap-2">
-                    {producerClub.clubs.map(c => (
-                        <button
-                            key={c.id}
-                            type="button"
-                            onClick={() => producerClub.setActiveClub(c.id)}
-                            className={`h-9 rounded-full px-4 text-[11px] font-bold uppercase tracking-[0.06em] ${c.id === producerClub.clubId ? 'bg-white text-black' : 'bg-zinc-800 text-zinc-300'}`}
-                        >
-                            {c.name}
-                        </button>
-                    ))}
-                </div>
-            )}
+            <div className="space-y-2">
+                {producerClub.clubs.map(c => (
+                    <HouseCard key={c.id} club={c} active={c.id === producerClub.clubId} role="Produtor"
+                        onClick={producerClub.clubs.length > 1 && c.id !== producerClub.clubId ? () => producerClub.setActiveClub(c.id) : undefined} />
+                ))}
+            </div>
             <MenuButton label="Meus eventos" icon={Calendar} href="/produtor/agenda" hint={producerClub.clubs.length === 1 ? producerClub.club?.name : undefined} />
             <MenuButton label="Listas e hostess" icon={Users} href="/produtor/listas" />
             <MenuButton label="Check-in da portaria" icon={ScanLine} href="/portaria" />
