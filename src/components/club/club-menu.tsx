@@ -97,6 +97,17 @@ export function ClubMenu({ clubSlug: pageSlug }: { clubSlug?: string }) {
         user.getIdTokenResult().then(r => setIsSuperAdmin(!!r.claims.isSuperAdmin)).catch(() => {});
     }, [user, isUserLoading]);
 
+    // Trocar de casa: o super admin numa página de casa vai para a página da casa escolhida
+    // (o coringa segue a página aberta: só recarregar voltaria para a casa da página)
+    const switchClub = (c: { id: string; slug?: string }) => {
+        if (isSuperAdmin && clubSlug && c.slug) {
+            try { localStorage.setItem('club-admin:active', c.id); } catch { /* */ }
+            window.location.href = getClubPagePath(c.slug, '', hostname);
+            return;
+        }
+        setActiveClub(c.id);
+    };
+
     // Super admin "coringa": na página de uma casa, administra essa casa como se fosse o dono
     const pageClubId = clubSlug && !isOwnClubPage ? contextClub?.id : undefined;
     useEffect(() => {
@@ -203,7 +214,7 @@ export function ClubMenu({ clubSlug: pageSlug }: { clubSlug?: string }) {
                 {managedClubs.map(c => (
                     <HouseCard key={c.id} club={c} active={c.id === ownClub?.id}
                         role={c.viaSuperAdmin ? 'Super admin' : c.myRole === 'manager' ? 'Gerente' : 'Dono'}
-                        onClick={managedClubs.length > 1 && c.id !== ownClub?.id ? () => setActiveClub(c.id) : undefined} />
+                        onClick={managedClubs.length > 1 && c.id !== ownClub?.id ? () => switchClub(c) : undefined} />
                 ))}
             </div>
             <MenuButton label="Painel de controle" icon={LayoutDashboard} href="/admin/painel-de-controle" />
