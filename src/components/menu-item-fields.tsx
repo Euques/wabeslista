@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState, type Dispatch, type SetStateAction } from 'react';
-import { Camera, Loader2, Plus, Wine, X } from 'lucide-react';
+import { Camera, ChevronDown, Loader2, Plus, Wine, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -45,6 +45,8 @@ export function MenuItemFields({ draft, setDraft, categories, onProcessingChange
     const fileInput = useRef<HTMLInputElement>(null);
     const cropper = usePhotoCropper();
     const [isProcessingPhoto, setProcessing] = useState(false);
+    // Lista de categorias: fechada; abre na seta do campo e fecha ao escolher
+    const [catsOpen, setCatsOpen] = useState(false);
     const setIsProcessingPhoto = (v: boolean) => { setProcessing(v); onProcessingChange?.(v); };
 
     const handlePickPhoto = async (file?: File) => {
@@ -92,17 +94,28 @@ export function MenuItemFields({ draft, setDraft, categories, onProcessingChange
             </div>
             <div className="space-y-2">
                 <Label htmlFor="menu-category">Categoria</Label>
-                <Input id="menu-category" className="h-12" maxLength={30} list="menu-categories" placeholder="Ex: Drinks" value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value })} />
-                <datalist id="menu-categories">
-                    {categories.map(c => <option key={c} value={c} />)}
-                </datalist>
-                {categories.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5">
+                {/* Digita uma categoria nova ou abre a lista das que já existem */}
+                <div className="relative">
+                    <Input id="menu-category" className="h-12 pr-12" maxLength={30} placeholder="Ex: Drinks" value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value })} />
+                    {categories.length > 0 && (
+                        <button
+                            type="button"
+                            onClick={() => setCatsOpen(o => !o)}
+                            aria-label={catsOpen ? 'Fechar categorias' : 'Ver categorias'}
+                            aria-expanded={catsOpen}
+                            className="absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-zinc-300 hover:bg-white/10 hover:text-white"
+                        >
+                            <ChevronDown className={cn('h-5 w-5 transition-transform', catsOpen && 'rotate-180')} />
+                        </button>
+                    )}
+                </div>
+                {catsOpen && categories.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 rounded-xl bg-zinc-900/60 p-2">
                         {categories.map(c => (
                             <button
                                 key={c}
                                 type="button"
-                                onClick={() => setDraft({ ...draft, category: c })}
+                                onClick={() => { setDraft({ ...draft, category: c }); setCatsOpen(false); }}
                                 className={cn(
                                     'rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.06em]',
                                     draft.category.trim().toLowerCase() === c.toLowerCase() ? 'bg-white text-black' : 'bg-zinc-800 text-white',
