@@ -38,7 +38,7 @@ export function ClubMenu({ clubSlug: pageSlug }: { clubSlug?: string }) {
     const { user, isUserLoading } = useUser();
     const isHostess = isHostessAccount(user?.email);
     // Papel da conta. Área do administrador: quem administra alguma casa (ou se cadastrou como dono)
-    const { role, account } = useAccount();
+    const { role, account, isLoading: accountLoading } = useAccount();
     const { club: managedClub, clubs: managedClubs, hasClub, setActiveClub } = useManagedClub();
     const isAdmin = !!user && !isHostess && hasClub;
     const producerClub = useProducerClub();
@@ -80,7 +80,23 @@ export function ClubMenu({ clubSlug: pageSlug }: { clubSlug?: string }) {
     const ownProfileUrl = ownClub?.slug ? getClubUrl(ownClub, hostname || undefined) : undefined;
 
     // Perfil (topo do menu): foto, apelido e e-mail. Sem foto/apelido próprios, usa os da casa (dono) ou o nome.
-    const profilePhoto = isHostess ? undefined : account?.photo || (isAdmin ? ownClub?.profilePictureUrl : undefined) || user?.photoURL || undefined;
+    // Enquanto a conta carrega, não mostra a foto do login (a do Google, que pode ser antiga): usa a última
+    // foto vista neste aparelho. Assim a foto trocada não "pisca" a antiga antes de aparecer.
+    const photoKey = user ? `foto-perfil:${user.uid}` : '';
+    const [cachedPhoto, setCachedPhoto] = useState<string | undefined>(undefined);
+    useEffect(() => {
+        if (!photoKey) { setCachedPhoto(undefined); return; }
+        try { setCachedPhoto(localStorage.getItem(photoKey) || undefined); } catch { /* sem localStorage */ }
+    }, [photoKey]);
+    const resolvedPhoto = isHostess ? undefined : account?.photo || (isAdmin ? ownClub?.profilePictureUrl : undefined) || user?.photoURL || undefined;
+    const profilePhoto = isHostess ? undefined : accountLoading ? cachedPhoto : resolvedPhoto;
+    useEffect(() => {
+        if (!photoKey || accountLoading) return;
+        try {
+            if (resolvedPhoto) localStorage.setItem(photoKey, resolvedPhoto);
+            else localStorage.removeItem(photoKey);
+        } catch { /* foto grande demais ou sem localStorage: só não guarda */ }
+    }, [photoKey, accountLoading, resolvedPhoto]);
     const profileName = !user ? ''
         : isHostess ? `Hostess ${hostessLogin}`
         : account?.nickname || account?.name || (isAdmin ? ownClub?.name : '') || user.displayName || (user.email || '').split('@')[0];
