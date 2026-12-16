@@ -89,7 +89,7 @@ function EventDetailsContent({ event, hostname, clubSlug, clubCustomDomain, club
     const handleShare = async (e: React.MouseEvent) => {
         e.stopPropagation();
         const currentHostname = hostname || (typeof window !== 'undefined' ? window.location.hostname : '');
-        const eventUrl = getEventUrl({ slug: clubSlug, customDomain: clubCustomDomain }, event.id, event.title, currentHostname);
+        const eventUrl = getEventUrl({ slug: clubSlug, customDomain: clubCustomDomain }, event.id, event.title, currentHostname, event.date);
         const url = eventUrl.startsWith('http') ? eventUrl : `${window.location.origin}${eventUrl}`;
         
         const shareData = {
@@ -374,7 +374,7 @@ export function EventSection({ events: initialEvents, hostname, clubSlug, clubCu
                             <div className="hidden grid-cols-2 gap-3 md:grid">
                                 {filteredEvents.map((event) => {
                                     const currentHostname = hostname || (mounted ? window.location.hostname : '');
-                                    const url = getEventUrl({ slug: clubSlug, customDomain: clubCustomDomain }, event.id, event.title, currentHostname);
+                                    const url = getEventUrl({ slug: clubSlug, customDomain: clubCustomDomain }, event.id, event.title, currentHostname, event.date);
                                     return (
                                         <Link 
                                             key={event.id} 

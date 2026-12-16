@@ -334,7 +334,7 @@ export function EventForm({ user, firestore, clubProfile, eventToEdit, onFinishe
           sendClubPush(firestore, user, club, {
               title: `Nova festa: ${eventData.title}`.slice(0, 80),
               body: [formatEventDateBRT(eventData.date), data.vipListEnabled ? 'Lista VIP aberta' : ''].filter(Boolean).join(' · '),
-              url: eventPushUrl(site, eventId),
+              url: eventPushUrl(site, { id: eventId, title: eventData.title, date: eventData.date }),
               image: eventPushImage(site, eventId),
               tag: `festa-${eventId}`,
           })

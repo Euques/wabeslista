@@ -46,7 +46,8 @@ export function SimpleEventCard({ event, hostname, clubAddress, showChevron = fa
         { slug: event.clubSlug, customDomain: event.clubCustomDomain }, 
         event.id, 
         event.title, 
-        currentHostname
+        currentHostname,
+        event.date
     );
 
     return (

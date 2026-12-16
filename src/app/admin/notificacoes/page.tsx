@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { collection, doc, getDocs, limit, onSnapshot, orderBy, query } from 'firebase/firestore';
-import { pushResultText, sendClubPush } from '@/lib/push-send';
+import { pushResultText, sendClubPush, eventPushUrl } from '@/lib/push-send';
 import { BellRing, Loader2, Send } from 'lucide-react';
 import { useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { Header } from '@/components/header';
@@ -86,7 +86,7 @@ export default function NotificacoesPage() {
         return {
             title: title.trim() || club?.name || '',
             body: body.trim(),
-            url: event ? `${site}/eventos/${event.id}` : site,
+            url: event ? eventPushUrl(site, event) : site,
             image: event ? `${site}/app/compartilhar/${event.id}` : undefined,
             icon: `${site}/app/icone/192`,
             tag: event ? `festa-${event.id}` : undefined,

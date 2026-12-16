@@ -12,7 +12,7 @@ type Info = { enabled: boolean; lots: PublicLot[] };
 const STATUS: Record<PublicLot['status'], string> = { open: 'À venda', soldout: 'Esgotado', ended: 'Encerrado', waiting: 'Em breve' };
 
 /** Ingressos na página da festa: os lotes e o botão de comprar (só quando a casa vende por aqui). */
-export function TicketSales({ clubId, clubSlug, eventId, hostname }: { clubId: string; clubSlug: string; eventId: string; hostname: string }) {
+export function TicketSales({ clubId, clubSlug, eventId, eventKey, hostname }: { clubId: string; clubSlug: string; eventId: string; eventKey: string; hostname: string }) {
     const [info, setInfo] = useState<Info | null>(null);
     useEffect(() => {
         fetch(`/api/ingressos?clubId=${encodeURIComponent(clubId)}&eventId=${encodeURIComponent(eventId)}`)
@@ -21,7 +21,7 @@ export function TicketSales({ clubId, clubSlug, eventId, hostname }: { clubId: s
 
     if (!info?.enabled || !info.lots.length) return null;
     const open = info.lots.find(l => l.status === 'open');
-    const href = getClubPagePath(clubSlug, `/ingressos/${eventId}`, hostname);
+    const href = getClubPagePath(clubSlug, eventKey ? `/${eventKey}/ingressos` : `/ingressos/${eventId}`, hostname);
 
     return (
         <section className="space-y-4 rounded-2xl bg-card p-5">

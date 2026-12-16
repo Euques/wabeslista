@@ -89,7 +89,7 @@ export function LinkPreviews({ club }: { club: NightclubProfile }) {
             const upcoming = (agenda?.docs.map(d => ({ ...(d.data() as Event), id: d.id })) ?? []).filter(ev => !isEventOver(ev));
             const next = upcoming[0];
             if (next) {
-                list.push({ key: 'event', label: `Próxima festa · ${next.title}`, url: absolute(getEventUrl(club, next.id, next.title, host)), params: { kind: 'event', e: next.id } });
+                list.push({ key: 'event', label: `Próxima festa · ${next.title}`, url: absolute(getEventUrl(club, next.id, next.title, host, next.date)), params: { kind: 'event', e: next.id } });
                 const lists = await getDocs(collection(firestore, 'nightclubProfiles', club.id, 'agenda', next.id, 'guestLists')).catch(() => null);
                 const vip = lists?.docs.map(d => ({ ...(d.data() as GuestList), id: d.id })).find(l => l.type !== 'birthday' && l.isActive !== false);
                 if (vip) list.push({ key: 'list', label: `${vip.title} · ${next.title}`, url: absolute(getGuestListPath(club.slug, next.id, vip.id, host)), params: { kind: 'list', e: next.id, l: vip.id } });

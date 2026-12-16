@@ -236,6 +236,16 @@ service cloud.firestore {
       allow read, write: if false;
     }
     // Ingressos: estoque por festa e pedidos. Só o servidor (o comprador vê o pedido pela rota do site).
+    // Código curto do ingresso ("/<casa>/i/<código>"): as 8 primeiras letras do ID do nome.
+    // Abre só pelo código (quem tem o link longo já tem o ID); ninguém lista nem muda.
+    match /ticketCodes/{code} {
+      allow get: if true;
+      allow create: if code.matches('^[A-Za-z0-9]{8}$')
+        && request.resource.data.keys().hasOnly(['clubId', 'eventId', 'listId', 'guestId'])
+        && request.resource.data.guestId is string
+        && request.resource.data.guestId.matches(code + '[A-Za-z0-9]*')
+        && exists(/databases/$(database)/documents/nightclubProfiles/$(request.resource.data.clubId)/agenda/$(request.resource.data.eventId)/guestLists/$(request.resource.data.listId)/guests/$(request.resource.data.guestId));
+    }
     match /ticketStock/{id} {
       allow read, write: if false;
     }

@@ -214,7 +214,47 @@ export const getClubUrl = (club: { slug: string, customDomain?: string }, curren
     return `/`;
 };
 
-export const getEventUrl = (club: { slug: string, customDomain?: string }, eventId: string, eventTitle: string, currentHostname?: string) => {
+/** Dia e mês da festa no horário de Brasília ("16-12"). */
+function brtDayMonth(date: Date): string {
+    const parts = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit' }).formatToParts(date);
+    const get = (t: string) => parts.find(p => p.type === t)?.value || '';
+    return `${get('day')}-${get('month')}`;
+}
+
+/**
+ * Parte do endereço que identifica a festa: nome + dia e mês ("entre-amigos-16-12").
+ * Vazio quando a festa não tem data.
+ */
+export function eventKey(title: string, date: unknown): string {
+    const d = getSafeDate(date);
+    if (!d) return '';
+    const name = generateSlug(title || '').replace(/^-+|-+$/g, '').slice(0, 50).replace(/-+$/, '') || 'festa';
+    return `${name}-${brtDayMonth(d)}`;
+}
+
+/** Endereço que lê como uma festa ("...-16-12"): o nome e o dia e mês separados. */
+export function parseEventKey(key: string): { name: string; day: number; month: number } | null {
+    const m = /^([a-z0-9-]+)-(\d{2})-(\d{2})$/.exec(key || '');
+    if (!m) return null;
+    const day = Number(m[2]);
+    const month = Number(m[3]);
+    if (day < 1 || day > 31 || month < 1 || month > 12) return null;
+    return { name: m[1], day, month };
+}
+
+/**
+ * Endereço da festa. Com a data: "/<casa>/entre-amigos-16-12" (ou "/entre-amigos-16-12" no domínio
+ * próprio). Sem a data: o formato antigo, que leva ao novo.
+ */
+export const getEventUrl = (club: { slug: string, customDomain?: string }, eventId: string, eventTitle: string, currentHostname?: string, eventDate?: unknown) => {
+    const key = eventDate ? eventKey(eventTitle, eventDate) : '';
+    if (key) {
+        const isPlatformHost = !currentHostname || isPlatformDomain(currentHostname);
+        const dev = currentHostname?.includes('localhost') || currentHostname?.includes('cloudworkstations.dev') || currentHostname?.includes('workstations.google.com');
+        if (!isPlatformHost) return `/${key}`;
+        if (club.customDomain && !dev) return `https://${club.customDomain}/${key}`;
+        return `/${club.slug}/${key}`;
+    }
     const titleSlug = generateSlug(eventTitle);
     const isPlatform = !currentHostname || isPlatformDomain(currentHostname);
     const isDev = currentHostname?.includes('localhost') || currentHostname?.includes('cloudworkstations.dev') || currentHostname?.includes('workstations.google.com');

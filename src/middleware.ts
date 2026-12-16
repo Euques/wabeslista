@@ -41,7 +41,7 @@ export function middleware(request: NextRequest) {
         return NextResponse.redirect(`https://${PLATFORM_HOST}${pathname.startsWith('/signup') ? '/signup' : '/para-casas'}`);
     }
     // Se estiver acessando caminhos de sistema, deixa passar normalmente
-    if (PROTECTED_PATHS.some(path => pathname.startsWith(path))) {
+    if (PROTECTED_PATHS.some(path => pathname === path || pathname.startsWith(path + '/'))) {
         return NextResponse.next();
     }
 

@@ -56,7 +56,8 @@ export function FeaturedEventCard({ event, hostname, clubAddress }: { event: Eve
         { slug: event.clubSlug, customDomain: event.clubCustomDomain }, 
         event.id, 
         event.title, 
-        currentHostname
+        currentHostname,
+        event.date
     );
 
     return (

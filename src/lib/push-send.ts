@@ -2,7 +2,7 @@
 
 import { getAuth, type User } from 'firebase/auth';
 import { collection, deleteDoc, doc, getDocs, type Firestore } from 'firebase/firestore';
-import { getClubUrl } from '@/lib/utils';
+import { eventKey, getClubUrl } from '@/lib/utils';
 import type { NightclubProfile } from '@/types';
 
 /**
@@ -32,7 +32,11 @@ export function clubSiteUrl(club: Pick<NightclubProfile, 'slug' | 'customDomain'
 
 /** Flyer da festa no tamanho certo para a notificação (1200×630). */
 export const eventPushImage = (site: string, eventId: string) => `${site}/app/compartilhar/${eventId}`;
-export const eventPushUrl = (site: string, eventId: string) => `${site}/eventos/${eventId}`;
+/** Endereço da festa: "<site>/entre-amigos-16-12" (sem data: o link antigo, que leva ao novo). */
+export const eventPushUrl = (site: string, event: { id: string; title?: string; date?: unknown }) => {
+    const key = event.date ? eventKey(event.title || '', event.date) : '';
+    return key ? `${site}/${key}` : `${site}/eventos/${event.id}`;
+};
 
 export async function sendClubPush(firestore: Firestore, user: User, club: NightclubProfile, message: PushMessage): Promise<PushResult> {
     const snap = await getDocs(collection(firestore, 'nightclubProfiles', club.id, 'pushTokens'));
