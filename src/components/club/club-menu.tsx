@@ -67,10 +67,10 @@ function HouseSwitcher({ houses, activeId, onSelect }: { houses: HouseOption[]; 
                 </span>
             </button>
             {open && (
-                <div className="space-y-2 rounded-[28px] bg-zinc-900 p-2">
+                <div className="space-y-2">
                     {others.map(h => (
                         <button key={h.id} type="button" onClick={() => { setOpen(false); onSelect(h.id); }}
-                            className={`${pill} hover:bg-zinc-800 active:scale-[0.99]`}>
+                            className={`${pill} bg-card hover:bg-zinc-800 active:scale-[0.99]`}>
                             <HouseInfo club={h} role={h.role} />
                             <ChevronRight className="h-4 w-4 shrink-0 text-zinc-500" />
                         </button>
