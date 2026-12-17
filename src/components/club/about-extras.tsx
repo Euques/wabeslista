@@ -103,7 +103,7 @@ export function AboutFacts({ facts }: { facts: ClubAboutFact[] }) {
                 <ChevronDown className={cn('h-4 w-4 shrink-0 text-zinc-400 transition-transform duration-200', open && 'rotate-180')} />
             </button>
             {open && (
-                <dl className="divide-y divide-zinc-700/60 px-4 pb-2">
+                <dl className="mx-4 divide-y divide-zinc-700/60 border-t border-zinc-700/60 pb-2">
                     {facts.map((f, i) => (
                         <div key={f.label + i} className="min-w-0 py-3">
                             <dt className="text-sm text-muted-foreground">{f.label}</dt>
