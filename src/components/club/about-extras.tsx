@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import useEmblaCarousel from 'embla-carousel-react';
 import Autoplay from 'embla-carousel-autoplay';
-import { ChevronRight } from 'lucide-react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { ClubAboutAction, ClubAboutFact } from '@/types';
 
@@ -91,15 +91,29 @@ export function AboutActions({ actions }: { actions: (ClubAboutAction & { href: 
 
 /** Dados da casa (Capacidade, Fundada em...). */
 export function AboutFacts({ facts }: { facts: ClubAboutFact[] }) {
+    const [open, setOpen] = useState(false);
+    const names = facts.slice(0, 3).map(f => f.label.toLowerCase()).join(', ');
+    const hint = facts.length > 3 ? `${names} e mais.` : `${names}.`;
     return (
-        // Um por linha: nome em cima, valor embaixo (mesma letra da descrição, em branco)
-        <dl className="grid gap-2">
-            {facts.map((f, i) => (
-                <div key={f.label + i} className="min-w-0 rounded-2xl bg-zinc-800/60 px-4 py-3 text-left">
-                    <dt className="text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-400">{f.label}</dt>
-                    <dd className="mt-1 break-words text-sm text-white">{f.value}</dd>
-                </div>
-            ))}
-        </dl>
+        // Fechado por padrão: título e dica; abre a lista (nome em cima, valor embaixo)
+        <div className="rounded-3xl bg-zinc-800/60 text-left">
+            <button type="button" aria-expanded={open} onClick={() => setOpen(o => !o)} className="flex w-full items-center gap-3 px-4 py-4 text-left">
+                <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold uppercase tracking-[0.04em] text-white">Informações da casa</span>
+                    <span className="mt-0.5 block truncate text-xs text-muted-foreground first-letter:uppercase">{hint}</span>
+                </span>
+                <ChevronDown className={cn('h-4 w-4 shrink-0 text-zinc-400 transition-transform duration-200', open && 'rotate-180')} />
+            </button>
+            {open && (
+                <dl className="divide-y divide-zinc-700/50 px-4 pb-2">
+                    {facts.map((f, i) => (
+                        <div key={f.label + i} className="min-w-0 py-3">
+                            <dt className="text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-400">{f.label}</dt>
+                            <dd className="mt-1 break-words text-sm text-white">{f.value}</dd>
+                        </div>
+                    ))}
+                </dl>
+            )}
+        </div>
     );
 }
