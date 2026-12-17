@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import type { User } from 'firebase/auth';
-import { KeyRound, Loader2 } from 'lucide-react';
+import { Globe, KeyRound, Loader2 } from 'lucide-react';
 import { useAuth, useUser } from '@/firebase';
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
@@ -67,7 +67,11 @@ export default function SsoPage() {
                     <>
                         <div className="space-y-2 text-center">
                             <KeyRound className="mx-auto h-8 w-8" strokeWidth={1.75} />
-                            <h1 className="text-2xl font-black uppercase tracking-tight [overflow-wrap:anywhere]">Entrar em {target.hostname}</h1>
+                            <h1 className="text-2xl font-black uppercase tracking-tight">Entrar no site</h1>
+                            <div className="mx-auto flex w-fit max-w-full items-center gap-2 rounded-full bg-card px-4 py-2.5">
+                                <Globe className="h-4 w-4 shrink-0 text-zinc-400" />
+                                <span className="truncate text-sm font-semibold">{target.hostname.replace(/^www\./, '')}</span>
+                            </div>
                             <p className="text-sm text-zinc-400">Use a sua conta CLUB: a mesma em todas as casas.</p>
                         </div>
                         {user && !isHostessAccount(user.email) ? (
