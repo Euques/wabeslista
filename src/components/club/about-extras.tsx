@@ -93,12 +93,12 @@ export function AboutFacts({ facts }: { facts: ClubAboutFact[] }) {
     const [open, setOpen] = useState(false);
     return (
         // Fechado por padrão: título e dica; abre a lista (nome em cima, valor embaixo)
-        <div className="rounded-3xl bg-zinc-800 text-left">
+        <div className={cn('bg-zinc-800 text-left', open ? 'rounded-3xl' : 'rounded-full')}>
             <button type="button" aria-expanded={open} onClick={() => setOpen(o => !o)} className="flex w-full items-center gap-3 px-4 py-4 text-left">
-                <Info className="h-5 w-5 shrink-0 text-white" strokeWidth={1.75} />
+                <Info className="h-6 w-6 shrink-0 text-white" strokeWidth={1.75} />
                 <span className="min-w-0 flex-1">
-                    <span className="block text-xs font-bold uppercase tracking-[0.08em] text-white">Informações</span>
-                    <span className="mt-0.5 block truncate text-xs text-muted-foreground">Bom saber antes de ir.</span>
+                    <span className="block text-xs font-bold uppercase tracking-[0.08em] text-white">Maiores informações</span>
+                    <span className="mt-0.5 block truncate text-xs text-muted-foreground">Dados detalhados</span>
                 </span>
                 <ChevronDown className={cn('h-4 w-4 shrink-0 text-zinc-400 transition-transform duration-200', open && 'rotate-180')} />
             </button>
