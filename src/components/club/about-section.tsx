@@ -91,7 +91,7 @@ export function AboutSection({ clubProfile }: { clubProfile: NightclubProfile })
                     <SectionHeading icon={UserIcon} title={`Sobre ${clubProfile.name || ''}`} hint="Descrição, tags e mais." />
                 </AccordionTrigger>
             </div>
-            <AccordionContent className={cn("px-4 pb-4 space-y-6", cover && "pt-2")}>
+            <AccordionContent className={cn("px-4 pb-4 space-y-6", cover && "pt-6")}>
                 <div className="flex flex-col items-center text-center">
                     {/* Com fotos da casa, o slide fica no topo do card no lugar da foto de perfil */}
                     {about.photos.length > 0 ? null : (

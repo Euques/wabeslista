@@ -92,12 +92,12 @@ export function AboutActions({ actions }: { actions: (ClubAboutAction & { href: 
 /** Dados da casa (Capacidade, Fundada em...). */
 export function AboutFacts({ facts }: { facts: ClubAboutFact[] }) {
     return (
-        // Um por linha: nome à esquerda, valor à direita
+        // Um por linha: nome em cima, valor embaixo (mesma letra da descrição, em branco)
         <dl className="grid gap-2">
             {facts.map((f, i) => (
-                <div key={f.label + i} className="flex min-w-0 items-baseline justify-between gap-4 rounded-2xl bg-zinc-800/60 px-4 py-3">
-                    <dt className="shrink-0 text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-400">{f.label}</dt>
-                    <dd className="min-w-0 break-words text-right text-sm font-bold text-white">{f.value}</dd>
+                <div key={f.label + i} className="min-w-0 rounded-2xl bg-zinc-800/60 px-4 py-3 text-left">
+                    <dt className="text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-400">{f.label}</dt>
+                    <dd className="mt-1 break-words text-sm text-white">{f.value}</dd>
                 </div>
             ))}
         </dl>
