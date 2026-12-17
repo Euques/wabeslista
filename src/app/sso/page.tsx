@@ -67,12 +67,12 @@ export default function SsoPage() {
                     <>
                         <div className="space-y-2 text-center">
                             <KeyRound className="mx-auto h-8 w-8" strokeWidth={1.75} />
-                            <h1 className="text-2xl font-black uppercase tracking-tight">Entrar em {target.hostname}</h1>
+                            <h1 className="text-2xl font-black uppercase tracking-tight [overflow-wrap:anywhere]">Entrar em {target.hostname}</h1>
                             <p className="text-sm text-zinc-400">Use a sua conta CLUB: a mesma em todas as casas.</p>
                         </div>
                         {user && !isHostessAccount(user.email) ? (
                             <div className="space-y-3">
-                                <p className="text-center text-sm text-zinc-300">Você está como <strong>{user.email}</strong></p>
+                                <p className="text-center text-sm text-zinc-300 [overflow-wrap:anywhere]">Você está como <strong>{user.email}</strong></p>
                                 <button type="button" disabled={busy} onClick={() => go(user)} className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-white text-xs font-bold uppercase tracking-[0.06em] text-black disabled:opacity-50">
                                     {busy && <Loader2 className="h-4 w-4 animate-spin" />} Continuar
                                 </button>
@@ -82,7 +82,7 @@ export default function SsoPage() {
                             <AccountAuthBox initialMode="login" onSignedIn={u => go(u)} />
                         )}
                         {error && <p className="rounded-xl bg-red-500/10 p-3 text-center text-sm text-red-300">{error}</p>}
-                        <a href={target.href} className="block text-center text-sm text-zinc-500 underline">Voltar para {target.hostname}</a>
+                        <a href={target.href} className="block text-center text-sm text-zinc-500 underline [overflow-wrap:anywhere]">Voltar para {target.hostname}</a>
                     </>
                 )}
             </main>
