@@ -44,6 +44,8 @@ export function AboutSection({ clubProfile }: { clubProfile: NightclubProfile })
     const about = cleanAbout(clubProfile.about, clubProfile);
     const bioText = clubProfile.bio || 'Biografia não disponível.';
     const isBioLong = bioText.length > BIO_CHAR_LIMIT;
+    // Aberto e com fotos: o slide ocupa o topo do card, por baixo do título
+    const cover = section.accordionProps.value === 'sobre' && about.photos.length > 0;
 
     const displayedBio = isBioLong && !isBioExpanded 
         ? `${bioText.substring(0, BIO_CHAR_LIMIT)}...` 
@@ -81,17 +83,18 @@ export function AboutSection({ clubProfile }: { clubProfile: NightclubProfile })
 
 
     return (
-        <Accordion ref={section.ref} {...section.accordionProps} className="w-full scroll-mt-4 bg-card rounded-3xl">
+        <Accordion ref={section.ref} {...section.accordionProps} className="w-full scroll-mt-4 overflow-hidden bg-card rounded-3xl">
             <AccordionItem value="sobre" className="border-b-0">
-            <AccordionTrigger className="min-h-[80px] p-4 hover:no-underline">
-                <SectionHeading icon={UserIcon} title={`Sobre ${clubProfile.name || ''}`} hint="Descrição, tags e mais." />
-            </AccordionTrigger>
-            <AccordionContent className="px-4 pb-4 space-y-6">
+            <div className="relative">
+                {cover && <AboutGallery photos={about.photos} name={clubProfile.name} cover />}
+                <AccordionTrigger className={cn("min-h-[80px] p-4 hover:no-underline", cover && "absolute inset-x-0 top-0 z-10")}>
+                    <SectionHeading icon={UserIcon} title={`Sobre ${clubProfile.name || ''}`} hint="Descrição, tags e mais." />
+                </AccordionTrigger>
+            </div>
+            <AccordionContent className={cn("px-4 pb-4 space-y-6", cover && "pt-2")}>
                 <div className="flex flex-col items-center text-center">
-                    {/* Com fotos da casa, o slide entra no lugar da foto de perfil */}
-                    {about.photos.length > 0 ? (
-                        <div className="mb-4 w-full"><AboutGallery photos={about.photos} name={clubProfile.name} /></div>
-                    ) : (
+                    {/* Com fotos da casa, o slide fica no topo do card no lugar da foto de perfil */}
+                    {about.photos.length > 0 ? null : (
                         <Avatar className="h-24 w-24 mb-4">
                             <AvatarImage src={clubProfile.profilePictureUrl} />
                             <AvatarFallback>{clubProfile.name ? clubProfile.name.substring(0, 2) : 'CL'}</AvatarFallback>

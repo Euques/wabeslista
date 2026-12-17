@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
 import type { ClubAboutAction, ClubAboutFact } from '@/types';
 
 /** Slide com as fotos da casa (passa sozinho; arrasta para os lados). */
-export function AboutGallery({ photos, name }: { photos: string[]; name: string }) {
+export function AboutGallery({ photos, name, cover = false }: { photos: string[]; name: string; cover?: boolean }) {
     const [ref, api] = useEmblaCarousel({ loop: photos.length > 1 }, photos.length > 1 ? [Autoplay({ delay: 4000, stopOnInteraction: true })] : []);
     const [index, setIndex] = useState(0);
     const onSelect = useCallback(() => api && setIndex(api.selectedScrollSnap()), [api]);
@@ -18,6 +18,34 @@ export function AboutGallery({ photos, name }: { photos: string[]; name: string 
         api.on('select', onSelect);
         return () => { api.off('select', onSelect); };
     }, [api, onSelect]);
+
+    const dots = photos.length > 1 && (
+        <div className={cn('flex justify-center gap-1.5', cover && 'absolute inset-x-0 bottom-3 z-10')}>
+            {photos.map((_, i) => (
+                <button key={i} type="button" aria-label={`Foto ${i + 1}`} onClick={() => api?.scrollTo(i)}
+                    className={cn('h-1.5 rounded-full transition-all', i === index ? 'w-5 bg-white' : cover ? 'w-1.5 bg-white/40' : 'w-1.5 bg-zinc-600')} />
+            ))}
+        </div>
+    );
+
+    // Capa: de ponta a ponta no topo do card, escurecida em cima (título) e com degradê curto embaixo
+    if (cover) return (
+        <div className="relative">
+            <div ref={ref} className="overflow-hidden">
+                <div className="flex">
+                    {photos.map((src, i) => (
+                        <div key={src + i} className="min-w-0 flex-[0_0_100%]">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={src} alt={`${name} — foto ${i + 1}`} loading={i === 0 ? 'eager' : 'lazy'} className="aspect-[4/3] w-full bg-zinc-800 object-cover" />
+                        </div>
+                    ))}
+                </div>
+            </div>
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/70 to-transparent" />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-card to-transparent" />
+            {dots}
+        </div>
+    );
 
     return (
         <div className="space-y-3">
