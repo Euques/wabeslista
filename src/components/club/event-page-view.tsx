@@ -167,12 +167,13 @@ export async function EventPageView({ slug, eventId }: { slug: string; eventId: 
                     </div>
                 ) : (<>
                 {/* Tudo da festa (flyer até Como chegar/Compartilhar) num card cinza, como o evento aberto no perfil */}
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-12 rounded-[2rem] bg-card p-4 lg:p-8">
-                    <div className="lg:col-span-5">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-12 overflow-hidden rounded-[2rem] bg-card p-4 lg:p-8">
+                    {/* Flyer encostado nas bordas do card (topo e laterais; no computador, topo e esquerda) */}
+                    <div className="-mx-4 -mt-4 lg:col-span-5 lg:mx-0 lg:-ml-8 lg:-mt-8">
                         {event.flyerUrl ? (
-                            <ExpandableFlyer src={event.flyerUrl} alt={event.title} className="rounded-2xl" priority />
+                            <ExpandableFlyer src={event.flyerUrl} alt={event.title} className="rounded-none" priority />
                         ) : (
-                            <div className="relative aspect-[3/4] w-full rounded-2xl overflow-hidden bg-zinc-800">
+                            <div className="relative aspect-[3/4] w-full overflow-hidden bg-zinc-800">
                                 <div className="flex items-center justify-center h-full"><Calendar className="w-16 h-16 text-zinc-600" /></div>
                             </div>
                         )}
