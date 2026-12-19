@@ -120,7 +120,7 @@ function FeaturedEventsContent() {
             {[{ title: 'Hoje', date: dayLabel(now, 0), list: today }, { title: 'Amanhã', date: dayLabel(now, 1), list: tomorrow }].filter(g => g.list.length > 0).map(g => (
                 <section key={g.title} className="space-y-3">
                     <div className="flex items-baseline justify-between gap-3 px-1 text-[13px] font-black uppercase leading-none tracking-[0.08em] text-white">
-                        <h3><span className={g.title === 'Hoje' ? 'text-red-500' : undefined}>{g.title}</span>{g.date && <> · {g.date}</>}</h3>
+                        <h3><span className={g.title === 'Hoje' ? 'text-red-500' : undefined}>{g.title}</span>{g.date && <span className="ml-2 font-normal">{g.date}</span>}</h3>
                         <span>{g.list.length}</span>
                     </div>
                     <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
