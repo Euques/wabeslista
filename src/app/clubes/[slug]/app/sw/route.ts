@@ -1,4 +1,5 @@
-import { isPlatformDomain } from '@/lib/domains';
+import { isPlatformDomain, PLATFORM_HOST } from '@/lib/domains';
+import { ogClub } from '@/lib/og';
 
 /**
  * Service worker do app do clube ("/obar/app/sw" ou "/app/sw" no domínio próprio).
@@ -6,7 +7,24 @@ import { isPlatformDomain } from '@/lib/domains';
  * mostra um aviso em vez da tela de erro do navegador. Também mostra os avisos (notificações)
  * que o dono manda pelo painel e, ao tocar, abre a página do aviso.
  */
-const SCRIPT = `
+const SCRIPT = (aliases: string[]) => `
+// Outros endereços desta mesma casa (domínio próprio e o da plataforma): o toque abre a página aqui no app
+const ALIASES = ${JSON.stringify(aliases)};
+function inApp(raw) {
+  const scope = self.registration.scope;
+  const target = new URL(raw || scope, scope);
+  if (target.origin === self.location.origin) return target.href;
+  const href = target.href;
+  for (const alias of ALIASES) {
+    if (href === alias || href.startsWith(alias + '/') || href.startsWith(alias + '?')) {
+      let rest = href.slice(alias.length);
+      if (rest.startsWith('/')) rest = rest.slice(1);
+      if (!rest) return scope;
+      return (scope.endsWith('/') ? scope : scope + '/') + rest;
+    }
+  }
+  return href;
+}
 const OFFLINE = '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sem conexão</title></head>'
   + '<body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#000;color:#fff;font-family:system-ui,sans-serif;text-align:center">'
   + '<div style="padding:24px"><p style="font-size:20px;font-weight:900;text-transform:uppercase;margin:0 0 8px">Sem conexão</p>'
@@ -49,7 +67,7 @@ self.addEventListener('push', event => {
 });
 self.addEventListener('notificationclick', event => {
   event.notification.close();
-  const url = new URL((event.notification.data && event.notification.data.url) || self.registration.scope, self.registration.scope).href;
+  const url = inApp(event.notification.data && event.notification.data.url);
   event.waitUntil((async () => {
     const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     for (const w of windows) {
@@ -66,7 +84,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
     const { slug } = await params;
     const host = (req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? '').split(',')[0].trim().split(':')[0];
     const scope = isPlatformDomain(host) ? `/${slug}` : '/';
-    return new Response(SCRIPT, {
+    // App baixado num endereço e a casa usa o outro: as notificações trazem o link do outro
+    const club = await ogClub(slug).catch(() => null);
+    const aliases = club?.slug ? [`https://${PLATFORM_HOST}/${club.slug}`, ...(club.customDomain ? [`https://${club.customDomain}`, `https://www.${club.customDomain.replace(/^www\./, '')}`] : [])] : [];
+    return new Response(SCRIPT(aliases), {
         headers: {
             'Content-Type': 'application/javascript; charset=utf-8',
             'Service-Worker-Allowed': scope,
