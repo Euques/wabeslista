@@ -11,7 +11,12 @@ import { useEventHasOpenList } from "./club/guest-list-buttons";
 import { EventSubtitle } from "./club/event-subtitle";
 import { EventPromotionsLine } from "./club/promotions";
 
-export function SimpleEventCard({ event, hostname, clubAddress, showChevron = false }: { event: Event, hostname?: string, clubAddress?: string, showChevron?: boolean }) {
+export function SimpleEventCard({ event, hostname, clubAddress, showChevron = false, clubLogo = false }: {
+    event: Event, hostname?: string, clubAddress?: string, showChevron?: boolean,
+    /** Miniatura com o logo da casa em vez do flyer (home: festas de várias casas) */
+    clubLogo?: boolean,
+}) {
+    const logo = clubLogo ? event.clubProfilePictureUrl : undefined;
     const hideVenue = cardHidesVenue(event, clubAddress);
     const hasOpenList = useEventHasOpenList(event.clubProfileId, event.id);
     const subtitle = eventSubtitle(event, hasOpenList);
@@ -56,7 +61,9 @@ export function SimpleEventCard({ event, hostname, clubAddress, showChevron = fa
                 <div className="p-3 flex items-center gap-4 h-full">
                     {/* Miniatura */}
                     <div className="relative h-16 w-16 sm:h-20 sm:w-20 shrink-0 rounded-xl overflow-hidden bg-zinc-800">
-                        {event.flyerUrl ? (
+                        {logo ? (
+                            <ManagedImage src={logo} alt={event.clubName || event.venue || ''} fill className="object-cover" />
+                        ) : event.flyerUrl ? (
                             <ManagedImage
                                 src={event.flyerUrl}
                                 alt={event.title}

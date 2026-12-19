@@ -114,7 +114,7 @@ function FeaturedEventsContent() {
                         <span>{g.list.length}</span>
                     </div>
                     <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-                        {g.list.map(e => <SimpleEventCard key={e.id} event={e} hostname={hostname} showChevron />)}
+                        {g.list.map(e => <SimpleEventCard key={e.id} event={e} hostname={hostname} showChevron clubLogo />)}
                     </div>
                 </section>
             ))}
