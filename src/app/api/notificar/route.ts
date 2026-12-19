@@ -9,6 +9,7 @@ import { claimOnce, clubInfo, clubSite, clubStaffUids, notifyStaffListGrouped, n
  * Acontecimentos que geram notificação, avisados pelo navegador. O servidor não confia no aviso:
  * lê no banco o que aconteceu (nomes recém-criados, conta recém-criada) e avisa uma vez só.
  *  - convidados: o aniversariante (cada leva de nomes na lista dele) e o dono/gerente (agrupado).
+ *  - aniversario: o dono/gerente, a cada lista de aniversário criada (uma por uma).
  *  - cadastro: o dono/gerente, quando a conta é criada pela casa.
  */
 
@@ -67,6 +68,26 @@ export async function POST(req: Request) {
             }
             // Dono e gerente: agrupado
             await notifyStaffListGrouped(clubId, club, fresh.length, eventTitle);
+            return NextResponse.json({ ok: true });
+        }
+
+        if (input.type === 'aniversario') {
+            const eventId = id(input.eventId);
+            const listId = id(input.listId);
+            if (!eventId || !listId) return NextResponse.json({ error: 'invalid' }, { status: 400 });
+            const eventRef = db().collection('nightclubProfiles').doc(clubId).collection('agenda').doc(eventId);
+            const [eventSnap, listSnap] = await Promise.all([eventRef.get(), eventRef.collection('guestLists').doc(listId).get()]);
+            const list = listSnap.data();
+            const at = (list?.createdAt as Timestamp | undefined)?.toMillis?.() || 0;
+            if (!list || list.type !== 'birthday' || Date.now() - at > RECENT) return NextResponse.json({ ok: true });
+            if (!(await claimOnce(clubId, `aniversario_${listId}`))) return NextResponse.json({ ok: true });
+            const person = String(list.birthday?.name || 'Aniversariante').slice(0, 50);
+            const staff = await clubStaffUids(clubId, club);
+            await notifyUsers(clubId, staff.filter(uid => uid !== list.ownerUid), 'lista', {
+                title: `Nova lista de aniversário: ${person}`.slice(0, 80),
+                body: String(eventSnap.data()?.title || ''),
+                tag: `aniversario-nova-${listId}`,
+            }, club);
             return NextResponse.json({ ok: true });
         }
 

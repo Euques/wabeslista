@@ -21,7 +21,7 @@ export const ACCOUNT_KINDS: KindInfo[] = [
 /** Só para o dono e o gerente da casa. */
 export const STAFF_KINDS: KindInfo[] = [
     { kind: 'venda', label: 'Vendas', hint: 'Cada ingresso vendido', staff: true },
-    { kind: 'lista', label: 'Listas', hint: 'Nomes novos nas listas, agrupados', staff: true },
+    { kind: 'lista', label: 'Listas', hint: 'Cada lista de aniversário nova e os nomes, agrupados', staff: true },
     { kind: 'cadastro', label: 'Cadastros', hint: 'Conta nova criada pela casa', staff: true },
 ];
 

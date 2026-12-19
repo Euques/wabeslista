@@ -9,6 +9,7 @@ import { getApp } from 'firebase/app';
  */
 export type NotifyEvent =
     | { type: 'convidados'; clubId: string; eventId: string; listId: string; guestIds: string[] }
+    | { type: 'aniversario'; clubId: string; eventId: string; listId: string }
     | { type: 'cadastro'; clubId: string };
 
 export function notifyServer(event: NotifyEvent): void {

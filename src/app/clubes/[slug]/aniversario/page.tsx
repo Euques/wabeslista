@@ -269,6 +269,8 @@ export default function BirthdayPage() {
             });
             batch.update(listRef, { guestCount: increment(1) });
             await batch.commit();
+            // Dono e gerente: um aviso por lista de aniversário nova
+            notifyServer({ type: 'aniversario', clubId: club.id, eventId: selected.id, listId: listRef.id });
 
             // Minhas listas: o ingresso do aniversariante na conta (se falhar, a lista já está criada)
             if (personUid) {
