@@ -177,3 +177,20 @@ export async function notifyStaffListGrouped(clubId: string, club: ClubInfo, add
         tag: 'listas-equipe',
     }, club);
 }
+
+/**
+ * Teste: manda uma notificação só para um aparelho (o da própria pessoa, pelo id que ela guarda).
+ * Volta o motivo da falha, para descobrir o que impede a entrega.
+ */
+export async function pushToDevice(clubId: string, deviceId: string): Promise<PushResult & { missing?: boolean }> {
+    const club = await clubInfo(clubId);
+    const snap = await db().collection('nightclubProfiles').doc(clubId).collection('pushTokens').doc(deviceId).get();
+    if (!club || !snap.exists) return { sent: 0, failed: 0, errors: {}, missing: true };
+    const t = { id: snap.id, ...(snap.data() as Omit<TokenDoc, 'id'>) };
+    return pushToTokens(clubId, club, [t], {
+        title: 'Teste de notificação',
+        body: 'Se chegou, está tudo certo neste aparelho.',
+        url: `${clubSite(clubId, club)}/notificacoes`,
+        tag: 'teste',
+    });
+}

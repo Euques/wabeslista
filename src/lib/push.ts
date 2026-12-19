@@ -178,3 +178,29 @@ export async function linkPushAccount(firestore: Firestore, clubId: string, uid:
     await setDoc(doc(firestore, 'nightclubProfiles', clubId, 'pushTokens', id), { uid }, { merge: true });
     localStorage.setItem(uidKey(clubId), uid);
 }
+
+/**
+ * Manda uma notificação de teste para este aparelho. Se o aparelho saiu da lista do clube ou o endereço
+ * deixou de valer, cadastra de novo e tenta outra vez. Volta um texto com o resultado (e o motivo, se falhar).
+ */
+export async function testPush(app: FirebaseApp, firestore: Firestore, clubId: string): Promise<{ ok: boolean; text: string }> {
+    const send = async () => {
+        const deviceId = localStorage.getItem(storageKey(clubId));
+        if (!deviceId) return { missing: true } as Record<string, any>;
+        const res = await fetch('/api/push/teste', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ clubId, deviceId }),
+        });
+        return (await res.json().catch(() => ({ error: 'send' }))) as Record<string, any>;
+    };
+    let r = await send();
+    const gone = (x: Record<string, any>) => x.missing || Object.keys(x.errors || {}).some(c => /not-registered|invalid-registration/.test(c));
+    if (gone(r)) {
+        await registerDevice(app, firestore, clubId);
+        r = await send();
+    }
+    if (Number(r.sent)) return { ok: true, text: 'Enviada! Deve aparecer em alguns segundos.' };
+    const code = r.code || Object.keys(r.errors || {})[0] || r.error || (r.missing ? 'aparelho fora da lista' : 'desconhecido');
+    return { ok: false, text: `Não foi entregue (${code}).` };
+}

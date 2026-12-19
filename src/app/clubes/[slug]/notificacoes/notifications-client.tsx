@@ -10,7 +10,9 @@ import { Switch } from '@/components/ui/switch';
 import { usePushToggle } from '@/components/club/club-app';
 import { useAccount } from '@/lib/roles';
 import { SUPER_ADMIN_EMAIL } from '@/lib/super-admin';
-import { readTopics, setTopic } from '@/lib/push';
+import { readTopics, setTopic, testPush } from '@/lib/push';
+import { useFirebaseApp } from '@/firebase';
+import { useToast } from '@/hooks/use-toast';
 import { ACCOUNT_KINDS, PUBLIC_KINDS, STAFF_KINDS, type KindInfo, type NotificationKind } from '@/lib/notification-kinds';
 import { cn } from '@/lib/utils';
 
@@ -50,6 +52,20 @@ function sameSitePath(url?: string): string | null {
  */
 export function NotificationsClient({ club }: { club: { id: string; name: string; adminUids?: string[] } }) {
     const firestore = useFirestore();
+    const app = useFirebaseApp();
+    const { toast } = useToast();
+    const [testing, setTesting] = useState(false);
+    const sendTest = async () => {
+        setTesting(true);
+        try {
+            const r = await testPush(app, firestore, club.id);
+            toast(r.ok ? { title: 'Teste enviado', description: r.text } : { variant: 'destructive', title: 'Teste não entregue', description: r.text });
+        } catch (e: any) {
+            toast({ variant: 'destructive', title: 'Teste não entregue', description: `Erro: ${String(e?.code || e?.name || e?.message || 'desconhecido')}` });
+        } finally {
+            setTesting(false);
+        }
+    };
     const { user, account } = useAccount();
     const { state, busy, toggle } = usePushToggle(club.id, club.name);
 
@@ -134,6 +150,13 @@ export function NotificationsClient({ club }: { club: { id: string; name: string
                     </button>
                 )}
             </section>
+
+            {/* Teste: confere se este aparelho recebe (e mostra o motivo se não) */}
+            {on && (
+                <button type="button" onClick={sendTest} disabled={testing} className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-zinc-800 text-xs font-bold uppercase tracking-[0.06em] text-white transition hover:bg-zinc-700 active:scale-[0.98] disabled:opacity-60">
+                    {testing ? <Loader2 className="h-4 w-4 animate-spin" /> : <BellRing className="h-4 w-4" />} Enviar teste para este aparelho
+                </button>
+            )}
 
             {/* O que receber (só com as notificações ligadas) */}
             {on && (
