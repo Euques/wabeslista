@@ -77,7 +77,8 @@ export function SimpleEventCard({ event, hostname, clubAddress, showChevron = fa
                         )}
                     </div>
 
-                    {/* Data em destaque */}
+                    {/* Data em destaque (na home, com o logo da casa, a data vai numa linha acima do nome) */}
+                    {!logo && <>
                     <div className="flex flex-col items-center justify-center w-12 sm:w-14 shrink-0 text-center">
                         <span className={cn(
                             "text-[10px] font-bold uppercase tracking-[0.06em]",
@@ -95,15 +96,23 @@ export function SimpleEventCard({ event, hostname, clubAddress, showChevron = fa
 
                     {/* Título, local e cidade */}
                     <div className="h-10 w-px shrink-0 bg-zinc-700" />
+                    </>}
                     <div className="flex-1 min-w-0">
+                        {logo && (
+                            <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.06em] text-zinc-400">
+                                <span className={(isEventToday || isHappeningNow) ? 'text-red-500' : 'text-white'}>{isHappeningNow ? 'Agora' : isEventToday ? 'Hoje' : dayOfWeek}</span>
+                                {' · '}{day} {month}
+                            </p>
+                        )}
                         <h3 className="font-bold text-[15px] sm:text-base text-white truncate uppercase leading-tight">
-                            {event.title}
+                            {logo ? (event.clubName || event.venue || event.title) : event.title}
                         </h3>
-                        {(!hideVenue || subtitle) && (
+                        {(logo || !hideVenue || subtitle) && (
                             <div className="mt-1 flex flex-col gap-0.5">
-                                {!hideVenue && (
+                                {/* Na home: o nome da festa logo abaixo do nome da casa */}
+                                {(logo || !hideVenue) && (
                                     <span className="flex items-center gap-1 text-[11px] font-semibold text-zinc-200 uppercase tracking-[0.06em] min-w-0">
-                                        <span className="truncate">{event.venue}</span>
+                                        <span className="truncate">{logo ? event.title : event.venue}</span>
                                         {event.clubIsVerified && <ShieldCheck className="w-3 h-3 text-blue-500 shrink-0" />}
                                     </span>
                                 )}
