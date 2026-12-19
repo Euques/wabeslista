@@ -105,14 +105,14 @@ export function SimpleEventCard({ event, hostname, clubAddress, showChevron = fa
                             <div className="mt-1 flex flex-col gap-0.5">
                                 {/* Na home: o nome da festa logo abaixo do nome da casa */}
                                 {(logo || !hideVenue) && (
-                                    <span className="flex items-center gap-1 text-[11px] font-semibold text-zinc-200 uppercase tracking-[0.06em] min-w-0">
+                                    <span className={cn('flex items-center gap-1 text-[11px] uppercase tracking-[0.06em] min-w-0', logo ? 'text-zinc-400' : 'font-semibold text-zinc-200')}>
                                         <span className="truncate">{logo ? event.title : event.venue}</span>
                                         {event.clubIsVerified && <ShieldCheck className="w-3 h-3 text-blue-500 shrink-0" />}
                                     </span>
                                 )}
                                 {/* Subtítulo do produtor ou, se vazio, "Lista VIP · Ingressos" */}
                                 {subtitle && (
-                                    <EventSubtitle event={event} hasOpenList={hasOpenList} className="text-[11px] text-zinc-400 uppercase tracking-[0.06em]" />
+                                    <EventSubtitle event={logo ? { ...event, subtitle: '' } : event} hasOpenList={hasOpenList} className="text-[11px] text-zinc-400 uppercase tracking-[0.06em]" />
                                 )}
                             </div>
                         )}
