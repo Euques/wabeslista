@@ -16,6 +16,7 @@ import { crossClubHref } from '@/lib/guest-list';
 import { isPlatformSuperAdmin } from '@/lib/super-admin';
 import { MenuButton } from '@/components/club/menu-button';
 import { formatEventDateBRT, getClubUrl, getSafeDate } from '@/lib/utils';
+import { notifyServer } from '@/lib/notify-client';
 
 interface TicketRow {
     id: string;
@@ -54,6 +55,8 @@ export default function ClientAccountPage() {
         const back = new URLSearchParams(window.location.search).get('volta');
         const backPath = back && back.startsWith('/') && !back.startsWith('//') ? back : null;
         const acc = await ensureAccountRole(firestore, u.uid, 'client', { email: u.email, name: info.name || u.displayName || undefined });
+        // Conta nova criada pela casa: avisa o dono e o gerente (o servidor confere se é nova mesmo)
+        if (info.isNew && club?.id) notifyServer({ type: 'cadastro', clubId: club.id });
         const manages = await managesAnyClub(firestore, u.uid, acc?.managerOf);
         if (manages) router.push('/admin/painel-de-controle');
         else if (acc?.role === 'client' && backPath) router.push(backPath);

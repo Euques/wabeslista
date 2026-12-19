@@ -7,8 +7,8 @@ import { MenuButton } from '@/components/club/menu-button';
 import { isPlatformDomain } from '@/lib/domains';
 import { cn } from '@/lib/utils';
 import { capturePromoterFromUrl } from '@/lib/promoter';
-import { disablePush, enablePush, getPushState, repairPush, type PushState } from '@/lib/push';
-import { useFirebaseApp, useFirestore } from '@/firebase';
+import { disablePush, enablePush, getPushState, linkPushAccount, repairPush, type PushState } from '@/lib/push';
+import { useFirebaseApp, useFirestore, useUser } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 
 /**
@@ -180,9 +180,10 @@ export function InstallAppMenuButton({ clubName }: { clubName: string }) {
 
 /** Cartão no perfil convidando a instalar o app (some ao fechar, por 14 dias). */
 /** Liga e desliga as notificações do clube neste aparelho. */
-function usePushToggle(clubId: string | undefined, clubName: string) {
+export function usePushToggle(clubId: string | undefined, clubName: string) {
     const app = useFirebaseApp();
     const firestore = useFirestore();
+    const { user } = useUser();
     const { toast } = useToast();
     const [state, setState] = useState<PushState | null>(null);
     const [busy, setBusy] = useState(false);
@@ -193,6 +194,10 @@ function usePushToggle(clubId: string | undefined, clubName: string) {
         // Ligadas: confere (1x por dia) se este aparelho ainda está na lista do clube e refaz se sumiu
         if (current === 'on') repairPush(app, firestore, clubId).catch(e => console.warn('Conferência das notificações:', e));
     }, [clubId, app, firestore]);
+    // Notificações ligadas e entrou numa conta: o aparelho passa a receber os avisos pessoais dela
+    useEffect(() => {
+        if (clubId && state === 'on' && user?.uid) linkPushAccount(firestore, clubId, user.uid).catch(() => {});
+    }, [clubId, state, user?.uid, firestore]);
 
     const toggle = async () => {
         if (!clubId || !state || busy) return;
@@ -222,18 +227,16 @@ function usePushToggle(clubId: string | undefined, clubName: string) {
     return { state, busy, toggle };
 }
 
-/** Item do menu: receber (ou parar de receber) as notificações do clube. */
-export function PushMenuButton({ clubId, clubName }: { clubId: string; clubName: string }) {
-    const { state, busy, toggle } = usePushToggle(clubId, clubName);
-    if (!state || state === 'unsupported') return null;
+/** Item do menu: abre a página Notificações do clube (recebidas, ligar e escolher o que receber). */
+export function PushMenuButton({ clubId, clubName, href }: { clubId: string; clubName: string; href: string }) {
+    const { state } = usePushToggle(clubId, clubName);
     const on = state === 'on';
     return (
         <MenuButton
-            label={on ? 'Notificações ativadas' : 'Ativar notificações'}
+            label="Notificações"
             icon={on ? BellRing : Bell}
-            onClick={toggle}
-            disabled={busy}
-            hint={on ? 'Toque para parar de receber' : state === 'needs-install' ? 'Instale o app para receber' : 'Festas, listas e promoções no celular'}
+            href={href}
+            hint={on ? 'Recebidas e o que você quer receber' : 'Ative para receber as novidades no celular'}
         />
     );
 }

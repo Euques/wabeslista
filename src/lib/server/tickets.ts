@@ -9,6 +9,7 @@ import {
     cardRejectMessage, cleanLots, isValidCpf, lotStatuses, onlyDigits, PIX_MINUTES, roundMoney,
     TICKET_MAX_PER_ORDER, ticketListId, type OrderStatus, type OrderView, type PublicLot, type TicketLot,
 } from '@/lib/tickets';
+import { claimOnce, clubInfo, clubStaffUids, notifyUsers } from '@/lib/server/notify';
 
 /**
  * Venda de ingressos (servidor). O pagamento é feito na conta do Mercado Pago da casa; quando ele
@@ -242,11 +243,11 @@ export async function applyPayment(orderId: string, payment: Payment): Promise<v
     const status = payment.status;
 
     if (status === 'approved') {
-        await db().runTransaction(async tx => {
+        const sold = await db().runTransaction(async tx => {
             const snap = await tx.get(orderRef(orderId));
             if (!snap.exists) throw new TicketError('not-found', 404);
             const o = snap.data() as Order;
-            if (o.status === 'approved') return;
+            if (o.status === 'approved') return null;
             if (Math.abs(Number(payment.transaction_amount) - o.amount) > 0.01) {
                 console.error('Ingresso: valor pago diferente do pedido', orderId, payment.transaction_amount, o.amount);
                 throw new TicketError('amount', 409);
@@ -255,7 +256,10 @@ export async function applyPayment(orderId: string, payment: Payment): Promise<v
             const eventRef = clubRef.collection('agenda').doc(o.eventId);
             const [club, event] = await Promise.all([tx.get(clubRef), tx.get(eventRef)]);
             issueTickets(tx, o, orderId, club.data() || {}, event.data() || {}, eventRef);
+            return { o, eventTitle: String(event.data()?.title || '') };
         });
+        // Dono e gerente: um aviso por venda (não atrapalha o pagamento se falhar)
+        if (sold) await notifySale(orderId, sold.o, sold.eventTitle).catch(e => console.error('Aviso de venda:', e));
         return;
     }
     if (status === 'rejected' || status === 'cancelled') {
@@ -273,6 +277,20 @@ export async function applyPayment(orderId: string, payment: Payment): Promise<v
         ...(pixCode ? { pixCode, pixExpiresAt: toMillis(payment.date_of_expiration) ?? Date.now() + PIX_MINUTES * 60 * 1000 } : {}),
         updatedAt: FieldValue.serverTimestamp(),
     });
+}
+
+/** Aviso de venda para a equipe da casa. */
+async function notifySale(orderId: string, o: Order, eventTitle: string) {
+    if (!(await claimOnce(o.clubId, `venda_${orderId}`))) return;
+    const club = await clubInfo(o.clubId);
+    if (!club) return;
+    const staff = await clubStaffUids(o.clubId, club);
+    const qty = o.quantity === 1 ? '1 ingresso' : `${o.quantity} ingressos`;
+    await notifyUsers(o.clubId, staff, 'venda', {
+        title: `Venda: ${qty} · ${o.lotName}`.slice(0, 80),
+        body: [o.name, o.amount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }), eventTitle].filter(Boolean).join(' · '),
+        tag: `venda-${orderId}`,
+    }, club);
 }
 
 /** Ingressos: um nome por ingresso na lista do lote, e uma cópia em "Minhas listas" do comprador. */

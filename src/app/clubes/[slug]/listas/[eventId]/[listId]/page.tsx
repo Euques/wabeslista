@@ -25,6 +25,7 @@ import { ClubFooter } from '@/components/club/club-footer';
 import { EndedNotice, SignupInvite } from '@/components/club/ended-event';
 import { EventList } from '@/components/club/event-section';
 import { useClubEvents } from '@/hooks/use-club-events';
+import { notifyServer } from '@/lib/notify-client';
 
 // Um lote do Firestore aceita até 500 gravações; separamos envios grandes em vários lotes.
 // Cada nome pode gerar 2 gravações (nome + cópia para a aniversariante): lote abaixo do limite de 500
@@ -369,6 +370,8 @@ export default function PublicGuestListPage() {
                 await tickets.commit().catch(err => console.warn('Ingressos não salvos na conta:', err));
             }
 
+            // Aniversariante (cada leva de nomes) e equipe da casa (agrupado): o servidor confere e avisa
+            if (created.length) notifyServer({ type: 'convidados', clubId: club.id, eventId: eventId as string, listId: listId as string, guestIds: created.map(g => g.id) });
             if (linkSelf && linkUid && created[0]) setSelfGuestId(created[0].id);
             const all = [...submitted, ...created];
             setSubmitted(all);

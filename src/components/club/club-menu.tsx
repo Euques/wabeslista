@@ -200,7 +200,7 @@ export function ClubMenu({ clubSlug: pageSlug }: { clubSlug?: string }) {
                 <MenuButton label="Minhas listas" icon={Ticket} href={getClubPagePath(clubSlug, '/conta', hostname)} />
             )}
             {club?.name && <InstallAppMenuButton clubName={club.name} />}
-            {club?.id && club.name && <PushMenuButton clubId={club.id} clubName={club.name} />}
+            {club?.id && club.name && <PushMenuButton clubId={club.id} clubName={club.name} href={getClubPagePath(clubSlug, '/notificacoes', hostname)} />}
         </section>
     ) : null;
 

@@ -2,6 +2,8 @@
 
 import type { FirebaseApp } from 'firebase/app';
 import { doc, getDoc, serverTimestamp, setDoc, type Firestore } from 'firebase/firestore';
+import { getAuth } from 'firebase/auth';
+import type { NotificationKind } from '@/lib/notification-kinds';
 import { isPlatformDomain } from '@/lib/domains';
 
 /**
@@ -102,11 +104,17 @@ async function registerDevice(app: FirebaseApp, firestore: Firestore, clubId: st
     const id = await sha256(token);
     const ua = navigator.userAgent;
     const platform = /Android/i.test(ua) ? 'android' : /iPhone|iPad|iPod/.test(ua) || navigator.maxTouchPoints > 1 && /Macintosh/.test(ua) ? 'ios' : 'desktop';
+    // Com conta: o aparelho recebe também os avisos pessoais (aniversário, equipe da casa)
+    const uid = getAuth(app).currentUser?.uid;
+    const topics = readTopics(clubId);
     await setDoc(doc(firestore, 'nightclubProfiles', clubId, 'pushTokens', id), {
         token,
         platform,
         createdAt: serverTimestamp(),
+        ...(uid ? { uid } : {}),
+        ...(Object.keys(topics).length ? { topics } : {}),
     });
+    if (uid) localStorage.setItem(uidKey(clubId), uid);
     localStorage.setItem(storageKey(clubId), id);
     localStorage.setItem(checkKey(clubId), String(Date.now()));
 }
@@ -145,4 +153,28 @@ export async function disablePush(clubId: string): Promise<PushState> {
         await (await reg?.pushManager.getSubscription())?.unsubscribe();
     } catch { /* já não estava inscrito */ }
     return 'off';
+}
+
+const uidKey = (clubId: string) => `club-push-uid:${clubId}`;
+const topicsKey = (clubId: string) => `club-push-topics:${clubId}`;
+
+/** Tipos desligados neste aparelho (guardados também no aparelho, para a tela abrir na hora). */
+export function readTopics(clubId: string): Partial<Record<NotificationKind, boolean>> {
+    try { return JSON.parse(localStorage.getItem(topicsKey(clubId)) || '{}') || {}; } catch { return {}; }
+}
+
+/** Liga ou desliga um tipo de notificação neste aparelho. */
+export async function setTopic(firestore: Firestore, clubId: string, kind: NotificationKind, on: boolean): Promise<void> {
+    const topics = { ...readTopics(clubId), [kind]: on };
+    localStorage.setItem(topicsKey(clubId), JSON.stringify(topics));
+    const id = localStorage.getItem(storageKey(clubId));
+    if (id) await setDoc(doc(firestore, 'nightclubProfiles', clubId, 'pushTokens', id), { topics }, { merge: true });
+}
+
+/** Entrou numa conta com as notificações já ligadas: liga a conta a este aparelho (uma vez por conta). */
+export async function linkPushAccount(firestore: Firestore, clubId: string, uid: string | undefined): Promise<void> {
+    const id = localStorage.getItem(storageKey(clubId));
+    if (!id || !uid || localStorage.getItem(uidKey(clubId)) === uid) return;
+    await setDoc(doc(firestore, 'nightclubProfiles', clubId, 'pushTokens', id), { uid }, { merge: true });
+    localStorage.setItem(uidKey(clubId), uid);
 }

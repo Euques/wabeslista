@@ -1,13 +1,13 @@
 'use client';
 
 import { getAuth, type User } from 'firebase/auth';
-import { collection, deleteDoc, doc, getDocs, type Firestore } from 'firebase/firestore';
+import type { Firestore } from 'firebase/firestore';
+import type { NotificationKind } from '@/lib/notification-kinds';
 import { eventKey, getClubUrl } from '@/lib/utils';
 import type { NightclubProfile } from '@/types';
 
 /**
- * Envio das notificações do clube (painel do dono): lê os aparelhos inscritos, manda pela
- * rota /api/push e tira da lista os que saíram. Usado na tela Notificações e nos envios
+ * Envio das notificações do clube (painel do dono), pela rota /api/push. Usado na tela Notificações e nos envios
  * automáticos (festa nova, promoção nova).
  */
 
@@ -20,6 +20,8 @@ export type PushMessage = {
     image?: string;
     /** Mesma tag substitui a notificação anterior em vez de empilhar */
     tag?: string;
+    /** Tipo (sem isso: pela tag) */
+    kind?: NotificationKind;
 };
 
 export type PushResult = { sent: number; failed?: number } | { error: 'none' | 'permission' | 'send' };
@@ -38,30 +40,21 @@ export const eventPushUrl = (site: string, event: { id: string; title?: string; 
     return key ? `${site}/${key}` : `${site}/eventos/${event.id}`;
 };
 
-export async function sendClubPush(firestore: Firestore, user: User, club: NightclubProfile, message: PushMessage): Promise<PushResult> {
-    const snap = await getDocs(collection(firestore, 'nightclubProfiles', club.id, 'pushTokens'));
-    const subscribers = snap.docs.map(d => ({ id: d.id, token: String(d.data().token || '') })).filter(s => s.token);
-    if (!subscribers.length) return { error: 'none' };
+/** Tipo pela tag: festa, promoção ou aviso geral (cada aparelho liga e desliga cada tipo). */
+const kindOf = (m: PushMessage) => m.kind || (m.tag?.startsWith('festa-') ? 'evento' : m.tag?.startsWith('promo-') ? 'promocao' : 'aviso');
 
+/** Manda pelo servidor, que confere se é a equipe da casa, guarda no histórico e envia a quem quer esse tipo. */
+export async function sendClubPush(firestore: Firestore, user: User, club: NightclubProfile, message: PushMessage): Promise<PushResult> {
     const site = clubSiteUrl(club);
     const res = await fetch('/api/push', {
         method: 'POST',
         // Quem está logado de verdade (o super admin edita a casa com um "user" que só tem o uid da casa)
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await (getAuth(firestore.app).currentUser ?? user).getIdToken()}` },
-        body: JSON.stringify({
-            ...message,
-            url: message.url || site,
-            icon: `${site}/app/icone/192`,
-            tokens: subscribers.map(s => s.token),
-        }),
+        body: JSON.stringify({ ...message, kind: kindOf(message), url: message.url || site, clubId: club.id }),
     });
     const result = await res.json().catch(() => ({}));
     if (!res.ok) return { error: result.error === 'permission' ? 'permission' : 'send' };
-
-    // Aparelhos que desativaram ou desinstalaram: sai da lista
-    const invalid = new Set<string>(result.invalid || []);
-    await Promise.all(subscribers.filter(s => invalid.has(s.token)).map(s =>
-        deleteDoc(doc(firestore, 'nightclubProfiles', club.id, 'pushTokens', s.id)).catch(() => {})));
+    if (result.none) return { error: 'none' };
     if (Number(result.failed)) console.error('Notificações com falha:', result.errors);
     return { sent: Number(result.sent) || 0, failed: Number(result.failed) || 0 };
 }

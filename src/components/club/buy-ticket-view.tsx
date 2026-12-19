@@ -17,6 +17,7 @@ import { cn, getEventUrl } from '@/lib/utils';
 import { ensureAccountRole } from '@/lib/roles';
 import { formatBRL, formatCpf, isValidCpf, onlyDigits, type OrderView, type PublicLot } from '@/lib/tickets';
 import type { Event } from '@/types';
+import { notifyServer } from '@/lib/notify-client';
 
 type Info = { enabled: boolean; reason?: string; lots: PublicLot[]; publicKey?: string; maxPerOrder: number };
 
@@ -263,6 +264,7 @@ export function BuyTicketView({ slug, eventId }: { slug: string; eventId: string
                                     onSignedIn={async (u, i) => {
                                         if (!firestore) return;
                                         await ensureAccountRole(firestore, u.uid, 'client', { email: u.email, name: i.name || u.displayName || undefined });
+                                        if (i.isNew) notifyServer({ type: 'cadastro', clubId: club.id });
                                         if (i.name) setName(i.name);
                                     }} />
                             </div>

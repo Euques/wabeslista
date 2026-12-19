@@ -3,6 +3,14 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     // --- Funções Auxiliares ---
+    function validPushToken(d) {
+      return d.keys().hasOnly(['token', 'platform', 'createdAt', 'uid', 'topics'])
+        && d.token is string && d.token.size() > 20 && d.token.size() < 4096
+        && d.platform in ['android', 'ios', 'desktop']
+        && (!('topics' in d) || (d.topics is map && d.topics.size() <= 10))
+        && (!('uid' in d) || d.uid is string);
+    }
+
     function isSignedIn() {
       return request.auth != null;
     }
@@ -324,6 +332,10 @@ service cloud.firestore {
     // --- Papel da conta: a própria pessoa registra uma vez; só o super admin muda depois ---
     // (exceção: cliente que aceita o convite de promoter de um clube)
     match /accounts/{uid} {
+      // Notificações pessoais (aniversário, equipe da casa): só o servidor escreve; a pessoa lê e apaga
+      match /notifications/{notificationId} {
+        allow read, delete: if isOwner(uid);
+      }
       allow read: if isOwner(uid) || isSuperAdmin();
       allow create: if isSuperAdmin() || (isOwner(uid)
         && request.resource.data.createdAt == request.time
@@ -469,12 +481,21 @@ service cloud.firestore {
         allow read, delete: if isClubAdmin(clubId);
         // O próprio aparelho confere se o seu registro ainda existe (o id é o hash do endereço dele)
         allow get: if tokenId.matches('^[a-f0-9]{64}$');
-        allow create, update: if tokenId.matches('^[a-f0-9]{64}$')
-          && request.resource.data.keys().hasOnly(['token', 'platform', 'createdAt'])
-          && request.resource.data.token is string
-          && request.resource.data.token.size() > 20 && request.resource.data.token.size() < 4096
-          && request.resource.data.platform in ['android', 'ios', 'desktop']
-          && request.resource.data.createdAt == request.time;
+        // uid: a conta logada no aparelho (recebe os avisos pessoais); topics: tipos ligados/desligados
+        allow create: if tokenId.matches('^[a-f0-9]{64}$')
+          && validPushToken(request.resource.data)
+          && request.resource.data.createdAt == request.time
+          && (!('uid' in request.resource.data) || request.resource.data.uid == request.auth.uid);
+        allow update: if tokenId.matches('^[a-f0-9]{64}$')
+          && validPushToken(request.resource.data)
+          && (request.resource.data.createdAt == request.time || request.resource.data.createdAt == resource.data.createdAt)
+          && (!('uid' in request.resource.data) || request.resource.data.uid == request.auth.uid
+              || request.resource.data.uid == resource.data.get('uid', null));
+      }
+
+      // Histórico das notificações para todos (festas, promoções, avisos): só o servidor escreve
+      match /notifications/{notificationId} {
+        allow read: if true;
       }
 
       // Cartão público do promoter (só nome e foto): aparece no ingresso dos convidados que ele trouxe

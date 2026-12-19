@@ -25,6 +25,7 @@ import { formatBrPhone, isValidBrPhone, phoneLocalDigits, toWhatsappE164 } from 
 import { isValidBirthDate, todayIso } from '@/lib/birth-date';
 import { isHostessAccount } from '@/lib/staff';
 import { ensureAccountRole, useAccount, type Account } from '@/lib/roles';
+import { notifyServer } from '@/lib/notify-client';
 
 function normalizeName(name: string) {
     return name.replace(/\s+/g, ' ').trim().toUpperCase();
@@ -206,6 +207,7 @@ export default function BirthdayPage() {
                     : await createUserWithEmailAndPassword(auth, email.trim(), password);
                 uid = cred.user.uid;
                 const acc = await ensureAccountRole(firestore, uid, 'client', { email: cred.user.email, name: cleanName });
+                if (!hasAccount) notifyServer({ type: 'cadastro', clubId: club.id });
                 await fillAccount(uid, acc);
             } else if (uid) {
                 await fillAccount(uid, account);
