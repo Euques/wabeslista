@@ -7,7 +7,7 @@ import { MenuButton } from '@/components/club/menu-button';
 import { isPlatformDomain } from '@/lib/domains';
 import { cn } from '@/lib/utils';
 import { capturePromoterFromUrl } from '@/lib/promoter';
-import { disablePush, enablePush, getPushState, type PushState } from '@/lib/push';
+import { disablePush, enablePush, getPushState, repairPush, type PushState } from '@/lib/push';
 import { useFirebaseApp, useFirestore } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 
@@ -186,7 +186,13 @@ function usePushToggle(clubId: string | undefined, clubName: string) {
     const { toast } = useToast();
     const [state, setState] = useState<PushState | null>(null);
     const [busy, setBusy] = useState(false);
-    useEffect(() => { if (clubId) setState(getPushState(clubId)); }, [clubId]);
+    useEffect(() => {
+        if (!clubId) return;
+        const current = getPushState(clubId);
+        setState(current);
+        // Ligadas: confere (1x por dia) se este aparelho ainda está na lista do clube e refaz se sumiu
+        if (current === 'on') repairPush(app, firestore, clubId).catch(e => console.warn('Conferência das notificações:', e));
+    }, [clubId, app, firestore]);
 
     const toggle = async () => {
         if (!clubId || !state || busy) return;

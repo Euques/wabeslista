@@ -1,7 +1,7 @@
 'use client';
 
 import type { FirebaseApp } from 'firebase/app';
-import { doc, serverTimestamp, setDoc, type Firestore } from 'firebase/firestore';
+import { doc, getDoc, serverTimestamp, setDoc, type Firestore } from 'firebase/firestore';
 import { isPlatformDomain } from '@/lib/domains';
 
 /**
@@ -61,15 +61,41 @@ async function clubRegistration(): Promise<ServiceWorkerRegistration> {
     return reg;
 }
 
-/** Pede a permissão e guarda o aparelho na lista de notificações do clube. */
-export async function enablePush(app: FirebaseApp, firestore: Firestore, clubId: string): Promise<PushState> {
-    const permission = await Notification.requestPermission();
-    if (permission !== 'granted') return permission === 'denied' ? 'denied' : 'off';
+/**
+ * O Firebase guarda no aparelho só UM endereço de notificação por site. Na plataforma, cada clube tem o
+ * próprio service worker (/hotel, /anexo...): ao ativar um segundo clube, o Firebase achava que o endereço
+ * guardado "venceu" e APAGAVA o do primeiro clube, que parava de receber. Esquecer o guardado antes de pedir
+ * um novo faz cada clube ter o seu endereço, sem derrubar os outros. (Banco e nomes do próprio Firebase.)
+ */
+function forgetCachedToken(appId: string | undefined): Promise<void> {
+    return new Promise(resolve => {
+        if (!appId || !('indexedDB' in window)) return resolve();
+        let req: IDBOpenDBRequest;
+        try { req = indexedDB.open('firebase-messaging-database'); } catch { return resolve(); }
+        // Banco ainda não existe: não cria (o Firebase cria do jeito dele depois)
+        req.onupgradeneeded = () => req.transaction?.abort();
+        req.onerror = () => resolve();
+        req.onblocked = () => resolve();
+        req.onsuccess = () => {
+            const db = req.result;
+            try {
+                if (!db.objectStoreNames.contains('firebase-messaging-store')) { db.close(); return resolve(); }
+                const tx = db.transaction('firebase-messaging-store', 'readwrite');
+                tx.objectStore('firebase-messaging-store').delete(appId);
+                tx.oncomplete = tx.onerror = tx.onabort = () => { db.close(); resolve(); };
+            } catch { db.close(); resolve(); }
+        };
+    });
+}
 
+/** Pede o endereço deste clube ao Firebase e guarda na lista de notificações dele. */
+async function registerDevice(app: FirebaseApp, firestore: Firestore, clubId: string): Promise<void> {
     const { getMessaging, getToken } = await import('firebase/messaging');
+    const reg = await clubRegistration();
+    await forgetCachedToken(app.options.appId);
     const token = await getToken(getMessaging(app), {
         vapidKey: VAPID_PUBLIC_KEY,
-        serviceWorkerRegistration: await clubRegistration(),
+        serviceWorkerRegistration: reg,
     });
     if (!token) throw new Error('Sem endereço de notificação');
 
@@ -82,7 +108,31 @@ export async function enablePush(app: FirebaseApp, firestore: Firestore, clubId:
         createdAt: serverTimestamp(),
     });
     localStorage.setItem(storageKey(clubId), id);
+    localStorage.setItem(checkKey(clubId), String(Date.now()));
+}
+
+/** Pede a permissão e guarda o aparelho na lista de notificações do clube. */
+export async function enablePush(app: FirebaseApp, firestore: Firestore, clubId: string): Promise<PushState> {
+    const permission = await Notification.requestPermission();
+    if (permission !== 'granted') return permission === 'denied' ? 'denied' : 'off';
+    await registerDevice(app, firestore, clubId);
     return 'on';
+}
+
+const checkKey = (clubId: string) => `club-push-check:${clubId}`;
+const CHECK_EVERY = 24 * 60 * 60 * 1000;
+
+/**
+ * Notificações ligadas, mas o endereço deste aparelho sumiu da lista do clube (apagado pelo erro acima, ou
+ * porque deixou de valer e o painel limpou): refaz sozinho, sem perguntar nada. Confere no máximo 1x por dia.
+ */
+export async function repairPush(app: FirebaseApp, firestore: Firestore, clubId: string): Promise<void> {
+    const id = localStorage.getItem(storageKey(clubId));
+    if (!id || Notification.permission !== 'granted') return;
+    if (Date.now() - Number(localStorage.getItem(checkKey(clubId)) || 0) < CHECK_EVERY) return;
+    localStorage.setItem(checkKey(clubId), String(Date.now()));
+    const snap = await getDoc(doc(firestore, 'nightclubProfiles', clubId, 'pushTokens', id));
+    if (!snap.exists()) await registerDevice(app, firestore, clubId);
 }
 
 /** Para de receber as notificações deste clube neste aparelho. */

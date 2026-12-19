@@ -467,6 +467,8 @@ service cloud.firestore {
       // Qualquer pessoa inscreve o próprio aparelho; só o dono vê a lista e apaga.
       match /pushTokens/{tokenId} {
         allow read, delete: if isClubAdmin(clubId);
+        // O próprio aparelho confere se o seu registro ainda existe (o id é o hash do endereço dele)
+        allow get: if tokenId.matches('^[a-f0-9]{64}$');
         allow create, update: if tokenId.matches('^[a-f0-9]{64}$')
           && request.resource.data.keys().hasOnly(['token', 'platform', 'createdAt'])
           && request.resource.data.token is string
