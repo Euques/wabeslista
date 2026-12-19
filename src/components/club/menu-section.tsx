@@ -6,6 +6,7 @@ import { ArrowUp, BookOpen, Check, ChevronDown, Image as ImageIcon, List, Search
 import { ProductOptions, ProductOptionsCount } from '@/components/club/product-options';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { SectionCountBadge, SectionHeading } from '@/components/club/section-heading';
 import { ManagedImage } from '@/components/managed-image';
 import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
@@ -249,6 +250,62 @@ function MenuItemRow({ item, valuePrefix = '', promo, dayLabel }: { item: MenuIt
     );
 }
 
+/** Tablet e computador: card em coluna (foto quadrada, nome e preço); abre o produto numa janela. */
+function MenuGridTile({ item, promo, dayLabel, onOpen }: { item: MenuItem; promo?: Promotion; dayLabel?: string | null; onOpen: () => void }) {
+    return (
+        <button type="button" onClick={onOpen} className="group flex flex-col overflow-hidden rounded-2xl bg-card text-left transition-colors hover:bg-zinc-800">
+            <div className="relative aspect-square w-full overflow-hidden bg-zinc-800">
+                <PromoDayBadge label={dayLabel} className="absolute left-2 top-2 z-10 rounded-full bg-red-600 px-2 py-1 text-white shadow-sm shadow-black/40" />
+                {item.photoUrl ? (
+                    <ManagedImage src={item.photoUrl} alt={item.name} fill className="object-cover transition-transform duration-500 group-hover:scale-105" />
+                ) : (
+                    <div className="flex h-full w-full items-center justify-center">
+                        <Wine className="h-8 w-8 text-zinc-600" />
+                    </div>
+                )}
+            </div>
+            <div className="flex flex-1 flex-col gap-1 p-3">
+                <h3 className="line-clamp-2 text-[14px] font-bold uppercase leading-tight text-white">{item.name}</h3>
+                {item.description && <p className="truncate text-xs font-normal text-muted-foreground">{item.description}</p>}
+                <ProductOptionsCount options={availableOptions(item)} />
+                <div className="mt-auto pt-1.5">
+                    {promo ? (
+                        <>
+                            <PromoPrice promo={promo} originalPrice={item.price} className="text-lg" />
+                            <PromoSchedule promo={promo} className="mt-1" />
+                        </>
+                    ) : <PriceText price={item.price} className="text-lg" />}
+                </div>
+            </div>
+        </button>
+    );
+}
+
+/** Janela do produto aberto pela grade (tablet e computador): foto grande, descrição, opções e valor. */
+function MenuItemDialog({ item, promo, onClose }: { item: MenuItem | null; promo?: Promotion; onClose: () => void }) {
+    return (
+        <Dialog open={!!item} onOpenChange={open => { if (!open) onClose(); }}>
+            <DialogContent className="max-h-[90vh] max-w-md overflow-y-auto rounded-[2rem] border-none bg-card p-0">
+                {item && (
+                    <div>
+                        {item.photoUrl && (
+                            <div className="relative aspect-square w-full bg-zinc-800">
+                                <ManagedImage src={item.photoUrl} alt={item.name} fill className="object-cover" />
+                            </div>
+                        )}
+                        <div className="space-y-4 p-6">
+                            <DialogTitle className="text-2xl font-black uppercase leading-tight tracking-tight text-white">{item.name}</DialogTitle>
+                            {item.description && <p className="whitespace-pre-wrap text-sm leading-relaxed text-zinc-300">{item.description}</p>}
+                            <ProductOptions options={availableOptions(item)} />
+                            <EditablePriceRow item={item} promo={promo} hasPrice={!!formatPrice(item.price)} />
+                        </div>
+                    </div>
+                )}
+            </DialogContent>
+        </Dialog>
+    );
+}
+
 function EditablePriceRow({ item, promo, hasPrice }: { item: MenuItem; promo?: Promotion; hasPrice: boolean }) {
     const canEdit = useMenuCanEdit();
     const edit = <QuickEditButton item={item} />;
@@ -474,7 +531,12 @@ const MenuItemsList = memo(function MenuItemsList({ value, onValueChange, showPr
     now: Date | null;
     groups: MenuGroup[];
 }) {
+    // Tablet e computador: produto aberto pela grade (ids, para mostrar sempre a versão mais nova)
+    const [opened, setOpened] = useState<{ itemId: string; promoId?: string } | null>(null);
+    const openedPromo = opened?.promoId ? promoSplit.all.find(p => p.promo.id === opened.promoId) : undefined;
+    const openedItem = opened ? (openedPromo?.item ?? groups.flatMap(g => g.items).find(i => i.id === opened.itemId) ?? null) : null;
     return (
+        <>
         <Accordion type="single" collapsible value={value} onValueChange={onValueChange} className="space-y-6">
             {/* Promoções no topo, acima dos destaques: preço da promoção, dias e horários */}
             {showPromotions && (
@@ -482,9 +544,19 @@ const MenuItemsList = memo(function MenuItemsList({ value, onValueChange, showPr
                     {view === 'fotos' ? (
                         <>
                             <MenuCategoryTitle name="Promoções" count={promoSplit.all.length} className={cn('text-lg', STICKY_TITLE)} />
-                            {promoSplit.today.map(({ promo, item }) => (
-                                <MenuItemRow key={promo.id} item={item} valuePrefix={`promo-${promo.id}-`} promo={promo} dayLabel={now && promotionDayLabel(promo, now)} />
-                            ))}
+                            {/* Celular: lista que abre; tablet e computador: cards em 4 colunas */}
+                            <div className="space-y-3 md:hidden">
+                                {promoSplit.today.map(({ promo, item }) => (
+                                    <MenuItemRow key={promo.id} item={item} valuePrefix={`promo-${promo.id}-`} promo={promo} dayLabel={now && promotionDayLabel(promo, now)} />
+                                ))}
+                            </div>
+                            {promoSplit.today.length > 0 && (
+                                <div className="hidden grid-cols-4 gap-3 md:grid">
+                                    {promoSplit.today.map(({ promo, item }) => (
+                                        <MenuGridTile key={promo.id} item={item} promo={promo} dayLabel={now && promotionDayLabel(promo, now)} onOpen={() => setOpened({ itemId: item.id, promoId: promo.id })} />
+                                    ))}
+                                </div>
+                            )}
                             <PromoOtherDays promotions={promoSplit.others} now={now} />
                         </>
                     ) : (
@@ -522,7 +594,13 @@ const MenuItemsList = memo(function MenuItemsList({ value, onValueChange, showPr
                             <>
                                 {/* Mesmo tamanho do título das categorias no Tradicional */}
                                 <MenuCategoryTitle name={c} count={groupItems.length} className={cn('text-lg', STICKY_TITLE)} />
-                                {groupItems.map(item => <MenuItemRow key={item.id} item={item} valuePrefix={valuePrefix} />)}
+                                {/* Celular: lista que abre; tablet e computador: cards em 4 colunas */}
+                                <div className="space-y-3 md:hidden">
+                                    {groupItems.map(item => <MenuItemRow key={item.id} item={item} valuePrefix={valuePrefix} />)}
+                                </div>
+                                <div className="hidden grid-cols-4 gap-3 md:grid">
+                                    {groupItems.map(item => <MenuGridTile key={item.id} item={item} onOpen={() => setOpened({ itemId: item.id })} />)}
+                                </div>
                             </>
                         ) : (
                             <>
@@ -540,6 +618,8 @@ const MenuItemsList = memo(function MenuItemsList({ value, onValueChange, showPr
                 );
             })}
         </Accordion>
+        <MenuItemDialog item={openedItem} promo={openedPromo?.promo} onClose={() => setOpened(null)} />
+        </>
     );
 });
 
