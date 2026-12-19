@@ -166,19 +166,20 @@ export async function EventPageView({ slug, eventId }: { slug: string; eventId: 
                         <SignupInvite clubSlug={club.slug} hostname={hostname} />
                     </div>
                 ) : (<>
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16">
+                {/* Tudo da festa (flyer até Como chegar/Compartilhar) num card cinza, como o evento aberto no perfil */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-12 rounded-[2rem] bg-card p-4 lg:p-8">
                     <div className="lg:col-span-5">
                         {event.flyerUrl ? (
-                            <ExpandableFlyer src={event.flyerUrl} alt={event.title} fade="black" className="rounded-[2.5rem]" priority />
+                            <ExpandableFlyer src={event.flyerUrl} alt={event.title} className="rounded-2xl" priority />
                         ) : (
-                            <div className="relative aspect-[3/4] w-full rounded-[2.5rem] overflow-hidden bg-card shadow-2xl">
+                            <div className="relative aspect-[3/4] w-full rounded-2xl overflow-hidden bg-zinc-800">
                                 <div className="flex items-center justify-center h-full"><Calendar className="w-16 h-16 text-zinc-600" /></div>
                             </div>
                         )}
                     </div>
 
-                    <div className="lg:col-span-7 space-y-10 pt-4">
-                        <h1 className="text-3xl lg:text-5xl font-black tracking-tighter uppercase leading-[0.9] mb-8">{event.title}</h1>
+                    <div className="lg:col-span-7 space-y-8 lg:pt-4">
+                        <h1 className="text-3xl lg:text-5xl font-black tracking-tighter uppercase leading-[0.9]">{event.title}</h1>
                         
                         {/* Informações do evento: bloco único, só leitura (sem fundo de card, para não parecer botão) */}
                         <div className="divide-y divide-zinc-800 border-y border-zinc-800">

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-/** "Sobre o evento" no card cinza: mostra as primeiras linhas e "Mostrar mais" quando o texto é longo. */
+/** "Sobre o evento": mostra as primeiras linhas e "Mostrar mais" quando o texto é longo. */
 export function EventDescription({ text }: { text: string }) {
     const [open, setOpen] = useState(false);
     const [long, setLong] = useState(false);
@@ -22,7 +22,7 @@ export function EventDescription({ text }: { text: string }) {
     }, [text]);
 
     return (
-        <div className="space-y-3 rounded-3xl bg-card p-5">
+        <div className="space-y-3">
             <h4 className="text-[10px] font-black uppercase tracking-[0.06em] text-zinc-400">Sobre o evento</h4>
             <p ref={ref} className={cn('whitespace-pre-wrap text-sm font-medium leading-relaxed text-zinc-300 sm:text-md', !open && 'line-clamp-5')}>
                 {text}
