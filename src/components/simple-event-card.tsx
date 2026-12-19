@@ -77,7 +77,7 @@ export function SimpleEventCard({ event, hostname, clubAddress, showChevron = fa
                         )}
                     </div>
 
-                    {/* Data em destaque (na home, com o logo da casa, a data vai numa linha acima do nome) */}
+                    {/* Data em destaque (na home, com o logo da casa, a data fica no título da seção) */}
                     {!logo && <>
                     <div className="flex flex-col items-center justify-center w-12 sm:w-14 shrink-0 text-center">
                         <span className={cn(
@@ -98,12 +98,6 @@ export function SimpleEventCard({ event, hostname, clubAddress, showChevron = fa
                     <div className="h-10 w-px shrink-0 bg-zinc-700" />
                     </>}
                     <div className="flex-1 min-w-0">
-                        {logo && (
-                            <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.06em] text-zinc-400">
-                                <span className={(isEventToday || isHappeningNow) ? 'text-red-500' : 'text-white'}>{isHappeningNow ? 'Agora' : isEventToday ? 'Hoje' : dayOfWeek}</span>
-                                {' · '}{day} {month}
-                            </p>
-                        )}
                         <h3 className="font-bold text-[15px] sm:text-base text-white truncate uppercase leading-tight">
                             {logo ? (event.clubName || event.venue || event.title) : event.title}
                         </h3>

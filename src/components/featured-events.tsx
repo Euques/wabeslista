@@ -21,6 +21,15 @@ import { SimpleEventCard } from "./simple-event-card";
 import { useNow } from "@/hooks/use-now";
 import { brtDayKey, eventDayStatus, getSafeDate, isEventOver } from "@/lib/utils";
 
+/** "19 DEZ" do dia de hoje (+offset), no horário de Brasília */
+function dayLabel(now: Date | null | undefined, offset: number) {
+    if (!now) return '';
+    const d = new Date(now.getTime() + offset * 24 * 60 * 60 * 1000);
+    const day = d.toLocaleDateString('pt-BR', { day: 'numeric', timeZone: 'America/Sao_Paulo' });
+    const month = d.toLocaleDateString('pt-BR', { month: 'short', timeZone: 'America/Sao_Paulo' }).replace('.', '').toUpperCase();
+    return day + ' ' + month;
+}
+
 
 const MAX_EVENTS = 10;
 
@@ -107,10 +116,10 @@ function FeaturedEventsContent() {
             )}
 
             {/* Abaixo do destaque: o que tem hoje e amanhã em todas as casas (mesmo card da página do evento) */}
-            {[{ title: 'Hoje', list: today }, { title: 'Amanhã', list: tomorrow }].filter(g => g.list.length > 0).map(g => (
+            {[{ title: 'Hoje', date: dayLabel(now, 0), list: today }, { title: 'Amanhã', date: dayLabel(now, 1), list: tomorrow }].filter(g => g.list.length > 0).map(g => (
                 <section key={g.title} className="space-y-3">
                     <div className="flex items-baseline justify-between gap-3 px-1 text-[13px] font-black uppercase leading-none tracking-[0.08em] text-white">
-                        <h3>{g.title}</h3>
+                        <h3>{g.title}{g.date && <span className="text-zinc-400"> · {g.date}</span>}</h3>
                         <span>{g.list.length}</span>
                     </div>
                     <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
