@@ -180,7 +180,11 @@ export async function EventPageView({ slug, eventId }: { slug: string; eventId: 
                     </div>
 
                     <div className="lg:col-span-7 space-y-8 lg:pt-4">
-                        <h1 className="text-3xl lg:text-5xl font-black tracking-tighter uppercase leading-[0.9]">{event.title}</h1>
+                        <div>
+                            <h1 className="text-3xl lg:text-5xl font-black tracking-tighter uppercase leading-[0.9]">{event.title}</h1>
+                            {/* Subtítulo do produtor (ex.: line-up) logo abaixo do nome da festa */}
+                            {event.subtitle?.trim() && <p className="mt-3 text-sm font-semibold uppercase tracking-[0.06em] text-zinc-400">{event.subtitle.trim()}</p>}
+                        </div>
                         
                         {/* Informações do evento: bloco único, só leitura (sem fundo de card, para não parecer botão) */}
                         <div className="divide-y divide-zinc-800 border-y border-zinc-800">
