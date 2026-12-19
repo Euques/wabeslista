@@ -42,7 +42,8 @@ export function isEventHappening(event: { date: any; endDate?: any }, now: Date 
 }
 
 /** "2026-12-06": o dia no horário de Brasília (igual em qualquer aparelho). */
-const brtDayKey = (date: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(date);
+/** Dia no horário de Brasília ("2026-12-19"), para comparar datas. */
+export const brtDayKey = (date: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(date);
 
 /**
  * Selo do dia nos cards: 'agora' entre o início e o término; 'hoje' no dia do evento

@@ -16,7 +16,10 @@ import { Button } from "./ui/button";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { EventCardSkeleton } from "@/app/eventos/page";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
+import { SimpleEventCard } from "./simple-event-card";
+import { useNow } from "@/hooks/use-now";
+import { brtDayKey, eventDayStatus, getSafeDate, isEventOver } from "@/lib/utils";
 
 
 const MAX_EVENTS = 10;
@@ -31,6 +34,24 @@ function FeaturedEventsContent() {
     
     // Filter for events that have a flyerUrl and then slice
     const featuredEvents = (events || []).filter(event => event.flyerUrl).slice(0, MAX_EVENTS);
+
+    // Festas de todas as casas hoje (inclusive as que já estão rolando) e amanhã, no horário de Brasília
+    const now = useNow();
+    const { today, tomorrow } = useMemo(() => {
+        if (!now) return { today: [] as Event[], tomorrow: [] as Event[] };
+        const todayKey = brtDayKey(now);
+        const tomorrowKey = brtDayKey(new Date(now.getTime() + 24 * 60 * 60 * 1000));
+        const today: Event[] = [];
+        const tomorrow: Event[] = [];
+        for (const e of events || []) {
+            const start = getSafeDate(e.date);
+            if (!start || isEventOver(e, now)) continue;
+            const key = brtDayKey(start);
+            if (eventDayStatus(e, now) || key === todayKey) today.push(e);
+            else if (key === tomorrowKey) tomorrow.push(e);
+        }
+        return { today, tomorrow };
+    }, [events, now]);
     
     return (
         <div className="space-y-8">
@@ -84,7 +105,20 @@ function FeaturedEventsContent() {
                     <CarouselDots className="pt-4" />
                 </Carousel>
             )}
-            
+
+            {/* Abaixo do destaque: o que tem hoje e amanhã em todas as casas (mesmo card da página do evento) */}
+            {[{ title: 'Hoje', list: today }, { title: 'Amanhã', list: tomorrow }].filter(g => g.list.length > 0).map(g => (
+                <section key={g.title} className="space-y-3">
+                    <div className="flex items-baseline justify-between gap-3 px-1 text-[13px] font-black uppercase leading-none tracking-[0.08em] text-white">
+                        <h3>{g.title}</h3>
+                        <span>{g.list.length}</span>
+                    </div>
+                    <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+                        {g.list.map(e => <SimpleEventCard key={e.id} event={e} hostname={hostname} showChevron />)}
+                    </div>
+                </section>
+            ))}
+
             <div className="text-center pt-4">
                 <Link href="/eventos">
                     <Button variant="secondary">
