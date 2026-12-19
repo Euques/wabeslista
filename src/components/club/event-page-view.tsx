@@ -20,6 +20,7 @@ import { AboutSection } from '@/components/club/about-section';
 import { EndedNotice, SignupInvite } from '@/components/club/ended-event';
 import { EventList } from '@/components/club/event-section';
 import { TicketSales } from '@/components/club/ticket-sales';
+import { EventDescription } from './event-description';
 
 const getFirestoreInstance = () => {
     if (!getApps().length) initializeApp(firebaseConfig);
@@ -198,16 +199,7 @@ export async function EventPageView({ slug, eventId }: { slug: string; eventId: 
                         {/* Venda de ingressos (só aparece quando a casa vende por aqui) */}
                         {event.ticketSales && <TicketSales clubId={club.id} clubSlug={club.slug} eventId={event.id} eventKey={eventKey(event.title, event.date)} hostname={hostname} />}
 
-                        {event.description && (
-                            <div className="space-y-4">
-                                <h4 className="text-[10px] font-black uppercase text-zinc-400 tracking-[0.06em]">Sobre o evento</h4>
-                                <div className="p-0">
-                                    <p className="text-zinc-300 text-sm sm:text-md leading-relaxed font-medium whitespace-pre-wrap">
-                                        {event.description}
-                                    </p>
-                                </div>
-                            </div>
-                        )}
+                        {event.description && <EventDescription text={event.description} />}
 
                         {/* Promoções do cardápio que valem na noite da festa (em tempo real) */}
                         <EventPromotions clubId={club.id} date={event.date} initial={club} />
